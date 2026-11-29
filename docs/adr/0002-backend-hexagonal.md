@@ -1,6 +1,6 @@
 # 0002. Arquitetura hexagonal e Clean Code no código do RPG-Atlas
 
-Estado: pedida pelo usuário em 18/11/2026; fase 1 (backend) concluída na branch `refactor/hexagonal` em 19/11/2026; fase 2 (frontend web) em andamento.
+Estado: pedida pelo usuário em 18/11/2026; fase 1 (backend) concluída na branch `refactor/hexagonal` em 19/11/2026; fases 2 (frontend web) e 3 (mobile e `shared/`) concluídas em 20/11/2026.
 
 ## Decisão
 
