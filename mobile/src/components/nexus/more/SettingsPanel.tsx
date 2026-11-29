@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ConnectionPanel } from "@/components/nexus/ConnectionPanel";
 import { Btn, Panel } from "@/components/nexus/ui";
+import { errorMessage } from "@/lib/error-message";
 import { outboxSummary, useNexus } from "@/lib/nexus/store";
 import { readThemeMode, saveThemeMode, type ThemeMode } from "@/lib/theme";
 
@@ -12,8 +13,6 @@ const THEMES: Array<{ mode: ThemeMode; label: string }> = [
   { mode: "hunter", label: "Caçador" },
   { mode: "demon-lord", label: "Demon Lord" },
 ];
-
-const errorMessage = (caught: unknown, fallback: string) => (caught instanceof Error ? caught.message : fallback);
 
 /** Pede ao navegador que baixe o JSON; o clique não confirma que o arquivo foi gravado. */
 function downloadJson(data: unknown, fileName: string) {
