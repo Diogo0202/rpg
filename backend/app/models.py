@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.services.creation_rules import CollectionPoints, CreationRule, PowerPicks, PriorityPoints, SelectGrants, SelectRanges, SpecialtyPicks
+from app.services.creation_rules import CollectionPoints, CreationRule, CyberwarePicks, PowerPicks, PriorityPoints, SelectGrants, SelectRanges, SpecialtyPicks
 from app.services.modifiers import Effect, ModifierPreview, Tag
 from app.services.session_roll_activity import RollChronicleContext
 
@@ -208,6 +208,12 @@ class TemplateDraft(BaseModel):
                 expect(rule.collection, FieldKind.collection, rule.label)
                 for skill in rule.skills:
                     expect(skill.field, FieldKind.number, rule.label)
+            elif isinstance(rule, CyberwarePicks):
+                expect(rule.collection, FieldKind.collection, rule.label)
+                expect(rule.humanity_field, FieldKind.number, rule.label)
+                expect(rule.humanity_from, FieldKind.number, rule.label)
+                if rule.suggested_field:
+                    expect(rule.suggested_field, FieldKind.select, rule.label)
             elif isinstance(rule, PowerPicks):
                 expect(rule.collection, FieldKind.collection, rule.label)
                 for source in rule.sources:

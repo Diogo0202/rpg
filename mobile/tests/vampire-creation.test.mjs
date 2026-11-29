@@ -31,7 +31,12 @@ test("V5 offline recusa o que o servidor recusa: Potência por geração, Vantag
   assert.deepEqual(violated(web.v5, { ...values, geracao: 9 }), ["cla_geracao", "predador_bonus"]);
   assert.deepEqual(violated(web.v5, { ...values, recursos: 2 }), ["vantagens_pontos"]);
   assert.deepEqual(violated(web.v5, { ...values, vantagens: [...values.vantagens, "Mawla"] }), ["vantagens_pontos"]);
-  assert.deepEqual(violated(web.v5, { ...values, defeitos: values.defeitos.filter((item) => item !== "Vício Irremediável ••") }), ["defeitos_pontos"]);
+  const grantedFlaws = values.defeitos.filter((item) => item !== "Vício Irremediável ••");
+  assert.deepEqual(violated(web.v5, { ...values, defeitos: grantedFlaws }), []);
+  // Optional: 1 of 2 flaw points and 6 of 7 advantage points are accepted; going over is refused.
+  assert.deepEqual(violated(web.v5, { ...values, defeitos: [...grantedFlaws, "Vício •"] }), []);
+  assert.deepEqual(violated(web.v5, { ...values, recursos: 0 }), []);
+  assert.deepEqual(violated(web.v5, { ...values, defeitos: [...grantedFlaws, "Vício •", "Analfabeto ••"] }), ["defeitos_pontos"]);
   const labels = new Map(web.v5.fields.map((field) => [field.id, field.label]));
   assert.ok(grantProblems(web.v5, { ...values, geracao: 9 }, new Set(["geracao"]), labels).some((problem) => problem.includes("fora das faixas")));
 });

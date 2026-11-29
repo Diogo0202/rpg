@@ -1,4 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
+import { solid, TRIANGLE_UVS } from "./geometry.ts";
 import { seededRandom } from "./random.ts";
 import { v5Glyph } from "./v5.ts";
 import type { DiceStyle, DieBody, DieKind, DieRole } from "./types.ts";
@@ -8,7 +9,9 @@ import type { DiceStyle, DieBody, DieKind, DieRole } from "./types.ts";
  * numeral. Browser only. Cells are laid out in a grid; geometry UVs point each face at its cell.
  */
 export const ATLAS_SIZE = 1024;
-export const ATLAS_GRID: Record<DieKind, [number, number]> = { d20: [5, 4], d6: [3, 2], d10: [4, 3] };
+export const ATLAS_GRID: Record<DieKind, [number, number]> = {
+  d4: [2, 2], d6: [3, 2], d8: [3, 3], d10: [4, 3], d12: [4, 3], d20: [5, 4],
+};
 
 function splatter(context: CanvasRenderingContext2D, x: number, y: number, size: number, style: DiceStyle, random: () => number) {
   const drops = Math.round(14 * style.splatterAmount);
@@ -23,7 +26,7 @@ function splatter(context: CanvasRenderingContext2D, x: number, y: number, size:
   context.globalAlpha = 1;
 }
 
-function cell(context: CanvasRenderingContext2D, kind: DieKind, x: number, y: number, size: number, value: number, rim: string, style: DiceStyle, random: () => number) {
+function cell(context: CanvasRenderingContext2D, kind: DieKind, x: number, y: number, size: number, face: number, value: number, rim: string, style: DiceStyle, random: () => number) {
   const metal = context.createLinearGradient(x, y, x + size, y + size);
   metal.addColorStop(0, "#d7d3cc");
   metal.addColorStop(0.5, style.metal);
@@ -45,10 +48,34 @@ function cell(context: CanvasRenderingContext2D, kind: DieKind, x: number, y: nu
   context.globalAlpha = 1;
   splatter(context, x, y, size, style, random);
 
+  if (kind === "d4") {
+    context.fillStyle = style.numeral;
+    context.strokeStyle = style.medallion;
+    context.lineWidth = size * 0.028;
+    context.lineJoin = "round";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.font = '700 ' + Math.round(size * 0.19) + 'px Georgia, "Times New Roman", serif';
+    const center = [0.5, 0.60];
+    TRIANGLE_UVS.forEach(([u, v], corner) => {
+      const dx = u - center[0];
+      const dy = 1 - v - center[1];
+      const number = String(solid("d4").faces[face][corner] + 1);
+      context.save();
+      context.translate(x + size * (center[0] + dx * 0.55), y + size * (center[1] + dy * 0.55));
+      context.rotate(Math.atan2(dy, dx) + Math.PI / 2);
+      context.strokeText(number, 0, 0);
+      context.fillText(number, 0, 0);
+      context.restore();
+    });
+    return;
+  }
+
+  const triangular = kind === "d8" || kind === "d20";
   // Triangle faces put their incircle a third of the way up; squares centre it.
   const centerX = x + size / 2;
-  const centerY = y + size * (kind === "d20" ? 0.6 : 0.5);
-  const radius = size * (kind === "d20" ? 0.2 : 0.3);
+  const centerY = y + size * (triangular ? 0.6 : 0.5);
+  const radius = size * (triangular ? 0.2 : 0.3);
   context.fillStyle = style.medallion;
   context.beginPath();
   context.arc(centerX, centerY, radius, 0, Math.PI * 2);
@@ -62,7 +89,7 @@ function cell(context: CanvasRenderingContext2D, kind: DieKind, x: number, y: nu
   context.stroke();
   splatter(context, centerX - radius, centerY - radius, radius * 2, { ...style, splatterAmount: style.splatterAmount * 0.5 }, random);
 
-  const label = kind === "d20" && (value === 6 || value === 9) ? `${value}.` : String(value);
+  const label = (kind === "d12" || kind === "d20") && (value === 6 || value === 9) ? `${value}.` : String(value);
   context.fillStyle = style.numeral;
   context.font = `700 ${Math.round(radius * (label.length > 1 ? 0.95 : 1.15))}px Georgia, "Times New Roman", serif`;
   context.textAlign = "center";
@@ -204,7 +231,7 @@ export function faceAtlas(kind: DieKind, values: number[], role: DieRole, style:
     const y = Math.floor(index / columns) * size;
     if (kind === "d10" && body && style.id === "hunter") hunterCell(context, x, y, size, value, body, random);
     else if (kind === "d10" && body) v5Cell(context, x, y, size, value, role, body, random);
-    else cell(context, kind, x, y, size, value, style.rims[role], style, random);
+    else cell(context, kind, x, y, size, index, value, style.rims[role], style, random);
   });
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;

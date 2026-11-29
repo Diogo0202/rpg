@@ -5,6 +5,12 @@ from fastapi import APIRouter, Depends, Header, Response
 from app.routes.generators import require_signed_in_user
 from app.services.session_roll_activity import RollChronicleContext, record_from_context
 from app.services.system_rolls import (
+    CprDeathSaveRequest,
+    CprDeathSaveResponse,
+    CprHumanityRequest,
+    CprHumanityResponse,
+    CprRollRequest,
+    CprRollResponse,
     HunterRollRequest,
     HunterRollResponse,
     HunterTraitsResponse,
@@ -21,6 +27,9 @@ from app.services.system_rolls import (
     SotdlRollResponse,
     hunter_traits,
     one_ring_sheet,
+    roll_cpr_death_save,
+    roll_cpr_humanity_loss,
+    roll_cyberpunk_red,
     roll_hunter,
     roll_journey_event,
     roll_one_ring,
@@ -113,6 +122,34 @@ def roll_sotdl_fate_action(
     _: None = Depends(require_signed_in_user),
 ) -> SotdlFateResponse:
     return roll_sotdl_fate()
+
+
+@router.post("/cyberpunk-red", response_model=CprRollResponse)
+async def roll_cyberpunk_red_action(
+    payload: CprRollRequest,
+    response: Response,
+    authorization: str | None = Header(default=None),
+    _: None = Depends(require_signed_in_user),
+) -> CprRollResponse:
+    result = roll_cyberpunk_red(payload)
+    await _record_chronicle(authorization, payload.chronicle, response)
+    return result
+
+
+@router.post("/cyberpunk-red/death-save", response_model=CprDeathSaveResponse)
+def roll_cpr_death_save_action(
+    payload: CprDeathSaveRequest,
+    _: None = Depends(require_signed_in_user),
+) -> CprDeathSaveResponse:
+    return roll_cpr_death_save(payload)
+
+
+@router.post("/cyberpunk-red/humanity-loss", response_model=CprHumanityResponse)
+def roll_cpr_humanity_loss_action(
+    payload: CprHumanityRequest,
+    _: None = Depends(require_signed_in_user),
+) -> CprHumanityResponse:
+    return roll_cpr_humanity_loss(payload)
 
 
 # ---------------------------------------------------------------------------------------------

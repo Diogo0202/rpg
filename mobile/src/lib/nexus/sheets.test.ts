@@ -32,7 +32,10 @@ describe("creation and backup contracts", () => {
   it("preserves a valid custom template when importing and rejects a forged permission envelope", () => {
     const doc = { format: "rpg-nexus-sheet", format_version: 1, name: "Custom", template: { name: "Minha mesa", version: 1, fields: [field("coragem", "number")] }, values: { coragem: 4 }, effects: [] };
     const parsed = parseBackupText(JSON.stringify(doc))[0]!;
-    expect(sheetFromBackup(parsed).template_fields).toEqual(parsed.template.fields);
+    const restored = sheetFromBackup(parsed);
+    expect(restored.template_fields).toEqual(parsed.template.fields);
+    expect(restored).not.toHaveProperty("template_schema");
+    expect(templateFor(restored).fields).toEqual(parsed.template.fields);
     expect(() => parseBackupText(JSON.stringify({ ...doc, owner_id: crypto.randomUUID() }))).toThrow();
   });
 });

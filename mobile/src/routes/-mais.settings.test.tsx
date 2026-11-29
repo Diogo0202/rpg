@@ -36,10 +36,23 @@ describe("SettingsPanel local cache confirmation", () => {
         removeItem: (key: string) => values.delete(key),
       },
     });
-    document.documentElement.classList.remove("dark", "hunter", "demon-lord");
+    document.documentElement.classList.remove("dark", "hunter", "demon-lord", "neon");
     nexus.wipeLocal.mockReset().mockResolvedValue(undefined);
     nexus.refresh.mockReset().mockResolvedValue(undefined);
     nexus.engine.exportPendingDrafts.mockReset().mockResolvedValue({ operations: [] });
+  });
+
+  it("persists Noite Neon and replaces its palette when switching theme", () => {
+    const view = render(<SettingsPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Noite Neon" }));
+    expect(document.documentElement).toHaveClass("neon");
+    expect(document.documentElement.style.colorScheme).toBe("dark");
+    view.unmount();
+    render(<SettingsPanel />);
+    expect(screen.getByRole("button", { name: "Noite Neon" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Padrão" }));
+    expect(document.documentElement).not.toHaveClass("neon");
+    expect(document.documentElement.style.colorScheme).toBe("light");
   });
 
   it("keeps the dark card theme after reopening settings", () => {

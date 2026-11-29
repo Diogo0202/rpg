@@ -1,3 +1,4 @@
+import { activeRangeCase, selectRangeRules } from "./creation-checks.ts";
 import type { FieldValue, PriorityPoints, PriorityPool, SheetTemplate } from "./sheet-template.ts";
 
 /**
@@ -22,14 +23,35 @@ export function poolBase(pool: PriorityPool, values: Values): number {
     + highest.slice(0, pool.highest_count ?? 0).reduce((sum, value) => sum + value, 0);
 }
 
+function fieldBase(pool: PriorityPool, id: string, values: Values): number {
+  const overrides = pool.base_overrides;
+  const selected = overrides ? values[overrides.field] : undefined;
+  return (overrides && typeof selected === "string" ? overrides.cases[selected]?.[id] : undefined) ?? poolBase(pool, values);
+}
+
+function permittedFields(pool: PriorityPool, values: Values): Set<string> {
+  const allowed = pool.allowed;
+  const primary = allowed ? values[allowed.field] : undefined;
+  const extra = allowed?.extra;
+  const secondary = extra ? values[extra.field] : undefined;
+  return new Set([
+    ...(allowed && typeof primary === "string" ? allowed.cases[primary] ?? [] : []),
+    ...(extra && typeof secondary === "string" ? extra.cases[secondary] ?? [] : []),
+  ]);
+}
+
 /** Fields the select's current value does not let rise above base; all of them while nothing is chosen. */
 export function lockedFieldIds(template: SheetTemplate, values: Values): Set<string> {
   const locked = new Set<string>();
   for (const rule of priorityRules(template)) for (const pool of rule.pools) {
-    if (!pool.allowed) continue;
-    const selected = values[pool.allowed.field];
-    const permitted = new Set(typeof selected === "string" ? pool.allowed.cases[selected] ?? [] : []);
+    if (!pool.allowed || pool.allowed.initial_only) continue;
+    const permitted = permittedFields(pool, values);
     for (const group of pool.groups) for (const id of group.fields) if (!permitted.has(id)) locked.add(id);
+  }
+  if (template.system_key === "vampire-v20") for (const rule of selectRangeRules(template)) {
+    for (const [id, range] of Object.entries(activeRangeCase(rule, values)?.ranges ?? {})) {
+      if (range.min === 0 && range.max === 0) locked.add(id);
+    }
   }
   return locked;
 }
@@ -38,7 +60,18 @@ export type GroupTally = { label: string; spent: number; free: number; fieldIds:
 export type PoolTally = { pool: PriorityPool; base: number; groups: GroupTally[]; shortfall: number; bonus: number; problems: string[] };
 export type PriorityTally = { rule: PriorityPoints; pools: PoolTally[]; bonus: number; remaining: number; complete: boolean; problems: string[] };
 
-export function tallyPriority(template: SheetTemplate, rule: PriorityPoints, values: Values): PriorityTally {
+export type PriorityChoices = Partial<Record<string, number[]>>;
+
+export function choosePriority(current: number[], groupIndex: number, points: number): number[] {
+  const next = [...current];
+  const previousGroup = next.indexOf(points);
+  if (previousGroup < 0 || next[groupIndex] === undefined) return next;
+  next[previousGroup] = next[groupIndex];
+  next[groupIndex] = points;
+  return next;
+}
+
+export function tallyPriority(template: SheetTemplate, rule: PriorityPoints, values: Values, choices: PriorityChoices = {}): PriorityTally {
   const labels = new Map(template.fields.map((field) => [field.id, field.label]));
   const locked = lockedFieldIds(template, values);
   const pools: PoolTally[] = rule.pools.map((pool) => {
@@ -46,10 +79,17 @@ export function tallyPriority(template: SheetTemplate, rule: PriorityPoints, val
     const problems: string[] = [];
     const spent = pool.groups.map((group) => group.fields.reduce((sum, id) => {
       const value = numeric(values[id]);
+      const base = fieldBase(pool, id, values);
       if (!Number.isInteger(value)) problems.push(`${labels.get(id) ?? id} precisa ser inteiro`);
       else if (value < base) problems.push(`${labels.get(id) ?? id} fica abaixo de ${base}`);
       else if (locked.has(id) && value !== base) problems.push(`${labels.get(id) ?? id} não está disponível para esta escolha`);
       return sum + (value - base);
+    }, 0));
+    const allowed = pool.allowed;
+    const initialFields = allowed?.initial_only ? permittedFields(pool, values) : null;
+    const eligible = pool.initial_max == null && !allowed?.initial_only ? spent : pool.groups.map((group) => group.fields.reduce((sum, id) => {
+      if (allowed?.initial_only && !initialFields?.has(id)) return sum;
+      return sum + Math.max(0, Math.min(numeric(values[id]), pool.initial_max ?? Infinity) - fieldBase(pool, id, values));
     }, 0));
     if (pool.primary_choice) {
       const choice = pool.primary_choice;
@@ -62,11 +102,13 @@ export function tallyPriority(template: SheetTemplate, rule: PriorityPoints, val
       }
     }
     // The i-th largest spending takes the i-th largest budget.
-    const order = spent.map((_, index) => index).sort((a, b) => spent[b] - spent[a]);
+    const order = eligible.map((_, index) => index).sort((a, b) => eligible[b] - eligible[a]);
     const budgets = [...pool.budgets].sort((a, b) => b - a);
     const free = new Array<number>(spent.length).fill(0);
     order.forEach((groupIndex, rank) => { free[groupIndex] = budgets[rank] ?? 0; });
-    const shortfall = order.reduce((sum, groupIndex, rank) => sum + Math.max(0, (budgets[rank] ?? 0) - spent[groupIndex]), 0);
+    const selected = choices[pool.id];
+    if (selected) free.splice(0, free.length, ...selected);
+    const shortfall = free.reduce((sum, need, index) => sum + Math.max(0, need - eligible[index]), 0);
     const total = spent.reduce((sum, value) => sum + value, 0);
     // Clamped: a pool still short of its budgets has bought nothing yet (the shortfall is reported on its own).
     const bonus = Math.max(0, total - pool.budgets.reduce((sum, value) => sum + value, 0)) * pool.cost;
@@ -123,32 +165,18 @@ export function freebieItemPoints(rule: PriorityPoints, values: Values): { spent
  */
 export function priorityPatch(template: SheetTemplate, before: Values, after: Values): Values {
   const patch: Values = {};
+  const merged = { ...after };
+  const locked = lockedFieldIds(template, after);
   for (const rule of priorityRules(template)) for (const pool of rule.pools) {
-    const oldBase = poolBase(pool, before);
-    const newBase = poolBase(pool, after);
-    if (oldBase === newBase) continue;
     for (const group of pool.groups) for (const id of group.fields) {
-      if (typeof after[id] !== "number") continue;
-      patch[id] = Math.max(newBase, newBase + numeric(after[id]) - oldBase);
-    }
-  }
-  const merged = { ...after, ...patch };
-  const locked = lockedFieldIds(template, merged);
-  for (const rule of priorityRules(template)) for (const pool of rule.pools) {
-    const base = poolBase(pool, merged);
-    for (const group of pool.groups) for (const id of group.fields) {
-      if (locked.has(id) && numeric(merged[id]) !== base) patch[id] = base;
-    }
-  }
-  // V3: a Path change resets locked virtues, which moves the Path rating's base once more.
-  const reset = { ...merged, ...patch };
-  for (const rule of priorityRules(template)) for (const pool of rule.pools) {
-    const oldBase = poolBase(pool, merged);
-    const newBase = poolBase(pool, reset);
-    if (oldBase === newBase) continue;
-    for (const group of pool.groups) for (const id of group.fields) {
-      if (typeof reset[id] !== "number" || locked.has(id)) continue;
-      patch[id] = Math.max(newBase, newBase + numeric(reset[id]) - oldBase);
+      const oldBase = fieldBase(pool, id, before);
+      const newBase = fieldBase(pool, id, merged);
+      const value = merged[id];
+      if (locked.has(id)) {
+        if (numeric(value) !== newBase) merged[id] = patch[id] = newBase;
+      } else if (oldBase !== newBase && typeof value === "number") {
+        merged[id] = patch[id] = Math.max(newBase, newBase + value - oldBase);
+      }
     }
   }
   for (const rule of priorityRules(template)) for (const pair of rule.initial_equal ?? []) {

@@ -14,6 +14,28 @@ Em campanha conectada, o jogador pode selecionar uma ficha com Fome. O painel co
 
 ## Executar
 
+### APK de teste offline
+
+O APK abre a crônica demonstrativa sem login e inclui as telas do Mobile no próprio instalador. Mesa, fichas e inventário, dados, mundo e mapas locais, diário e Companhia de O Um Anel compartilham o armazenamento local do app. A fila de sincronização registra as alterações neste aparelho. O assistente de IA fica fora desta versão.
+
+Com Node.js 22.12 ou superior, JDK 21 e o SDK Android 36 instalados, execute na pasta `mobile`.
+
+```powershell
+npm.cmd ci
+npm.cmd run build:android
+```
+
+O Gradle assina o APK com a chave de depuração e grava o arquivo em `android/app/build/outputs/apk/debug/app-debug.apk`. O dispositivo precisa de Android 7 ou superior e de um Android System WebView atualizado.
+
+1. Instale o APK, ative o modo avião e só então abra o app pela primeira vez. Confira se a Mesa apresenta a indicação de modo local.
+2. Crie uma ficha e edite o inventário. Role dados, crie uma anotação no Diário e salve um mapa no Mundo.
+3. Abra a fila pelo indicador de sincronização. Exporte uma ficha em PDF, escolha a pasta no Android e confira o arquivo salvo.
+4. Force a parada do app e reabra em modo avião. Confira a ficha, a anotação, o mapa e a fila.
+
+Os dados do APK ficam no WebView deste app. A Biblioteca importa fichas em PDF geradas pelo RPG-Atlas e backups JSON das versões anteriores. A conexão com uma campanha autenticada e a reconexão fazem parte do ensaio de staging.
+
+### PWA
+
 ```powershell
 cd D:\rpg-github\mobile
 npm.cmd ci

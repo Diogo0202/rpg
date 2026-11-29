@@ -7,6 +7,9 @@ import type { SheetField, FieldValue } from "../lib/sheet-template";
 import { CharacterShoppingLists } from "./character-shopping-lists";
 import { DAMAGE_TYPE_LABELS, type DamageType } from "../lib/damage-types";
 import { ATLAS_EQUIPMENT,filterAtlasEquipment,type AtlasEquipmentCategory,type AtlasEra,type AtlasDamageKind } from "../lib/atlas-equipment";
+import { cprVehicleCustomValues } from "../lib/cpr-creation-data";
+import { inventoryFieldFor } from "../lib/cpr-shop-data";
+import { CprVehiclesPanel } from "./cpr-vehicles-panel";
 
 const categories = { weapon: "Arma", armor: "Armadura", equipment: "Equipamento", clothing: "Roupa", dwelling: "Moradia", vehicle: "Veículo", mount: "Montaria", animal: "Animal" };
 type Category = keyof typeof categories;
@@ -20,6 +23,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
   const selected = useRef(character?.id); selected.current=character?.id;
   const [items,setItems]=useState<Item[]>([]);
   const [customFields,setCustomFields]=useState<SheetField[]>([]);
+  const [systemKey,setSystemKey]=useState<string|null>(null);
   const [draft,setDraft]=useState<Draft>(empty);
   const [editing,setEditing]=useState<Item|null>(null);
   const [query,setQuery]=useState("");
@@ -82,7 +86,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
         if(sheetError||!sheet)throw new Error("Modelo da ficha indisponível.");
         const {data:template,error:templateError}=await client.from("system_templates").select("schema").eq("id",sheet.template_id).eq("campaign_id",campaignId).eq("status","approved").single();
         if(templateError||!template)throw new Error("Modelo aprovado indisponível.");
-        if(active)setCustomFields(Array.isArray(template.schema?.inventory_schema)?template.schema.inventory_schema as SheetField[]:[]);
+        if(active){setCustomFields(Array.isArray(template.schema?.inventory_schema)?template.schema.inventory_schema as SheetField[]:[]);setSystemKey(typeof template.schema?.system_key==="string"?template.schema.system_key:null);}
       }catch{if(active)setMessage("Não foi possível carregar o inventário. Confira a conexão e a migration de inventário.");}
     }
     void load();return()=>{active=false;};
@@ -132,7 +136,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
         {item.category==="weapon"&&<p>Bônus de dano: +{item.damage_bonus} · {damageTypes[item.damage_type??"superficial"]}{item.equipped?" · entra no ataque V5":""}.</p>}
         {item.category==="armor"&&<p>Proteção: {item.protection}{item.equipped?" · reduz dano superficial recebido":""}.</p>}
         <p className="inventory-notes">{item.notes}</p>
-        {Object.entries(item.custom_values??{}).map(([key,value])=><p key={key}>{customFields.find(field=>field.id===key)?.label??key}: {Array.isArray(value)?value.join(", "):typeof value==="boolean"?(value?"Sim":"Não"):String(value)}</p>)}
+        {Object.entries(item.custom_values??{}).filter(([key])=>inventoryFieldFor(key,item.category)).map(([key,value])=><p key={key}>{customFields.find(field=>field.id===key)?.label??key}: {Array.isArray(value)?value.join(", "):typeof value==="boolean"?(value?"Sim":"Não"):String(value)}</p>)}
         <div className="actions">
           <button className="quiet" type="button" disabled={busy||!canEdit} onClick={()=>{setEditing(item);setDraft({name:item.name,category:item.category,quantity:item.quantity,resource_cost:item.resource_cost,damage_bonus:item.damage_bonus,damage_type:item.damage_type??"superficial",protection:item.protection,notes:item.notes,acquired:item.acquired,sort_order:item.sort_order,custom_values:item.custom_values??{}});}}>Editar {item.name}</button>
           <button className="quiet" type="button" disabled={busy||!canEdit} onClick={()=>void mutate(()=>createClient().from("character_inventory").delete().eq("id",item.id).eq("sheet_id",character.id).eq("version",item.version).select("id"),"Item removido.")}>Excluir {item.name}</button>
@@ -170,7 +174,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
         <label>Categoria<select value={draft.category} onChange={event=>setDraft({...draft,category:event.target.value as Category})}>{Object.entries(categories).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
         {([ ["quantity","Quantidade",1,999],["resource_cost","Custo em Recursos",0,10],["damage_bonus","Bônus de dano",0,10],["protection","Proteção",0,10],["sort_order","Ordem na lista",0,9999] ] as const).map(([key,label,min,max])=><label key={key}>{label}<input type="number" required min={min} max={max} value={draft[key]} onChange={event=>setDraft({...draft,[key]:Number(event.target.value)})}/></label>)}
         {draft.category==="weapon"&&<label>Tipo de dano<select value={draft.damage_type??"superficial"} onChange={event=>setDraft({...draft,damage_type:event.target.value as DamageType})}>{Object.entries(damageTypes).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>}
-        {customFields.map(field=><label key={field.id}>{field.label}{field.required?" (obrigatório)":""}
+        {customFields.filter(field=>inventoryFieldFor(field.id,draft.category)).map(field=><label key={field.id}>{field.label}{field.required?" (obrigatório)":""}
           {field.kind==="select"?<select required={field.required} value={String(draft.custom_values?.[field.id]??"")} onChange={event=>setDraft({...draft,custom_values:{...draft.custom_values,[field.id]:event.target.value}})}><option value="">Escolha</option>{field.options.map(option=><option key={option}>{option}</option>)}</select>
             :field.kind==="checkbox"?<input type="checkbox" required={field.required} checked={draft.custom_values?.[field.id]===true} onChange={event=>setDraft({...draft,custom_values:{...draft.custom_values,[field.id]:event.target.checked}})}/>
             :<input type={field.kind==="number"?"number":"text"} required={field.required} min={field.min??-1000000} max={field.max??1000000} step="any" maxLength={10000} value={Array.isArray(draft.custom_values?.[field.id])?(draft.custom_values?.[field.id] as string[]).join(", "):String(draft.custom_values?.[field.id]??"")} onChange={event=>{
@@ -184,6 +188,10 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
         {editing?.equipped&&<p className="notice">Desequipe o item antes de alterar sua categoria ou marcá-lo como pendente.</p>}
       </form>
     </article>
+    {systemKey?.startsWith("cyberpunk-red")&&<CprVehiclesPanel campaignId={campaignId} canEdit={canEdit} busy={busy} onAdd={(vehicle,upgrades)=>{
+      const custom_values:Record<string,FieldValue>={...cprVehicleCustomValues(vehicle),...(upgrades.length?{cp_melhorias:upgrades}:{})};
+      void mutate(()=>createClient().from("character_inventory").insert({...empty,name:vehicle.name,category:"vehicle",notes:`Veículo ${vehicle.kind}.`,custom_values,sheet_id:character.id,campaign_id:campaignId}).select("id"),`${vehicle.name} entrou no inventário.`);
+    }}/>}
     <CharacterShoppingLists campaignId={campaignId} sheetId={character.id} canEdit={canEdit} resources={resources} favorites={favorites}/>
   </section>;
 }

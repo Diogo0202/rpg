@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { sceneResult } from "../../shared/v20/scene.ts";
 import { readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { applyGrants, collectionPointRules, collectionPointStatus, grantedNumbers, grantProblems, itemPoints } from "../lib/creation-grants.ts";
@@ -6,6 +7,17 @@ import { lockedFieldIds, priorityPatch, priorityRules, tallyPriority } from "../
 import { characterNameField, creationGroups, identityFields, reconcileDependentValues, validateFields } from "../lib/sheet-creation.ts";
 import { SYSTEM_STARTERS } from "../lib/system-starters.ts";
 import { catalogProblem } from "../lib/creation-checks.ts";
+
+test("V20 resolves scene totals and rounds bashing after soak", () => {
+  assert.equal(sceneResult("initiative", [3, 3, 4, 1, 2]), "Iniciativa: 11.");
+  assert.match(sceneResult("initiative", [3, 3, 0, 1, 2]), /entre 1 e 10/);
+  assert.match(sceneResult("resisted", [2, 2]), /Empate/);
+  assert.match(sceneResult("resisted", [2, 5]), /Oponente vence com 3/);
+  assert.match(sceneResult("extended", [3, 4, 7]), /Meta atingida/);
+  assert.match(sceneResult("extended", [3, 0, 7]), /Faltam 4/);
+  assert.equal(sceneResult("soak", [7, 2], true), "Em Aplicar dano, informe 5 contundente(s). A ficha marcará 2 nível(is).");
+  assert.equal(sceneResult("soak", [1, 3]), "Todo o dano foi absorvido.");
+});
 
 test("V3 Amnésia follows Revised p.299 while approved legacy catalog costs remain valid", () => {
   const template = SYSTEM_STARTERS.find((starter) => starter.id === "vampire-v3").template;
@@ -185,7 +197,7 @@ test("V5: the predator chain applies and undoes its grants and Blood Potency fol
   flow.change("geracao", 13);
   assert.equal(flow.values.potencia_sangue, 2);
   // Resources counts toward Advantages, so the resources step shows that budget too.
-  assert.deepEqual(flow.problems(resources), ["Vantagens: 0 de 7 pontos."]);
+  assert.deepEqual(flow.problems(resources), []);
   // Advantages: 7 own points (Resources included); the predator's flaws are extra.
   const advantages = collectionPointRules(flow.template).find((rule) => rule.collection === "vantagens");
   flow.fill("traits", { vantagens: ["Aliados •••", "Refúgio (2)", "Contatos 1"] });
@@ -193,7 +205,7 @@ test("V5: the predator chain applies and undoes its grants and Blood Potency fol
   flow.fill("resources", { recursos: 1 });
   assert.equal(collectionPointStatus(flow.template, advantages, flow.values).complete, true);
   const traits = flow.steps.find((step) => step.step === "traits");
-  assert.ok(flow.problems(traits).some((problem) => problem.startsWith("Defeitos: 0 de 2")));
+  assert.ok(!flow.problems(traits).some((problem) => problem.startsWith("Defeitos: 0 de 2")));
   // Flaws come from the template's catalog at one of their costs.
   flow.fill("traits", { defeitos: [...flow.values.defeitos, "Vício ••"] });
   assert.ok(flow.problems(traits).some((problem) => problem.includes("Vício aceita 1 ponto")));

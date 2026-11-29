@@ -1,0 +1,185 @@
+.campaign-shelf {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid #283e39;
+  border-radius: 12px;
+  overflow: clip;
+  background: radial-gradient(ellipse at 40% 0%, #304941, #182e2b 78%);
+}
+
+.campaign-shelf::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 8px;
+  pointer-events: none;
+  background: #6b5943;
+  content: "";
+}
+
+.campaign-shelf-slot {
+  display: grid;
+  min-width: 0;
+  padding: clamp(12px, 2vw, 22px) clamp(8px, 1.5vw, 17px) 10px;
+  border-bottom: 8px solid #6b5943;
+  box-shadow: inset 0 -2px #a18b63, inset 0 -4px #273b33;
+}
+
+.campaign-volume {
+  --book-cloth: #285753;
+  --book-spine: #143b38;
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 178px;
+  border: 0;
+  border-radius: 6px 9px 9px 5px;
+  padding: 0;
+  background: transparent;
+  color: #f9f1de;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  perspective: 850px;
+  isolation: isolate;
+}
+
+.campaign-shelf-slot:nth-child(4n + 2) .campaign-volume {
+  --book-cloth: #374c70;
+  --book-spine: #202f4a;
+}
+
+.campaign-shelf-slot:nth-child(4n + 3) .campaign-volume {
+  --book-cloth: #683e4d;
+  --book-spine: #462836;
+}
+
+.campaign-shelf-slot:nth-child(4n + 4) .campaign-volume {
+  --book-cloth: #685438;
+  --book-spine: #463624;
+}
+
+.campaign-volume-pages,
+.campaign-volume-cover {
+  grid-area: 1 / 1;
+  border-radius: inherit;
+}
+
+.campaign-volume-pages {
+  margin: 4px 0 0 4px;
+  padding: 5px;
+  border: 1px solid #a99368;
+  background: repeating-linear-gradient(to bottom, #f2e7cb 0 2px, #d5c6a8 2px 3px, #ede0c2 3px 5px);
+  box-shadow: 3px 5px 8px #0a201c99;
+}
+
+.campaign-volume-pages::after {
+  display: block;
+  height: 100%;
+  border-radius: 2px 6px 6px 2px;
+  background: linear-gradient(90deg, #c3ad87, #f9f0da 13%, #f8efd9 94%, #e2d1ae);
+  content: "";
+}
+
+.campaign-volume-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 5px 5px 0;
+  padding: 17px 12px 15px max(15px, 9%);
+  border: 1px solid #e5cc925e;
+  background:
+    repeating-linear-gradient(135deg, #ffffff08 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, var(--book-spine) 0 6px, var(--book-cloth) 7px 100%);
+  transform-origin: left center;
+  backface-visibility: hidden;
+  transition: transform 160ms ease-out;
+  overflow-wrap: anywhere;
+}
+
+.campaign-volume-cover::before {
+  position: absolute;
+  inset: 7px 6px 7px 10px;
+  border: 1px solid #f2d28e56;
+  border-radius: 1px 5px 5px 1px;
+  pointer-events: none;
+  content: "";
+}
+
+.campaign-volume-role,
+.campaign-volume-action {
+  color: #ffe1a8;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.campaign-volume-role {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.campaign-volume-name {
+  font-family: var(--font-display, Georgia), serif;
+  font-size: clamp(1.05rem, 1.65vw, 1.22rem);
+  hyphens: auto;
+  font-weight: 700;
+  line-height: 1.14;
+}
+
+.campaign-volume-description {
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.campaign-volume-action {
+  align-self: stretch;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid #e9d39b66;
+}
+
+.campaign-volume:focus-visible {
+  outline: 2px solid #ffe1a8;
+  outline-offset: 3px;
+}
+
+.campaign-volume:disabled {
+  cursor: wait;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .campaign-volume:not(:disabled):not([data-opening]):hover .campaign-volume-cover {
+    transform: rotateY(-12deg);
+  }
+}
+
+.campaign-volume[data-opening="true"] {
+  z-index: 1;
+}
+
+.campaign-volume[data-opening="true"] .campaign-volume-cover {
+  animation: campaign-cover-open 400ms cubic-bezier(0.25, 0.65, 0.24, 1) both;
+}
+
+@keyframes campaign-cover-open {
+  to { transform: rotateY(-108deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campaign-volume .campaign-volume-cover {
+    transition: none;
+  }
+
+  .campaign-volume[data-opening="true"] .campaign-volume-cover {
+    animation: none;
+  }
+}

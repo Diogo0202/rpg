@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DICE_LIMITS, parseDice, randomInt, rollExpression, rollHunter, rollPool, rollSotdl, type DiceTerm } from "./dice";
+import { DICE_LIMITS, cprSheetBody, cprSheetEffects, parseDice, randomInt, rollCprDeathSave, rollCyberpunkRed, rollExpression, rollHunter, rollPool, rollSotdl, type DiceTerm } from "./dice";
 
 describe("parseDice", () => {
   it("returns the real dice/constant union for valid terms", () => {
@@ -82,6 +82,63 @@ describe("rollSotdl", () => {
     expect(() => rollSotdl(21)).toThrow("atributo");
     expect(() => rollSotdl(10, 11)).toThrow("Dádivas");
     expect(() => rollSotdl(10, 0, 0, 0)).toThrow("alvo");
+  });
+});
+
+describe("rollCyberpunkRed", () => {
+  it("adds STAT, skill and modifier; a 10 adds one more d10 and a 1 subtracts one", () => {
+    for (let index = 0; index < 200; index++) {
+      const roll = rollCyberpunkRed(5, 3, -1, 12);
+      const d10 = roll.terms[0]!.rolls[0]!;
+      const extra = roll.terms[1]?.rolls[0];
+      expect(roll.cpr!.critical).toBe(d10 === 10);
+      expect(roll.cpr!.fumble).toBe(d10 === 1);
+      const swing = d10 === 10 ? extra! : d10 === 1 ? -extra! : 0;
+      if (d10 !== 10 && d10 !== 1) expect(roll.terms[1]!.rolls).toEqual([]);
+      expect(roll.total).toBe(d10 + swing + 8 - 1);
+      expect(roll.cpr!.success).toBe(roll.total > 12);
+    }
+  });
+
+  it("rolls without a DV and validates bounds", () => {
+    expect(rollCyberpunkRed(4).cpr!.success).toBeNull();
+    expect(() => rollCyberpunkRed(11)).toThrow("atributo");
+    expect(() => rollCyberpunkRed(5, 11)).toThrow("perícia");
+    expect(() => rollCyberpunkRed(5, 0, 11)).toThrow("modificador");
+    expect(() => rollCyberpunkRed(5, 0, 0, 41)).toThrow("DV");
+  });
+
+  it("passes the death save only under BODY", () => {
+    for (let index = 0; index < 50; index++) {
+      const save = rollCprDeathSave(6, 2);
+      const die = save.terms[0]!.rolls[0]!;
+      expect(save.total).toBe(die + 2);
+      expect(save.cpr!.success).toBe(die + 2 < 6);
+    }
+    expect(rollCprDeathSave(14).cpr!.deathSave!.body).toBe(14);
+    expect(() => rollCprDeathSave(15)).toThrow("COR");
+  });
+});
+
+describe("cprSheetEffects and cprSheetBody", () => {
+  it("keeps enabled effects that meet the roll tags and skips the rest", () => {
+    const effects = [
+      { label: "Escâner", delta: 2, enabled: true, applies_to_tags: ["armeiro"], exempt_tags: [], remaining_scenes: null },
+      { label: "Desligado", delta: 3, enabled: false, applies_to_tags: ["armeiro"], exempt_tags: [] },
+      { label: "Acabou", delta: 1, enabled: true, applies_to_tags: ["armeiro"], exempt_tags: [], remaining_scenes: 0 },
+      { label: "Isento", delta: 1, enabled: true, applies_to_tags: ["tec"], exempt_tags: ["armeiro"] },
+      { label: "Outro", delta: 1, enabled: true, applies_to_tags: ["ref"] },
+      "lixo", null, { enabled: true, delta: 1.5, applies_to_tags: ["armeiro"] },
+    ];
+    expect(cprSheetEffects(effects, ["tec", "armeiro"])).toEqual([{ label: "Escâner", delta: 2 }]);
+    expect(cprSheetEffects("nada", ["tec"])).toEqual([]);
+  });
+
+  it("uses COR total, else COR plus implants, capped at 14", () => {
+    expect(cprSheetBody({ cor_total: 12, cor: 6 })).toBe(12);
+    expect(cprSheetBody({ cor: 6, cor_implantes: 2 })).toBe(8);
+    expect(cprSheetBody({ cor: 13, cor_implantes: 4 })).toBe(14);
+    expect(cprSheetBody({})).toBeNull();
   });
 });
 

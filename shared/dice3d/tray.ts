@@ -5,7 +5,7 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { kiteLayout, solid } from "./geometry.ts";
+import { polygonLayout, solid, TRIANGLE_UVS } from "./geometry.ts";
 import { DIE_RADIUS, STEP, simulateThrow, startOf, trayHalfExtent, type Throw } from "./simulate.ts";
 import { simulateInWorker } from "./simulate-client.ts";
 import { seededRandom } from "./random.ts";
@@ -32,16 +32,12 @@ function faceGeometry(kind: DieKind): BufferGeometry {
     const width = u1 - u0;
     const height = v1 - v0;
     const normal = shape.normals[index];
-    if (kind === "d10") {
-      const corners = kiteLayout(index).map(([u, v]): [number, number] => [u0 + u * width, v0 + v * height]);
-      for (const corner of [0, 1, 2, 0, 2, 3]) push(face[corner], normal, corners[corner]);
-    } else if (face.length === 3) {
-      push(face[0], normal, [u0 + width / 2, v1 - height * 0.04]);
-      push(face[1], normal, [u0 + width * 0.015, v1 - height * 0.88]);
-      push(face[2], normal, [u1 - width * 0.015, v1 - height * 0.88]);
-    } else {
-      const corners: [number, number][] = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
-      for (const corner of [0, 1, 2, 0, 2, 3]) push(face[corner], normal, corners[corner]);
+    const layout = kind === "d10" || kind === "d12" ? polygonLayout(kind, index)
+      : face.length === 3 ? TRIANGLE_UVS
+      : [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const corners = layout.map(([u, v]): [number, number] => [u0 + u * width, v0 + v * height]);
+    for (let corner = 1; corner < face.length - 1; corner++) {
+      for (const vertex of [0, corner, corner + 1]) push(face[vertex], normal, corners[vertex]);
     }
   });
   const geometry = new BufferGeometry();
@@ -288,6 +284,7 @@ export class DiceTray {
     const worldUp = new Vector3(0, 1, 0);
     const turns = this.dice.map((die) => {
       const start = die.group.quaternion.clone();
+      if (die.request.kind === "d4") return { start, end: start };
       const mesh = die.group.children[0] as Mesh;
       const localUp = worldUp.clone().applyQuaternion(start.clone().invert());
       const numeral = numeralUp(mesh.geometry, localUp).applyQuaternion(start).setY(0);
@@ -391,7 +388,8 @@ export class DiceTray {
       const start = performance.now();
       const tick = (now: number) => {
         if (this.disposed || run !== this.run) return resolve(thrown);
-        const elapsed = (now - start) / 1000;
+        // The first animation frame can carry a timestamp from before this roll started.
+        const elapsed = Math.max(0, (now - start) / 1000);
         this.pose(thrown, Math.min(elapsed, duration) / STEP);
         this.settle(focus, easeInOut(unit((elapsed - (duration - CAMERA_LEAD)) / CAMERA_TIME)), unit((elapsed - duration) / SETTLE));
         this.render();

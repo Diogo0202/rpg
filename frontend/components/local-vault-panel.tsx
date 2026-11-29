@@ -9,7 +9,6 @@ import {
   createVaultBackup,
   mechanicallyEquivalentFields,
   MAX_VAULT_DOCUMENTS,
-  parseBackupText,
   validateBackup,
   type SheetBackup,
 } from "../lib/sheet-backup";
@@ -105,7 +104,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
   const [renameDrafts, setRenameDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [importText, setImportText] = useState("");
+  const [importing, setImporting] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const mayCopy = canEditSheets || canManageTemplates;
   const key = vaultKey(viewerId);
@@ -286,37 +285,54 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
       if(error||!data)throw new Error("A restauração foi recusada. Confira o modelo, as permissões e a migration de restauração.");
       const row=(Array.isArray(data)?data[0]:data)as RemoteSheet;
       setSheets(current=>[...current,row]);
-      setNotice("Nova ficha restaurada na campanha, com efeitos e inventário. Selecione-a na barra da sessão para editar.");
+      setNotice(backup.portrait_data
+        ? "Ficha restaurada. Abra a ficha para enviar a foto principal."
+        : "Nova ficha restaurada na campanha, com efeitos e inventário. Selecione-a na barra da sessão para editar.");
     }catch(error){if(liveContext.current.key===requestedKey&&liveContext.current.campaignId===campaignId)setNotice(error instanceof Error?error.message:"Falha ao restaurar a ficha.");}
     finally{if(liveContext.current.key===requestedKey&&liveContext.current.campaignId===campaignId)setBusy(false);}
-  }
-
-  function importCopies() {
-    try {
-      const backups = parseBackupText(importText);
-      if (backups.length === 0) throw new Error("O arquivo não contém fichas.");
-      if (copies.length + backups.length > MAX_VAULT_DOCUMENTS) throw new Error("A importação ultrapassa o limite de 50 fichas.");
-      const imported = backups.map((backup) => makeStoredCopy(backup));
-      if (commit([...copies, ...imported], `${imported.length} ficha(s) importada(s) apenas para este cofre local.`)) setImportText("");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "A importação foi recusada.");
-    }
   }
 
   async function readImportFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
-    if (file.size > 50 * 1_048_576) { setNotice("O arquivo ultrapassa o limite de 50 MB."); return; }
-    try { setImportText(await file.text()); setNotice("Arquivo carregado. Revise e importe para o cofre local."); }
-    catch { setNotice("Não foi possível ler o arquivo selecionado."); }
+    if (!file || !loaded || importing) return;
+    const context = { key, campaignId };
+    const isCurrent = () => liveContext.current.key === context.key && liveContext.current.campaignId === context.campaignId;
+    setImporting(true);
+    try {
+      const { readSheetPdf } = await import("../lib/sheet-pdf");
+      const backups = await readSheetPdf(file);
+      if (!isCurrent()) return;
+      const current = copiesRef.current;
+      if (current.length + backups.length > MAX_VAULT_DOCUMENTS) throw new Error("A importação ultrapassa o limite de 50 fichas.");
+      commit([...current, ...backups.map((backup) => makeStoredCopy(backup))], `${backups.length} ficha(s) importada(s) para este cofre local.`);
+    } catch (error) {
+      if (isCurrent()) setNotice(error instanceof Error ? error.message : "A importação foi recusada.");
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  async function downloadPdf(backup: SheetBackup) {
+    try {
+      const { createSheetPdf } = await import("../lib/sheet-pdf");
+      const bytes = await createSheetPdf(backup);
+      const url = URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: "application/pdf" }));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.pdf`;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Não foi possível exportar o PDF.");
+    }
   }
 
   function openPrintable(backup: SheetBackup) {
     const url = URL.createObjectURL(new Blob([printableSheetHtml(backup)], { type: "text/html;charset=utf-8" }));
     window.open(url, "_blank", "noopener,noreferrer");
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    setNotice("Solicitei a abertura da versão de impressão em uma nova aba. Use a opção Imprimir do navegador e escolha salvar como PDF; se a aba não aparecer, confira o bloqueio de pop-ups.");
+    setNotice("A versão de impressão abre em uma nova aba. Para gerar um arquivo que pode ser importado, escolha Exportar PDF.");
   }
 
   const visibleCopies = useMemo(() => filterAndSortVault(copies.map((row) => ({ ...row, name: row.backup.name, system: row.backup.template.name, concept: row.metadata?.concept ?? "", tags: row.metadata?.tags ?? [], level: row.metadata?.level ?? null })), { query, level: levelFilter, tag: tagFilter, sort }), [copies, query, levelFilter, tagFilter, sort]);
@@ -363,22 +379,21 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
           <button type="button" disabled={busy} onClick={() => saveMetadata(row)}>Salvar metadados</button>
         </fieldset>
         <div className={styles.actions}><button type="button" disabled={busy || !loaded} onClick={() => renameCopy(row)}>Salvar nome</button><button type="button" onClick={() => duplicateCopy(row)} disabled={busy || !loaded || copies.length >= MAX_VAULT_DOCUMENTS}>Duplicar</button>
-          <button type="button" disabled={busy} onClick={() => downloadJson(`${row.backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.json`, row.backup)}>Exportar JSON</button><button type="button" disabled={busy} onClick={() => openPrintable(row.backup)}>Abrir versão de impressão / salvar PDF</button>
+          <button type="button" disabled={busy} onClick={() => downloadJson(`${row.backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.json`, row.backup)}>Exportar JSON</button><button type="button" disabled={busy} onClick={() => void downloadPdf(row.backup)}>Exportar PDF</button><button type="button" disabled={busy} onClick={() => openPrintable(row.backup)}>Versão de impressão</button>
+          {row.backup.portrait_data && <small className={styles.muted}>A cópia local mantém a foto. Envie-a pela ficha após restaurar na campanha.</small>}
           <button type="button" disabled={busy||!mayCopy||!compatibleTemplate(row.backup)} onClick={()=>void restoreRemote(row.backup)}>Restaurar cópia na campanha</button>
           <button type="button" className={styles.danger} disabled={busy || !loaded} onClick={() => commit(copies.filter((item) => item.id !== row.id), "Cópia removida apenas do cofre local.")}>Excluir</button></div>
       </li>)}</ul>}
     </section>
 
     <section className={styles.portability} aria-labelledby="vault-transfer-title">
-      <h3 id="vault-transfer-title">Portabilidade JSON</h3>
+      <h3 id="vault-transfer-title">Importação e exportação</h3>
       <div className={styles.actions}><button type="button" disabled={copies.length === 0} onClick={() => {
         try { downloadJson("rpg-nexus-cofre.json", createVaultBackup(copies.map((row) => row.backup))); setNotice("Backup completo do cofre preparado para baixar."); }
         catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o backup."); }
       }}>Exportar cofre completo</button></div>
-      <label className={styles.fileInput}>Selecionar arquivo JSON<input disabled={busy} type="file" accept="application/json,.json" onChange={(event) => void readImportFile(event)} /></label>
-      <label className={styles.importLabel}>Ou cole o conteúdo JSON<textarea disabled={busy} value={importText} onChange={(event) => setImportText(event.target.value)} rows={6} maxLength={50 * 1_048_576} placeholder="Backup de uma ficha ou do cofre completo" /></label>
-      <div className={styles.actions}><button type="button" onClick={importCopies} disabled={busy || !loaded || !importText.trim() || copies.length >= MAX_VAULT_DOCUMENTS}>Validar e importar para cofre local</button></div>
-      <p className={styles.muted}>O arquivo individual aceita até 1 MB. O backup completo aceita até 50 fichas e 50 MB. Expressões de fórmula e rolagem são texto, nunca executado durante a importação.</p>
+      <label className={styles.fileInput}>{importing ? "Importando…" : "Importar PDF"}<input disabled={busy || importing || !loaded || copies.length >= MAX_VAULT_DOCUMENTS} type="file" accept="application/pdf,.pdf" onChange={(event) => void readImportFile(event)} /></label>
+      <p className={styles.muted}>Selecione um PDF gerado em Exportar PDF no RPG Atlas, de até 10 MB.</p>
     </section>
   </section>;
 }

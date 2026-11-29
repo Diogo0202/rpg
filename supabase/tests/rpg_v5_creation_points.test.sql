@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(16);
 
 insert into auth.users (id, aud, role, email)
 values ('16000000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'points-master@example.test');
@@ -53,6 +53,13 @@ select ok('vantagens_pontos' = any(pg_temp.violations('{"predador":null,"potenci
 select ok('defeitos_pontos' = any(pg_temp.violations('{"defeitos":[]}')), 'two points of flaws are required');
 select ok('defeitos_pontos' = any(pg_temp.violations('{"defeitos":[3]}')), 'non-text flaws are refused');
 select is(private.creation_item_points('Aliados (12)'), 12, 'a trailing number in parentheses is the item''s worth');
+
+update public.system_templates
+   set schema = schema || '{"system_key":"vampire-v5"}'::jsonb
+ where id = '36000000-0000-0000-0000-000000000001';
+select is(pg_temp.violations('{"recursos":0,"vantagens":["Rebanho ••"],"defeitos":[]}'), array[]::text[], 'V5 may skip both personal collections');
+select is(pg_temp.violations('{"recursos":1,"vantagens":["Rebanho ••"],"defeitos":[]}'), array['vantagens_pontos'], 'spending on Resources keeps the V5 advantage budget');
+select is(pg_temp.violations('{"defeitos":["Vício •"]}'), array['defeitos_pontos'], 'a selected V5 flaw still needs the exact budget');
 
 select * from finish();
 rollback;

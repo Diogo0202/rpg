@@ -389,6 +389,103 @@ def roll_sotdl_fate() -> SotdlFateResponse:
     return SotdlFateResponse(die=die, outcome=outcome, verdict=verdict)
 
 
+# Cyberpunk RED (livro básico v1.2x, sem fonte local; todos os números marcados "conferir no livro"):
+# 1d10 + STAT + perícia + modificadores contra a DV. Um 10 natural rola mais 1d10 e soma (crítico);
+# um 1 natural rola mais 1d10 e subtrai (falha crítica). O dado extra não explode de novo.
+# Sucesso quando o total supera a DV (empate fica com quem defende; conferir no livro).
+class CprRollRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    stat: StrictInt = Field(ge=0, le=10)
+    skill: StrictInt = Field(default=0, ge=0, le=10)
+    modifier: StrictInt = Field(default=0, ge=-10, le=10)
+    dv: StrictInt | None = Field(default=None, ge=0, le=40)
+    chronicle: RollChronicleContext | None = None
+
+
+class CprRollResponse(BaseModel):
+    stat: int
+    skill: int
+    modifier: int
+    d10: int
+    extra_die: int | None
+    critical: bool
+    fumble: bool
+    total: int
+    dv: int | None
+    success: bool | None
+    verdict: str
+
+
+def roll_cyberpunk_red(payload: CprRollRequest) -> CprRollResponse:
+    d10 = secrets.randbelow(10) + 1
+    critical = d10 == 10
+    fumble = d10 == 1
+    extra_die = secrets.randbelow(10) + 1 if critical or fumble else None
+    swing = (extra_die or 0) * (-1 if fumble else 1)
+    total = d10 + swing + payload.stat + payload.skill + payload.modifier
+    success = None if payload.dv is None else total > payload.dv
+    if success is None:
+        verdict = "Crítico" if critical else "Falha crítica" if fumble else "Rolado"
+    else:
+        verdict = ("Sucesso crítico" if critical else "Sucesso") if success else ("Falha crítica" if fumble else "Falha")
+    return CprRollResponse(
+        stat=payload.stat, skill=payload.skill, modifier=payload.modifier, d10=d10, extra_die=extra_die,
+        critical=critical, fumble=fumble, total=total, dv=payload.dv, success=success, verdict=verdict,
+    )
+
+
+# Salvamento contra a morte: 1d10 + penalidade acumulada; passa quando fica abaixo de COR.
+# Um 10 natural sempre falha (conferir no livro).
+class CprDeathSaveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # COR with implants reaches 12 or 14 with a Linear Frame.
+    body: StrictInt = Field(ge=0, le=14)
+    penalty: StrictInt = Field(default=0, ge=0, le=10)
+
+
+class CprDeathSaveResponse(BaseModel):
+    body: int
+    penalty: int
+    die: int
+    total: int
+    success: bool
+    verdict: str
+
+
+def roll_cpr_death_save(payload: CprDeathSaveRequest) -> CprDeathSaveResponse:
+    die = secrets.randbelow(10) + 1
+    total = die + payload.penalty
+    success = die != 10 and total < payload.body
+    return CprDeathSaveResponse(body=payload.body, penalty=payload.penalty, die=die, total=total, success=success,
+                                verdict="Sobrevive" if success else "Morre")
+
+
+# Humanity lost when an implant is installed during play: roll its dice ("2d6", "4d6", "1d6/2" rounds down).
+# Character creation uses the fixed average instead (cyberware_picks).
+class CprHumanityRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dice: Annotated[str, Field(pattern=r"^[1-9]d(4|6|8|10|12)(/2)?$")]
+    implant: Annotated[str, Field(min_length=1, max_length=160)] | None = None
+
+
+class CprHumanityResponse(BaseModel):
+    dice: str
+    implant: str | None
+    rolls: list[int]
+    total: int
+
+
+def roll_cpr_humanity_loss(payload: CprHumanityRequest) -> CprHumanityResponse:
+    count, rest = payload.dice.split("d", 1)
+    sides, _, divisor = rest.partition("/")
+    rolls = [secrets.randbelow(int(sides)) + 1 for _ in range(int(count))]
+    total = sum(rolls) // 2 if divisor else sum(rolls)
+    return CprHumanityResponse(dice=payload.dice, implant=payload.implant, rolls=rolls, total=total)
+
+
 # Vampiro V3 (Revisado): the rules live in app/services/v3_vampire.py (marked for checking in the book);
 # re-exported here so every system roller is reachable from one module.
 from app.services.v3_vampire import (  # noqa: E402

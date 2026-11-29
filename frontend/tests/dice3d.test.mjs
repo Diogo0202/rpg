@@ -8,11 +8,12 @@ import { landedValue, simulateThrow } from "../../shared/dice3d/simulate.ts";
 import { seedFrom } from "../../shared/dice3d/random.ts";
 import { sotdlDice, sotdlFateDice } from "../../shared/dice3d/sotdl.ts";
 import { diceStyleFor } from "../../shared/dice3d/styles.ts";
+import { cprDeathSaveDice, cprDeathSaveResult, cprDice, cprResult } from "../../shared/dice3d/cyberpunk-red.ts";
 import { hunterDice } from "../../shared/dice3d/hunter.ts";
 import { equation, expressionResult, poolResult, resultText, sotdlFateResult, sotdlResult } from "../../shared/dice3d/result.ts";
 
 test("sólidos têm normais para fora e faces opostas somando faces + 1", () => {
-  for (const kind of ["d20", "d6", "d10"]) {
+  for (const kind of ["d20", "d6", "d8", "d10", "d12"]) {
     const shape = solid(kind);
     assert.deepEqual([...shape.values].sort((a, b) => a - b), shape.faces.map((_, index) => index + 1));
     shape.faces.forEach((face, index) => {
@@ -25,7 +26,7 @@ test("sólidos têm normais para fora e faces opostas somando faces + 1", () => 
 });
 
 test("existe uma simetria levando qualquer face a qualquer outra", () => {
-  for (const kind of ["d20", "d6", "d10"]) {
+  for (const kind of ["d4", "d6", "d8", "d10", "d12", "d20"]) {
     const shape = solid(kind);
     for (let from = 0; from < shape.faces.length; from++) {
       const to = (from * 7 + 3) % shape.faces.length;
@@ -55,6 +56,22 @@ test("cada dado pousa na face pedida, com 1, 3 e 11 dados", () => {
   }
 });
 
+test("D4, D8 e D12 exibem cada valor sorteado em uma bandeja mista", () => {
+  const d4 = solid("d4");
+  d4.faces.forEach((face, index) => {
+    assert.ok(!face.includes(index));
+    assert.ok(d4.vertices[index].dot(d4.normals[index]) < -0.999);
+  });
+  for (let seed = 0; seed < 12; seed++) {
+    const requests = [
+      { kind: "d4", value: seed % 4 + 1, role: "main" },
+      { kind: "d8", value: seed % 8 + 1, role: "main" },
+      { kind: "d12", value: seed + 1, role: "main" },
+    ];
+    assert.deepEqual(simulateThrow(requests, seed).tracks.map(landedValue), requests.map((die) => die.value));
+  }
+});
+
 test("mesma rolagem e mesmo seed geram a mesma trajetória", () => {
   const seed = seedFrom("rolagem-123");
   const first = simulateThrow(requestsFor(4, 3), seed);
@@ -80,6 +97,23 @@ test("mapeadores do SotDL marcam o d6 que vale e o papel de cada dado", () => {
   assert.deepEqual(sotdlFateDice(6), [{ kind: "d6", value: 6, role: "fate" }]);
   assert.equal(diceStyleFor("shadow-demon-lord").splatter, "#8f1d14");
   assert.equal(diceStyleFor("sistema-sem-estilo").id, "shadow-demon-lord");
+});
+
+test("mapeador do Cyberpunk RED soma o d10 extra do crítico e subtrai o da falha crítica", () => {
+  assert.deepEqual(cprDice({ d10: 6, extraDie: null, fumble: false }), [{ kind: "d10", value: 6, role: "main" }]);
+  assert.deepEqual(cprDice({ d10: 10, extraDie: 4, fumble: false })[1], { kind: "d10", value: 4, role: "boon" });
+  assert.deepEqual(cprDice({ d10: 1, extraDie: 7, fumble: true })[1], { kind: "d10", value: 7, role: "bane" });
+  assert.deepEqual(cprDeathSaveDice(3), [{ kind: "d10", value: 3, role: "fate" }]);
+  const crit = cprResult({ d10: 10, extraDie: 4, fumble: false, critical: true, base: 9, modifier: -1, total: 22, dv: 15, success: true });
+  assert.deepEqual(crit.parts.map((part) => part.value), [10, 4, 9, -1]);
+  assert.equal(crit.verdict, "Sucesso crítico");
+  assert.equal(crit.tone, "critical");
+  const fumble = cprResult({ d10: 1, extraDie: 7, fumble: true, critical: false, base: 8, modifier: 0, total: 2, dv: null, success: null });
+  assert.equal(fumble.parts[1].value, -7);
+  assert.equal(fumble.against, undefined);
+  assert.equal(fumble.tone, "failure");
+  assert.equal(cprDeathSaveResult(3, 2, 6, true).total, 5);
+  assert.equal(diceStyleFor("cyberpunk-red").id, "cyberpunk-red");
 });
 
 test("Caçador preserva todos os dados de Desespero ao limitar a bandeja", () => {

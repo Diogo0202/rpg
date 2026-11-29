@@ -34,14 +34,19 @@ export function SheetImport({ onImported }: { onImported: (id: string) => void }
     }
   };
   return <div>
-    <Btn variant="outline" disabled={busy} onClick={() => input.current?.click()}><Upload className="size-4" aria-hidden />{busy ? "Importando…" : "Importar JSON"}</Btn>
-    <input ref={input} type="file" accept="application/json,.json" className="sr-only" aria-label="Arquivo JSON de fichas" onChange={async (event) => {
+    <Btn variant="outline" disabled={busy} onClick={() => input.current?.click()}><Upload className="size-4" aria-hidden />{busy ? "Importando…" : "Importar ficha"}</Btn>
+    <input ref={input} type="file" accept="application/pdf,.pdf,application/json,.json" className="sr-only" aria-label="Arquivo PDF ou JSON de fichas" onChange={async (event) => {
       const file = event.target.files?.[0]; event.target.value = "";
       if (!file) return;
       setBusy(true); setError("");
       try {
-        if (file.size > 50 * 1048576) throw new Error("O arquivo ultrapassa 50 MB.");
-        await importDocs(parseBackupText(await file.text()));
+        if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+          const { readSheetPdf } = await import("@/lib/sheet-pdf");
+          await importDocs(await readSheetPdf(file));
+        } else {
+          if (file.size > 50 * 1048576) throw new Error("O arquivo ultrapassa 50 MB.");
+          await importDocs(parseBackupText(await file.text()));
+        }
       } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível importar."); }
       finally { setBusy(false); }
     }} />

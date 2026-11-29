@@ -12,6 +12,7 @@ import { useNexus, outboxSummary } from "@/lib/nexus/store";
 import { SYSTEM_STARTERS } from "@/lib/system-starters";
 import type { JsonValue } from "@/lib/mobile-sync";
 import { readThemeMode, saveThemeMode, type ThemeMode } from "@/lib/theme";
+import { downloadJson } from "@/lib/download-json";
 
 export const Route = createFileRoute("/mais")({
   head: () => ({
@@ -27,11 +28,12 @@ export const Route = createFileRoute("/mais")({
 
 type MusicLink = { title: string; url: string };
 type Section = "inicio" | "music" | "library" | "assistant" | "settings" | "one-ring";
+const assistantTab = { id: "assistant", label: "Assistente", icon: Bot } as const;
 const NAV_ITEMS: { id: Section; label: string; icon: typeof BookOpen }[] = [
   { id: "inicio", label: "Mais", icon: BookOpen },
   { id: "music", label: "Música", icon: Music2 },
   { id: "library", label: "Biblioteca", icon: Library },
-  { id: "assistant", label: "Assistente", icon: Bot },
+  ...(!import.meta.env.VITE_ANDROID_APK ? [assistantTab] : []),
   { id: "settings", label: "Configurações", icon: Settings },
   { id: "one-ring", label: "O Um Anel", icon: Users },
 ];
@@ -42,6 +44,7 @@ function spotifyUrl(value: string): string | null {
     const url = new URL(value.trim());
     return url.protocol === "https:" &&
       SPOTIFY_HOSTS.has(url.hostname.toLowerCase()) &&
+      !url.port &&
       !url.username &&
       !url.password
       ? url.toString()
@@ -49,6 +52,20 @@ function spotifyUrl(value: string): string | null {
   } catch {
     return null;
   }
+}
+
+function spotifyEmbed(value: string): { src: string; height: number } | null {
+  const safe = spotifyUrl(value);
+  if (!safe) return null;
+  const url = new URL(safe);
+  if (url.hostname !== "open.spotify.com") return null;
+  const match = /^\/(?:intl-[a-z-]+\/)?(track|episode|playlist|album|artist|show)\/([A-Za-z0-9]{22})\/?$/.exec(url.pathname);
+  if (!match) return null;
+  const [, kind, id] = match;
+  return {
+    src: `https://open.spotify.com/embed/${kind}/${id}`,
+    height: kind === "track" || kind === "episode" || kind === "show" ? 152 : 352,
+  };
 }
 
 function MaisRouteLayout() {
@@ -104,7 +121,7 @@ function MaisHome() {
             >
               Música{" "}
               <span className="block text-sm font-normal text-ink-muted">
-                Links Spotify sem login
+                Player e links do Spotify
               </span>
             </button>
             <button
@@ -116,13 +133,13 @@ function MaisHome() {
                 Modelos e importação de fichas
               </span>
             </button>
-            <button
+            {!import.meta.env.VITE_ANDROID_APK && <button
               className="tap rounded-lg border border-border p-3 text-left font-semibold text-ink"
               onClick={() => setSection("assistant")}
             >
               Assistente{" "}
               <span className="block text-sm font-normal text-ink-muted">Estado da conexão</span>
-            </button>
+            </button>}
             <button
               className="tap rounded-lg border border-border p-3 text-left font-semibold text-ink sm:col-span-2"
               onClick={() => setSection("settings")}
@@ -137,7 +154,7 @@ function MaisHome() {
       )}
       {section === "music" && <MusicPanel />}
       {section === "library" && <LibraryPanel />}
-      {section === "assistant" && (
+      {!import.meta.env.VITE_ANDROID_APK && section === "assistant" && (
         <Panel title="Assistente">
           <Tag tone="warn">Desconectado</Tag>
           <p className="mt-3 text-sm text-ink">
@@ -154,6 +171,9 @@ function MaisHome() {
 function MusicPanel() {
   const { list, create, update, remove } = useNexus();
   const links = list<MusicLink>("music_links");
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const playing = links.find((item) => item.id === playingId);
+  const player = playing ? spotifyEmbed(playing.data.url) : null;
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -192,10 +212,18 @@ function MusicPanel() {
   };
   return (
     <div className="space-y-4">
-      <Panel title="Música">
-        <p className="mb-3 text-sm text-ink-muted">
-          Cadastre links públicos do Spotify. Não há OAuth nem reprodução integrada.
-        </p>
+      {player && playing && <Panel title={playing.data.title} actions={<Btn variant="outline" size="sm" onClick={() => setPlayingId(null)}>Fechar player</Btn>}>
+        <iframe
+          title={`Spotify: ${playing.data.title}`}
+          src={player.src}
+          height={player.height}
+          className="block w-full rounded-xl border-0"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          allowFullScreen
+        />
+      </Panel>}
+      <Panel title="Spotify">
+        <p className="mb-3 text-sm text-ink-muted">Cole o link de uma faixa ou playlist para ouvir no painel. Links curtos abrem no Spotify.</p>
         <form className="grid gap-2 sm:grid-cols-2" onSubmit={(e) => void save(e)}>
           <label className="text-sm font-semibold text-ink">
             Título
@@ -240,16 +268,13 @@ function MusicPanel() {
           {links.map((item) => (
             <li key={item.id}>
               <Panel>
-                <p className="font-semibold text-ink">{item.data.title}</p>
-                <a
-                  href={spotifyUrl(item.data.url) ?? undefined}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="break-all text-sm text-ink underline"
-                >
-                  Abrir no Spotify
-                </a>
-                <div className="mt-3 flex gap-2">
+                <p className="break-words font-semibold text-ink">{item.data.title}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {spotifyEmbed(item.data.url) && <Btn size="sm" onClick={() => setPlayingId(item.id)} disabled={playingId === item.id}>
+                    <Music2 className="size-4" aria-hidden />
+                    {playingId === item.id ? "No player" : "Abrir player"}
+                  </Btn>}
+                  <a href={spotifyUrl(item.data.url) ?? undefined} target="_blank" rel="noopener noreferrer" className="px-2 py-2 text-sm text-ink underline">Abrir no Spotify</a>
                   <Btn
                     size="sm"
                     variant="outline"
@@ -384,13 +409,7 @@ export function SettingsPanel() {
   const backup = async () => {
     if (!engine) return;
     const data = await engine.exportPendingDrafts();
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const href = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = href;
-    link.download = `rpg-atlas-pendencias-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(href), 1000);
+    await downloadJson(`rpg-atlas-pendencias-${new Date().toISOString().slice(0, 10)}.json`, data);
   };
   const clear = async () => {
     if (!ready || busy) return;
@@ -442,13 +461,19 @@ export function SettingsPanel() {
             >
               Demon Lord
             </Btn>
+            <Btn
+              variant={themeMode === "neon" ? "forest" : "outline"}
+              aria-pressed={themeMode === "neon"}
+              onClick={() => changeTheme("neon")}
+            >
+              Noite Neon
+            </Btn>
           </div>
         </Panel>
         <WallpaperSettings />
         <Panel title="Backup e limpeza">
           <p className="mb-3 text-sm text-ink">
-            Há {summary.total} operação(ões) pendentes na campanha aberta. A exportação solicita ao
-            navegador um arquivo JSON desta fila.
+            Há {summary.total} operação(ões) pendentes na campanha aberta. Você pode exportar esta fila em JSON.
           </p>
           <div className="flex flex-wrap gap-2">
             <Btn
@@ -483,8 +508,7 @@ export function SettingsPanel() {
           <AlertDialog.Description className="mt-2 text-sm text-ink-muted">
             Esta ação remove todas as campanhas desta conta neste aparelho, incluindo operações
             pendentes. O contador e a exportação acima cobrem somente a campanha aberta. Exporte
-            cada fila que deseja preservar antes de confirmar; o clique de exportação não confirma
-            que o navegador gravou o arquivo.
+            cada fila que deseja preservar e confira os arquivos antes de confirmar.
           </AlertDialog.Description>
           <div className="mt-5 flex flex-wrap justify-end gap-2">
             <AlertDialog.Cancel asChild>

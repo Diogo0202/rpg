@@ -32,6 +32,7 @@ from app.routes.v5_actions import router as v5_actions_router
 from app.routes.second_inquisition import router as second_inquisition_router
 from app.routes.chronicle import router as chronicle_router
 from app.routes.system_rolls import router as system_rolls_router
+from app.routes.v20 import router as v20_router
 from app.routes.ai_assistance import router as ai_assistance_router
 from app.routes.mobile_sync import router as mobile_sync_router
 from app.routes.marketplace import router as marketplace_router
@@ -55,6 +56,7 @@ app.include_router(v5_sanguine_router)
 app.include_router(second_inquisition_router)
 app.include_router(chronicle_router)
 app.include_router(system_rolls_router)
+app.include_router(v20_router)
 app.include_router(ai_assistance_router)
 app.include_router(mobile_sync_router)
 app.include_router(marketplace_router)

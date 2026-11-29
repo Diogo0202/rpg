@@ -24,6 +24,8 @@ vi.mock("@/lib/nexus/store", () => ({
   useNexus: () => ({
     list: (type: string) => nexus.records[type] ?? [],
     get: (type: string, id?: string) => nexus.records[type]?.find((record) => record.id === id),
+    campaignId: "campanha-demonstrativa",
+    ready: true,
     mode: nexus.mode,
     create: nexus.create,
     update: nexus.update,
@@ -82,14 +84,16 @@ describe("WorldPanel", () => {
     );
   });
 
-  it("does not offer the tactical map creator on mobile", () => {
-    addRecord("maps", "map-1", { name: "Sala", columns: 8, rows: 8, description: "" });
-    addRecord("map_pins", "pin-1", { map_id: "map-1", label: "Entrada", x: 0.5, y: 0.5, note: "" });
+  it("lists local maps and queues the creation of a new map", async () => {
+    addRecord("maps", "map-1", { name: "Sala" });
     render(<WorldPanel />);
-    expect(screen.getByText(/exclusivo da versão web para computador/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Novo mapa" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Novo marcador" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Sala")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sala" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Novo mapa" }));
+    await waitFor(() => expect(nexus.create).toHaveBeenCalledWith("maps", {
+      name: "Novo mapa",
+      document: expect.any(Object),
+    }));
+    expect(await screen.findByText("Mapa salvo neste aparelho.")).toBeInTheDocument();
   });
 
   it("uses only server entity kinds when connected and queues the change for the server", async () => {

@@ -76,7 +76,7 @@ Evidências: [criação de campanha](frontend/app/app/actions.ts), [login](front
 - **FIC-13 | 75% | Em processo:** controle de versão para evitar sobrescrever uma ficha alterada em outra sessão.
 - **FIC-14 | 75% | Em processo:** proteção de modelos aprovados que já tenham fichas, exigindo nova versão para mudar o schema. O trigger ainda precisa ser executado e testado no banco.
 - **FIC-15 | 75% | Em processo:** modelo V5 com 9 atributos e 27 habilidades, Fome, Humanidade, Manchas, campos dramáticos e coleções; calcula Saúde e Vontade máximas. Benefícios de criação e regras completas ainda faltam.
-- **FIC-16 | 50% | Em processo:** modelos iniciais V5, V3, Caçador, O Um Anel e Shadow of the Demon Lord (nível 0 por ancestralidade, números marcados para conferência no livro), editáveis e sujeitos à aprovação do mestre, com roladores específicos iniciais. As fichas completas e todas as regras de criação ainda não estão entregues.
+- **FIC-16 | 50% | Em processo:** modelos iniciais V5, V3, Caçador, O Um Anel, Shadow of the Demon Lord (nível 0 por ancestralidade, números marcados para conferência no livro) e Cyberpunk RED (Pacote Completo e Streetrat, com implantes e Humanidade; números a conferir no livro), editáveis e sujeitos à aprovação do mestre, com roladores específicos iniciais. As fichas completas e todas as regras de criação ainda não estão entregues.
 - **FIC-17 | 75% | Em processo:** importar/exportar JSON Nexus com modelo, valores, efeitos e inventário; restauração cria ficha nova com modelo idêntico aprovado. Compatibilidade direta Atlas e formato universal pendentes.
 - **FIC-18 | 0% | Não implementada:** histórico navegável de alterações e restauração de versões anteriores da ficha.
 
@@ -242,7 +242,7 @@ Evidências: [validador](frontend/lib/sheet-backup.ts), [cofre](frontend/compone
 - **INV-02 | 75% | Em processo:** aquisição pendente/concluída e aviso de custo maior que Recursos. Sem dedução monetária automática ou lista de compras independente.
 - **INV-03 | 75% | Em processo:** RPC de equipamento exclusivo, arma ou armadura adquirida, com versão e restrições no banco. Falta testar concorrência no PostgreSQL.
 - **INV-04 | 75% | Em processo:** catálogo de 65 registros Atlas com busca, categoria, era, Recursos e tipo de dano; comparação de até dois itens e preparação de aquisição.
-- **INV-05 | 50% | Em processo:** animais, montarias e veículos disponíveis no catálogo/inventário; perfil animal consultável e preservado em notas. Sem painel tipado do companheiro ou PDF próprio.
+- **INV-05 | 60% | Em processo:** animais, montarias e veículos disponíveis no catálogo/inventário; perfil animal consultável e preservado em notas. Cyberpunk RED tem painel de veículos (catálogo do livro, criação com SDP, assentos, velocidades e melhorias, envio ao compêndio). Sem painel tipado do companheiro ou PDF próprio.
 - **INV-06 | 0% | Não implementada:** arma equipada ligada ao cálculo de ataque, dano automático e aplicação da proteção no combate.
 - **INV-07 | 0% | Não implementada:** favoritos persistidos, listas de compras com totalizadores e compartilhamento com o narrador.
 - **EXP-01 | 100% | Implementada:** cálculo de custo acumulado por graduação de atributo, habilidade, disciplina, disciplina fora do clã e Potência de Sangue, com validação e testes.

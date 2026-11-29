@@ -3,7 +3,10 @@ import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { Cloud, LogIn, LogOut, RefreshCw } from "lucide-react";
 import { useNexus } from "@/lib/nexus/store";
 import { getSupabaseConfigProblem } from "@/lib/nexus/auth";
+import { downloadJson } from "@/lib/download-json";
 import { Btn, Panel } from "./ui";
+import { openCampaignBook } from "../../../../shared/campaign-shelf";
+import "../../../../shared/campaign-shelf.css";
 
 export function ConnectionPanel() {
   const {
@@ -12,7 +15,6 @@ export function ConnectionPanel() {
   } = useNexus();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [selected, setSelected] = useState("");
   const [available, setAvailable] = useState(campaigns);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -36,11 +38,7 @@ export function ConnectionPanel() {
   const exportDrafts = async () => run(async () => {
     if (!engine) throw new Error("O armazenamento ainda está abrindo.");
     const payload = await engine.exportPendingDrafts();
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url; anchor.download = `rpg-nexus-rascunhos-${campaignId}.json`; anchor.click();
-    URL.revokeObjectURL(url);
+    await downloadJson(`rpg-nexus-rascunhos-${campaignId}.json`, payload);
   });
 
   const signOutConfirmed = () => {
@@ -50,7 +48,7 @@ export function ConnectionPanel() {
 
   const loadCampaigns = async () => run(async () => {
     const rows = await refreshCampaigns();
-    setAvailable(rows); setSelected(rows[0]?.id ?? "");
+    setAvailable(rows);
   });
 
   return <AlertDialog.Root open={confirmSignOut} onOpenChange={setConfirmSignOut}>
@@ -78,12 +76,35 @@ export function ConnectionPanel() {
         <Btn type="button" variant="outline" onClick={() => void loadCampaigns()} disabled={busy || !connectionConfigured}><RefreshCw className="size-4" aria-hidden />Carregar campanhas</Btn>
         <AlertDialog.Trigger asChild><Btn type="button" variant="ghost" disabled={busy}><LogOut className="size-4" aria-hidden />Sair</Btn></AlertDialog.Trigger>
       </div>
-      {available.length > 0 && <div className="space-y-2">
-        <label className="block text-sm font-semibold text-ink">Campanha<select className="field-input mt-1" value={selected || campaignId} onChange={(event) => setSelected(event.target.value)}>
-          {available.map((campaign) => <option key={campaign.id} value={campaign.id}>{campaign.name}</option>)}
-        </select></label>
-        <Btn type="button" onClick={() => void run(() => connectCampaign(selected || available[0]!.id))} disabled={busy}><Cloud className="size-4" aria-hidden />Abrir campanha</Btn>
-      </div>}
+      {available.length > 0 && <ul className="campaign-shelf" aria-label="Estante de campanhas">
+        {available.map((campaign) => (
+          <li className="campaign-shelf-slot" key={campaign.id}>
+            <button
+              type="button"
+              className="campaign-volume"
+              disabled={busy}
+              aria-label={"Abrir campanha " + campaign.name}
+              onClick={(event) => {
+                const book = event.currentTarget;
+                void run(async () => {
+                  try {
+                    await openCampaignBook(book);
+                    if (book.isConnected) await connectCampaign(campaign.id);
+                  } finally {
+                    delete book.dataset.opening;
+                  }
+                });
+              }}
+            >
+              <span className="campaign-volume-pages" aria-hidden="true" />
+              <span className="campaign-volume-cover">
+                <span className="campaign-volume-name">{campaign.name}</span>
+                <span className="campaign-volume-action">Abrir campanha <span aria-hidden="true">↗</span></span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>}
       {connectionMessage && <p role="status" className="text-sm text-ink-muted">{connectionMessage}</p>}
     </div>}
       {error && <p role="alert" className="mt-3 text-sm font-semibold text-destructive">{error}</p>}

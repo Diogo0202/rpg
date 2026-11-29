@@ -1,4 +1,7 @@
-import type { DieRequest } from "./types.ts";
+import type { DieKind, DieRequest } from "./types.ts";
+
+export const SOTDL_FREE_DICE = ["d4", "d8", "d12"] as const satisfies readonly DieKind[];
+export type SotdlFreeDie = (typeof SOTDL_FREE_DICE)[number];
 
 /** Numbers from a Shadow of the Demon Lord roll, whether from the API or the local mobile roller. */
 export type SotdlDiceInput = { d20: number; boonDice: number[]; netBoons: number };

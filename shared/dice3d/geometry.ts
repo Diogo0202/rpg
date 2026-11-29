@@ -3,7 +3,7 @@ import type { DieKind } from "./types.ts";
 
 /**
  * Base solids for the dice: vertices, faces (vertex indices, counter-clockwise seen from outside)
- * and the number printed on each face. Opposite faces add up to faces + 1, like printed dice.
+ * and the result associated with each face. On a d4 the resting face gives the opposite tip value.
  * Spikes and textures are cosmetic; physics and face reading use these solids only.
  */
 export type Solid = {
@@ -87,7 +87,33 @@ function withValues(kind: DieKind, vertices: Vector3[], faces: number[][]): Soli
   return { kind, vertices, faces, values, normals };
 }
 
-const SOLIDS: Record<DieKind, Solid> = { d20: icosahedron(), d6: cube(), d10: trapezohedron() };
+function tetrahedron(): Solid {
+  const vertices = [
+    [1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1],
+  ].map(([x, y, z]) => new Vector3(x, y, z).normalize());
+  // Face index identifies the opposite vertex, which carries the same number.
+  const faces = [[1, 3, 2], [0, 2, 3], [0, 3, 1], [0, 1, 2]];
+  return { kind: "d4", vertices, faces, values: [1, 2, 3, 4], normals: faces.map((face) => faceNormal(vertices, face)) };
+}
+
+/** The cube's dual is an octahedron; the icosahedron's dual is a dodecahedron. */
+function dual(kind: "d8" | "d12", source: Solid): Solid {
+  const vertices = source.normals;
+  const faces = source.vertices.map((normal, vertex) => {
+    const adjacent = source.faces.flatMap((face, index) => face.includes(vertex) ? [index] : []);
+    const right = vertices[adjacent[0]].clone().projectOnPlane(normal).normalize();
+    const up = new Vector3().crossVectors(normal, right);
+    const angle = (index: number) => Math.atan2(vertices[index].dot(up), vertices[index].dot(right));
+    return adjacent.sort((a, b) => angle(a) - angle(b));
+  });
+  return withValues(kind, vertices, faces);
+}
+
+const d6 = cube();
+const d20 = icosahedron();
+const SOLIDS: Record<DieKind, Solid> = {
+  d4: tetrahedron(), d6, d8: dual("d8", d6), d10: trapezohedron(), d12: dual("d12", d20), d20,
+};
 
 /**
  * Corners of a kite face in its texture cell, as [u, v] in 0..1 with the pole at the top, seen from
@@ -95,11 +121,17 @@ const SOLIDS: Record<DieKind, Solid> = { d20: icosahedron(), d6: cube(), d10: tr
  * sits on the face.
  */
 export function kiteLayout(face: number): [number, number][] {
-  const shape = SOLIDS.d10;
+  return polygonLayout("d10", face);
+}
+
+export const TRIANGLE_UVS: readonly [number, number][] = [[0.5, 0.96], [0.015, 0.12], [0.985, 0.12]];
+
+export function polygonLayout(kind: "d10" | "d12", face: number): [number, number][] {
+  const shape = SOLIDS[kind];
   const corners = shape.faces[face].map((index) => shape.vertices[index]);
-  const center = corners.reduce((sum, corner) => sum.add(corner), new Vector3()).divideScalar(4);
+  const center = corners.reduce((sum, corner) => sum.add(corner), new Vector3()).divideScalar(corners.length);
   const normal = shape.normals[face];
-  const up = corners[0].clone().sub(corners[2]).normalize();
+  const up = corners[0].clone().sub(kind === "d10" ? corners[2] : center).normalize();
   const right = new Vector3().crossVectors(up, normal).normalize();
   const flat = corners.map((corner) => {
     const offset = corner.clone().sub(center);
@@ -119,9 +151,9 @@ export function faceForValue(kind: DieKind, value: number): number {
   return index;
 }
 
-/** Face whose outward normal points most upward for a body orientation. */
-export function upFace(kind: DieKind, orientation: Quaternion): { face: number; alignment: number } {
-  const up = new Vector3(0, 1, 0);
+/** The top face, or the resting face opposite the upward tip on a d4. */
+export function readingFace(kind: DieKind, orientation: Quaternion): { face: number; alignment: number } {
+  const up = new Vector3(0, kind === "d4" ? -1 : 1, 0);
   let best = { face: 0, alignment: -Infinity };
   SOLIDS[kind].normals.forEach((normal, face) => {
     const alignment = normal.clone().applyQuaternion(orientation).dot(up);

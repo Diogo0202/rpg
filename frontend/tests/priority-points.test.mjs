@@ -1,6 +1,6 @@
 ﻿import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lockedFieldIds, priorityPatch, priorityRules, tallyPriority } from "../lib/priority-points.ts";
+import { choosePriority, lockedFieldIds, priorityPatch, priorityRules, tallyPriority } from "../lib/priority-points.ts";
 import { masterGrantedFieldIds } from "../lib/sheet-creation.ts";
 import { SYSTEM_STARTERS } from "../lib/system-starters.ts";
 
@@ -61,6 +61,14 @@ test("budgets match groups in any order", () => {
   const starved = { ...sheet(), forca: 1, destreza: 1, vigor: 1 };
   assert.ok(tally(starved).pools[0].shortfall > 0);
 });
+test("a chosen priority swaps budgets and stays assigned when spending changes", () => {
+  const selected = { atributos: choosePriority([7, 5, 3], 2, 7) };
+  assert.deepEqual(selected.atributos, [3, 5, 7]);
+  assert.equal(tallyPriority(template, rule, sheet(), selected).pools[0].shortfall, 4);
+  const reordered = { ...sheet(), forca: 2, destreza: 2, vigor: 2, percepcao: 4, inteligencia: 3, raciocinio: 3 };
+  assert.equal(tallyPriority(template, rule, reordered, selected).complete, true);
+});
+
 test("the clan decides which disciplines open, and Caitiff open them all", () => {
   assert.deepEqual([...lockedFieldIds(template, sheet())].filter((id) => id.startsWith("disc_")).sort(),
     ["disc_animalismo", "disc_auspicios", "disc_dementacao", "disc_dominacao", "disc_fortitude", "disc_metamorfose", "disc_necromancia", "disc_obtenebracao", "disc_ofuscacao", "disc_quietus", "disc_quimerismo", "disc_serpentis", "disc_taumaturgia", "disc_vicissitude"]);

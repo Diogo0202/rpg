@@ -5,6 +5,9 @@ import { toast } from "sonner";
 import { createSheetBackup, type BackupInventoryItem } from "@/lib/sheet-backup.ts";
 import { INVENTORY_CATEGORIES, type InventoryData } from "@/lib/nexus/sheets";
 import { useNexus } from "@/lib/nexus/store";
+import { CPR_VEHICLES } from "@/lib/cpr-creation-data.ts";
+import { inventoryFieldFor } from "@/lib/cpr-shop-data.ts";
+import { SYSTEM_STARTERS } from "@/lib/system-starters.ts";
 import { Btn, Empty, Panel } from "./ui";
 
 const blank: BackupInventoryItem = { name: "", category: "equipment", quantity: 1, resource_cost: 0, damage_bonus: 0, damage_type: "superficial", protection: 0, notes: "", acquired: true, equipped: false, sort_order: 0 };
@@ -14,7 +17,9 @@ export function InventoryEditor({ sheetId }: { sheetId: string }) {
   const sheet = get("character_sheets",sheetId);
   const templateId = sheet?.data.template_id;
   const template = typeof templateId==="string"?get("system_templates",templateId):undefined;
-  const schema = template?.data.schema as {inventory_schema?:SheetField[]}|undefined;
+  // Local sheets have no stored template; they keep system_key, so fall back to the matching starter.
+  const localStarter = typeof sheet?.data.system_key==="string"?SYSTEM_STARTERS.find((item)=>item.id===sheet.data.system_key):undefined;
+  const schema = (template?.data.schema ?? localStarter?.template) as {inventory_schema?:SheetField[];system_key?:string|null}|undefined;
   const customFields = Array.isArray(schema?.inventory_schema)?schema.inventory_schema:[];
   const items = list<InventoryData>("character_inventory").filter((item) => item.data.sheet_id === sheetId).sort((a,b) => a.data.sort_order - b.data.sort_order);
   const [draft, setDraft] = useState<BackupInventoryItem | null>(null);
@@ -40,7 +45,7 @@ export function InventoryEditor({ sheetId }: { sheetId: string }) {
     {items.length === 0 ? <Empty>Nenhum item.</Empty> : <ul className="divide-y divide-border">
       {items.map((item) => <li key={item.id} className="flex items-center justify-between gap-2 py-3">
         <div className="min-w-0"><p className="break-words font-semibold text-ink">{item.data.name} × {item.data.quantity}</p><p className="text-xs text-ink-muted">{INVENTORY_CATEGORIES.find((c) => c.id === item.data.category)?.label} · {item.data.equipped ? "Equipado" : item.data.acquired ? "Adquirido" : "Não adquirido"}{item.data.category === "weapon" ? ` · Dano ${item.data.damage_type === "aggravated" ? "agravado" : "superficial"}` : ""}</p>
-          {Object.entries(item.data.custom_values??{}).map(([key,value])=><p className="break-words text-xs text-ink-muted" key={key}>{customFields.find(field=>field.id===key)?.label??key}: {Array.isArray(value)?value.join(", "):typeof value==="boolean"?(value?"Sim":"Não"):String(value)}</p>)}
+          {Object.entries(item.data.custom_values??{}).filter(([key])=>inventoryFieldFor(key,item.data.category)).map(([key,value])=><p className="break-words text-xs text-ink-muted" key={key}>{customFields.find(field=>field.id===key)?.label??key}: {Array.isArray(value)?value.join(", "):typeof value==="boolean"?(value?"Sim":"Não"):String(value)}</p>)}
         </div>
         <div className="flex shrink-0"><Btn size="icon" variant="ghost" className="w-11" aria-label={`Editar ${item.data.name}`} title="Editar item" onClick={() => { const {sheet_id, ...data} = item.data; setDraft(data); setEditing(item.id); setError(""); }}><Pencil className="size-4" /></Btn>
         <Btn size="icon" variant="ghost" className="w-11" aria-label={`Excluir ${item.data.name}`} title="Excluir item" onClick={async () => { if (!window.confirm(`Excluir ${item.data.name}?`)) return; try { await remove("character_inventory", item.id); } catch(e) { toast.error(e instanceof Error ? e.message : "Falha ao excluir."); } }}><Trash2 className="size-4" /></Btn></div>
@@ -53,7 +58,15 @@ export function InventoryEditor({ sheetId }: { sheetId: string }) {
         {([ ["quantity", "Quantidade", 1, 999], ["resource_cost", "Custo em recursos", 0, 10], ["damage_bonus", "Bônus de dano", 0, 10], ["protection", "Proteção", 0, 10], ["sort_order", "Ordem", 0, 9999] ] as const).map(([key, label, min, max]) => <label key={key} className="text-sm font-semibold text-ink">{label}<input type="number" className="field-input mt-1" min={min} max={max} step={1} required value={draft[key]} onChange={(e) => set(key, Number(e.target.value))} /></label>)}
         {draft.category === "weapon" && <label className="text-sm font-semibold text-ink">Tipo de dano<select className="field-input mt-1" value={draft.damage_type ?? "superficial"} onChange={(e) => set("damage_type", e.target.value as NonNullable<BackupInventoryItem["damage_type"]>)}><option value="superficial">Superficial</option><option value="aggravated">Agravado</option></select></label>}
       </div>
-      {customFields.map(field=><label key={field.id} className="block text-sm font-semibold text-ink">{field.label}{field.required?" (obrigatório)":""}
+      {draft.category === "vehicle" && schema?.system_key?.startsWith("cyberpunk-red") && <label className="block text-sm font-semibold text-ink">Partir de um veículo do livro
+        <select className="field-input mt-1" value="" onChange={(event) => {
+          const vehicle = CPR_VEHICLES.find((item) => item.name === event.target.value);
+          if (!vehicle) return;
+          setDraft((current) => current ? { ...current, name: vehicle.name, notes: current.notes || `Veículo ${vehicle.kind}.`, custom_values: { ...current.custom_values,
+            cp_sdp: vehicle.sdp, cp_sdp_max: vehicle.sdp, cp_assentos: vehicle.seats, cp_vel_combate: vehicle.speed_combat, cp_vel_narrativa: vehicle.speed_narrative, cp_custo_eb: vehicle.cost } } : null);
+        }}><option value="">Criar do zero (preencha abaixo)</option>{CPR_VEHICLES.map((vehicle) => <option key={vehicle.name} value={vehicle.name}>{vehicle.name} · SDP {vehicle.sdp} · {vehicle.cost}eb</option>)}</select>
+      </label>}
+      {customFields.filter(field=>inventoryFieldFor(field.id,draft.category)).map(field=><label key={field.id} className="block text-sm font-semibold text-ink">{field.label}{field.required?" (obrigatório)":""}
         {field.kind==="select"?<select className="field-input mt-1" required={field.required} value={String(draft.custom_values?.[field.id]??"")} onChange={event=>set("custom_values",{...draft.custom_values,[field.id]:event.target.value})}><option value="">Escolha</option>{field.options.map(option=><option key={option}>{option}</option>)}</select>
           :field.kind==="checkbox"?<input type="checkbox" required={field.required} checked={draft.custom_values?.[field.id]===true} onChange={event=>set("custom_values",{...draft.custom_values,[field.id]:event.target.checked})}/>
           :<input className="field-input mt-1" type={field.kind==="number"?"number":"text"} required={field.required} min={field.min??-1000000} max={field.max??1000000} step="any" maxLength={10000} value={Array.isArray(draft.custom_values?.[field.id])?(draft.custom_values?.[field.id] as string[]).join(", "):String(draft.custom_values?.[field.id]??"")} onChange={event=>{

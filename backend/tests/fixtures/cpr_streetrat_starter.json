@@ -1,0 +1,4361 @@
+{
+  "name": "Cyberpunk RED — Streetrat",
+  "version": 2,
+  "fields": [
+    {
+      "id": "sistema",
+      "label": "Sistema",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "other"
+    },
+    {
+      "id": "ativo_na_sessao",
+      "label": "Ativo na sessão",
+      "kind": "checkbox",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "other"
+    },
+    {
+      "id": "nome",
+      "label": "Nome",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "creation_step": "identity",
+      "character_name": true
+    },
+    {
+      "id": "apelido",
+      "label": "Apelido",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "identity"
+    },
+    {
+      "id": "papel",
+      "label": "Papel",
+      "kind": "select",
+      "options": [
+        "Roqueiro",
+        "Solo",
+        "Netrunner",
+        "Tec",
+        "Medtec",
+        "Mídia",
+        "Executivo",
+        "Policial",
+        "Fixer",
+        "Nômade"
+      ],
+      "expression": null,
+      "required": true,
+      "creation_step": "identity",
+      "identity_kind": "archetype"
+    },
+    {
+      "id": "habilidade_papel",
+      "label": "Habilidade de papel",
+      "kind": "select",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "depends_on": {
+        "field_id": "papel",
+        "cases": [
+          {
+            "equals": "Roqueiro",
+            "options": [
+              "Impacto Carismático"
+            ]
+          },
+          {
+            "equals": "Solo",
+            "options": [
+              "Percepção de Combate"
+            ]
+          },
+          {
+            "equals": "Netrunner",
+            "options": [
+              "Interface"
+            ]
+          },
+          {
+            "equals": "Tec",
+            "options": [
+              "Criador"
+            ]
+          },
+          {
+            "equals": "Medtec",
+            "options": [
+              "Medicina"
+            ]
+          },
+          {
+            "equals": "Mídia",
+            "options": [
+              "Credibilidade"
+            ]
+          },
+          {
+            "equals": "Executivo",
+            "options": [
+              "Trabalho em Equipe"
+            ]
+          },
+          {
+            "equals": "Policial",
+            "options": [
+              "Reforço"
+            ]
+          },
+          {
+            "equals": "Fixer",
+            "options": [
+              "Operador"
+            ]
+          },
+          {
+            "equals": "Nômade",
+            "options": [
+              "Moto"
+            ]
+          }
+        ]
+      },
+      "creation_step": "identity"
+    },
+    {
+      "id": "linha_atributos",
+      "label": "Linha de atributos (1d10)",
+      "kind": "select",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "depends_on": {
+        "field_id": "papel",
+        "cases": [
+          {
+            "equals": "Roqueiro",
+            "options": [
+              "1: INT 7 REF 6 DES 6 TEC 5 FRI 6 VON 8 SOR 7 MOV 7 COR 3 EMP 8",
+              "2: INT 3 REF 7 DES 7 TEC 7 FRI 7 VON 6 SOR 7 MOV 7 COR 5 EMP 8",
+              "3: INT 4 REF 5 DES 7 TEC 7 FRI 6 VON 6 SOR 7 MOV 7 COR 5 EMP 8",
+              "4: INT 4 REF 5 DES 7 TEC 7 FRI 6 VON 8 SOR 7 MOV 6 COR 3 EMP 8",
+              "5: INT 3 REF 7 DES 7 TEC 7 FRI 6 VON 8 SOR 6 MOV 5 COR 4 EMP 7",
+              "6: INT 5 REF 6 DES 7 TEC 5 FRI 7 VON 8 SOR 5 MOV 7 COR 3 EMP 7",
+              "7: INT 5 REF 6 DES 6 TEC 7 FRI 7 VON 8 SOR 7 MOV 6 COR 3 EMP 6",
+              "8: INT 5 REF 7 DES 7 TEC 5 FRI 6 VON 6 SOR 6 MOV 6 COR 4 EMP 8",
+              "9: INT 3 REF 5 DES 5 TEC 6 FRI 7 VON 8 SOR 7 MOV 5 COR 5 EMP 7",
+              "10: INT 4 REF 5 DES 6 TEC 5 FRI 8 VON 8 SOR 7 MOV 6 COR 4 EMP 7"
+            ]
+          },
+          {
+            "equals": "Solo",
+            "options": [
+              "1: INT 6 REF 7 DES 7 TEC 3 FRI 8 VON 6 SOR 5 MOV 5 COR 6 EMP 5",
+              "2: INT 7 REF 8 DES 6 TEC 3 FRI 6 VON 6 SOR 7 MOV 5 COR 6 EMP 6",
+              "3: INT 5 REF 8 DES 7 TEC 4 FRI 7 VON 7 SOR 6 MOV 7 COR 8 EMP 5",
+              "4: INT 5 REF 8 DES 6 TEC 4 FRI 6 VON 7 SOR 6 MOV 5 COR 7 EMP 6",
+              "5: INT 6 REF 6 DES 7 TEC 5 FRI 7 VON 6 SOR 7 MOV 6 COR 8 EMP 4",
+              "6: INT 7 REF 7 DES 6 TEC 5 FRI 7 VON 6 SOR 6 MOV 7 COR 7 EMP 5",
+              "7: INT 7 REF 7 DES 6 TEC 5 FRI 6 VON 7 SOR 7 MOV 6 COR 6 EMP 6",
+              "8: INT 7 REF 8 DES 7 TEC 5 FRI 6 VON 6 SOR 5 MOV 6 COR 8 EMP 4",
+              "9: INT 7 REF 7 DES 6 TEC 4 FRI 6 VON 6 SOR 6 MOV 5 COR 6 EMP 5",
+              "10: INT 6 REF 6 DES 8 TEC 5 FRI 6 VON 6 SOR 5 MOV 6 COR 6 EMP 5"
+            ]
+          },
+          {
+            "equals": "Netrunner",
+            "options": [
+              "1: INT 5 REF 8 DES 7 TEC 7 FRI 7 VON 4 SOR 8 MOV 7 COR 7 EMP 4",
+              "2: INT 5 REF 6 DES 7 TEC 5 FRI 8 VON 3 SOR 8 MOV 7 COR 5 EMP 5",
+              "3: INT 5 REF 6 DES 8 TEC 6 FRI 6 VON 4 SOR 7 MOV 6 COR 7 EMP 4",
+              "4: INT 5 REF 7 DES 7 TEC 7 FRI 7 VON 5 SOR 8 MOV 6 COR 5 EMP 5",
+              "5: INT 5 REF 8 DES 8 TEC 5 FRI 7 VON 3 SOR 7 MOV 5 COR 5 EMP 6",
+              "6: INT 6 REF 6 DES 6 TEC 7 FRI 8 VON 4 SOR 7 MOV 7 COR 6 EMP 6",
+              "7: INT 6 REF 6 DES 6 TEC 7 FRI 6 VON 5 SOR 7 MOV 7 COR 7 EMP 6",
+              "8: INT 5 REF 7 DES 8 TEC 6 FRI 8 VON 4 SOR 8 MOV 5 COR 7 EMP 4",
+              "9: INT 7 REF 6 DES 7 TEC 7 FRI 6 VON 3 SOR 6 MOV 5 COR 6 EMP 5",
+              "10: INT 7 REF 8 DES 6 TEC 6 FRI 6 VON 4 SOR 7 MOV 7 COR 5 EMP 6"
+            ]
+          },
+          {
+            "equals": "Tec",
+            "options": [
+              "1: INT 6 REF 7 DES 7 TEC 8 FRI 4 VON 4 SOR 5 MOV 5 COR 7 EMP 6",
+              "2: INT 7 REF 6 DES 6 TEC 7 FRI 5 VON 3 SOR 7 MOV 7 COR 5 EMP 5",
+              "3: INT 8 REF 6 DES 5 TEC 7 FRI 5 VON 4 SOR 7 MOV 7 COR 5 EMP 7",
+              "4: INT 7 REF 8 DES 7 TEC 8 FRI 4 VON 4 SOR 6 MOV 5 COR 6 EMP 7",
+              "5: INT 6 REF 6 DES 7 TEC 6 FRI 4 VON 3 SOR 7 MOV 7 COR 6 EMP 6",
+              "6: INT 8 REF 7 DES 5 TEC 6 FRI 3 VON 3 SOR 7 MOV 6 COR 6 EMP 7",
+              "7: INT 8 REF 6 DES 7 TEC 8 FRI 4 VON 4 SOR 7 MOV 6 COR 7 EMP 6",
+              "8: INT 8 REF 8 DES 7 TEC 8 FRI 5 VON 4 SOR 6 MOV 5 COR 6 EMP 6",
+              "9: INT 6 REF 6 DES 7 TEC 8 FRI 3 VON 3 SOR 5 MOV 7 COR 7 EMP 7",
+              "10: INT 8 REF 8 DES 5 TEC 6 FRI 4 VON 4 SOR 6 MOV 5 COR 6 EMP 6"
+            ]
+          },
+          {
+            "equals": "Medtec",
+            "options": [
+              "1: INT 7 REF 5 DES 6 TEC 7 FRI 5 VON 3 SOR 8 MOV 5 COR 5 EMP 7",
+              "2: INT 6 REF 7 DES 7 TEC 7 FRI 4 VON 4 SOR 6 MOV 7 COR 7 EMP 7",
+              "3: INT 6 REF 5 DES 5 TEC 8 FRI 5 VON 3 SOR 8 MOV 5 COR 7 EMP 8",
+              "4: INT 8 REF 7 DES 6 TEC 8 FRI 3 VON 5 SOR 6 MOV 6 COR 5 EMP 7",
+              "5: INT 6 REF 7 DES 5 TEC 7 FRI 5 VON 5 SOR 8 MOV 7 COR 6 EMP 8",
+              "6: INT 8 REF 5 DES 5 TEC 8 FRI 5 VON 5 SOR 6 MOV 6 COR 5 EMP 6",
+              "7: INT 8 REF 6 DES 5 TEC 8 FRI 5 VON 4 SOR 8 MOV 5 COR 7 EMP 7",
+              "8: INT 6 REF 5 DES 7 TEC 7 FRI 3 VON 5 SOR 8 MOV 5 COR 5 EMP 8",
+              "9: INT 6 REF 6 DES 7 TEC 7 FRI 5 VON 4 SOR 6 MOV 6 COR 5 EMP 6",
+              "10: INT 8 REF 7 DES 6 TEC 6 FRI 3 VON 4 SOR 8 MOV 7 COR 6 EMP 7"
+            ]
+          },
+          {
+            "equals": "Mídia",
+            "options": [
+              "1: INT 6 REF 6 DES 5 TEC 5 FRI 8 VON 7 SOR 5 MOV 7 COR 5 EMP 7",
+              "2: INT 8 REF 7 DES 7 TEC 3 FRI 6 VON 6 SOR 6 MOV 5 COR 6 EMP 8",
+              "3: INT 6 REF 7 DES 7 TEC 5 FRI 6 VON 8 SOR 5 MOV 5 COR 5 EMP 7",
+              "4: INT 6 REF 5 DES 7 TEC 5 FRI 6 VON 7 SOR 5 MOV 5 COR 6 EMP 6",
+              "5: INT 6 REF 6 DES 7 TEC 4 FRI 8 VON 7 SOR 6 MOV 7 COR 5 EMP 8",
+              "6: INT 7 REF 5 DES 5 TEC 4 FRI 8 VON 7 SOR 6 MOV 7 COR 5 EMP 8",
+              "7: INT 8 REF 5 DES 6 TEC 3 FRI 7 VON 6 SOR 6 MOV 5 COR 6 EMP 7",
+              "8: INT 6 REF 5 DES 6 TEC 5 FRI 6 VON 8 SOR 6 MOV 6 COR 7 EMP 8",
+              "9: INT 7 REF 7 DES 5 TEC 4 FRI 6 VON 7 SOR 6 MOV 5 COR 6 EMP 7",
+              "10: INT 7 REF 6 DES 6 TEC 3 FRI 7 VON 6 SOR 7 MOV 6 COR 7 EMP 6"
+            ]
+          },
+          {
+            "equals": "Executivo",
+            "options": [
+              "1: INT 8 REF 5 DES 5 TEC 3 FRI 8 VON 6 SOR 6 MOV 5 COR 5 EMP 7",
+              "2: INT 8 REF 6 DES 6 TEC 4 FRI 7 VON 6 SOR 7 MOV 7 COR 5 EMP 7",
+              "3: INT 8 REF 7 DES 6 TEC 3 FRI 8 VON 6 SOR 7 MOV 6 COR 4 EMP 5",
+              "4: INT 8 REF 5 DES 7 TEC 5 FRI 6 VON 5 SOR 6 MOV 5 COR 5 EMP 7",
+              "5: INT 7 REF 7 DES 6 TEC 5 FRI 8 VON 5 SOR 7 MOV 7 COR 5 EMP 6",
+              "6: INT 5 REF 7 DES 7 TEC 3 FRI 6 VON 7 SOR 6 MOV 5 COR 5 EMP 7",
+              "7: INT 6 REF 6 DES 7 TEC 5 FRI 8 VON 7 SOR 6 MOV 7 COR 4 EMP 6",
+              "8: INT 6 REF 7 DES 7 TEC 3 FRI 7 VON 5 SOR 7 MOV 5 COR 5 EMP 7",
+              "9: INT 7 REF 6 DES 7 TEC 5 FRI 7 VON 5 SOR 7 MOV 6 COR 5 EMP 5",
+              "10: INT 7 REF 7 DES 5 TEC 5 FRI 8 VON 6 SOR 6 MOV 7 COR 4 EMP 7"
+            ]
+          },
+          {
+            "equals": "Policial",
+            "options": [
+              "1: INT 5 REF 6 DES 7 TEC 5 FRI 7 VON 8 SOR 5 MOV 6 COR 5 EMP 6",
+              "2: INT 6 REF 6 DES 6 TEC 5 FRI 6 VON 8 SOR 5 MOV 7 COR 5 EMP 5",
+              "3: INT 5 REF 7 DES 7 TEC 7 FRI 6 VON 7 SOR 5 MOV 5 COR 7 EMP 6",
+              "4: INT 6 REF 6 DES 7 TEC 6 FRI 6 VON 8 SOR 5 MOV 7 COR 7 EMP 6",
+              "5: INT 6 REF 6 DES 7 TEC 6 FRI 7 VON 7 SOR 6 MOV 5 COR 5 EMP 6",
+              "6: INT 7 REF 6 DES 5 TEC 5 FRI 7 VON 8 SOR 5 MOV 6 COR 7 EMP 4",
+              "7: INT 7 REF 8 DES 7 TEC 5 FRI 6 VON 8 SOR 7 MOV 6 COR 5 EMP 4",
+              "8: INT 5 REF 6 DES 6 TEC 5 FRI 6 VON 8 SOR 5 MOV 7 COR 6 EMP 4",
+              "9: INT 7 REF 7 DES 5 TEC 5 FRI 7 VON 7 SOR 6 MOV 5 COR 5 EMP 6",
+              "10: INT 6 REF 6 DES 5 TEC 6 FRI 8 VON 7 SOR 5 MOV 7 COR 6 EMP 6"
+            ]
+          },
+          {
+            "equals": "Fixer",
+            "options": [
+              "1: INT 8 REF 5 DES 7 TEC 4 FRI 6 VON 5 SOR 8 MOV 5 COR 5 EMP 8",
+              "2: INT 8 REF 5 DES 5 TEC 5 FRI 6 VON 7 SOR 8 MOV 7 COR 5 EMP 7",
+              "3: INT 6 REF 6 DES 6 TEC 4 FRI 5 VON 6 SOR 8 MOV 6 COR 3 EMP 8",
+              "4: INT 7 REF 7 DES 5 TEC 5 FRI 7 VON 6 SOR 7 MOV 7 COR 5 EMP 8",
+              "5: INT 8 REF 6 DES 6 TEC 3 FRI 6 VON 5 SOR 8 MOV 7 COR 5 EMP 6",
+              "6: INT 8 REF 7 DES 5 TEC 5 FRI 6 VON 7 SOR 7 MOV 5 COR 3 EMP 6",
+              "7: INT 8 REF 6 DES 6 TEC 5 FRI 6 VON 5 SOR 6 MOV 7 COR 5 EMP 8",
+              "8: INT 6 REF 6 DES 7 TEC 4 FRI 7 VON 6 SOR 7 MOV 7 COR 4 EMP 7",
+              "9: INT 8 REF 7 DES 7 TEC 5 FRI 5 VON 5 SOR 7 MOV 6 COR 5 EMP 7",
+              "10: INT 6 REF 5 DES 6 TEC 5 FRI 5 VON 6 SOR 8 MOV 6 COR 4 EMP 7"
+            ]
+          },
+          {
+            "equals": "Nômade",
+            "options": [
+              "1: INT 6 REF 6 DES 8 TEC 3 FRI 6 VON 7 SOR 6 MOV 6 COR 6 EMP 4",
+              "2: INT 5 REF 7 DES 6 TEC 5 FRI 8 VON 8 SOR 8 MOV 7 COR 5 EMP 4",
+              "3: INT 5 REF 8 DES 6 TEC 3 FRI 8 VON 7 SOR 6 MOV 5 COR 6 EMP 5",
+              "4: INT 5 REF 8 DES 7 TEC 4 FRI 8 VON 6 SOR 7 MOV 7 COR 7 EMP 5",
+              "5: INT 6 REF 6 DES 6 TEC 3 FRI 6 VON 7 SOR 6 MOV 7 COR 7 EMP 4",
+              "6: INT 7 REF 6 DES 8 TEC 4 FRI 6 VON 7 SOR 6 MOV 5 COR 6 EMP 5",
+              "7: INT 6 REF 7 DES 8 TEC 4 FRI 6 VON 6 SOR 7 MOV 5 COR 7 EMP 5",
+              "8: INT 5 REF 7 DES 8 TEC 3 FRI 8 VON 6 SOR 7 MOV 5 COR 5 EMP 5",
+              "9: INT 6 REF 7 DES 6 TEC 4 FRI 8 VON 6 SOR 6 MOV 6 COR 6 EMP 6",
+              "10: INT 5 REF 6 DES 7 TEC 4 FRI 7 VON 8 SOR 7 MOV 7 COR 7 EMP 4"
+            ]
+          }
+        ]
+      },
+      "creation_step": "identity"
+    },
+    {
+      "id": "posto_papel",
+      "label": "Posto da habilidade de papel",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 1,
+      "max": 10,
+      "creation_step": "identity"
+    },
+    {
+      "id": "int",
+      "label": "Inteligência (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 0,
+      "max": 8,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "ref",
+      "label": "Reflexos (REF)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 0,
+      "max": 8,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "des",
+      "label": "Destreza (DES)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 0,
+      "max": 8,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "tec",
+      "label": "Técnica (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 0,
+      "max": 8,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "fri",
+      "label": "Frieza (FRI)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 0,
+      "max": 8,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "von",
+      "label": "Vontade (VON)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 0,
+      "max": 8,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "sor",
+      "label": "Sorte (SOR)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 0,
+      "max": 8,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "mov",
+      "label": "Movimento (MOV)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 0,
+      "max": 8,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "cor",
+      "label": "Corpo (COR)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 0,
+      "max": 8,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "emp",
+      "label": "Empatia (EMP)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 0,
+      "max": 8,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "concentracao",
+      "label": "Concentração (VON)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "ocultar_revelar",
+      "label": "Ocultar/Revelar Objeto (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "leitura_labial",
+      "label": "Leitura Labial (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "percepcao",
+      "label": "Percepção (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "rastrear",
+      "label": "Rastrear (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "atletismo",
+      "label": "Atletismo (DES)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "contorcionismo",
+      "label": "Contorcionismo (DES)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "danca",
+      "label": "Dança (DES)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "resistencia",
+      "label": "Resistência (VON)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "resistir_tortura",
+      "label": "Resistir a Tortura/Drogas (VON)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "furtividade",
+      "label": "Furtividade (DES)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "dirigir",
+      "label": "Dirigir Veículo Terrestre (REF)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "pilotar_aereo",
+      "label": "Pilotar Veículo Aéreo (REF, ×2)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "pilotar_maritimo",
+      "label": "Pilotar Veículo Marítimo (REF)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "montaria",
+      "label": "Montaria (REF)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "contabilidade",
+      "label": "Contabilidade (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "trato_animais",
+      "label": "Trato com Animais (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "burocracia",
+      "label": "Burocracia (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "negocios",
+      "label": "Negócios (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "composicao",
+      "label": "Composição (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "criminologia",
+      "label": "Criminologia (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "criptografia",
+      "label": "Criptografia (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "deducao",
+      "label": "Dedução (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "educacao",
+      "label": "Educação (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "apostas",
+      "label": "Apostas (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "idioma_girias",
+      "label": "Idioma (Gíria das Ruas) (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "idioma_extra",
+      "label": "Idioma (origem cultural) (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "pesquisa",
+      "label": "Pesquisa em Biblioteca (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "especialista_local",
+      "label": "Especialista Local (sua área) (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "ciencia",
+      "label": "Ciência (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "tatica",
+      "label": "Tática (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "sobrevivencia",
+      "label": "Sobrevivência na Natureza (INT)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "briga",
+      "label": "Briga (DES)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "esquiva",
+      "label": "Esquiva (DES)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "artes_marciais",
+      "label": "Artes Marciais (DES, ×2)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "armas_brancas",
+      "label": "Armas Brancas (DES)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "atuacao",
+      "label": "Atuação (FRI)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "tocar_instrumento",
+      "label": "Tocar Instrumento (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "arquearia",
+      "label": "Arquearia (REF)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "tiro_automatico",
+      "label": "Tiro Automático (REF, ×2)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "armas_curtas",
+      "label": "Armas Curtas (REF)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "armas_pesadas",
+      "label": "Armas Pesadas (REF, ×2)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "armas_longas",
+      "label": "Armas Longas (REF)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "suborno",
+      "label": "Suborno (FRI)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "conversacao",
+      "label": "Conversação (EMP)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "percepcao_humana",
+      "label": "Percepção Humana (EMP)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "interrogatorio",
+      "label": "Interrogatório (FRI)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "persuasao",
+      "label": "Persuasão (FRI)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "aparencia",
+      "label": "Cuidados Pessoais (FRI)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "malandragem",
+      "label": "Malandragem (FRI)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "negociacao",
+      "label": "Negociação (FRI)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "estilo",
+      "label": "Guarda-Roupa e Estilo (FRI)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "tec_aereos",
+      "label": "Tecnologia de Veículos Aéreos (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "tec_basica",
+      "label": "Tecnologia Básica (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "cibertecnologia",
+      "label": "Cibertecnologia (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "demolicao",
+      "label": "Demolição (TEC, ×2)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "eletronica_seguranca",
+      "label": "Eletrônica/Segurança (TEC, ×2)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "primeiros_socorros",
+      "label": "Primeiros Socorros (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "falsificacao",
+      "label": "Falsificação (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "tec_terrestres",
+      "label": "Tecnologia de Veículos Terrestres (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "pintura_escultura",
+      "label": "Pintura/Desenho/Escultura (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "paramedico",
+      "label": "Paramédico (TEC, ×2)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "fotografia",
+      "label": "Fotografia/Filmagem (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "arrombamento",
+      "label": "Arrombamento (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "punga",
+      "label": "Punga (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "tec_maritimos",
+      "label": "Tecnologia de Veículos Marítimos (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "armeiro",
+      "label": "Armeiro (TEC)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 6,
+      "creation_step": "skills"
+    },
+    {
+      "id": "implantes",
+      "label": "Implantes",
+      "kind": "collection",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "traits"
+    },
+    {
+      "id": "armas",
+      "label": "Armas",
+      "kind": "collection",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "traits"
+    },
+    {
+      "id": "armadura",
+      "label": "Armadura",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "traits"
+    },
+    {
+      "id": "equipamento",
+      "label": "Equipamento",
+      "kind": "collection",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "traits"
+    },
+    {
+      "id": "cor_implantes",
+      "label": "Ajuste de COR por implantes",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": -10,
+      "max": 10,
+      "creation_step": "resources"
+    },
+    {
+      "id": "cor_total",
+      "label": "COR com implantes",
+      "kind": "formula",
+      "options": [],
+      "expression": "cor + cor_implantes",
+      "required": false,
+      "creation_step": "resources"
+    },
+    {
+      "id": "sp_cabeca",
+      "label": "SP de implantes na cabeça",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 30,
+      "creation_step": "resources"
+    },
+    {
+      "id": "sp_corpo",
+      "label": "SP de implantes no corpo",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 30,
+      "creation_step": "resources"
+    },
+    {
+      "id": "pv_max",
+      "label": "PV máximos",
+      "kind": "formula",
+      "options": [],
+      "expression": "10 + 5 * ((cor_total + von + 1) // 2)",
+      "required": false,
+      "creation_step": "resources"
+    },
+    {
+      "id": "ferido_grave",
+      "label": "Ferido Gravemente em",
+      "kind": "formula",
+      "options": [],
+      "expression": "(pv_max + 1) // 2",
+      "required": false,
+      "creation_step": "resources"
+    },
+    {
+      "id": "salvamento_morte",
+      "label": "Salvamento contra a Morte",
+      "kind": "formula",
+      "options": [],
+      "expression": "cor_total",
+      "required": false,
+      "creation_step": "resources"
+    },
+    {
+      "id": "humanidade_max",
+      "label": "Humanidade máxima",
+      "kind": "formula",
+      "options": [],
+      "expression": "emp * 10",
+      "required": false,
+      "creation_step": "resources"
+    },
+    {
+      "id": "humanidade",
+      "label": "Humanidade",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": -100,
+      "max": 100,
+      "creation_step": "resources"
+    },
+    {
+      "id": "emp_atual",
+      "label": "EMP atual",
+      "kind": "formula",
+      "options": [],
+      "expression": "humanidade // 10",
+      "required": false,
+      "creation_step": "resources"
+    },
+    {
+      "id": "dano",
+      "label": "Dano sofrido",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 200,
+      "creation_step": "resources"
+    },
+    {
+      "id": "sorte_gasta",
+      "label": "Sorte gasta",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 10,
+      "creation_step": "resources"
+    },
+    {
+      "id": "eurodolares",
+      "label": "Eurodólares",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 1000000,
+      "creation_step": "resources"
+    },
+    {
+      "id": "reputacao",
+      "label": "Reputação",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 10,
+      "creation_step": "resources"
+    },
+    {
+      "id": "origem",
+      "label": "Origem cultural",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "story"
+    },
+    {
+      "id": "personalidade",
+      "label": "Personalidade",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "story"
+    },
+    {
+      "id": "objetivo",
+      "label": "Objetivo de vida",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "story"
+    },
+    {
+      "id": "amigos",
+      "label": "Amigos",
+      "kind": "collection",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "story"
+    },
+    {
+      "id": "inimigos",
+      "label": "Inimigos",
+      "kind": "collection",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "story"
+    },
+    {
+      "id": "historia",
+      "label": "História",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "story"
+    },
+    {
+      "id": "notas",
+      "label": "Notas",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "story"
+    },
+    {
+      "id": "experiencia",
+      "label": "Experiência disponível",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 99999,
+      "creation_step": "resources"
+    }
+  ],
+  "experience_field": "experiencia",
+  "meta_currencies": [
+    {
+      "id": "sorte",
+      "label": "Pontos de Sorte",
+      "field": "sorte_gasta",
+      "mode": "track",
+      "max_field": "sor"
+    }
+  ],
+  "inventory_schema": [
+    {
+      "id": "cp_sdp",
+      "label": "SDP atual",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "cp_sdp_max",
+      "label": "SDP máximo",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "cp_assentos",
+      "label": "Assentos",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50
+    },
+    {
+      "id": "cp_vel_combate",
+      "label": "MOV em combate",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "cp_vel_narrativa",
+      "label": "Velocidade narrativa (km/h)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 2000
+    },
+    {
+      "id": "cp_custo_eb",
+      "label": "Preço (eb)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 1000000
+    },
+    {
+      "id": "cp_melhorias",
+      "label": "Melhorias",
+      "kind": "collection",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "max_items": 20,
+      "max_length": 160
+    },
+    {
+      "id": "cp_dano",
+      "label": "Dano",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "max_length": 20
+    },
+    {
+      "id": "cp_rof",
+      "label": "ROF",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "cp_pente",
+      "label": "Pente",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 200
+    },
+    {
+      "id": "cp_pericia",
+      "label": "Perícia",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "max_length": 60
+    },
+    {
+      "id": "cp_qualidade",
+      "label": "Qualidade",
+      "kind": "select",
+      "required": false,
+      "options": [
+        "Ruim",
+        "Padrão",
+        "Excelente"
+      ],
+      "expression": null
+    },
+    {
+      "id": "cp_sp",
+      "label": "SP",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 30
+    },
+    {
+      "id": "cp_penalidade",
+      "label": "Penalidade (REF, DES, MOV)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -10,
+      "max": 0
+    }
+  ],
+  "creation_rules": [
+    {
+      "type": "select_grants",
+      "id": "papel",
+      "label": "Pacote do papel",
+      "field": "papel",
+      "fields": [
+        "int",
+        "ref",
+        "des",
+        "tec",
+        "fri",
+        "von",
+        "sor",
+        "mov",
+        "cor",
+        "emp",
+        "concentracao",
+        "ocultar_revelar",
+        "leitura_labial",
+        "percepcao",
+        "rastrear",
+        "atletismo",
+        "contorcionismo",
+        "danca",
+        "resistencia",
+        "resistir_tortura",
+        "furtividade",
+        "dirigir",
+        "pilotar_aereo",
+        "pilotar_maritimo",
+        "montaria",
+        "contabilidade",
+        "trato_animais",
+        "burocracia",
+        "negocios",
+        "composicao",
+        "criminologia",
+        "criptografia",
+        "deducao",
+        "educacao",
+        "apostas",
+        "idioma_girias",
+        "idioma_extra",
+        "pesquisa",
+        "especialista_local",
+        "ciencia",
+        "tatica",
+        "sobrevivencia",
+        "briga",
+        "esquiva",
+        "artes_marciais",
+        "armas_brancas",
+        "atuacao",
+        "tocar_instrumento",
+        "arquearia",
+        "tiro_automatico",
+        "armas_curtas",
+        "armas_pesadas",
+        "armas_longas",
+        "suborno",
+        "conversacao",
+        "percepcao_humana",
+        "interrogatorio",
+        "persuasao",
+        "aparencia",
+        "malandragem",
+        "negociacao",
+        "estilo",
+        "tec_aereos",
+        "tec_basica",
+        "cibertecnologia",
+        "demolicao",
+        "eletronica_seguranca",
+        "primeiros_socorros",
+        "falsificacao",
+        "tec_terrestres",
+        "pintura_escultura",
+        "paramedico",
+        "fotografia",
+        "arrombamento",
+        "punga",
+        "tec_maritimos",
+        "armeiro",
+        "posto_papel"
+      ],
+      "base": {
+        "concentracao": 2,
+        "percepcao": 2,
+        "atletismo": 2,
+        "furtividade": 2,
+        "educacao": 2,
+        "idioma_girias": 2,
+        "especialista_local": 2,
+        "briga": 2,
+        "esquiva": 2,
+        "conversacao": 2,
+        "percepcao_humana": 2,
+        "persuasao": 2,
+        "primeiros_socorros": 2,
+        "idioma_extra": 4,
+        "posto_papel": 4
+      },
+      "cases": [
+        {
+          "equals": "Roqueiro",
+          "add": {
+            "composicao": 6,
+            "especialista_local": 2,
+            "briga": 4,
+            "esquiva": 4,
+            "armas_brancas": 6,
+            "tocar_instrumento": 6,
+            "armas_curtas": 6,
+            "percepcao_humana": 4,
+            "persuasao": 4,
+            "aparencia": 4,
+            "malandragem": 6,
+            "estilo": 4,
+            "primeiros_socorros": 4
+          },
+          "items": {
+            "implantes": [
+              "Kit de Ciberaudição",
+              "Gravador de Áudio",
+              "Cabelo Tecnológico",
+              "Pele Química"
+            ]
+          },
+          "choices": [
+            {
+              "field": "linha_atributos",
+              "label": "Linha de atributos (role 1d10)",
+              "options": [
+                {
+                  "label": "1: INT 7 REF 6 DES 6 TEC 5 FRI 6 VON 8 SOR 7 MOV 7 COR 3 EMP 8",
+                  "add": {
+                    "int": 7,
+                    "ref": 6,
+                    "des": 6,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 8,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 3,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "2: INT 3 REF 7 DES 7 TEC 7 FRI 7 VON 6 SOR 7 MOV 7 COR 5 EMP 8",
+                  "add": {
+                    "int": 3,
+                    "ref": 7,
+                    "des": 7,
+                    "tec": 7,
+                    "fri": 7,
+                    "von": 6,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "3: INT 4 REF 5 DES 7 TEC 7 FRI 6 VON 6 SOR 7 MOV 7 COR 5 EMP 8",
+                  "add": {
+                    "int": 4,
+                    "ref": 5,
+                    "des": 7,
+                    "tec": 7,
+                    "fri": 6,
+                    "von": 6,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "4: INT 4 REF 5 DES 7 TEC 7 FRI 6 VON 8 SOR 7 MOV 6 COR 3 EMP 8",
+                  "add": {
+                    "int": 4,
+                    "ref": 5,
+                    "des": 7,
+                    "tec": 7,
+                    "fri": 6,
+                    "von": 8,
+                    "sor": 7,
+                    "mov": 6,
+                    "cor": 3,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "5: INT 3 REF 7 DES 7 TEC 7 FRI 6 VON 8 SOR 6 MOV 5 COR 4 EMP 7",
+                  "add": {
+                    "int": 3,
+                    "ref": 7,
+                    "des": 7,
+                    "tec": 7,
+                    "fri": 6,
+                    "von": 8,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 4,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "6: INT 5 REF 6 DES 7 TEC 5 FRI 7 VON 8 SOR 5 MOV 7 COR 3 EMP 7",
+                  "add": {
+                    "int": 5,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 5,
+                    "fri": 7,
+                    "von": 8,
+                    "sor": 5,
+                    "mov": 7,
+                    "cor": 3,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "7: INT 5 REF 6 DES 6 TEC 7 FRI 7 VON 8 SOR 7 MOV 6 COR 3 EMP 6",
+                  "add": {
+                    "int": 5,
+                    "ref": 6,
+                    "des": 6,
+                    "tec": 7,
+                    "fri": 7,
+                    "von": 8,
+                    "sor": 7,
+                    "mov": 6,
+                    "cor": 3,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "8: INT 5 REF 7 DES 7 TEC 5 FRI 6 VON 6 SOR 6 MOV 6 COR 4 EMP 8",
+                  "add": {
+                    "int": 5,
+                    "ref": 7,
+                    "des": 7,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 6,
+                    "sor": 6,
+                    "mov": 6,
+                    "cor": 4,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "9: INT 3 REF 5 DES 5 TEC 6 FRI 7 VON 8 SOR 7 MOV 5 COR 5 EMP 7",
+                  "add": {
+                    "int": 3,
+                    "ref": 5,
+                    "des": 5,
+                    "tec": 6,
+                    "fri": 7,
+                    "von": 8,
+                    "sor": 7,
+                    "mov": 5,
+                    "cor": 5,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "10: INT 4 REF 5 DES 6 TEC 5 FRI 8 VON 8 SOR 7 MOV 6 COR 4 EMP 7",
+                  "add": {
+                    "int": 4,
+                    "ref": 5,
+                    "des": 6,
+                    "tec": 5,
+                    "fri": 8,
+                    "von": 8,
+                    "sor": 7,
+                    "mov": 6,
+                    "cor": 4,
+                    "emp": 7
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Solo",
+          "add": {
+            "percepcao": 4,
+            "resistir_tortura": 6,
+            "tatica": 6,
+            "esquiva": 4,
+            "armas_brancas": 6,
+            "tiro_automatico": 6,
+            "armas_curtas": 6,
+            "armas_longas": 6,
+            "interrogatorio": 6,
+            "primeiros_socorros": 4
+          },
+          "items": {
+            "implantes": [
+              "Conector Neural",
+              "Sandevistan",
+              "Biomonitor"
+            ]
+          },
+          "choices": [
+            {
+              "field": "linha_atributos",
+              "label": "Linha de atributos (role 1d10)",
+              "options": [
+                {
+                  "label": "1: INT 6 REF 7 DES 7 TEC 3 FRI 8 VON 6 SOR 5 MOV 5 COR 6 EMP 5",
+                  "add": {
+                    "int": 6,
+                    "ref": 7,
+                    "des": 7,
+                    "tec": 3,
+                    "fri": 8,
+                    "von": 6,
+                    "sor": 5,
+                    "mov": 5,
+                    "cor": 6,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "2: INT 7 REF 8 DES 6 TEC 3 FRI 6 VON 6 SOR 7 MOV 5 COR 6 EMP 6",
+                  "add": {
+                    "int": 7,
+                    "ref": 8,
+                    "des": 6,
+                    "tec": 3,
+                    "fri": 6,
+                    "von": 6,
+                    "sor": 7,
+                    "mov": 5,
+                    "cor": 6,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "3: INT 5 REF 8 DES 7 TEC 4 FRI 7 VON 7 SOR 6 MOV 7 COR 8 EMP 5",
+                  "add": {
+                    "int": 5,
+                    "ref": 8,
+                    "des": 7,
+                    "tec": 4,
+                    "fri": 7,
+                    "von": 7,
+                    "sor": 6,
+                    "mov": 7,
+                    "cor": 8,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "4: INT 5 REF 8 DES 6 TEC 4 FRI 6 VON 7 SOR 6 MOV 5 COR 7 EMP 6",
+                  "add": {
+                    "int": 5,
+                    "ref": 8,
+                    "des": 6,
+                    "tec": 4,
+                    "fri": 6,
+                    "von": 7,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 7,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "5: INT 6 REF 6 DES 7 TEC 5 FRI 7 VON 6 SOR 7 MOV 6 COR 8 EMP 4",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 5,
+                    "fri": 7,
+                    "von": 6,
+                    "sor": 7,
+                    "mov": 6,
+                    "cor": 8,
+                    "emp": 4
+                  }
+                },
+                {
+                  "label": "6: INT 7 REF 7 DES 6 TEC 5 FRI 7 VON 6 SOR 6 MOV 7 COR 7 EMP 5",
+                  "add": {
+                    "int": 7,
+                    "ref": 7,
+                    "des": 6,
+                    "tec": 5,
+                    "fri": 7,
+                    "von": 6,
+                    "sor": 6,
+                    "mov": 7,
+                    "cor": 7,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "7: INT 7 REF 7 DES 6 TEC 5 FRI 6 VON 7 SOR 7 MOV 6 COR 6 EMP 6",
+                  "add": {
+                    "int": 7,
+                    "ref": 7,
+                    "des": 6,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 7,
+                    "sor": 7,
+                    "mov": 6,
+                    "cor": 6,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "8: INT 7 REF 8 DES 7 TEC 5 FRI 6 VON 6 SOR 5 MOV 6 COR 8 EMP 4",
+                  "add": {
+                    "int": 7,
+                    "ref": 8,
+                    "des": 7,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 6,
+                    "sor": 5,
+                    "mov": 6,
+                    "cor": 8,
+                    "emp": 4
+                  }
+                },
+                {
+                  "label": "9: INT 7 REF 7 DES 6 TEC 4 FRI 6 VON 6 SOR 6 MOV 5 COR 6 EMP 5",
+                  "add": {
+                    "int": 7,
+                    "ref": 7,
+                    "des": 6,
+                    "tec": 4,
+                    "fri": 6,
+                    "von": 6,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 6,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "10: INT 6 REF 6 DES 8 TEC 5 FRI 6 VON 6 SOR 5 MOV 6 COR 6 EMP 5",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 8,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 6,
+                    "sor": 5,
+                    "mov": 6,
+                    "cor": 6,
+                    "emp": 5
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Netrunner",
+          "add": {
+            "ocultar_revelar": 6,
+            "furtividade": 4,
+            "criptografia": 6,
+            "educacao": 4,
+            "pesquisa": 6,
+            "esquiva": 4,
+            "armas_curtas": 6,
+            "tec_basica": 6,
+            "cibertecnologia": 6,
+            "eletronica_seguranca": 6
+          },
+          "items": {
+            "implantes": [
+              "Conector Neural",
+              "Plugues de Interface",
+              "Tatuagem de Luz"
+            ]
+          },
+          "choices": [
+            {
+              "field": "linha_atributos",
+              "label": "Linha de atributos (role 1d10)",
+              "options": [
+                {
+                  "label": "1: INT 5 REF 8 DES 7 TEC 7 FRI 7 VON 4 SOR 8 MOV 7 COR 7 EMP 4",
+                  "add": {
+                    "int": 5,
+                    "ref": 8,
+                    "des": 7,
+                    "tec": 7,
+                    "fri": 7,
+                    "von": 4,
+                    "sor": 8,
+                    "mov": 7,
+                    "cor": 7,
+                    "emp": 4
+                  }
+                },
+                {
+                  "label": "2: INT 5 REF 6 DES 7 TEC 5 FRI 8 VON 3 SOR 8 MOV 7 COR 5 EMP 5",
+                  "add": {
+                    "int": 5,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 5,
+                    "fri": 8,
+                    "von": 3,
+                    "sor": 8,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "3: INT 5 REF 6 DES 8 TEC 6 FRI 6 VON 4 SOR 7 MOV 6 COR 7 EMP 4",
+                  "add": {
+                    "int": 5,
+                    "ref": 6,
+                    "des": 8,
+                    "tec": 6,
+                    "fri": 6,
+                    "von": 4,
+                    "sor": 7,
+                    "mov": 6,
+                    "cor": 7,
+                    "emp": 4
+                  }
+                },
+                {
+                  "label": "4: INT 5 REF 7 DES 7 TEC 7 FRI 7 VON 5 SOR 8 MOV 6 COR 5 EMP 5",
+                  "add": {
+                    "int": 5,
+                    "ref": 7,
+                    "des": 7,
+                    "tec": 7,
+                    "fri": 7,
+                    "von": 5,
+                    "sor": 8,
+                    "mov": 6,
+                    "cor": 5,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "5: INT 5 REF 8 DES 8 TEC 5 FRI 7 VON 3 SOR 7 MOV 5 COR 5 EMP 6",
+                  "add": {
+                    "int": 5,
+                    "ref": 8,
+                    "des": 8,
+                    "tec": 5,
+                    "fri": 7,
+                    "von": 3,
+                    "sor": 7,
+                    "mov": 5,
+                    "cor": 5,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "6: INT 6 REF 6 DES 6 TEC 7 FRI 8 VON 4 SOR 7 MOV 7 COR 6 EMP 6",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 6,
+                    "tec": 7,
+                    "fri": 8,
+                    "von": 4,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 6,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "7: INT 6 REF 6 DES 6 TEC 7 FRI 6 VON 5 SOR 7 MOV 7 COR 7 EMP 6",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 6,
+                    "tec": 7,
+                    "fri": 6,
+                    "von": 5,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 7,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "8: INT 5 REF 7 DES 8 TEC 6 FRI 8 VON 4 SOR 8 MOV 5 COR 7 EMP 4",
+                  "add": {
+                    "int": 5,
+                    "ref": 7,
+                    "des": 8,
+                    "tec": 6,
+                    "fri": 8,
+                    "von": 4,
+                    "sor": 8,
+                    "mov": 5,
+                    "cor": 7,
+                    "emp": 4
+                  }
+                },
+                {
+                  "label": "9: INT 7 REF 6 DES 7 TEC 7 FRI 6 VON 3 SOR 6 MOV 5 COR 6 EMP 5",
+                  "add": {
+                    "int": 7,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 7,
+                    "fri": 6,
+                    "von": 3,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 6,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "10: INT 7 REF 8 DES 6 TEC 6 FRI 6 VON 4 SOR 7 MOV 7 COR 5 EMP 6",
+                  "add": {
+                    "int": 7,
+                    "ref": 8,
+                    "des": 6,
+                    "tec": 6,
+                    "fri": 6,
+                    "von": 4,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Tec",
+          "add": {
+            "educacao": 4,
+            "ciencia": 6,
+            "esquiva": 4,
+            "armas_longas": 6,
+            "tec_basica": 6,
+            "cibertecnologia": 6,
+            "eletronica_seguranca": 6,
+            "primeiros_socorros": 4,
+            "tec_terrestres": 6,
+            "armeiro": 6
+          },
+          "items": {
+            "implantes": [
+              "Ciberolho",
+              "MicroÓptica",
+              "Ciberbraço",
+              "Mão-Ferramenta"
+            ]
+          },
+          "choices": [
+            {
+              "field": "linha_atributos",
+              "label": "Linha de atributos (role 1d10)",
+              "options": [
+                {
+                  "label": "1: INT 6 REF 7 DES 7 TEC 8 FRI 4 VON 4 SOR 5 MOV 5 COR 7 EMP 6",
+                  "add": {
+                    "int": 6,
+                    "ref": 7,
+                    "des": 7,
+                    "tec": 8,
+                    "fri": 4,
+                    "von": 4,
+                    "sor": 5,
+                    "mov": 5,
+                    "cor": 7,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "2: INT 7 REF 6 DES 6 TEC 7 FRI 5 VON 3 SOR 7 MOV 7 COR 5 EMP 5",
+                  "add": {
+                    "int": 7,
+                    "ref": 6,
+                    "des": 6,
+                    "tec": 7,
+                    "fri": 5,
+                    "von": 3,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "3: INT 8 REF 6 DES 5 TEC 7 FRI 5 VON 4 SOR 7 MOV 7 COR 5 EMP 7",
+                  "add": {
+                    "int": 8,
+                    "ref": 6,
+                    "des": 5,
+                    "tec": 7,
+                    "fri": 5,
+                    "von": 4,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "4: INT 7 REF 8 DES 7 TEC 8 FRI 4 VON 4 SOR 6 MOV 5 COR 6 EMP 7",
+                  "add": {
+                    "int": 7,
+                    "ref": 8,
+                    "des": 7,
+                    "tec": 8,
+                    "fri": 4,
+                    "von": 4,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 6,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "5: INT 6 REF 6 DES 7 TEC 6 FRI 4 VON 3 SOR 7 MOV 7 COR 6 EMP 6",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 6,
+                    "fri": 4,
+                    "von": 3,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 6,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "6: INT 8 REF 7 DES 5 TEC 6 FRI 3 VON 3 SOR 7 MOV 6 COR 6 EMP 7",
+                  "add": {
+                    "int": 8,
+                    "ref": 7,
+                    "des": 5,
+                    "tec": 6,
+                    "fri": 3,
+                    "von": 3,
+                    "sor": 7,
+                    "mov": 6,
+                    "cor": 6,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "7: INT 8 REF 6 DES 7 TEC 8 FRI 4 VON 4 SOR 7 MOV 6 COR 7 EMP 6",
+                  "add": {
+                    "int": 8,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 8,
+                    "fri": 4,
+                    "von": 4,
+                    "sor": 7,
+                    "mov": 6,
+                    "cor": 7,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "8: INT 8 REF 8 DES 7 TEC 8 FRI 5 VON 4 SOR 6 MOV 5 COR 6 EMP 6",
+                  "add": {
+                    "int": 8,
+                    "ref": 8,
+                    "des": 7,
+                    "tec": 8,
+                    "fri": 5,
+                    "von": 4,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 6,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "9: INT 6 REF 6 DES 7 TEC 8 FRI 3 VON 3 SOR 5 MOV 7 COR 7 EMP 7",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 8,
+                    "fri": 3,
+                    "von": 3,
+                    "sor": 5,
+                    "mov": 7,
+                    "cor": 7,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "10: INT 8 REF 8 DES 5 TEC 6 FRI 4 VON 4 SOR 6 MOV 5 COR 6 EMP 6",
+                  "add": {
+                    "int": 8,
+                    "ref": 8,
+                    "des": 5,
+                    "tec": 6,
+                    "fri": 4,
+                    "von": 4,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 6,
+                    "emp": 6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Medtec",
+          "add": {
+            "resistir_tortura": 4,
+            "deducao": 6,
+            "educacao": 4,
+            "ciencia": 6,
+            "esquiva": 4,
+            "armas_longas": 6,
+            "conversacao": 4,
+            "percepcao_humana": 4,
+            "tec_basica": 6,
+            "cibertecnologia": 4,
+            "paramedico": 6
+          },
+          "items": {
+            "implantes": [
+              "Biomonitor",
+              "Filtros Nasais",
+              "Ciberolho",
+              "MicroÓptica"
+            ]
+          },
+          "choices": [
+            {
+              "field": "linha_atributos",
+              "label": "Linha de atributos (role 1d10)",
+              "options": [
+                {
+                  "label": "1: INT 7 REF 5 DES 6 TEC 7 FRI 5 VON 3 SOR 8 MOV 5 COR 5 EMP 7",
+                  "add": {
+                    "int": 7,
+                    "ref": 5,
+                    "des": 6,
+                    "tec": 7,
+                    "fri": 5,
+                    "von": 3,
+                    "sor": 8,
+                    "mov": 5,
+                    "cor": 5,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "2: INT 6 REF 7 DES 7 TEC 7 FRI 4 VON 4 SOR 6 MOV 7 COR 7 EMP 7",
+                  "add": {
+                    "int": 6,
+                    "ref": 7,
+                    "des": 7,
+                    "tec": 7,
+                    "fri": 4,
+                    "von": 4,
+                    "sor": 6,
+                    "mov": 7,
+                    "cor": 7,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "3: INT 6 REF 5 DES 5 TEC 8 FRI 5 VON 3 SOR 8 MOV 5 COR 7 EMP 8",
+                  "add": {
+                    "int": 6,
+                    "ref": 5,
+                    "des": 5,
+                    "tec": 8,
+                    "fri": 5,
+                    "von": 3,
+                    "sor": 8,
+                    "mov": 5,
+                    "cor": 7,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "4: INT 8 REF 7 DES 6 TEC 8 FRI 3 VON 5 SOR 6 MOV 6 COR 5 EMP 7",
+                  "add": {
+                    "int": 8,
+                    "ref": 7,
+                    "des": 6,
+                    "tec": 8,
+                    "fri": 3,
+                    "von": 5,
+                    "sor": 6,
+                    "mov": 6,
+                    "cor": 5,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "5: INT 6 REF 7 DES 5 TEC 7 FRI 5 VON 5 SOR 8 MOV 7 COR 6 EMP 8",
+                  "add": {
+                    "int": 6,
+                    "ref": 7,
+                    "des": 5,
+                    "tec": 7,
+                    "fri": 5,
+                    "von": 5,
+                    "sor": 8,
+                    "mov": 7,
+                    "cor": 6,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "6: INT 8 REF 5 DES 5 TEC 8 FRI 5 VON 5 SOR 6 MOV 6 COR 5 EMP 6",
+                  "add": {
+                    "int": 8,
+                    "ref": 5,
+                    "des": 5,
+                    "tec": 8,
+                    "fri": 5,
+                    "von": 5,
+                    "sor": 6,
+                    "mov": 6,
+                    "cor": 5,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "7: INT 8 REF 6 DES 5 TEC 8 FRI 5 VON 4 SOR 8 MOV 5 COR 7 EMP 7",
+                  "add": {
+                    "int": 8,
+                    "ref": 6,
+                    "des": 5,
+                    "tec": 8,
+                    "fri": 5,
+                    "von": 4,
+                    "sor": 8,
+                    "mov": 5,
+                    "cor": 7,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "8: INT 6 REF 5 DES 7 TEC 7 FRI 3 VON 5 SOR 8 MOV 5 COR 5 EMP 8",
+                  "add": {
+                    "int": 6,
+                    "ref": 5,
+                    "des": 7,
+                    "tec": 7,
+                    "fri": 3,
+                    "von": 5,
+                    "sor": 8,
+                    "mov": 5,
+                    "cor": 5,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "9: INT 6 REF 6 DES 7 TEC 7 FRI 5 VON 4 SOR 6 MOV 6 COR 5 EMP 6",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 7,
+                    "fri": 5,
+                    "von": 4,
+                    "sor": 6,
+                    "mov": 6,
+                    "cor": 5,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "10: INT 8 REF 7 DES 6 TEC 6 FRI 3 VON 4 SOR 8 MOV 7 COR 6 EMP 7",
+                  "add": {
+                    "int": 8,
+                    "ref": 7,
+                    "des": 6,
+                    "tec": 6,
+                    "fri": 3,
+                    "von": 4,
+                    "sor": 8,
+                    "mov": 7,
+                    "cor": 6,
+                    "emp": 7
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Mídia",
+          "add": {
+            "leitura_labial": 4,
+            "percepcao": 4,
+            "composicao": 6,
+            "deducao": 6,
+            "pesquisa": 4,
+            "especialista_local": 4,
+            "esquiva": 4,
+            "armas_curtas": 6,
+            "suborno": 6,
+            "conversacao": 4,
+            "percepcao_humana": 4,
+            "persuasao": 4,
+            "fotografia": 4
+          },
+          "items": {
+            "implantes": [
+              "Kit de Ciberaudição",
+              "Gravador de Áudio",
+              "Ciberolho",
+              "MicroVídeo"
+            ]
+          },
+          "choices": [
+            {
+              "field": "linha_atributos",
+              "label": "Linha de atributos (role 1d10)",
+              "options": [
+                {
+                  "label": "1: INT 6 REF 6 DES 5 TEC 5 FRI 8 VON 7 SOR 5 MOV 7 COR 5 EMP 7",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 5,
+                    "tec": 5,
+                    "fri": 8,
+                    "von": 7,
+                    "sor": 5,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "2: INT 8 REF 7 DES 7 TEC 3 FRI 6 VON 6 SOR 6 MOV 5 COR 6 EMP 8",
+                  "add": {
+                    "int": 8,
+                    "ref": 7,
+                    "des": 7,
+                    "tec": 3,
+                    "fri": 6,
+                    "von": 6,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 6,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "3: INT 6 REF 7 DES 7 TEC 5 FRI 6 VON 8 SOR 5 MOV 5 COR 5 EMP 7",
+                  "add": {
+                    "int": 6,
+                    "ref": 7,
+                    "des": 7,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 8,
+                    "sor": 5,
+                    "mov": 5,
+                    "cor": 5,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "4: INT 6 REF 5 DES 7 TEC 5 FRI 6 VON 7 SOR 5 MOV 5 COR 6 EMP 6",
+                  "add": {
+                    "int": 6,
+                    "ref": 5,
+                    "des": 7,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 7,
+                    "sor": 5,
+                    "mov": 5,
+                    "cor": 6,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "5: INT 6 REF 6 DES 7 TEC 4 FRI 8 VON 7 SOR 6 MOV 7 COR 5 EMP 8",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 4,
+                    "fri": 8,
+                    "von": 7,
+                    "sor": 6,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "6: INT 7 REF 5 DES 5 TEC 4 FRI 8 VON 7 SOR 6 MOV 7 COR 5 EMP 8",
+                  "add": {
+                    "int": 7,
+                    "ref": 5,
+                    "des": 5,
+                    "tec": 4,
+                    "fri": 8,
+                    "von": 7,
+                    "sor": 6,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "7: INT 8 REF 5 DES 6 TEC 3 FRI 7 VON 6 SOR 6 MOV 5 COR 6 EMP 7",
+                  "add": {
+                    "int": 8,
+                    "ref": 5,
+                    "des": 6,
+                    "tec": 3,
+                    "fri": 7,
+                    "von": 6,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 6,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "8: INT 6 REF 5 DES 6 TEC 5 FRI 6 VON 8 SOR 6 MOV 6 COR 7 EMP 8",
+                  "add": {
+                    "int": 6,
+                    "ref": 5,
+                    "des": 6,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 8,
+                    "sor": 6,
+                    "mov": 6,
+                    "cor": 7,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "9: INT 7 REF 7 DES 5 TEC 4 FRI 6 VON 7 SOR 6 MOV 5 COR 6 EMP 7",
+                  "add": {
+                    "int": 7,
+                    "ref": 7,
+                    "des": 5,
+                    "tec": 4,
+                    "fri": 6,
+                    "von": 7,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 6,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "10: INT 7 REF 6 DES 6 TEC 3 FRI 7 VON 6 SOR 7 MOV 6 COR 7 EMP 6",
+                  "add": {
+                    "int": 7,
+                    "ref": 6,
+                    "des": 6,
+                    "tec": 3,
+                    "fri": 7,
+                    "von": 6,
+                    "sor": 7,
+                    "mov": 6,
+                    "cor": 7,
+                    "emp": 6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Executivo",
+          "add": {
+            "leitura_labial": 6,
+            "contabilidade": 6,
+            "burocracia": 6,
+            "negocios": 6,
+            "deducao": 6,
+            "educacao": 4,
+            "esquiva": 4,
+            "armas_curtas": 6,
+            "conversacao": 4,
+            "percepcao_humana": 4,
+            "persuasao": 4,
+            "aparencia": 4
+          },
+          "items": {
+            "implantes": [
+              "Biomonitor",
+              "Kit de Ciberaudição",
+              "Analisador de Estresse Vocal"
+            ]
+          },
+          "choices": [
+            {
+              "field": "linha_atributos",
+              "label": "Linha de atributos (role 1d10)",
+              "options": [
+                {
+                  "label": "1: INT 8 REF 5 DES 5 TEC 3 FRI 8 VON 6 SOR 6 MOV 5 COR 5 EMP 7",
+                  "add": {
+                    "int": 8,
+                    "ref": 5,
+                    "des": 5,
+                    "tec": 3,
+                    "fri": 8,
+                    "von": 6,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 5,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "2: INT 8 REF 6 DES 6 TEC 4 FRI 7 VON 6 SOR 7 MOV 7 COR 5 EMP 7",
+                  "add": {
+                    "int": 8,
+                    "ref": 6,
+                    "des": 6,
+                    "tec": 4,
+                    "fri": 7,
+                    "von": 6,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "3: INT 8 REF 7 DES 6 TEC 3 FRI 8 VON 6 SOR 7 MOV 6 COR 4 EMP 5",
+                  "add": {
+                    "int": 8,
+                    "ref": 7,
+                    "des": 6,
+                    "tec": 3,
+                    "fri": 8,
+                    "von": 6,
+                    "sor": 7,
+                    "mov": 6,
+                    "cor": 4,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "4: INT 8 REF 5 DES 7 TEC 5 FRI 6 VON 5 SOR 6 MOV 5 COR 5 EMP 7",
+                  "add": {
+                    "int": 8,
+                    "ref": 5,
+                    "des": 7,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 5,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 5,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "5: INT 7 REF 7 DES 6 TEC 5 FRI 8 VON 5 SOR 7 MOV 7 COR 5 EMP 6",
+                  "add": {
+                    "int": 7,
+                    "ref": 7,
+                    "des": 6,
+                    "tec": 5,
+                    "fri": 8,
+                    "von": 5,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "6: INT 5 REF 7 DES 7 TEC 3 FRI 6 VON 7 SOR 6 MOV 5 COR 5 EMP 7",
+                  "add": {
+                    "int": 5,
+                    "ref": 7,
+                    "des": 7,
+                    "tec": 3,
+                    "fri": 6,
+                    "von": 7,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 5,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "7: INT 6 REF 6 DES 7 TEC 5 FRI 8 VON 7 SOR 6 MOV 7 COR 4 EMP 6",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 5,
+                    "fri": 8,
+                    "von": 7,
+                    "sor": 6,
+                    "mov": 7,
+                    "cor": 4,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "8: INT 6 REF 7 DES 7 TEC 3 FRI 7 VON 5 SOR 7 MOV 5 COR 5 EMP 7",
+                  "add": {
+                    "int": 6,
+                    "ref": 7,
+                    "des": 7,
+                    "tec": 3,
+                    "fri": 7,
+                    "von": 5,
+                    "sor": 7,
+                    "mov": 5,
+                    "cor": 5,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "9: INT 7 REF 6 DES 7 TEC 5 FRI 7 VON 5 SOR 7 MOV 6 COR 5 EMP 5",
+                  "add": {
+                    "int": 7,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 5,
+                    "fri": 7,
+                    "von": 5,
+                    "sor": 7,
+                    "mov": 6,
+                    "cor": 5,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "10: INT 7 REF 7 DES 5 TEC 5 FRI 8 VON 6 SOR 6 MOV 7 COR 4 EMP 7",
+                  "add": {
+                    "int": 7,
+                    "ref": 7,
+                    "des": 5,
+                    "tec": 5,
+                    "fri": 8,
+                    "von": 6,
+                    "sor": 6,
+                    "mov": 7,
+                    "cor": 4,
+                    "emp": 7
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Policial",
+          "add": {
+            "rastrear": 6,
+            "criminologia": 6,
+            "deducao": 6,
+            "briga": 4,
+            "esquiva": 4,
+            "tiro_automatico": 6,
+            "armas_curtas": 6,
+            "armas_longas": 6,
+            "conversacao": 4,
+            "interrogatorio": 6
+          },
+          "items": {
+            "implantes": [
+              "Kit de Ciberaudição",
+              "Comunicador de Rádio",
+              "Ciberolho",
+              "Mira Telescópica"
+            ]
+          },
+          "choices": [
+            {
+              "field": "linha_atributos",
+              "label": "Linha de atributos (role 1d10)",
+              "options": [
+                {
+                  "label": "1: INT 5 REF 6 DES 7 TEC 5 FRI 7 VON 8 SOR 5 MOV 6 COR 5 EMP 6",
+                  "add": {
+                    "int": 5,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 5,
+                    "fri": 7,
+                    "von": 8,
+                    "sor": 5,
+                    "mov": 6,
+                    "cor": 5,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "2: INT 6 REF 6 DES 6 TEC 5 FRI 6 VON 8 SOR 5 MOV 7 COR 5 EMP 5",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 6,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 8,
+                    "sor": 5,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "3: INT 5 REF 7 DES 7 TEC 7 FRI 6 VON 7 SOR 5 MOV 5 COR 7 EMP 6",
+                  "add": {
+                    "int": 5,
+                    "ref": 7,
+                    "des": 7,
+                    "tec": 7,
+                    "fri": 6,
+                    "von": 7,
+                    "sor": 5,
+                    "mov": 5,
+                    "cor": 7,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "4: INT 6 REF 6 DES 7 TEC 6 FRI 6 VON 8 SOR 5 MOV 7 COR 7 EMP 6",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 6,
+                    "fri": 6,
+                    "von": 8,
+                    "sor": 5,
+                    "mov": 7,
+                    "cor": 7,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "5: INT 6 REF 6 DES 7 TEC 6 FRI 7 VON 7 SOR 6 MOV 5 COR 5 EMP 6",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 6,
+                    "fri": 7,
+                    "von": 7,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 5,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "6: INT 7 REF 6 DES 5 TEC 5 FRI 7 VON 8 SOR 5 MOV 6 COR 7 EMP 4",
+                  "add": {
+                    "int": 7,
+                    "ref": 6,
+                    "des": 5,
+                    "tec": 5,
+                    "fri": 7,
+                    "von": 8,
+                    "sor": 5,
+                    "mov": 6,
+                    "cor": 7,
+                    "emp": 4
+                  }
+                },
+                {
+                  "label": "7: INT 7 REF 8 DES 7 TEC 5 FRI 6 VON 8 SOR 7 MOV 6 COR 5 EMP 4",
+                  "add": {
+                    "int": 7,
+                    "ref": 8,
+                    "des": 7,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 8,
+                    "sor": 7,
+                    "mov": 6,
+                    "cor": 5,
+                    "emp": 4
+                  }
+                },
+                {
+                  "label": "8: INT 5 REF 6 DES 6 TEC 5 FRI 6 VON 8 SOR 5 MOV 7 COR 6 EMP 4",
+                  "add": {
+                    "int": 5,
+                    "ref": 6,
+                    "des": 6,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 8,
+                    "sor": 5,
+                    "mov": 7,
+                    "cor": 6,
+                    "emp": 4
+                  }
+                },
+                {
+                  "label": "9: INT 7 REF 7 DES 5 TEC 5 FRI 7 VON 7 SOR 6 MOV 5 COR 5 EMP 6",
+                  "add": {
+                    "int": 7,
+                    "ref": 7,
+                    "des": 5,
+                    "tec": 5,
+                    "fri": 7,
+                    "von": 7,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 5,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "10: INT 6 REF 6 DES 5 TEC 6 FRI 8 VON 7 SOR 5 MOV 7 COR 6 EMP 6",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 5,
+                    "tec": 6,
+                    "fri": 8,
+                    "von": 7,
+                    "sor": 5,
+                    "mov": 7,
+                    "cor": 6,
+                    "emp": 6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Fixer",
+          "add": {
+            "negocios": 6,
+            "idioma_girias": 2,
+            "especialista_local": 4,
+            "esquiva": 4,
+            "armas_curtas": 6,
+            "suborno": 6,
+            "conversacao": 4,
+            "percepcao_humana": 4,
+            "persuasao": 2,
+            "malandragem": 6,
+            "negociacao": 6,
+            "falsificacao": 6,
+            "arrombamento": 4
+          },
+          "items": {
+            "implantes": [
+              "Kit de Ciberaudição",
+              "Analisador de Estresse Vocal",
+              "Bolso Subdérmico"
+            ]
+          },
+          "choices": [
+            {
+              "field": "linha_atributos",
+              "label": "Linha de atributos (role 1d10)",
+              "options": [
+                {
+                  "label": "1: INT 8 REF 5 DES 7 TEC 4 FRI 6 VON 5 SOR 8 MOV 5 COR 5 EMP 8",
+                  "add": {
+                    "int": 8,
+                    "ref": 5,
+                    "des": 7,
+                    "tec": 4,
+                    "fri": 6,
+                    "von": 5,
+                    "sor": 8,
+                    "mov": 5,
+                    "cor": 5,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "2: INT 8 REF 5 DES 5 TEC 5 FRI 6 VON 7 SOR 8 MOV 7 COR 5 EMP 7",
+                  "add": {
+                    "int": 8,
+                    "ref": 5,
+                    "des": 5,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 7,
+                    "sor": 8,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "3: INT 6 REF 6 DES 6 TEC 4 FRI 5 VON 6 SOR 8 MOV 6 COR 3 EMP 8",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 6,
+                    "tec": 4,
+                    "fri": 5,
+                    "von": 6,
+                    "sor": 8,
+                    "mov": 6,
+                    "cor": 3,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "4: INT 7 REF 7 DES 5 TEC 5 FRI 7 VON 6 SOR 7 MOV 7 COR 5 EMP 8",
+                  "add": {
+                    "int": 7,
+                    "ref": 7,
+                    "des": 5,
+                    "tec": 5,
+                    "fri": 7,
+                    "von": 6,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "5: INT 8 REF 6 DES 6 TEC 3 FRI 6 VON 5 SOR 8 MOV 7 COR 5 EMP 6",
+                  "add": {
+                    "int": 8,
+                    "ref": 6,
+                    "des": 6,
+                    "tec": 3,
+                    "fri": 6,
+                    "von": 5,
+                    "sor": 8,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "6: INT 8 REF 7 DES 5 TEC 5 FRI 6 VON 7 SOR 7 MOV 5 COR 3 EMP 6",
+                  "add": {
+                    "int": 8,
+                    "ref": 7,
+                    "des": 5,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 7,
+                    "sor": 7,
+                    "mov": 5,
+                    "cor": 3,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "7: INT 8 REF 6 DES 6 TEC 5 FRI 6 VON 5 SOR 6 MOV 7 COR 5 EMP 8",
+                  "add": {
+                    "int": 8,
+                    "ref": 6,
+                    "des": 6,
+                    "tec": 5,
+                    "fri": 6,
+                    "von": 5,
+                    "sor": 6,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 8
+                  }
+                },
+                {
+                  "label": "8: INT 6 REF 6 DES 7 TEC 4 FRI 7 VON 6 SOR 7 MOV 7 COR 4 EMP 7",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 4,
+                    "fri": 7,
+                    "von": 6,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 4,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "9: INT 8 REF 7 DES 7 TEC 5 FRI 5 VON 5 SOR 7 MOV 6 COR 5 EMP 7",
+                  "add": {
+                    "int": 8,
+                    "ref": 7,
+                    "des": 7,
+                    "tec": 5,
+                    "fri": 5,
+                    "von": 5,
+                    "sor": 7,
+                    "mov": 6,
+                    "cor": 5,
+                    "emp": 7
+                  }
+                },
+                {
+                  "label": "10: INT 6 REF 5 DES 6 TEC 5 FRI 5 VON 6 SOR 8 MOV 6 COR 4 EMP 7",
+                  "add": {
+                    "int": 6,
+                    "ref": 5,
+                    "des": 6,
+                    "tec": 5,
+                    "fri": 5,
+                    "von": 6,
+                    "sor": 8,
+                    "mov": 6,
+                    "cor": 4,
+                    "emp": 7
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Nômade",
+          "add": {
+            "percepcao": 2,
+            "rastrear": 6,
+            "furtividade": 4,
+            "dirigir": 6,
+            "trato_animais": 6,
+            "sobrevivencia": 6,
+            "briga": 4,
+            "esquiva": 4,
+            "armas_brancas": 6,
+            "armas_curtas": 6,
+            "negociacao": 6,
+            "primeiros_socorros": 4
+          },
+          "items": {
+            "implantes": [
+              "Conector Neural",
+              "Plugues de Interface",
+              "Filtros Nasais"
+            ]
+          },
+          "choices": [
+            {
+              "field": "linha_atributos",
+              "label": "Linha de atributos (role 1d10)",
+              "options": [
+                {
+                  "label": "1: INT 6 REF 6 DES 8 TEC 3 FRI 6 VON 7 SOR 6 MOV 6 COR 6 EMP 4",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 8,
+                    "tec": 3,
+                    "fri": 6,
+                    "von": 7,
+                    "sor": 6,
+                    "mov": 6,
+                    "cor": 6,
+                    "emp": 4
+                  }
+                },
+                {
+                  "label": "2: INT 5 REF 7 DES 6 TEC 5 FRI 8 VON 8 SOR 8 MOV 7 COR 5 EMP 4",
+                  "add": {
+                    "int": 5,
+                    "ref": 7,
+                    "des": 6,
+                    "tec": 5,
+                    "fri": 8,
+                    "von": 8,
+                    "sor": 8,
+                    "mov": 7,
+                    "cor": 5,
+                    "emp": 4
+                  }
+                },
+                {
+                  "label": "3: INT 5 REF 8 DES 6 TEC 3 FRI 8 VON 7 SOR 6 MOV 5 COR 6 EMP 5",
+                  "add": {
+                    "int": 5,
+                    "ref": 8,
+                    "des": 6,
+                    "tec": 3,
+                    "fri": 8,
+                    "von": 7,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 6,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "4: INT 5 REF 8 DES 7 TEC 4 FRI 8 VON 6 SOR 7 MOV 7 COR 7 EMP 5",
+                  "add": {
+                    "int": 5,
+                    "ref": 8,
+                    "des": 7,
+                    "tec": 4,
+                    "fri": 8,
+                    "von": 6,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 7,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "5: INT 6 REF 6 DES 6 TEC 3 FRI 6 VON 7 SOR 6 MOV 7 COR 7 EMP 4",
+                  "add": {
+                    "int": 6,
+                    "ref": 6,
+                    "des": 6,
+                    "tec": 3,
+                    "fri": 6,
+                    "von": 7,
+                    "sor": 6,
+                    "mov": 7,
+                    "cor": 7,
+                    "emp": 4
+                  }
+                },
+                {
+                  "label": "6: INT 7 REF 6 DES 8 TEC 4 FRI 6 VON 7 SOR 6 MOV 5 COR 6 EMP 5",
+                  "add": {
+                    "int": 7,
+                    "ref": 6,
+                    "des": 8,
+                    "tec": 4,
+                    "fri": 6,
+                    "von": 7,
+                    "sor": 6,
+                    "mov": 5,
+                    "cor": 6,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "7: INT 6 REF 7 DES 8 TEC 4 FRI 6 VON 6 SOR 7 MOV 5 COR 7 EMP 5",
+                  "add": {
+                    "int": 6,
+                    "ref": 7,
+                    "des": 8,
+                    "tec": 4,
+                    "fri": 6,
+                    "von": 6,
+                    "sor": 7,
+                    "mov": 5,
+                    "cor": 7,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "8: INT 5 REF 7 DES 8 TEC 3 FRI 8 VON 6 SOR 7 MOV 5 COR 5 EMP 5",
+                  "add": {
+                    "int": 5,
+                    "ref": 7,
+                    "des": 8,
+                    "tec": 3,
+                    "fri": 8,
+                    "von": 6,
+                    "sor": 7,
+                    "mov": 5,
+                    "cor": 5,
+                    "emp": 5
+                  }
+                },
+                {
+                  "label": "9: INT 6 REF 7 DES 6 TEC 4 FRI 8 VON 6 SOR 6 MOV 6 COR 6 EMP 6",
+                  "add": {
+                    "int": 6,
+                    "ref": 7,
+                    "des": 6,
+                    "tec": 4,
+                    "fri": 8,
+                    "von": 6,
+                    "sor": 6,
+                    "mov": 6,
+                    "cor": 6,
+                    "emp": 6
+                  }
+                },
+                {
+                  "label": "10: INT 5 REF 6 DES 7 TEC 4 FRI 7 VON 8 SOR 7 MOV 7 COR 7 EMP 4",
+                  "add": {
+                    "int": 5,
+                    "ref": 6,
+                    "des": 7,
+                    "tec": 4,
+                    "fri": 7,
+                    "von": 8,
+                    "sor": 7,
+                    "mov": 7,
+                    "cor": 7,
+                    "emp": 4
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "cyberware_picks",
+      "id": "implantes",
+      "label": "Implantes e Humanidade",
+      "collection": "implantes",
+      "humanity_field": "humanidade",
+      "humanity_from": "emp",
+      "humanity_per_point": 10,
+      "fields": [
+        "humanidade"
+      ],
+      "catalog": [
+        {
+          "name": "Biomonitor",
+          "category": "moda",
+          "install": "shopping",
+          "humanity_loss": 0,
+          "dice": "0",
+          "cost": 100
+        },
+        {
+          "name": "Pele Química",
+          "category": "moda",
+          "install": "shopping",
+          "humanity_loss": 0,
+          "dice": "0",
+          "cost": 100
+        },
+        {
+          "name": "Fio EMP",
+          "category": "moda",
+          "install": "shopping",
+          "humanity_loss": 0,
+          "dice": "0",
+          "cost": 10
+        },
+        {
+          "name": "Tatuagem de Luz",
+          "category": "moda",
+          "install": "shopping",
+          "humanity_loss": 0,
+          "dice": "0",
+          "cost": 100
+        },
+        {
+          "name": "Lentes Cromáticas",
+          "category": "moda",
+          "install": "shopping",
+          "humanity_loss": 0,
+          "dice": "0",
+          "cost": 100
+        },
+        {
+          "name": "Relógio de Pele",
+          "category": "moda",
+          "install": "shopping",
+          "humanity_loss": 0,
+          "dice": "0",
+          "cost": 100
+        },
+        {
+          "name": "Cabelo Tecnológico",
+          "category": "moda",
+          "install": "shopping",
+          "humanity_loss": 0,
+          "dice": "0",
+          "cost": 100
+        },
+        {
+          "name": "Conector Neural",
+          "category": "neural",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "slots": 5
+        },
+        {
+          "name": "Gravador de Braindance",
+          "category": "neural",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "requires": "Conector Neural"
+        },
+        {
+          "name": "Soquete de Chipware",
+          "category": "neural",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "requires": "Conector Neural",
+          "slot_cost": 0,
+          "slots": 1
+        },
+        {
+          "name": "Plugues de Interface",
+          "category": "neural",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "requires": "Conector Neural"
+        },
+        {
+          "name": "Kerenzikov",
+          "category": "neural",
+          "install": "clinica",
+          "humanity_loss": 14,
+          "dice": "4d6",
+          "cost": 500,
+          "requires": "Conector Neural"
+        },
+        {
+          "name": "Sandevistan",
+          "category": "neural",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "requires": "Conector Neural"
+        },
+        {
+          "name": "Analisador Químico",
+          "category": "neural",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 500,
+          "requires": "Soquete de Chipware",
+          "slot_cost": 0
+        },
+        {
+          "name": "Chip de Memória",
+          "category": "neural",
+          "install": "clinica",
+          "humanity_loss": 0,
+          "dice": "0",
+          "cost": 10,
+          "requires": "Soquete de Chipware",
+          "slot_cost": 0
+        },
+        {
+          "name": "Reforço Olfativo",
+          "category": "neural",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 100,
+          "requires": "Soquete de Chipware",
+          "slot_cost": 0
+        },
+        {
+          "name": "Editor de Dor",
+          "category": "neural",
+          "install": "clinica",
+          "humanity_loss": 14,
+          "dice": "4d6",
+          "cost": 1000,
+          "requires": "Soquete de Chipware",
+          "slot_cost": 0
+        },
+        {
+          "name": "Chip de Perícia",
+          "category": "neural",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "requires": "Soquete de Chipware",
+          "slot_cost": 0
+        },
+        {
+          "name": "Chip de Perícia ×2",
+          "category": "neural",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 1000,
+          "requires": "Soquete de Chipware",
+          "slot_cost": 0
+        },
+        {
+          "name": "Reforço Tátil",
+          "category": "neural",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 100,
+          "requires": "Soquete de Chipware",
+          "slot_cost": 0
+        },
+        {
+          "name": "Ciberolho",
+          "category": "optico",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 100,
+          "slots": 3
+        },
+        {
+          "name": "Antiofuscamento",
+          "category": "optico",
+          "install": "shopping",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100,
+          "requires": "Ciberolho"
+        },
+        {
+          "name": "Chyron",
+          "category": "optico",
+          "install": "shopping",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100,
+          "requires": "Ciberolho"
+        },
+        {
+          "name": "Troca de Cor",
+          "category": "optico",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100,
+          "requires": "Ciberolho"
+        },
+        {
+          "name": "Lançador de Dardos",
+          "category": "optico",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 500,
+          "requires": "Ciberolho",
+          "slot_cost": 3
+        },
+        {
+          "name": "Aprimoramento de Imagem",
+          "category": "optico",
+          "install": "shopping",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 500,
+          "requires": "Ciberolho"
+        },
+        {
+          "name": "Visão Noturna/IV/UV",
+          "category": "optico",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 500,
+          "requires": "Ciberolho",
+          "slot_cost": 2
+        },
+        {
+          "name": "MicroÓptica",
+          "category": "optico",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100,
+          "requires": "Ciberolho"
+        },
+        {
+          "name": "MicroVídeo",
+          "category": "optico",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 500,
+          "requires": "Ciberolho"
+        },
+        {
+          "name": "Detector de Radiação",
+          "category": "optico",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 1000,
+          "requires": "Ciberolho"
+        },
+        {
+          "name": "Mira Telescópica",
+          "category": "optico",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 500,
+          "requires": "Ciberolho"
+        },
+        {
+          "name": "TeleÓptica",
+          "category": "optico",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 500,
+          "requires": "Ciberolho"
+        },
+        {
+          "name": "Virtualidade",
+          "category": "optico",
+          "install": "shopping",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100,
+          "requires": "Ciberolho"
+        },
+        {
+          "name": "Kit de Ciberaudição",
+          "category": "audio",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "slots": 3
+        },
+        {
+          "name": "Audição Amplificada",
+          "category": "audio",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 100,
+          "requires": "Kit de Ciberaudição"
+        },
+        {
+          "name": "Gravador de Áudio",
+          "category": "audio",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100,
+          "requires": "Kit de Ciberaudição"
+        },
+        {
+          "name": "Detector de Escutas",
+          "category": "audio",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100,
+          "requires": "Kit de Ciberaudição"
+        },
+        {
+          "name": "Rastreador Teleguiado",
+          "category": "audio",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100,
+          "requires": "Kit de Ciberaudição"
+        },
+        {
+          "name": "Agente Interno",
+          "category": "audio",
+          "install": "shopping",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 100,
+          "requires": "Kit de Ciberaudição"
+        },
+        {
+          "name": "Amortecedor de Nível",
+          "category": "audio",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100,
+          "requires": "Kit de Ciberaudição"
+        },
+        {
+          "name": "Comunicador de Rádio",
+          "category": "audio",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100,
+          "requires": "Kit de Ciberaudição"
+        },
+        {
+          "name": "Scanner de Rádio/Música",
+          "category": "audio",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 50,
+          "requires": "Kit de Ciberaudição"
+        },
+        {
+          "name": "Detector de Radar",
+          "category": "audio",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 500,
+          "requires": "Kit de Ciberaudição"
+        },
+        {
+          "name": "Embaralhador/Desembaralhador",
+          "category": "audio",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100,
+          "requires": "Kit de Ciberaudição"
+        },
+        {
+          "name": "Analisador de Estresse Vocal",
+          "category": "audio",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 500,
+          "requires": "Kit de Ciberaudição"
+        },
+        {
+          "name": "AudioVox",
+          "category": "interno",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 500
+        },
+        {
+          "name": "Implante Contraceptivo",
+          "category": "interno",
+          "install": "shopping",
+          "humanity_loss": 0,
+          "dice": "0",
+          "cost": 10
+        },
+        {
+          "name": "Anticorpos Aprimorados",
+          "category": "interno",
+          "install": "shopping",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 500
+        },
+        {
+          "name": "Cibercobra",
+          "category": "interno",
+          "install": "hospital",
+          "humanity_loss": 14,
+          "dice": "4d6",
+          "cost": 1000
+        },
+        {
+          "name": "Guelras",
+          "category": "interno",
+          "install": "hospital",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 1000
+        },
+        {
+          "name": "Músculo Enxertado e Ossos Reforçados",
+          "category": "interno",
+          "install": "hospital",
+          "humanity_loss": 14,
+          "dice": "4d6",
+          "cost": 1000,
+          "slots": 1
+        },
+        {
+          "name": "Suprimento de Ar Independente",
+          "category": "interno",
+          "install": "hospital",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 1000
+        },
+        {
+          "name": "Implante de Prazer",
+          "category": "interno",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 100
+        },
+        {
+          "name": "Filtros Nasais",
+          "category": "interno",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100
+        },
+        {
+          "name": "Implante de Radar/Sonar",
+          "category": "interno",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 1000
+        },
+        {
+          "name": "Fixadores de Toxinas",
+          "category": "interno",
+          "install": "clinica",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100
+        },
+        {
+          "name": "Vampiras",
+          "category": "interno",
+          "install": "clinica",
+          "humanity_loss": 14,
+          "dice": "4d6",
+          "cost": 500
+        },
+        {
+          "name": "Aderência Subdérmica",
+          "category": "externo",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 100,
+          "requires": "Conector Neural"
+        },
+        {
+          "name": "Coldre Oculto",
+          "category": "externo",
+          "install": "hospital",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500
+        },
+        {
+          "name": "Trama Cutânea",
+          "category": "externo",
+          "install": "hospital",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500
+        },
+        {
+          "name": "Armadura Subdérmica",
+          "category": "externo",
+          "install": "hospital",
+          "humanity_loss": 14,
+          "dice": "4d6",
+          "cost": 1000
+        },
+        {
+          "name": "Bolso Subdérmico",
+          "category": "externo",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 100
+        },
+        {
+          "name": "Ciberbraço",
+          "category": "membros",
+          "install": "hospital",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "slots": 4
+        },
+        {
+          "name": "Ciberperna",
+          "category": "membros",
+          "install": "hospital",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "slots": 3
+        },
+        {
+          "name": "Soco Inglês Embutido",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 100,
+          "requires": "Ciberbraço"
+        },
+        {
+          "name": "Ciberdeck no Braço",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 500,
+          "requires": "Ciberbraço",
+          "slot_cost": 3
+        },
+        {
+          "name": "Mão Gancho",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 100,
+          "requires": "Ciberbraço"
+        },
+        {
+          "name": "Lança-Granadas Retrátil",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "requires": "Ciberbraço",
+          "slot_cost": 2
+        },
+        {
+          "name": "Arma Branca Retrátil",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "requires": "Ciberbraço",
+          "slot_cost": 2
+        },
+        {
+          "name": "Escudo Retrátil",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "requires": "Ciberbraço",
+          "slot_cost": 3
+        },
+        {
+          "name": "Arma de Fogo Retrátil",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "requires": "Ciberbraço",
+          "slot_cost": 2
+        },
+        {
+          "name": "Encaixe de Troca Rápida",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 100,
+          "requires": "Ciberbraço"
+        },
+        {
+          "name": "Rasgadores",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 500,
+          "requires": "Ciberbraço"
+        },
+        {
+          "name": "Arranhadores",
+          "category": "membros",
+          "install": "shopping",
+          "humanity_loss": 2,
+          "dice": "1d6/2",
+          "cost": 100,
+          "requires": "Ciberbraço"
+        },
+        {
+          "name": "Fatiador",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "requires": "Ciberbraço"
+        },
+        {
+          "name": "Escâner Técnico",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "requires": "Ciberbraço",
+          "slot_cost": 2
+        },
+        {
+          "name": "Blindagem Reforçada",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 1000
+        },
+        {
+          "name": "Mão-Ferramenta",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 100,
+          "requires": "Ciberbraço"
+        },
+        {
+          "name": "Wolvers",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 500,
+          "requires": "Ciberbraço"
+        },
+        {
+          "name": "Pé Aderente",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 100,
+          "requires": "Ciberperna"
+        },
+        {
+          "name": "Propulsor de Salto",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 500,
+          "requires": "Ciberperna"
+        },
+        {
+          "name": "Pé Patins",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 500,
+          "requires": "Ciberperna"
+        },
+        {
+          "name": "Pé Garra",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 500,
+          "requires": "Ciberperna"
+        },
+        {
+          "name": "Pé Palmado",
+          "category": "membros",
+          "install": "clinica",
+          "humanity_loss": 3,
+          "dice": "1d6",
+          "cost": 500,
+          "requires": "Ciberperna"
+        },
+        {
+          "name": "Suporte de Ombro Artificial",
+          "category": "borgware",
+          "install": "hospital",
+          "humanity_loss": 14,
+          "dice": "4d6",
+          "cost": 1000
+        },
+        {
+          "name": "Estrutura Linear Sigma",
+          "category": "borgware",
+          "install": "hospital",
+          "humanity_loss": 14,
+          "dice": "4d6",
+          "cost": 1000,
+          "requires": "Músculo Enxertado e Ossos Reforçados",
+          "slot_cost": 1
+        },
+        {
+          "name": "Estrutura Linear Beta",
+          "category": "borgware",
+          "install": "hospital",
+          "humanity_loss": 14,
+          "dice": "4d6",
+          "cost": 5000,
+          "requires": "Músculo Enxertado e Ossos Reforçados",
+          "slot_cost": 2
+        },
+        {
+          "name": "Suporte MultiÓptico",
+          "category": "borgware",
+          "install": "hospital",
+          "humanity_loss": 7,
+          "dice": "2d6",
+          "cost": 1000,
+          "slots": 5
+        },
+        {
+          "name": "Matriz de Sensores",
+          "category": "borgware",
+          "install": "hospital",
+          "humanity_loss": 14,
+          "dice": "4d6",
+          "cost": 1000,
+          "slots": 5
+        }
+      ],
+      "allow_homebrew": true,
+      "budget": 0,
+      "suggested_field": "papel",
+      "suggested": {
+        "Roqueiro": [
+          "Kit de Ciberaudição",
+          "Gravador de Áudio",
+          "Cabelo Tecnológico",
+          "Pele Química"
+        ],
+        "Solo": [
+          "Conector Neural",
+          "Sandevistan",
+          "Biomonitor"
+        ],
+        "Netrunner": [
+          "Conector Neural",
+          "Plugues de Interface",
+          "Tatuagem de Luz"
+        ],
+        "Tec": [
+          "Ciberolho",
+          "MicroÓptica",
+          "Ciberbraço",
+          "Mão-Ferramenta"
+        ],
+        "Medtec": [
+          "Biomonitor",
+          "Filtros Nasais",
+          "Ciberolho",
+          "MicroÓptica"
+        ],
+        "Mídia": [
+          "Kit de Ciberaudição",
+          "Gravador de Áudio",
+          "Ciberolho",
+          "MicroVídeo"
+        ],
+        "Executivo": [
+          "Biomonitor",
+          "Kit de Ciberaudição",
+          "Analisador de Estresse Vocal"
+        ],
+        "Policial": [
+          "Kit de Ciberaudição",
+          "Comunicador de Rádio",
+          "Ciberolho",
+          "Mira Telescópica"
+        ],
+        "Fixer": [
+          "Kit de Ciberaudição",
+          "Analisador de Estresse Vocal",
+          "Bolso Subdérmico"
+        ],
+        "Nômade": [
+          "Conector Neural",
+          "Plugues de Interface",
+          "Filtros Nasais"
+        ]
+      }
+    }
+  ],
+  "system_key": "cyberpunk-red-streetrat"
+}

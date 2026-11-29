@@ -96,7 +96,7 @@ export function ExperiencePanel({ viewerId, canManage = false }: { viewerId: str
       if (templateError || !template) { setMessage("Não foi possível ler o modelo desta ficha."); return; }
       const schema = template.schema as SheetTemplate;
       setContext({ sheetId: characterId, campaignId: sheet.campaign_id, ownerId: sheet.owner_id, template: schema });
-      setTrait(purchasableTraits(schema)[0] ?? "");
+      setTrait(purchasableTraits(schema, character?.values)[0] ?? "");
       void refreshHistory(characterId);
       getExperienceSettings(sheet.campaign_id).then((settings) => { if (active) setRequiresApproval(settings.requires_approval); }).catch(() => undefined);
     })();
@@ -104,7 +104,7 @@ export function ExperiencePanel({ viewerId, canManage = false }: { viewerId: str
   }, [characterId, viewerId, refreshHistory]);
 
   const template = context?.template;
-  const traits = useMemo(() => (template ? purchasableTraits(template) : []), [template]);
+  const traits = useMemo(() => (template ? purchasableTraits(template, character?.values) : []), [template, character?.values]);
   const labels = useMemo(() => new Map((template?.fields ?? []).map((field) => [field.id, field.label])), [template]);
   const field = template?.fields.find((entry) => entry.id === trait);
   const isCollection = field?.kind === "collection";
@@ -191,7 +191,7 @@ export function ExperiencePanel({ viewerId, canManage = false }: { viewerId: str
     </header>
     <p className={styles.notice} role="status" aria-live="polite">{message || (!context ? "Lendo o modelo da ficha…" : "")}</p>
 
-    {context && !supported && <p className={styles.empty}>Este modelo não tem tabela de custos de XP (sistemas com compra: Vampiro V5, Vampiro V3 e Caçador) ou não declara o campo de experiência.</p>}
+    {context && !supported && <p className={styles.empty}>Este modelo não tem tabela de custos de XP (sistemas com compra: Vampiro V20, V5, V3 e Caçador) ou não declara o campo de experiência.</p>}
 
     {canManage && context && <label className={styles.toggle}>
       <input type="checkbox" checked={requiresApproval} disabled={busy} onChange={(event) => void toggleApproval(event.target.checked)} />

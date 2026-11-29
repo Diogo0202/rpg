@@ -78,12 +78,46 @@ export type PriorityGroup = { label: string; fields: string[] };
 export type PriorityPool = {
   id: string; label: string; base?: number; base_from?: string[]; base_from_highest?: string[]; highest_count?: number; cost: number; budgets: number[]; groups: PriorityGroup[];
   /** Only these fields may rise above base for the value the select holds. */
-  allowed?: { field: string; cases: Record<string, string[]> } | null;
+  allowed?: {
+    field: string; cases: Record<string, string[]>; initial_only?: boolean;
+    extra?: { field: string; cases: Record<string, string[]> } | null;
+    unaffiliated?: string[];
+  } | null;
+  base_overrides?: { field: string; cases: Record<string, Record<string, number>> } | null;
+  initial_max?: number | null;
   primary_choice?: { field: string; options: Record<string, string> } | null;
 };
 /** Free budgets per group (any order) plus freebie points; `fields` mirrors every pool and base_from field. */
 export type PriorityPoints = { type: "priority_points"; id: string; label: string; freebies: number; exact?: boolean; pools: PriorityPool[]; fields: string[]; initial_equal?: Array<{ field: string; source: string }>; freebie_items?: FreebieItems | null };
+/** Sum of each field times its weight (Cyberpunk RED: skills cost 1 or 2 points per level). */
+export type WeightedBudgetRule = { type: "weighted_budget"; id: string; label: string; fields: string[]; weights: Record<string, number>; budget: number; exact?: boolean };
+export const cyberwareCategories = ["moda", "neural", "optico", "audio", "interno", "externo", "membros", "borgware"] as const;
+export type CyberwareCategory = (typeof cyberwareCategories)[number];
+export const cyberwareInstalls = ["shopping", "clinica", "hospital"] as const;
+export type CyberwareInstall = (typeof cyberwareInstalls)[number];
+/**
+ * One implant: Humanity loss at creation (the dice average), price in eurobucks and, for an option, the
+ * foundation it needs. A foundation offers `slots`; each option uses `slot_cost` (default 1) of them.
+ */
+export type CyberwareEntry = {
+  name: string; category: CyberwareCategory; install: CyberwareInstall; humanity_loss: number; dice?: string | null;
+  cost: number; requires?: string | null; slots?: number | null; slot_cost?: number | null;
+};
+/**
+ * Implants in `collection`, each a catalog name or a homebrew "Nome (PH 7, 500eb, categoria)".
+ * `humanity_field` must equal `humanity_from` × `humanity_per_point` minus the Humanity loss (Cyberpunk RED:
+ * EMP × 10); `budget` caps the price of the player's own picks (implants a select_grants package gives are free).
+ * `fields` lists the two number fields so the wizard shows the rule's problems on their step.
+ */
+export type CyberwarePicksRule = {
+  type: "cyberware_picks"; id: string; label: string; collection: string; humanity_field: string; humanity_from: string;
+  humanity_per_point: number; fields: string[]; catalog: CyberwareEntry[]; allow_homebrew?: boolean; budget?: number | null;
+  /** Implants the wizard suggests for the value a select holds (Cyberpunk RED: by role). Not enforced. */
+  suggested_field?: string | null; suggested?: Record<string, string[]> | null;
+};
 export type CreationRule =
+  | WeightedBudgetRule
+  | CyberwarePicksRule
   | PriorityPoints
   | { type: "group_distribution"; id: string; label: string; fields: string[]; options: CreationDistribution[] }
   | { type: "group_sum"; id: string; label: string; fields: string[]; min?: number | null; max?: number | null }

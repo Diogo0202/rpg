@@ -27,13 +27,19 @@ const LEATHER = {
   copper: { cloth: "#7c2d12", clothDeep: "#270b04", spine: "#361005", accent: "#fdba74" },
 } satisfies Record<string, Leather>;
 
+const CHROME: Leather = { cloth: "#9f1239", clothDeep: "#0f0a12", spine: "#1a0b14", accent: "#22d3ee" };
+
 const SYSTEM_COVERS: Record<string, GrimoireCover> = {
+  "vampire-v20": { ...LEATHER.crimson, mark: "V20", engine: "Parada d10", genre: "Horror pessoal", code: "SYS-V20", art: coverArt("vampire-v20") },
   "vampire-v5": { ...LEATHER.crimson, mark: "V5", engine: "Parada d10", genre: "Horror pessoal", code: "SYS-V5", art: coverArt("vampire-v5") },
   "vampire-v3": { ...LEATHER.amethyst, mark: "V3", engine: "Parada d10", genre: "Horror gótico", code: "SYS-V3", art: coverArt("vampire-v3") },
   hunter: { ...LEATHER.emerald, mark: "C", engine: "Parada d10", genre: "Caça e revanche", code: "SYS-CAÇ", art: coverArt("hunter") },
   "one-ring": { ...LEATHER.sapphire, mark: "1A", engine: "d12 + d6", genre: "Terra-média", code: "SYS-1A", art: coverArt("one-ring") },
   "shadow-demon-lord": { ...LEATHER.copper, mark: "SD", engine: "Sistema d20", genre: "Fantasia sombria", code: "SYS-SDL", art: coverArt("shadow-demon-lord") },
   "demon-the-fallen": { ...LEATHER.obsidian, mark: "DQ", engine: "Parada d10", genre: "Anjos caídos", code: "SYS-DQ", art: coverArt("demon-the-fallen") },
+  // Couro próprio, fora de LEATHER para não mudar a capa por hash dos modelos da mesa. Streetrat usa a mesma ilustração.
+  "cyberpunk-red": { ...CHROME, mark: "CR", engine: "d10 + atributo + perícia", genre: "Cyberpunk", code: "SYS-CPR", art: coverArt("cyberpunk-red") },
+  "cyberpunk-red-streetrat": { ...CHROME, mark: "SR", engine: "d10 + atributo + perícia", genre: "Cyberpunk", code: "SYS-CPR-SR", art: coverArt("cyberpunk-red") },
 };
 
 /** Ilustração da capa, servida da pasta public/covers de cada app (web e mobile). */

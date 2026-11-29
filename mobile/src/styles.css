@@ -157,6 +157,49 @@
   --field-background: #0b1532;
 }
 
+:root.neon {
+  --forest-deep: #070912;
+  --background: #090d1b;
+  --foreground: #e9faff;
+  --card: #121c32;
+  --card-foreground: var(--foreground);
+  --ink: var(--foreground);
+  --ink-muted: #b4c9dd;
+  --parchment-deep: #1c2c49;
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #20e5f5;
+  --primary-foreground: #06131b;
+  --gold: var(--primary);
+  --secondary: #19335b;
+  --secondary-foreground: var(--foreground);
+  --muted: #19273e;
+  --muted-foreground: var(--ink-muted);
+  --accent: #762069;
+  --accent-foreground: #fff5fc;
+  --destructive: #ff86ba;
+  --destructive-foreground: #250b1b;
+  --warning: #ffd378;
+  --warning-foreground: #211506;
+  --success: #68ff5f;
+  --border: #527196;
+  --input: #7599b6;
+  --ring: #ff71e2;
+  --sidebar: var(--forest-deep);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --gradient-forest: radial-gradient(ellipse at 92% 0%, #123337, transparent 48%),
+    radial-gradient(ellipse at 0% 24%, #24132f, transparent 50%), var(--background);
+  --parchment-border: #344d70;
+  --field-background: #0b1425;
+  --shadow-parchment: inset 0 1px 0 #39eaf31f, 0 10px 24px -14px #02050c;
+}
+
 /* Demon Lord: trincheira profana (lama e ferro, pergaminho queimado, sangue e ouro sacro). */
 :root.demon-lord {
   --forest-deep: #15130f;

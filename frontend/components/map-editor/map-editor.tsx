@@ -51,6 +51,7 @@ const SYSTEMS = [
   { id: "vampire-v3", label: "Vampiro V3 (cidade moderna)" },
   { id: "hunter", label: "Caçador (cidade moderna)" },
   { id: "shadow-demon-lord", label: "Shadow of the Demon Lord (medieval)" },
+  { id: "cyberpunk-red", label: "Cyberpunk RED (cidade moderna)" },
 ];
 const HISTORY_LIMIT = 100;
 const EMPTY_FOG: MapFog = { enabled: false, line_of_sight: false, regions: [] };

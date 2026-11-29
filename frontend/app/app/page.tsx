@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { CampaignInvitesInbox, type PendingInvite } from "../../components/campaign-invites-inbox";
+import { CampaignShelf } from "../../components/campaign-shelf";
 import { CreateCampaignForm } from "../../components/create-campaign-form";
 import { createClient, isSupabaseConfigured } from "../../lib/supabase/server";
 
@@ -54,16 +55,7 @@ export default async function CampaignPage() {
           <div className="panel-title"><h2 id="campaign-list-title">Campanhas</h2><small>{campaigns?.length ?? 0} disponíveis</small></div>
           {error ? <p className="hub-error" role="alert">Não foi possível carregar as campanhas. Confira a conexão e as migrações do Supabase.</p> : null}
           {!error && campaigns?.length === 0 ? <p className="hub-empty">Nenhuma campanha nesta conta. Crie a primeira ao lado.</p> : null}
-          <div className="campaign-list">
-            {campaigns?.map((campaign) => (
-              <Link className="campaign-card" key={campaign.id} href={`/app/campaign/${campaign.id}`}>
-                <span className="eyebrow">{campaign.owner_id === userData.user.id ? "MESTRE" : "MEMBRO"}</span>
-                <h3>{campaign.name}</h3>
-                <p>{campaign.description || "Campanha privada"}</p>
-                <span className="campaign-open">Abrir campanha →</span>
-              </Link>
-            ))}
-          </div>
+          {campaigns?.length ? <CampaignShelf campaigns={campaigns} viewerId={userData.user.id} /> : null}
         </section>
         <div>
           <CreateCampaignForm />

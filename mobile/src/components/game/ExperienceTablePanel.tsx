@@ -24,7 +24,7 @@ export function ExperienceTablePanel({ sheet, api }: { sheet: Sheet; api: TableA
   const offline = !api.online;
   const ops = useOperationIds();
   const template = sheet.template;
-  const traits = useMemo(() => advanceTraitOptions(template.fields, new Set(purchasableTraits(template))), [template]);
+  const traits = useMemo(() => advanceTraitOptions(template.fields, new Set(purchasableTraits(template, sheet.values))), [template, sheet.values]);
   const labels = useMemo(() => new Map(template.fields.map((field) => [field.id, field.label])), [template]);
   const [trait, setTrait] = useState("");
   const [target, setTarget] = useState(1);

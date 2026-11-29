@@ -1,8 +1,11 @@
+import { V20_STARTER } from "../../shared/v20/starter.ts";
 import { oneRingV3Fields, ONE_RING_INVENTORY_SCHEMA } from "./one-ring-creation.ts";
 import { HUNTER_ADVANTAGE_RULES, HUNTER_SKILLS, HUNTER_SKILL_DISTRIBUTIONS, HUNTER_DRIVES, HUNTER_SPECIALTY_RULE } from "./hunter-creation-data.ts";
 import { HUNTER_EDGE_NAMES, HUNTER_LIMITS, HUNTER_PERKS } from "./hunter-traits.ts";
 import { ONE_RING_META_CURRENCIES, ONE_RING_STEPS } from "./one-ring-rules.ts";
-import type { GrantCase, MetaCurrency, SheetField, SheetTemplate } from "./sheet-template.ts";
+import type { CyberwarePicksRule, GrantCase, MetaCurrency, SheetField, SheetTemplate } from "./sheet-template.ts";
+import { CPR_WEAPON_ARMOR_SCHEMA } from "./cpr-shop-data.ts";
+import { CPR_BASIC_SKILL_MIN, CPR_CYBERWARE, CPR_INVENTORY_SCHEMA, CPR_LABEL, CPR_ROLE_CYBERWARE, CPR_ROLE_NAMES, CPR_ROLE_RANK, CPR_ROLES, CPR_SKILL_MAX, CPR_SKILL_POINTS, CPR_SKILL_WEIGHTS, CPR_SKILLS, CPR_STARTING_MONEY, CPR_STAT_LIMITS, CPR_STAT_POINTS, CPR_STATS, CPR_STREETRAT_BASE, CPR_STREETRAT_CASES, CPR_STREETRAT_FIELDS, CPR_BUDGET_SKILL_IDS, CPR_ORIGIN_LANGUAGE, CPR_ORIGIN_LANGUAGE_LEVEL, CPR_STAT_ROW_FIELD } from "./cpr-creation-data.ts";
 import { V5_SHEET_EXTRA_IDS, v5SheetFields } from "./v5-sanguine.ts";
 import { V5_ADVANTAGE_RULES, V5_CLAN_CASES, V5_CLAN_GENERATION_RULE, V5_DISCIPLINES, V5_INITIAL_DISCIPLINE_CASES, V5_POTENCY_BY_GENERATION, V5_POWER_SOURCES, V5_PREDATOR_CASES, V5_PREDATOR_NAMES, V5_RITUAL_SOURCES, v5SpecialtyRule } from "./v5-creation-data.ts";
 import { V3_ABILITY_GROUPS, V3_ATTRIBUTE_GROUPS, V3_BACKGROUNDS, V3_CLAN_WEAKNESSES, V3_CLANS, V3_DISCIPLINES, V3_MERIT_FLAW_RULES, V3_PATH_NAMES, V3_PATH_VIRTUES, V3_PRIORITY_RULE, V3_SECTS, V3_SPECIALTY_RULE } from "./v3-creation-data.ts";
@@ -26,7 +29,7 @@ import { DEMON_ABILITY_GROUPS, DEMON_ATTRIBUTE_GROUPS, DEMON_BACKGROUNDS, DEMON_
 export type StarterValue = string | number | boolean | string[];
 export type StarterField = SheetField;
 export type SystemStarter = {
-  id: "vampire-v5" | "vampire-v3" | "hunter" | "one-ring" | "shadow-demon-lord" | "demon-the-fallen";
+  id: "vampire-v20" | "vampire-v5" | "vampire-v3" | "hunter" | "one-ring" | "shadow-demon-lord" | "demon-the-fallen" | "cyberpunk-red" | "cyberpunk-red-streetrat";
   label: string;
   template: SheetTemplate;
   values: Record<string, StarterValue>;
@@ -365,7 +368,87 @@ sotdl.template.creation_rules = [
     fields: SOTDL_ANCESTRY_FIELDS, base: SOTDL_ANCESTRY_BASE, cases: SOTDL_ANCESTRY_CASES },
 ];
 
-export const SYSTEM_STARTERS: SystemStarter[] = [vampire, vampireV3, hunter, oneRing, sotdl, demon];
+// Cyberpunk RED: Pacote Completo (62 pontos de atributo, 86 de perícia, implantes com 2.550eb) e Streetrat
+// (o papel fixa atributos, perícias e implantes). Humanidade = EMP × 10 menos a perda dos implantes, checada pela
+// regra cyberware_picks. Números em frontend/lib/cpr-creation-data.ts, todos marcados "conferir no livro".
+const cprStatIds = CPR_STATS.map(([id]) => id);
+const cprSkillIds = CPR_SKILLS.map((skill) => skill.id);
+const cprAbilityCases = CPR_ROLES.map(([role, ability]) => ({ equals: role, options: [ability] }));
+
+function cprFields(statInitial: number, skillInitial: (basic: boolean) => number, statRows: boolean): FieldSeed[] {
+  return [
+    text("nome", "Nome", "", true), text("apelido", "Apelido"),
+    { ...select("papel", "Papel", CPR_ROLE_NAMES), required: true },
+    { ...field("habilidade_papel", "Habilidade de papel", "select"), depends_on: { field_id: "papel", cases: cprAbilityCases } },
+    // Streetrat: the stat row the player rolled on the role's 1d10 table.
+    ...(statRows ? [grantChoiceField(CPR_STAT_ROW_FIELD, "Linha de atributos (1d10)", "papel", CPR_STREETRAT_CASES)] : []),
+    number("posto_papel", "Posto da habilidade de papel"),
+    ...CPR_STATS.map(([id, label]) => number(id, label, statInitial, true)),
+    ...CPR_SKILLS.map((skill) => number(skill.id, `${skill.label} (${skill.stat.toUpperCase()}${skill.cost === 2 ? ", ×2" : ""})`,
+      skill.id === CPR_ORIGIN_LANGUAGE ? CPR_ORIGIN_LANGUAGE_LEVEL : skillInitial(skill.basic === true))),
+    collection("implantes", "Implantes"), collection("armas", "Armas"), text("armadura", "Armadura"), collection("equipamento", "Equipamento"),
+    // v2: the implant shop writes these; COR with implants feeds HP and the Death Save.
+    number("cor_implantes", "Ajuste de COR por implantes"), formula("cor_total", "COR com implantes", "cor + cor_implantes"),
+    number("sp_cabeca", "SP de implantes na cabeça"), number("sp_corpo", "SP de implantes no corpo"),
+    formula("pv_max", "PV máximos", "10 + 5 * ((cor_total + von + 1) // 2)"),
+    formula("ferido_grave", "Ferido Gravemente em", "(pv_max + 1) // 2"),
+    formula("salvamento_morte", "Salvamento contra a Morte", "cor_total"),
+    formula("humanidade_max", "Humanidade máxima", "emp * 10"),
+    number("humanidade", "Humanidade"), formula("emp_atual", "EMP atual", "humanidade // 10"),
+    number("dano", "Dano sofrido"), number("sorte_gasta", "Sorte gasta"),
+    number("eurodolares", "Eurodólares"), number("reputacao", "Reputação"),
+    text("origem", "Origem cultural"), text("personalidade", "Personalidade"), text("objetivo", "Objetivo de vida"),
+    collection("amigos", "Amigos"), collection("inimigos", "Inimigos"), text("historia", "História"), text("notas", "Notas"),
+  ];
+}
+
+const cprLimits: Record<string, [number, number]> = {
+  ...Object.fromEntries(cprStatIds.map((id) => [id, CPR_STAT_LIMITS])),
+  ...Object.fromEntries(CPR_SKILLS.map((skill) => [skill.id, [skill.basic ? CPR_BASIC_SKILL_MIN : 0, CPR_SKILL_MAX] as [number, number]])),
+  posto_papel: [1, 10], humanidade: [-100, 100], cor_implantes: [-10, 10], sp_cabeca: [0, 30], sp_corpo: [0, 30], dano: [0, 200], sorte_gasta: [0, 10], eurodolares: [0, 1000000], reputacao: [0, 10], experiencia: [0, 99999],
+};
+const cprLuck: MetaCurrency = { id: "sorte", label: "Pontos de Sorte", field: "sorte_gasta", mode: "track", max_field: "sor" };
+
+function cprCyberwareRule(budget: number): CyberwarePicksRule {
+  return { type: "cyberware_picks", id: "implantes", label: "Implantes e Humanidade", collection: "implantes", humanity_field: "humanidade",
+    humanity_from: "emp", humanity_per_point: 10, fields: ["humanidade"], catalog: CPR_CYBERWARE, allow_homebrew: true, budget,
+    suggested_field: "papel", suggested: CPR_ROLE_CYBERWARE };
+}
+
+function cprStarter(id: "cyberpunk-red" | "cyberpunk-red-streetrat", templateName: string, statInitial: number, skillInitial: (basic: boolean) => number) {
+  const starter = makeStarter(id, CPR_LABEL, templateName, cprFields(statInitial, skillInitial, id === "cyberpunk-red-streetrat"), [cprLuck]);
+  starter.values.posto_papel = CPR_ROLE_RANK;
+  starter.values.humanidade = statInitial * 10;
+  starter.template.fields = starter.template.fields.map((item) => cprLimits[item.id] ? { ...item, min: cprLimits[item.id][0], max: cprLimits[item.id][1] } : item);
+  starter.template.inventory_schema = [...CPR_INVENTORY_SCHEMA, ...CPR_WEAPON_ARMOR_SCHEMA];
+  // v2: body-map shop fields (COR and SP from implants, weapon and armor stats). Approved v1 templates stay as they are.
+  starter.template.version = 2;
+  return starter;
+}
+
+const cyberpunkRed = cprStarter("cyberpunk-red", "Cyberpunk RED — Pacote Completo", 6, (basic) => basic ? CPR_BASIC_SKILL_MIN : 0);
+cyberpunkRed.values.eurodolares = CPR_STARTING_MONEY;
+cyberpunkRed.template.creation_rules = [
+  { type: "group_sum", id: "atributos", label: "Atributos", fields: cprStatIds, min: CPR_STAT_POINTS, max: CPR_STAT_POINTS },
+  // The origin language starts at 4 for free, outside the 86 points.
+  { type: "weighted_budget", id: "pericias", label: "Perícias", fields: CPR_BUDGET_SKILL_IDS,
+    weights: Object.fromEntries(CPR_BUDGET_SKILL_IDS.map((id) => [id, CPR_SKILL_WEIGHTS[id] ?? 1])), budget: CPR_SKILL_POINTS, exact: true },
+  { type: "select_grants", id: "papel", label: "Papel", field: "papel", fields: ["posto_papel"],
+    cases: CPR_ROLE_NAMES.map((role) => ({ equals: role, add: { posto_papel: CPR_ROLE_RANK } })) },
+  cprCyberwareRule(CPR_STARTING_MONEY),
+];
+
+// Streetrat: the package sets every stat and skill; its implants come free, so the player's own budget is 0.
+const cyberpunkRedStreetrat = cprStarter("cyberpunk-red-streetrat", "Cyberpunk RED — Streetrat", 0, (basic) => basic ? CPR_BASIC_SKILL_MIN : 0);
+cyberpunkRedStreetrat.template.fields = cyberpunkRedStreetrat.template.fields.map((item) => cprLimits[item.id] && (cprStatIds.includes(item.id) || cprSkillIds.includes(item.id))
+  ? { ...item, min: 0 } : item);
+cyberpunkRedStreetrat.values.humanidade = 0;
+cyberpunkRedStreetrat.template.creation_rules = [
+  { type: "select_grants", id: "papel", label: "Pacote do papel", field: "papel", fields: CPR_STREETRAT_FIELDS, base: CPR_STREETRAT_BASE, cases: CPR_STREETRAT_CASES },
+  cprCyberwareRule(0),
+];
+
+export const SYSTEM_STARTERS: SystemStarter[] = [vampire, vampireV3, V20_STARTER, hunter, oneRing, sotdl, demon, cyberpunkRed, cyberpunkRedStreetrat];
 
 type StarterMetadata = {
   identity: string[];
@@ -374,10 +457,20 @@ type StarterMetadata = {
   traits: string[];
   resources: string[];
   story: string[];
-  identities: Record<string, "race" | "clan" | "predator" | "creed" | "lineage">;
+  identities: Record<string, "race" | "clan" | "predator" | "creed" | "lineage" | "archetype">;
 };
 
-const starterMetadata: Record<SystemStarter["id"], StarterMetadata> = {
+const cprMetadata: StarterMetadata = {
+  identity: ["nome", "apelido", "papel", "habilidade_papel", "linha_atributos", "posto_papel"],
+  attributes: CPR_STATS.map(([id]) => id),
+  skills: CPR_SKILLS.map((skill) => skill.id),
+  traits: ["implantes", "armas", "armadura", "equipamento"],
+  resources: ["cor_implantes", "cor_total", "sp_cabeca", "sp_corpo", "pv_max", "ferido_grave", "salvamento_morte", "humanidade_max", "humanidade", "emp_atual", "dano", "sorte_gasta", "eurodolares", "reputacao", "experiencia"],
+  story: ["origem", "personalidade", "objetivo", "amigos", "inimigos", "historia", "notas"],
+  identities: { papel: "archetype" },
+};
+
+const starterMetadata: Record<Exclude<SystemStarter["id"], "vampire-v20">, StarterMetadata> = {
   "vampire-v5": {
     identity: ["nome", "conceito", "cronica", "cla", "perdicao", "predador", "disciplina_inicial", "predador_disciplina", "predador_especialidade"],
     attributes: ["forca", "destreza", "vigor", "carisma", "manipulacao", "autocontrole", "inteligencia", "raciocinio", "resolucao"],
@@ -426,9 +519,12 @@ const starterMetadata: Record<SystemStarter["id"], StarterMetadata> = {
     story: ["forma_apocaliptica", "rituais", "pactos", "historia", "notas", "segredos"],
     identities: { casa: "clan" },
   },
+  "cyberpunk-red": cprMetadata,
+  "cyberpunk-red-streetrat": cprMetadata,
 };
 
 for (const starter of SYSTEM_STARTERS) {
+  if (starter.id === V20_STARTER.id) continue;
   const metadata = starterMetadata[starter.id];
   starter.template.system_key = starter.id;
   starter.template.fields = starter.template.fields.map((item) => {

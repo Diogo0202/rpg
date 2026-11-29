@@ -15,7 +15,7 @@
     "test:one-ring:db": "node --experimental-strip-types scripts/test-one-ring-db.mjs",
     "test:one-ring:ui": "node scripts/test-one-ring-ui.cjs",
     "test:table:ui": "node scripts/test-table-completion-ui.cjs",
-    "test:mobile": "node --experimental-strip-types --test mobile/tests/mobile-sync.test.mjs mobile/tests/mobile-sync-indexeddb.test.mjs mobile/tests/creation-grants.test.mjs mobile/tests/vampire-creation.test.mjs mobile/tests/dice3d-v5.test.mjs mobile/tests/v5-probability-parity.test.mjs mobile/tests/sheet-parity.test.mjs",
+    "test:mobile": "node --experimental-strip-types --test mobile/tests/mobile-sync.test.mjs mobile/tests/mobile-sync-indexeddb.test.mjs mobile/tests/creation-grants.test.mjs mobile/tests/vampire-creation.test.mjs mobile/tests/dice3d-v5.test.mjs mobile/tests/v5-probability-parity.test.mjs mobile/tests/sheet-parity.test.mjs frontend/tests/v20-interfaces.test.mjs",
     "dev:mobile": "npm --prefix mobile run dev",
     "build:mobile": "npm --prefix mobile run build",
     "test:mobile:ui": "npm --prefix mobile test",

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { DiceRoll } from "@/lib/dice";
 import { seedFrom } from "@dice3d/random";
 import { sotdlDice } from "@dice3d/sotdl";
+import { cprDeathSaveDice, cprDeathSaveResult, cprDice, cprResult } from "@dice3d/cyberpunk-red";
 import { hunterDice } from "@dice3d/hunter";
 import { attachThrowGesture } from "@dice3d/aim";
 import { v5Dice } from "@dice3d/v5";
@@ -13,12 +14,12 @@ import type { DieLabel } from "@dice3d/tray";
 import type { Aim, DieKind, DieRequest } from "@dice3d/types";
 import { classifyV5 } from "@/lib/dice-roller";
 
-/** Free NdM rolls the tray can throw: only d6, d10 and d20, all added, within the tray limit. */
+/** Free NdM rolls the tray can throw: supported solids, all added, within the tray limit. */
 function expressionRequests(roll: DiceRoll): DieRequest[] | null {
   const requests: DieRequest[] = [];
   for (const term of roll.terms) {
     if (!term.rolls.length) continue;
-    const faces = /^\d+d(6|10|20)$/.exec(term.label)?.[1];
+    const faces = /^\d+d(4|6|8|10|12|20)$/.exec(term.label)?.[1];
     if (!faces) return null;
     for (const value of term.rolls) requests.push({ kind: `d${faces}` as DieKind, value, role: "main" });
   }
@@ -27,6 +28,12 @@ function expressionRequests(roll: DiceRoll): DieRequest[] | null {
 
 /** Dice the 3D tray can show for a local roll; null when the roll has no 3D set yet. */
 export function trayRequests(roll: DiceRoll): DieRequest[] | null {
+  if (roll.cpr) {
+    const d10 = roll.terms[0]?.rolls[0];
+    if (!d10) return null;
+    if (roll.cpr.deathSave) return cprDeathSaveDice(d10);
+    return cprDice({ d10, extraDie: roll.terms[1]?.rolls[0] ?? null, fumble: roll.cpr.fumble });
+  }
   if (roll.hunter) {
     try {
       return hunterDice(roll.terms[0]?.rolls ?? [], roll.terms[1]?.rolls ?? []).requests;
@@ -47,6 +54,15 @@ export function trayRequests(roll: DiceRoll): DieRequest[] | null {
 
 /** Sum and verdict the tray shows once the dice rest, built from the roll that was already decided. */
 export function trayResult(roll: DiceRoll): TrayResult {
+  if (roll.cpr) {
+    const d10 = roll.terms[0]?.rolls[0] ?? 0;
+    const save = roll.cpr.deathSave;
+    if (save) return cprDeathSaveResult(d10, save.penalty, save.body, Boolean(roll.cpr.success));
+    return cprResult({
+      d10, extraDie: roll.terms[1]?.rolls[0] ?? null, fumble: roll.cpr.fumble, critical: roll.cpr.critical,
+      base: roll.cpr.base, modifier: roll.cpr.modifier, total: roll.total, dv: roll.cpr.dv, success: roll.cpr.success, verdict: roll.cpr.verdict,
+    });
+  }
   if (roll.hunter) {
     const normal = roll.terms[0]?.rolls ?? [];
     const desperate = roll.terms[1]?.rolls ?? [];
@@ -122,7 +138,7 @@ export function DiceTray3D({ roll, onDone }: { roll: DiceRoll; onDone: () => voi
     };
     void import("@dice3d/tray").then(async ({ DiceTray }) => {
       if (!active || !canvas.current) return;
-      const instance = new DiceTray(canvas.current, diceStyleFor(roll.hunter ? "hunter" : roll.pool ? "vampire-v5" : "shadow-demon-lord"));
+      const instance = new DiceTray(canvas.current, diceStyleFor(roll.cpr ? "cyberpunk-red" : roll.hunter ? "hunter" : roll.pool ? "vampire-v5" : "shadow-demon-lord"));
       tray = instance;
       window.addEventListener("resize", onResize);
       const seed = seedFrom(roll.id);

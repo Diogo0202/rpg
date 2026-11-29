@@ -5,6 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createTestDatabase } from "./test-db.mjs";
+import { V20_STARTER } from "../shared/v20/starter.ts";
 import { SyncEngine, MemorySyncStore, FastApiSyncTransport } from "../mobile/src/lib/mobile-sync/index.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -37,6 +38,8 @@ for (const row of (await db.query("select table_name,column_name from informatio
   tables.get(row.table_name).add(row.column_name);
 }
 const rpcArguments = {
+  v20_state: ["p_sheet_id"],
+  v20_execute: ["p_sheet_id", "p_operation_id", "p_action", "p_input"],
   mobile_sync_push: ["p_campaign_id", "p_device_id", "p_mutations"],
   mobile_sync_snapshot: ["p_campaign_id", "p_entity_type", "p_after_id", "p_limit"],
   mobile_sync_changes: ["p_campaign_id", "p_cursor", "p_limit"],
@@ -81,7 +84,14 @@ const bridge = createServer(async (req, res) => {
         if (!keys) throw new Error("test RPC is not allowed");
         const args = keys.map((key) => body[key]);
         if (fn === "mobile_sync_push") args[2] = JSON.stringify(args[2]);
+        if (fn === "v20_execute") args[3] = JSON.stringify(args[3]);
         return (await tx.query(`select public.${quote(fn)}(${args.map((_, i) => `$${i + 1}`).join(",")}) as result`, args)).rows[0].result;
+      }
+      if (req.method === "POST" && name === "character_sheets") {
+        return (await tx.query(
+          "insert into public.character_sheets(campaign_id,template_id,owner_id,name,values,portrait_path) values ($1,$2,$3,$4,$5::jsonb,$6) returning *",
+          [body.campaign_id, body.template_id, body.owner_id, body.name, JSON.stringify(body.values), body.portrait_path],
+        )).rows;
       }
       if (req.method !== "GET" || !tables.has(name)) throw new Error("test REST resource is not allowed");
       const columns = tables.get(name), selection = (url.searchParams.get("select") ?? "*").split(",");
@@ -229,6 +239,63 @@ try {
   assert.equal((await db.query("select count(*)::integer as count from public.character_sheet_events where operation_id=$1", [adjustment.operation_id])).rows[0].count, 1);
   await assert.rejects(newOwnerWire.adjustSheet(sheetId, {...adjustment,delta:2}), error => error.status === 409);
   checked.push("atomic adjustment replay keeps one event and rejects changed operation content");
+
+  const v20Template = crypto.randomUUID();
+  await db.query("insert into public.system_templates(id,campaign_id,owner_id,name,status,schema) values($1,$2,$3,$4,'approved',$5::jsonb)",
+    [v20Template, campaign, owner, V20_STARTER.label, JSON.stringify(V20_STARTER.template)]);
+  const v20Values = {
+    ...V20_STARTER.values, nome: "Joana", cla: "Brujah", seita: "Camarilla",
+    forca: 4, destreza: 4, vigor: 2, carisma: 3, manipulacao: 3, aparencia: 2, percepcao: 2, inteligencia: 2, raciocinio: 2,
+    prontidao: 3, esportes: 3, presciencia: 3, briga: 3, empatia: 1, empatia_animais: 3, oficios: 3, conducao: 3, academicos: 3, computador: 2,
+    disc_potencia: 2, disc_rapidez: 1, ant_aliados: 5, ant_contatos: 5, ant_fama: 5, ant_influencia: 5,
+    consciencia: 4, autocontrole: 4, coragem: 2, humanidade: 8, forca_vontade: 2,
+    especialidades: ["Força (agarrar)", "Destreza (equilíbrio)"],
+  };
+  const weakness = V20_STARTER.template.fields.find((item) => item.id === "fraqueza");
+  v20Values.fraqueza = weakness.depends_on.cases.find((item) => item.equals === "Brujah").options[0];
+  async function apiJson(actor, route, payload) {
+    const response = await fetch(baseUrl + route, {
+      method: payload === undefined ? "GET" : "POST",
+      headers: { authorization: "Bearer test:" + actor, "content-type": "application/json" },
+      body: payload === undefined ? undefined : JSON.stringify(payload),
+    });
+    const result = await response.json();
+    assert(response.ok, JSON.stringify({ route, status: response.status, result }));
+    return result;
+  }
+  const v20Sheet = await apiJson(player, `/api/v1/campaigns/${campaign}/sheets`, {
+    template_id: v20Template, name: "Joana", values: v20Values, portrait_path: `${campaign}/${player}/${crypto.randomUUID()}.webp`,
+  });
+  const v20Route = `/api/v1/system-rolls/vampire-v20/sheets/${v20Sheet.id}`;
+  const v20Mobile = await makeEngine(new MemorySyncStore());
+  await v20Mobile.bootstrap(["character_sheets"]);
+  assert.equal((await v20Mobile.getRecord("character_sheets", v20Sheet.id)).data.values.pontos_sangue, 0);
+  const fed = await apiJson(owner, v20Route + "/actions", { operation_id: crypto.randomUUID(), action: "alimentar", amount: 4, note: "Alimentação autorizada na cena." });
+  assert.equal(fed.sheet.values.pontos_sangue, 4);
+  const spend = { operation_id: crypto.randomUUID(), action: "sangue", amount: 1, turn: "cena-1" };
+  const spent = await apiJson(player, v20Route + "/actions", spend);
+  assert.equal(spent.sheet.values.pontos_sangue, 3);
+  assert.deepEqual(await apiJson(player, v20Route + "/actions", spend), spent);
+  await v20Mobile.pull();
+  assert.equal((await v20Mobile.getRecord("character_sheets", v20Sheet.id)).data.values.pontos_sangue, 3);
+  assert.equal((await apiJson(owner, v20Route + "/state")).sheet.values.pontos_sangue, 3);
+  checked.push("V20 web API creation, narrator feeding, player action replay and mobile sync agree on one blood expenditure");
+
+  const portraitReader = await makeEngine(new MemorySyncStore());
+  await portraitReader.bootstrap(["character_sheets"]);
+  let previousPortrait = v20Sheet.portrait_path;
+  for (const nextPortrait of [`${campaign}/${player}/${crypto.randomUUID()}.webp`, null]) {
+    await v20Mobile.enqueue({ entityType: "character_sheets", entityId: v20Sheet.id,
+      action: "update", changes: [field(["portrait_path"], previousPortrait, nextPortrait)] });
+    const report = await v20Mobile.sync();
+    assert.equal(report.applied, 1, JSON.stringify(report));
+    await portraitReader.pull();
+    const updatedSheet = await portraitReader.getRecord("character_sheets", v20Sheet.id);
+    assert.equal(updatedSheet.data.portrait_path, nextPortrait);
+    assert.equal(updatedSheet.data.values.pontos_sangue, 3);
+    previousPortrait = nextPortrait;
+  }
+  checked.push("a second device receives portrait replacement and removal without changing sheet values");
 
   await assert.rejects(transport(outsider).snapshot(campaign, "character_sheets"), (error) => error.status === 403);
   await db.query("delete from public.campaign_members where campaign_id=$1 and user_id=$2", [campaign, player]);

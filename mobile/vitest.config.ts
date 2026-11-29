@@ -14,6 +14,7 @@ export default defineConfig({
   },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src"), "@dice3d": path.resolve(__dirname, "../shared/dice3d") },
+    dedupe: ["react", "react-dom"],
   },
 });
 

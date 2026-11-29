@@ -53,7 +53,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <ScreenWallpaper path={path} />
-      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-primary focus:p-2 focus:text-primary-foreground">Pular para o conteúdo</a>
+      <a href="#conteudo" onClick={(event) => {
+        if (!import.meta.env.VITE_ANDROID_APK) return;
+        event.preventDefault();
+        document.getElementById("conteudo")?.focus();
+      }} className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-primary focus:p-2 focus:text-primary-foreground">Pular para o conteúdo</a>
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 lg:flex" aria-label="Navegação principal">
         <div className="mb-6">
           <p className="font-display text-2xl font-semibold text-sidebar-primary">RPG-Atlas</p>
@@ -77,7 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SyncIndicator />
           </div>
         </header>
-        <main id="conteudo" className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-4 lg:pb-10">{children}</main>
+        <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-4 lg:pb-10">{children}</main>
       </div>
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border bg-forest-deep lg:hidden" aria-label="Navegação principal">
         <ul className="grid grid-cols-5">

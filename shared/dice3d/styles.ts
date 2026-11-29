@@ -51,6 +51,26 @@ export const DICE_STYLES: Record<string, DiceStyle> = {
       desperation: { color: "#17191c", speckle: ["#343538", "#282a2d"], speckleAmount: 0.4, glyph: "#f47a2f", metalness: 0.08, roughness: 0.58 },
     },
   },
+  // Néon: corpo grafite fosco, numerais ciano, crítico ciano e falha crítica magenta.
+  "cyberpunk-red": {
+    id: "cyberpunk-red",
+    label: "Néon de Night City",
+    metal: "#14161c",
+    metalness: 0.35,
+    roughness: 0.42,
+    medallion: "#0b0d12",
+    numeral: "#29f3ff",
+    splatter: "#ff2bd6",
+    splatterAmount: 0,
+    rims: { main: "#29f3ff", boon: "#29f3ff", bane: "#ff2bd6", fate: "#ff2bd6", hunger: "#ff2bd6", desperation: "#ff2bd6" },
+    spikes: 0,
+    bodies: {
+      main: { color: "#12141a", speckle: ["#1f2a33", "#2a1f33"], speckleAmount: 0.3, glyph: "#29f3ff", metalness: 0.35, roughness: 0.4 },
+      boon: { color: "#0d2a33", speckle: ["#29f3ff", "#8ff9ff"], speckleAmount: 0.45, glyph: "#e8feff", metalness: 0.3, roughness: 0.35 },
+      bane: { color: "#33102c", speckle: ["#ff2bd6", "#ff8ae9"], speckleAmount: 0.45, glyph: "#ffe6fa", metalness: 0.3, roughness: 0.35 },
+      fate: { color: "#1a0f1c", speckle: ["#ff2bd6", "#6b1f5e"], speckleAmount: 0.35, glyph: "#ff2bd6", metalness: 0.3, roughness: 0.4 },
+    },
+  },
 };
 
 export const DEFAULT_DICE_STYLE = DICE_STYLES["shadow-demon-lord"];

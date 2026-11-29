@@ -22,6 +22,9 @@ export type DiceRoll = {
   pool?: { successes: number; tens: number; hungerDice: number[] };
   sotdl?: { target: number; success: boolean; critical: boolean };
   hunter?: { difficulty: number; success: boolean; critical: boolean; criticalPairs: number; desperationOnes: number; desperationConsequence: "despair" | "table_choice" | null };
+  /** Cyberpunk RED: terms[0] is the d10, terms[1] the extra d10 of a critical or fumble when there is one. */
+  cpr?: { dv: number | null; success: boolean | null; critical: boolean; fumble: boolean; base: number; modifier: number; verdict: string;
+    deathSave?: { body: number; penalty: number } };
 };
 
 export function parseDice(input: string): DiceTerm[] {
@@ -140,6 +143,96 @@ export function rollSotdl(attribute: number, boons = 0, banes = 0, target = 10, 
     total,
     createdAt: Date.now(),
     sotdl: { target, success, critical: success && total >= 20 && total - target >= 5 },
+    ...(label ? { label } : {}),
+  };
+}
+
+function cprBounded(value: number, min: number, max: number, message: string) {
+  if (!Number.isSafeInteger(value) || value < min || value > max) throw new Error(message);
+}
+
+/**
+ * Cyberpunk RED: 1d10 + STAT + perícia + modificador. Um 10 rola mais 1d10 e soma; um 1 rola mais
+ * 1d10 e subtrai. Sucesso quando o total supera a DV (conferir no livro). Mirrors backend roll_cyberpunk_red.
+ */
+export function rollCyberpunkRed(stat: number, skill = 0, modifier = 0, dv: number | null = null, label?: string): DiceRoll {
+  cprBounded(stat, 0, 10, "O atributo deve ficar entre 0 e 10.");
+  cprBounded(skill, 0, 10, "A perícia deve ficar entre 0 e 10.");
+  cprBounded(modifier, -10, 10, "O modificador vai de -10 a +10.");
+  if (dv !== null) cprBounded(dv, 0, 40, "A DV deve ficar entre 0 e 40.");
+  const d10 = randomInt(10);
+  const critical = d10 === 10;
+  const fumble = d10 === 1;
+  const terms: DiceRoll["terms"] = [{ label: "1d10", rolls: [d10], subtotal: d10 }];
+  let total = d10;
+  if (critical || fumble) {
+    const extra = randomInt(10);
+    const value = fumble ? -extra : extra;
+    // NdM labels keep the 2D stage able to draw the extra d10.
+    terms.push({ label: fumble ? "-1d10" : "1d10", rolls: [extra], subtotal: value });
+    total += value;
+  }
+  terms.push({ label: `STAT + perícia +${stat + skill}`, rolls: [], subtotal: stat + skill });
+  if (modifier) terms.push({ label: `modificador ${modifier > 0 ? "+" : ""}${modifier}`, rolls: [], subtotal: modifier });
+  total += stat + skill + modifier;
+  const success = dv === null ? null : total > dv;
+  const verdict = success === null
+    ? (critical ? "Crítico" : fumble ? "Falha crítica" : "Rolado")
+    : success ? (critical ? "Sucesso crítico" : "Sucesso") : fumble ? "Falha crítica" : "Falha";
+  return {
+    id: crypto.randomUUID(),
+    expression: dv === null ? "d10 livre" : `d10 contra DV ${dv}`,
+    terms, total, createdAt: Date.now(),
+    cpr: { dv, success, critical, fumble, base: stat + skill, modifier, verdict },
+    ...(label ? { label } : {}),
+  };
+}
+
+export type CprAppliedEffect = { label: string; delta: number };
+
+/**
+ * Efeitos ativos da ficha (implantes e condições) cujas tags batem com o STAT, a perícia ou outras tags
+ * da rolagem, como no painel web. Entradas malformadas são ignoradas.
+ */
+export function cprSheetEffects(effects: unknown, tags: string[]): CprAppliedEffect[] {
+  if (!Array.isArray(effects)) return [];
+  const wanted = new Set(tags.filter(Boolean));
+  const out: CprAppliedEffect[] = [];
+  for (const raw of effects) {
+    if (!raw || typeof raw !== "object") continue;
+    const effect = raw as Record<string, unknown>;
+    const applies = Array.isArray(effect.applies_to_tags) ? effect.applies_to_tags.filter((tag): tag is string => typeof tag === "string") : [];
+    const exempt = Array.isArray(effect.exempt_tags) ? effect.exempt_tags.filter((tag): tag is string => typeof tag === "string") : [];
+    if (effect.enabled !== true || effect.remaining_scenes === 0 || !Number.isSafeInteger(effect.delta)) continue;
+    if (!applies.some((tag) => wanted.has(tag)) || exempt.some((tag) => wanted.has(tag))) continue;
+    out.push({ label: typeof effect.label === "string" ? effect.label : "Efeito", delta: effect.delta as number });
+  }
+  return out;
+}
+
+/** COR para o salvamento: COR total com implantes quando a ficha tem, limitado a 14. */
+export function cprSheetBody(values: Record<string, unknown>): number | null {
+  const whole = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) ? value : null;
+  const body = whole(values.cor_total) ?? (whole(values.cor) === null ? null : whole(values.cor)! + (whole(values.cor_implantes) ?? 0));
+  return body === null || body < 0 ? null : Math.min(body, 14);
+}
+
+/** Salvamento contra a morte: 1d10 + penalidade abaixo de COR passa (conferir no livro). Mirrors roll_cpr_death_save. */
+export function rollCprDeathSave(body: number, penalty = 0, label?: string): DiceRoll {
+  // COR com implantes chega a 14 (Linear Frame), como no backend.
+  cprBounded(body, 0, 14, "COR deve ficar entre 0 e 14.");
+  cprBounded(penalty, 0, 10, "A penalidade vai de 0 a 10.");
+  const die = randomInt(10);
+  const total = die + penalty;
+  const success = die !== 10 && total < body;
+  const terms: DiceRoll["terms"] = [{ label: "1d10", rolls: [die], subtotal: die }];
+  if (penalty) terms.push({ label: `penalidade +${penalty}`, rolls: [], subtotal: penalty });
+  return {
+    id: crypto.randomUUID(),
+    expression: `salvamento contra a morte (COR ${body})`,
+    terms, total, createdAt: Date.now(),
+    cpr: { dv: null, success, critical: false, fumble: false, base: 0, modifier: penalty, verdict: success ? "Sobrevive" : "Morre",
+      deathSave: { body, penalty } },
     ...(label ? { label } : {}),
   };
 }

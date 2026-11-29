@@ -10,6 +10,7 @@ from app.services.sheet_calculations import calculate_sheet
 from app.services.sheet_values import validate_sheet_values
 from app.services.one_ring_creation import is_one_ring_v3, prepare_creation, evaluate_creation
 from app.services.sotdl_progression import validate_sotdl_creation
+from app.services import v20_vampire
 
 
 def approved_template_draft(template: dict[str, Any]) -> TemplateDraft:
@@ -32,6 +33,8 @@ def creation_report(template: dict[str, Any], values: dict[str, Any]) -> tuple[l
     draft = approved_template_draft(template)
     fields = {field.id: field.model_dump(mode="json") for field in draft.fields}
     errors: list[str] = []
+    if draft.system_key == v20_vampire.V20_KEY:
+        errors.extend(v20_vampire.creation_errors(values))
     if draft.system_key == "shadow-demon-lord":
         try:
             validate_sotdl_creation(values)
@@ -50,7 +53,7 @@ def creation_report(template: dict[str, Any], values: dict[str, Any]) -> tuple[l
         minimum, maximum = field.get("min"), field.get("max")
         if (minimum is not None and value < minimum) or (maximum is not None and value > maximum):
             errors.append(f"{field['label']} precisa ficar entre {minimum if minimum is not None else '-∞'} e {maximum if maximum is not None else '∞'}")
-    return errors, evaluate_creation_rules(draft.creation_rules, values, {field.id: field.label for field in draft.fields})
+    return errors, evaluate_creation_rules(draft.creation_rules, values, {field.id: field.label for field in draft.fields}, system_key=draft.system_key)
 
 
 def prepare_sheet_creation(
@@ -79,6 +82,10 @@ def prepare_sheet_creation(
         )
 
     normalized_values = dict(values)
+    if draft.system_key == v20_vampire.V20_KEY:
+        errors = v20_vampire.creation_errors(normalized_values)
+        if errors:
+            raise ValueError("; ".join(errors))
     if draft.system_key == "shadow-demon-lord":
         validate_sotdl_creation(normalized_values)
     if name_field is not None:
@@ -97,7 +104,7 @@ def prepare_sheet_creation(
         )
     }
     calculate_sheet(draft, calculation_inputs)
-    violations = evaluate_creation_rules(draft.creation_rules, normalized_values, {field.id: field.label for field in draft.fields})
+    violations = evaluate_creation_rules(draft.creation_rules, normalized_values, {field.id: field.label for field in draft.fields}, system_key=draft.system_key)
     if violations:
         raise ValueError("; ".join(violation.message for violation in violations))
 

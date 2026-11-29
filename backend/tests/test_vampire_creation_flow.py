@@ -96,11 +96,41 @@ def test_v3_tampering_is_reported_per_step_and_refused_on_create(api, change: di
     assert response.status_code == 422
 
 
+def test_v5_can_be_created_without_advantages_flaws_or_predator(api) -> None:
+    state, inserted = api
+    state["system"] = "v5"
+    values = {
+        **SHEETS["v5"]["values"],
+        "vantagens": [],
+        "defeitos": [],
+        "recursos": 0,
+        "disc_rapidez": 0,
+        "humanidade": 7,
+        "potencia_sangue": 1,
+    }
+    for field in ("predador", "predador_disciplina", "predador_especialidade"):
+        values.pop(field, None)
+    values["disciplinas"] = [item for item in values["disciplinas"] if not item.startswith("Rapidez:")]
+    values["especialidades"] = [item for item in values["especialidades"] if item != "Briga (Membros)"]
+    assert check(values) == {"valid": True, "field_errors": [], "violations": []}
+    response = create("Mara", values)
+    assert response.status_code == 201, response.text
+    assert inserted[0]["values"]["defeitos"] == []
+
+
+def test_v5_accepts_partial_advantages_and_flaws(api) -> None:
+    state, _ = api
+    state["system"] = "v5"
+    values = {**SHEETS["v5"]["values"], "recursos": 0, "defeitos": [*SHEETS["v5"]["values"]["defeitos"][:-1]]}
+    report = check(values)
+    assert not {"vantagens_pontos", "defeitos_pontos"} & {item["rule_id"] for item in report["violations"]}
+
+
 @pytest.mark.parametrize("change, rule", [
     ({"potencia_sangue": 3}, "predador_bonus"),    # 13th generation Blood Leech starts at 2
     ({"geracao": 9}, "predador_bonus"),             # outside the starting bands
     ({"recursos": 2}, "vantagens_pontos"),          # 8 of 7 advantage points
-    ({"defeitos": ["Segredo Sombrio: Diablerista •• ou Rejeitado ••", "Exclusão de Presa: mortais ••"]}, "defeitos_pontos"),
+    ({"defeitos": ["Segredo Sombrio: Diablerista •• ou Rejeitado ••", "Exclusão de Presa: mortais ••", "Vício •", "Analfabeto ••"]}, "defeitos_pontos"),  # 3 of 2 flaw points
     ({"predador_especialidade": "Furtividade (Contra Membros)"}, "predador_bonus"),  # specialty swapped without the item
 ])
 def test_v5_tampering_is_reported_and_refused(api, change: dict[str, Any], rule: str) -> None:

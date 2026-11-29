@@ -6,15 +6,20 @@ import { characterNameField, creationGroups, creationStepLabel, distributionRule
 import type { CreationDistribution, FieldValue, SheetField, SheetTemplate, StoredTemplate } from "../lib/sheet-template";
 import styles from "./sheet-creation-wizard.module.css";
 import { AiSheetRequest } from "./ai-assistance-panel";
+import { v20PowerReferences } from "../../shared/v20/power-references";
 import { PortraitPicker } from "./portrait-picker";
 import { GrimoireShelf } from "./grimoire-shelf";
 import { stepHelp } from "../lib/step-help";
 import { checkCreation, type CreationReport } from "../lib/sheet-adjustments";
-import { activeGrants, applyGrants, choiceOptions, collectionPointRules, collectionPointStatus, grantChoiceFieldIds, grantedItems, grantedNumbers, grantProblems, grantRules, powerItem, powerRules, powerStatus, selectedCase } from "../lib/creation-grants";
-import type { PowerPicksRule, SelectGrantsRule } from "../lib/sheet-template";
-import { lockedFieldIds, priorityPatch, priorityRules, tallyPriority, type PoolTally, type PriorityTally } from "../lib/priority-points";
+import { activeGrants, applyGrants, choiceOptions, canSkipCollectionPoints, collectionPointRules, collectionPointStatus, grantChoiceFieldIds, grantedItems, grantedNumbers, grantProblems, grantRules, powerItem, powerRules, powerStatus, selectedCase } from "../lib/creation-grants";
+import type { PowerPicksRule, SelectGrantsRule, SpecialtyPicksRule } from "../lib/sheet-template";
+import { specialtySuggestions } from "../lib/specialty-suggestions";
+import { choosePriority, lockedFieldIds, priorityPatch, priorityRules, tallyPriority, type PoolTally, type PriorityChoices, type PriorityTally } from "../lib/priority-points";
 import { specialtyRules, specialtyStatus } from "../lib/creation-checks";
 import { describeV5Power, v5PowerMetadata } from "../lib/v5-creation-data";
+import { cyberwarePatch, cyberwareRules, weightedBudgetRules, weightedBudgetSpent } from "../lib/cyberware";
+import { CyberwarePicker } from "./cyberware-picker";
+import { cprStartingInventory } from "../lib/cpr-creation-data";
 
 type Props = {
   campaignId: string;
@@ -40,6 +45,7 @@ type Props = {
   viewerId: string;
   portraitPath: string | null;
   onPortraitChange: (path: string) => void;
+  onPortraitUploadState?: (uploading: boolean) => void;
 };
 
 type WizardStep = { key: string; title: string; fields: SheetField[]; kind: "template" | "identity" | "group" | "portrait" | "review" };
@@ -48,7 +54,7 @@ export function SheetCreationWizard(props: Props) {
   const {
     campaignId, templates, templateId, template, values, name, calculated, busy, canCreate, canGrantResources, loading,
     loadError, feedback, calculationError, onChooseTemplate, onNameChange, onValueChange,
-    onSave, onOpenEditor, viewerId, portraitPath, onPortraitChange,
+    onSave, onOpenEditor, viewerId, portraitPath, onPortraitChange, onPortraitUploadState,
   } = props;
   const masterGranted = useMemo(() => canGrantResources ? new Set<string>() : masterGrantedFieldIds(template), [canGrantResources, template]);
 
@@ -77,7 +83,11 @@ export function SheetCreationWizard(props: Props) {
   }, [campaignId, templateId, canCreate, valuesKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Priority rules (Vampire V3): fields the chosen clan does not open stay out of the steps, and a board counts the points.
   const lockedPriority = useMemo(() => lockedFieldIds(template, values), [template, values]);
-  const priorityTallies = useMemo(() => priorityRules(template).map((rule) => tallyPriority(template, rule, values)), [template, values]);
+  const [priorityChoices, setPriorityChoices] = useState<PriorityChoices>({});
+  const priorityTallies = useMemo(
+    () => priorityRules(template).map((rule) => tallyPriority(template, rule, values, priorityChoices)),
+    [template, values, priorityChoices],
+  );
   const groups = useMemo(() => creationGroups(template).map((group) => ({
     ...group,
     fields: group.fields.filter((field) => isFieldActive(template, field, values) && !lockedPriority.has(field.id)),
@@ -91,6 +101,9 @@ export function SheetCreationWizard(props: Props) {
   const pickRules = useMemo(() => new Map(powerRules(template).map((rule) => [rule.collection, rule])), [template]);
   const pointRules = useMemo(() => new Map(collectionPointRules(template).map((rule) => [rule.collection, rule])), [template]);
   const fieldLabels = useMemo(() => new Map(template.fields.map((field) => [field.id, field.label])), [template]);
+  // Cyberpunk RED style rules: an implant picker per collection, Humanity computed from it, and point counters.
+  const implantRules = useMemo(() => new Map(cyberwareRules(template).map((rule) => [rule.collection, rule])), [template]);
+  const humanityFields = useMemo(() => new Set(cyberwareRules(template).map((rule) => rule.humanity_field)), [template]);
   const [grantDialog, setGrantDialog] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -154,6 +167,8 @@ export function SheetCreationWizard(props: Props) {
     // Fields whose base follows other fields keep what was bought above it; locked ones fall back to base.
     const priority = priorityPatch(template, values, { ...reconciled.values, ...granted });
     for (const [id, next] of Object.entries(priority)) onValueChange(id, next);
+    const merged = { ...reconciled.values, ...granted, ...priority };
+    for (const [id, next] of Object.entries(cyberwarePatch(template, merged, grantedItems(template, merged)))) onValueChange(id, next);
     const opened = grantRules(template).find((rule) => rule.field === field.id && (selectedCase(rule, reconciled.values)?.choices?.length ?? 0) > 0);
     if (opened) setGrantDialog(opened.id);
     clearError(field.id);
@@ -217,6 +232,12 @@ export function SheetCreationWizard(props: Props) {
     if (nameField) clearError(nameField.id);
   }
 
+  /** Which package fixes a number: "Definido por Pacote do papel" (Cyberpunk RED), clan and predator in V5. */
+  function grantedBy(id: string): string {
+    const owners = grantRules(template).filter((rule) => rule.fields.includes(id)).map((rule) => rule.label);
+    return owners.length ? `Definido por ${owners.join(" e ")}` : "Definido pela escolha";
+  }
+
   function renderField(field: SheetField): ReactNode {
     const value = values[field.id];
     const error = errors[field.id];
@@ -237,7 +258,40 @@ export function SheetCreationWizard(props: Props) {
     }
     if (field.kind === "number" && enforcedNumbers.has(field.id)) {
       if (enforcedNumbers.get(field.id) === 0 && field.creation_step === "traits") return null;  // disciplines the clan and predator leave at zero
-      return <div className={`${styles.field} ${styles.readonly}`} key={field.id}><span className={styles.label}>{field.label}<span className={styles.readonlyTag}>Definido pelo clã e predador</span></span><output id={inputId}>{enforcedNumbers.get(field.id)}</output></div>;
+      return <div className={`${styles.field} ${styles.readonly}`} key={field.id}><span className={styles.label}>{field.label}<span className={styles.readonlyTag}>{grantedBy(field.id)}</span></span><output id={inputId}>{enforcedNumbers.get(field.id)}</output></div>;
+    }
+    if (template.system_key === "vampire-v20" && field.kind === "collection" && !field.item_options && !pickRules.has(field.id) && (field.id === "poderes" || field.id === "rituais")) {
+      const stored = values[field.id];
+      const selected = Array.isArray(stored) ? stored : [];
+      const choices = v20PowerReferences(field.id, values).filter((item) => !selected.includes(item));
+      const update = (items: string[]) => {
+        setCollectionDrafts((current) => ({ ...current, [field.id]: items.join("\n") }));
+        changeField(field, items);
+      };
+      return <fieldset key={field.id} disabled={busy}>
+        <legend>{field.label}</legend>
+        <label>Referência do livro básico <select value="" onChange={(event) => {
+          if (event.target.value) update([...selected, event.target.value]);
+        }}>
+          <option value="">{choices.length ? "Adicionar referência" : "Nenhuma referência disponível para os níveis atuais"}</option>
+          {choices.map((item) => <option key={item} value={item}>{item}</option>)}
+        </select></label>
+        <label>Referências da ficha, uma por linha
+          <textarea {...common} rows={3} value={collectionDrafts[field.id] ?? selected.join("\n")} onChange={(event) => {
+            const draft = event.target.value;
+            setCollectionDrafts((current) => ({ ...current, [field.id]: draft }));
+            changeField(field, draft.split("\n").map((item) => item.trim()).filter(Boolean));
+          }} />
+        </label>{errorNode}
+      </fieldset>;
+    }
+    const implantRule = field.kind === "collection" ? implantRules.get(field.id) : undefined;
+    if (implantRule) {
+      return <CyberwarePicker key={field.id} rule={implantRule} label={field.label} values={values} granted={lockedItems.get(field.id) ?? []}
+        busy={busy} campaignId={campaignId} error={error} onChange={(items) => changeField(field, items)} />;
+    }
+    if (field.kind === "number" && humanityFields.has(field.id)) {
+      return <div className={`${styles.field} ${styles.readonly}`} key={field.id}><span className={styles.label}>{field.label}<span className={styles.readonlyTag}>Calculada pelos implantes</span></span><output id={inputId}>{typeof value === "number" ? value : "—"}</output></div>;
     }
     const pickRule = field.kind === "collection" ? pickRules.get(field.id) : undefined;
     if (pickRule) return renderPowerPicker(field, pickRule);
@@ -285,12 +339,14 @@ export function SheetCreationWizard(props: Props) {
       const points = pointRule ? collectionPointStatus(template, pointRule, values) : null;
       const specialtyRule = specialtyRules(template).find((rule) => rule.collection === field.id);
       const specialties = specialtyRule ? specialtyStatus(specialtyRule, values, locked) : null;
-      return <div className={styles.field} key={field.id}><label htmlFor={inputId}>{label}</label>
+      return <div className={`${styles.field} ${specialtyRule ? styles.wide : ""}`} key={field.id}><label htmlFor={inputId}>{label}</label>
         {locked.length > 0 && <ul className={styles.lockedItems} aria-label={`${field.label} concedidas pelo clã e predador`}>{locked.map((item) => <li key={item}>{item}</li>)}</ul>}
+        {pointRule && canSkipCollectionPoints(template, pointRule) && <small>Opcional. Gaste até {pointRule.points} pontos ou deixe em branco para pular.</small>}
         {pointRule && points && <small aria-live="polite">{points.spent} de {pointRule.points} pontos{pointRule.fields.length ? ` (inclui ${pointRule.fields.map((id) => fieldLabels.get(id) ?? id).join(", ")})` : ""}. Marque os pontos com • ou (2).</small>}
         {pointRule?.catalog?.length ? <details><summary>{pointRule.allow_homebrew ? "Catálogo do modelo (o narrador também aceita itens da casa)" : "Catálogo do modelo"}</summary>
           <small>{pointRule.catalog.map((entry) => `${entry.name} (${entry.costs.join("/")})`).join(" · ")}</small></details> : null}
         {specialtyRule && specialties && <small aria-live="polite">{specialties.own.length} de {specialties.expected} especializações gratuitas{specialties.due.length ? ` (uma em ${specialties.due.join(", ")}, mais ${specialtyRule.free} livre)` : ""}. Formato: Habilidade (especialização).</small>}
+        {specialtyRule && renderSpecialtyOptions(field, specialtyRule, items, locked)}
         <textarea {...common} rows={3} value={collectionDrafts[field.id] ?? items.join("\n")} placeholder={locked.length ? "Outros itens, um por linha" : "Um item por linha"} onChange={(event) => {
           const text = event.target.value;
           setCollectionDrafts((current) => ({ ...current, [field.id]: text }));
@@ -298,6 +354,41 @@ export function SheetCreationWizard(props: Props) {
         }} />{errorNode}</div>;
     }
     return <label className={styles.field} key={field.id}>{label}<input {...common} type={field.kind === "number" ? "number" : "text"} maxLength={field.kind === "text" ? field.max_length ?? undefined : undefined} min={field.kind === "number" ? field.min ?? undefined : undefined} max={field.kind === "number" ? field.max ?? undefined : undefined} value={typeof value === "number" || typeof value === "string" ? value : ""} onChange={(event) => changeField(field, field.kind === "number" ? event.target.value === "" ? "" : Number(event.target.value) : event.target.value)} />{errorNode}</label>;
+  }
+
+  /** Example specialties for every skill that can take one now (enough dots); the textarea keeps custom ones. */
+  function renderSpecialtyOptions(field: SheetField, rule: SpecialtyPicksRule, items: string[], locked: string[]): ReactNode {
+    const minimum = rule.min_value ?? 1;
+    const eligible = rule.skills.filter((skill) => typeof values[skill.field] === "number" && (values[skill.field] as number) >= minimum);
+    if (eligible.length === 0) {
+      return <small>Nenhuma habilidade com {minimum} {minimum === 1 ? "ponto" : "pontos"} ou mais ainda. Distribua os pontos para ver as especializações disponíveis.</small>;
+    }
+    const lowered = new Set(items.map((item) => item.trim().toLowerCase()));
+    function toggle(item: string, on: boolean) {
+      const next = on ? [...items, item] : items.filter((entry) => entry.trim().toLowerCase() !== item.toLowerCase());
+      setCollectionDrafts((current) => ({ ...current, [field.id]: next.join("\n") }));
+      changeField(field, [...locked, ...next]);
+    }
+    return <div className={styles.powerPicker} aria-label="Especializações disponíveis">
+      {eligible.map((skill) => {
+        const suggestions = specialtySuggestions(skill.label);
+        const required = rule.required.includes(skill.field);
+        return <section className={styles.powerGroup} key={skill.field} aria-label={skill.label}>
+          <h4>{skill.label} <span>{values[skill.field] as number} {(values[skill.field] as number) === 1 ? "ponto" : "pontos"}{required ? " · especialização obrigatória" : ""}</span></h4>
+          {suggestions.length ? <div className={styles.specialtyList}>
+            {suggestions.map((name) => {
+              const item = `${skill.label} (${name})`;
+              const checked = lowered.has(item.toLowerCase());
+              return <label className={`${styles.power} ${checked ? styles.powerChecked : ""}`} key={item}>
+                <input type="checkbox" checked={checked} disabled={busy} onChange={(event) => toggle(item, event.target.checked)} />
+                <span>{name}</span>
+              </label>;
+            })}
+          </div> : <small>Escreva a especialização abaixo, como {skill.label} (detalhe).</small>}
+        </section>;
+      })}
+      <small>Outra especialização: escreva no campo abaixo, uma por linha, no formato Habilidade (especialização).</small>
+    </div>;
   }
 
   function renderPowerPicker(field: SheetField, rule: PowerPicksRule): ReactNode {
@@ -389,13 +480,17 @@ export function SheetCreationWizard(props: Props) {
             selectOnly
             disabled={busy}
             books={templates.map((item) => ({ id: item.id, title: item.name, subtitle: `Versão ${item.version} · ${item.schema.fields.length} campos`, systemKey: item.schema.system_key, selected: templateId === item.id, art: true }))}
-            onOpen={(book) => onChooseTemplate(book.id)}
+            onOpen={(book) => {
+              if (templateId !== book.id) setPriorityChoices({});
+              onChooseTemplate(book.id);
+            }}
           />
         : !loadError && <p className={styles.empty}>Ainda não há modelos publicados nesta campanha.</p>)}
 
       {step.kind === "identity" && <div className={styles.fieldGrid}>
         <label className={`${styles.field} ${styles.wide}`} htmlFor="sheet-character-name"><span className={styles.label}>Nome do personagem<span className={styles.required}>Obrigatório</span></span><input id="sheet-character-name" maxLength={120} value={name} disabled={busy} aria-invalid={Boolean(identityFieldErrors.$name)} aria-describedby={identityFieldErrors.$name ? "sheet-character-name-error" : undefined} placeholder="Como a mesa vai chamar seu personagem?" onChange={(event) => setName(event.target.value)} />{identityFieldErrors.$name && <span className={styles.fieldError} id="sheet-character-name-error">{identityFieldErrors.$name}</span>}</label>
         {identities.map(renderField)}
+        {cprStartingInventory(template.system_key, values).map((row) => <p className={`${styles.modeHint} ${styles.wide}`} key={row.name}>A Moto do Nômade entra no inventário: {row.name}</p>)}
         {grantRules(template).some((rule) => grants.find((item) => item.rule.id === rule.id)?.case) && <div className={`${styles.wide} ${styles.grantList}`}>{grantRules(template).map(grantSummary)}</div>}
       </div>}
 
@@ -420,8 +515,22 @@ export function SheetCreationWizard(props: Props) {
 
       {step.kind === "group" && priorityTallies.map((tally) => {
         const pools = stepPools.filter((item) => item.tally === tally).map((item) => item.pool);
-        return pools.length ? <PriorityBoard key={tally.rule.id} tally={tally} pools={pools} /> : null;
+        return pools.length ? <PriorityBoard key={tally.rule.id} tally={tally} pools={pools} choices={priorityChoices}
+          onChoose={template.system_key === "vampire-v3" && !busy ? (pool, index, points) => {
+            setPriorityChoices((current) => ({
+              ...current,
+              [pool.pool.id]: choosePriority(current[pool.pool.id] ?? pool.groups.map((group) => group.free), index, points),
+            }));
+            clearError("$rules");
+          } : undefined} /> : null;
       })}
+
+      {step.kind === "group" && (template.creation_rules ?? []).filter((rule) => rule.type === "group_sum" && rule.fields.some((id) => stepFieldIds.has(id)))
+        .map((rule) => rule.type === "group_sum" && <SumCounter key={rule.id} label={rule.label} spent={rule.fields.reduce((sum, id) => sum + (typeof values[id] === "number" ? values[id] as number : 0), 0)}
+          min={rule.min ?? null} max={rule.max ?? null} />)}
+      {step.kind === "group" && weightedBudgetRules(template).filter((rule) => rule.fields.some((id) => stepFieldIds.has(id)))
+        .map((rule) => <SumCounter key={rule.id} label={`${rule.label} (custo por nível)`} spent={weightedBudgetSpent(rule, values) ?? 0}
+          min={(rule.exact ?? true) ? rule.budget : null} max={rule.budget} />)}
 
       {step.kind === "group" && <div className={styles.fieldGrid}>{step.fields.filter((field) => !hiddenFieldIds.has(field.id)).map(renderField)}</div>}
 
@@ -441,7 +550,7 @@ export function SheetCreationWizard(props: Props) {
         </div>}
 
       {step.kind === "portrait" && <PortraitPicker campaignId={campaignId} uploaderId={viewerId} value={portraitPath} name={name}
-        disabled={busy} error={errors.$portrait} onChange={(path) => { onPortraitChange(path); clearError("$portrait"); }} />}
+        disabled={busy || !canCreate} error={errors.$portrait} onUploadState={onPortraitUploadState} onChange={(path) => { onPortraitChange(path); clearError("$portrait"); }} />}
 
       {step.kind === "review" && <div className={styles.review}>
         <div className={styles.reviewName}><span>PERSONAGEM</span><strong>{name.trim() || "Nome não informado"}</strong><small>{template.name}</small></div>
@@ -527,8 +636,23 @@ function DistributionCounter({ label, tally }: { label: string; tally: Distribut
   </div>;
 }
 
+/** Points placed against a fixed total (group_sum, weighted_budget). */
+function SumCounter({ label, spent, min, max }: { label: string; spent: number; min: number | null; max: number | null }) {
+  const target = max ?? min ?? 0;
+  const done = (min === null || spent >= min) && (max === null || spent <= max);
+  const status = done ? `${label}: ${spent} pontos, completo.` : max !== null && spent > max ? `${label}: ${spent - max} a mais que ${max}.` : `${label}: faltam ${target - spent} de ${target}.`;
+  return <div className={`${styles.tally} ${done ? styles.tallyComplete : ""}`} role="status" aria-live="polite">
+    <p className={styles.tallyStatus}>{status}</p>
+  </div>;
+}
+
 /** Free budgets per group and the freebie points left, for a priority_points rule. */
-function PriorityBoard({ tally, pools }: { tally: PriorityTally; pools: PoolTally[] }) {
+function PriorityBoard({ tally, pools, choices, onChoose }: {
+  tally: PriorityTally;
+  pools: PoolTally[];
+  choices: PriorityChoices;
+  onChoose?: (pool: PoolTally, index: number, points: number) => void;
+}) {
   const over = tally.remaining < 0;
   return <div className={`${styles.tally} ${styles.priorityBoard} ${tally.remaining === 0 && !over ? styles.tallyComplete : ""}`} role="status" aria-live="polite">
     <p className={styles.tallyStatus}>
@@ -537,10 +661,19 @@ function PriorityBoard({ tally, pools }: { tally: PriorityTally; pools: PoolTall
     {pools.map((item) => <section className={styles.priorityPool} key={item.pool.id} aria-label={item.pool.label}>
       <h4>{item.pool.label}{item.pool.cost > 0 && <span>cada ponto de bônus custa {item.pool.cost}</span>}</h4>
       {item.groups.some((group) => group.free > 0) || item.groups.length > 1 || item.groups[0].spent > 0 ? <ul>
-        {item.groups.map((group) => {
+        {item.groups.map((group, index) => {
           const extra = group.spent - group.free;
           return <li key={group.label} className={`${styles.tallyRow} ${extra === 0 ? styles.tallyDone : ""} ${extra > 0 ? styles.priorityBonus : ""}`}>
             <span>{group.label}</span>
+            {onChoose && item.pool.id === "atributos" && <select
+              className={styles.prioritySelect}
+              aria-label={`Pontos iniciais para ${group.label}`}
+              value={choices[item.pool.id] ? group.free : ""}
+              onChange={(event) => onChoose(item, index, Number(event.target.value))}
+            >
+              <option value="" disabled>Automático ({group.free})</option>
+              {item.pool.budgets.map((points) => <option key={points} value={points}>{points} pontos</option>)}
+            </select>}
             <strong>{group.spent} de {group.free}{extra > 0 ? ` · +${extra} de bônus` : ""}</strong>
           </li>;
         })}

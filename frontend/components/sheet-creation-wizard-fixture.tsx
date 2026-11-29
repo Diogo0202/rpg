@@ -12,7 +12,7 @@ import { SheetCreationWizard } from "./sheet-creation-wizard";
  * starter with in-memory values, so distribution modes, counters, priority points and ancestry grants
  * can be checked without Supabase. Served only by app/dev/sheet-wizard, which returns 404 outside `next dev`.
  */
-const STARTERS = SYSTEM_STARTERS.filter((item) => item.id === "vampire-v5" || item.id === "vampire-v3" || item.id === "shadow-demon-lord" || item.id === "demon-the-fallen");
+const STARTERS = SYSTEM_STARTERS.filter((item) => item.id === "vampire-v5" || item.id === "vampire-v3" || item.id === "shadow-demon-lord" || item.id === "demon-the-fallen" || item.id === "cyberpunk-red" || item.id === "cyberpunk-red-streetrat");
 const TEMPLATE_ID = "00000000-0000-4000-8000-0000000000d1";
 
 export function SheetCreationWizardFixture() {

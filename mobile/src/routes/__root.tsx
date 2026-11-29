@@ -86,7 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
-    links: [
+    links: import.meta.env.VITE_ANDROID_APK ? [] : [
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", type: "image/png", href: "/icons/icon-192.png" },
@@ -106,6 +106,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  if (import.meta.env.VITE_ANDROID_APK) return <>{children}</>;
   return (
     <html lang="pt-BR">
       <head>
@@ -122,7 +123,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
-    void setupServiceWorker();
+    if (!import.meta.env.VITE_ANDROID_APK) void setupServiceWorker();
   }, []);
   useEffect(() => {
     applyThemeMode(readThemeMode());

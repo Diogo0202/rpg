@@ -1,6 +1,8 @@
 import { useContext, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Dices, RotateCcw, Trash2 } from "lucide-react";
-import { DICE_LIMITS, rollExpression, rollHunter, rollPool, rollSotdl, type DiceRoll } from "@/lib/dice";
+import { SOTDL_FREE_DICE, type SotdlFreeDie } from "@dice3d/sotdl";
+import { DICE_LIMITS, cprSheetBody, cprSheetEffects, rollCprDeathSave, rollCyberpunkRed, rollExpression, rollHunter, rollPool, rollSotdl, type DiceRoll } from "@/lib/dice";
+import { CPR_LABEL, CPR_SKILLS, CPR_STATS } from "@/lib/cpr-creation-data";
 import { estimateV5Probabilities, type RollProbabilities } from "@/lib/v5-probability";
 import { prefGet, prefSet } from "@/lib/nexus/prefs";
 import { NexusContext } from "@/lib/nexus/context";
@@ -17,7 +19,7 @@ import { DiceTray3D, canShowTray } from "./DiceTray3D";
 
 const HISTORY_KEY = "dice-roll-history-v1";
 const HISTORY_LIMIT = 30;
-type RollMode = "expression" | "v5" | "sotdl" | "hunter";
+type RollMode = "expression" | "v5" | "sotdl" | "hunter" | "cpr";
 
 function validHistory(value: unknown): DiceRoll[] {
   if (!Array.isArray(value)) return [];
@@ -103,6 +105,15 @@ export function DicePanel() {
   const [target, setTarget] = useState("10");
   const [desperation, setDesperation] = useState("0");
   const [useDesperation, setUseDesperation] = useState(false);
+  const [cprStat, setCprStat] = useState("6");
+  const [cprSkill, setCprSkill] = useState("2");
+  const [cprModifier, setCprModifier] = useState("0");
+  const [cprDv, setCprDv] = useState("15");
+  const [cprBody, setCprBody] = useState("6");
+  const [cprPenalty, setCprPenalty] = useState("0");
+  const [cprSheetId, setCprSheetId] = useState("");
+  const [cprStatId, setCprStatId] = useState("ref");
+  const [cprSkillId, setCprSkillId] = useState("");
   const [selectedSheetId, setSelectedSheetId] = useState("");
   const [contextTag, setContextTag] = useState("");
   const [sheetProbability, setSheetProbability] = useState<SheetProbabilityResult | null>(null);
@@ -131,7 +142,26 @@ export function DicePanel() {
   const linkedSheetHunger = selectedSheet?.data.values.fome;
   const linkedSheetVersion = selectedSheet?.version;
   const linkedSheetPending = selectedSheet?.pending;
+  // Cyberpunk RED: a connected sheet fills STAT, skill and COR and adds its enabled implant effects.
+  const cprSheets = nexus?.mode === "connected"
+    ? nexus.list<SheetData>("character_sheets").filter((sheet) => sheet.data.values?.sistema === CPR_LABEL)
+    : [];
+  const cprSheet = cprSheets.find((sheet) => sheet.id === cprSheetId);
+  const cprSheetValues = cprSheet?.data.values;
+  const cprEffects = cprSheet ? cprSheetEffects(cprSheet.data.effects, [cprStatId, cprSkillId]) : [];
+  const cprEffectTotal = cprEffects.reduce((sum, effect) => sum + effect.delta, 0);
   const accountId = nexus?.user?.id;
+
+  useEffect(() => {
+    if (!cprSheetValues) return;
+    const whole = (value: unknown) => (typeof value === "number" && Number.isSafeInteger(value) ? String(value) : "0");
+    setCprStat(whole(cprSheetValues[cprStatId]));
+    setCprSkill(cprSkillId ? whole(cprSheetValues[cprSkillId]) : "0");
+    const body = cprSheetBody(cprSheetValues);
+    if (body !== null) setCprBody(String(body));
+    // Keyed on the sheet id and version, so typed values survive re-renders of the same sheet.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cprSheetId, cprSheet?.version, cprStatId, cprSkillId]);
   const apiBase = import.meta.env.VITE_NEXUS_API_URL?.trim();
 
   useEffect(() => {
@@ -249,6 +279,28 @@ export function DicePanel() {
     void saveRoll(result);
   };
 
+  const rollFreeDie = (kind: SotdlFreeDie) => {
+    setError("");
+    setStatus("");
+    try {
+      present(rollExpression("1" + kind, 0, kind.toUpperCase()), { mode: "expression" });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Não foi possível rolar o dado.");
+    }
+  };
+
+  const rollDeathSave = () => {
+    setError("");
+    setStatus("");
+    try {
+      const numbers = [cprBody, cprPenalty].map(readInteger);
+      if (numbers.some((value) => value === null)) throw new Error("COR e penalidade precisam ser números inteiros.");
+      present(rollCprDeathSave(numbers[0]!, numbers[1]!, label.trim() || "Salvamento contra a morte"), { mode: "expression" });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Não foi possível rolar o salvamento.");
+    }
+  };
+
   const roll = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
@@ -269,6 +321,15 @@ export function DicePanel() {
         const numbers = [attribute, boons, banes, target].map(readInteger);
         if (numbers.some((value) => value === null)) throw new Error("Atributo, dádivas, perdições e alvo precisam ser números inteiros.");
         present(rollSotdl(numbers[0]!, numbers[1]!, numbers[2]!, numbers[3]!, cleanLabel || "Shadow of the Demon Lord"), { mode });
+      } else if (mode === "cpr") {
+        const numbers = [cprStat, cprSkill].map(readInteger);
+        if (numbers.some((value) => value === null)) throw new Error("Atributo e perícia precisam ser números inteiros.");
+        if (!/^-?\d+$/.test(cprModifier.trim())) throw new Error("O modificador precisa ser um número inteiro.");
+        const dv = cprDv.trim() === "" ? null : readInteger(cprDv);
+        if (cprDv.trim() !== "" && dv === null) throw new Error("A DV precisa ser um número inteiro ou ficar vazia.");
+        const modifier = Math.max(-10, Math.min(10, Number(cprModifier) + cprEffectTotal));
+        const named = cprSheet ? `${cprSheet.data.name} · ${CPR_STATS.find(([id]) => id === cprStatId)?.[1] ?? cprStatId}${cprSkillId ? ` + ${CPR_SKILLS.find((skill) => skill.id === cprSkillId)?.label ?? cprSkillId}` : ""}` : "Cyberpunk RED";
+        present(rollCyberpunkRed(numbers[0]!, numbers[1]!, modifier, dv, cleanLabel || named), { mode: "expression" });
       } else if (mode === "hunter") {
         const numbers = [poolSize, desperation, difficulty].map(readInteger);
         if (numbers.some((value) => value === null)) throw new Error("Parada, Desespero e dificuldade precisam ser números inteiros.");
@@ -345,10 +406,13 @@ export function DicePanel() {
               setError("");
             }}
           >
-            d20 Demon Lord
+            Demon Lord
           </Btn>
           <Btn type="button" variant={mode === "hunter" ? "forest" : "outline"} role="tab" aria-selected={mode === "hunter"} onClick={() => { setMode("hunter"); setError(""); }}>
             d10 Caçador
+          </Btn>
+          <Btn type="button" variant={mode === "cpr" ? "forest" : "outline"} role="tab" aria-selected={mode === "cpr"} onClick={() => { setMode("cpr"); setError(""); }}>
+            Cyberpunk RED
           </Btn>
         </div>
 
@@ -409,6 +473,74 @@ export function DicePanel() {
               <p className="sm:col-span-2 text-xs text-ink-muted">
                 d20 + (atributo − 10). Dádivas e perdições se anulam; das que sobram vale o maior d6.
               </p>
+              <div className="flex flex-wrap gap-2 sm:col-span-2" role="group" aria-label="Dados avulsos">
+                {SOTDL_FREE_DICE.map((kind) => (
+                  <Btn key={kind} type="button" variant="outline" onClick={() => rollFreeDie(kind)}>
+                    Rolar {kind.toUpperCase()}
+                  </Btn>
+                ))}
+              </div>
+            </div>
+          ) : mode === "cpr" ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {cprSheets.length > 0 && (
+                <label className="text-sm font-semibold text-ink sm:col-span-2">
+                  Ficha Cyberpunk RED conectada
+                  <select className="field-input mt-1" value={cprSheetId} onChange={(event) => setCprSheetId(event.target.value)}>
+                    <option value="">Sem ficha, valores digitados</option>
+                    {cprSheets.map((sheet) => (
+                      <option key={sheet.id} value={sheet.id}>{sheet.data.name}{sheet.pending ? " (pendente local)" : ""}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {cprSheet && (
+                <>
+                  <label className="text-sm font-semibold text-ink">
+                    STAT da ficha
+                    <select className="field-input mt-1" value={cprStatId} onChange={(event) => setCprStatId(event.target.value)}>
+                      {CPR_STATS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                    </select>
+                  </label>
+                  <label className="text-sm font-semibold text-ink">
+                    Perícia da ficha
+                    <select className="field-input mt-1" value={cprSkillId} onChange={(event) => {
+                      const id = event.target.value;
+                      setCprSkillId(id);
+                      // Cada perícia já tem o STAT que a acompanha.
+                      const linked = CPR_SKILLS.find((skill) => skill.id === id)?.stat;
+                      if (linked) setCprStatId(linked);
+                    }}>
+                      <option value="">Sem perícia</option>
+                      {CPR_SKILLS.map((skill) => <option key={skill.id} value={skill.id}>{skill.label}</option>)}
+                    </select>
+                  </label>
+                  <p className="sm:col-span-2 text-xs text-ink" data-testid="cpr-effects">
+                    Implantes e efeitos: <strong>{cprEffectTotal >= 0 ? "+" : ""}{cprEffectTotal}</strong>
+                    {cprEffects.length ? ` (${cprEffects.map((effect) => effect.label).join("; ")})` : ""}. Somados ao modificador, até ±10.
+                  </p>
+                </>
+              )}
+              {([
+                ["Atributo (0 a 10)", cprStat, setCprStat, 0, 10],
+                ["Perícia (0 a 10)", cprSkill, setCprSkill, 0, 10],
+                ["Modificador", cprModifier, setCprModifier, -10, 10],
+                ["DV (vazio para rolagem livre)", cprDv, setCprDv, 0, 40],
+              ] as const).map(([name, value, setter, min, max]) => (
+                <label key={name} className="text-sm font-semibold text-ink">
+                  {name}
+                  <input className="field-input mt-1" type="number" min={min} max={max} step={1} value={value} onChange={(event) => setter(event.target.value)} />
+                </label>
+              ))}
+              <p className="sm:col-span-2 text-xs text-ink-muted">
+                1d10 + atributo + perícia. Um 10 rola mais 1d10 e soma; um 1 rola mais 1d10 e subtrai. Vence quem supera a DV.
+              </p>
+              <label className="text-sm font-semibold text-ink">COR<input className="field-input mt-1" type="number" min={0} max={14} step={1} value={cprBody} onChange={(event) => setCprBody(event.target.value)} /></label>
+              <label className="text-sm font-semibold text-ink">Penalidade do salvamento<input className="field-input mt-1" type="number" min={0} max={10} step={1} value={cprPenalty} onChange={(event) => setCprPenalty(event.target.value)} /></label>
+              <div className="sm:col-span-2">
+                <Btn type="button" variant="outline" onClick={rollDeathSave}>Salvamento contra a morte</Btn>
+              </div>
+              <p className="sm:col-span-2 text-xs text-ink-muted">1d10 + penalidade precisa ficar abaixo de COR. Números para conferir no livro.</p>
             </div>
           ) : mode === "hunter" ? (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -675,6 +807,12 @@ export function DicePanel() {
                 {entry.sotdl && (
                   <p className="text-sm text-ink">
                     {entry.sotdl.critical ? "Crítico" : entry.sotdl.success ? "Sucesso" : "Falha"} contra {entry.sotdl.target}
+                  </p>
+                )}
+                {entry.cpr && (
+                  <p className="text-sm text-ink">
+                    {entry.cpr.verdict}
+                    {entry.cpr.deathSave ? ` contra COR ${entry.cpr.deathSave.body}` : entry.cpr.dv !== null ? ` contra DV ${entry.cpr.dv}` : ""}
                   </p>
                 )}
               </li>

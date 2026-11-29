@@ -64,7 +64,7 @@ export function rangedFields(rule: SelectRangesRule): string[] {
 /** The case for the select's current value: the first listing it, otherwise `default`; none while empty. */
 export function activeRangeCase(rule: SelectRangesRule, values: Values): SelectRangeDefault | undefined {
   const selected = values[rule.field];
-  if (typeof selected !== "string" || !selected) return undefined;
+  if (typeof selected !== "string" || !selected) return rule.id === "v20_bardo" ? rule.default ?? undefined : undefined;
   return rule.cases.find((item) => item.equals.includes(selected)) ?? rule.default ?? undefined;
 }
 

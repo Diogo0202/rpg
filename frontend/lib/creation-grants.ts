@@ -187,6 +187,10 @@ export function itemPoints(item: string): number {
   return match ? Number(match[1]) : 0;
 }
 
+export function canSkipCollectionPoints(template: SheetTemplate, rule: CollectionPointsRule): boolean {
+  return template.system_key === "vampire-v5" && (rule.id === "vantagens_pontos" || rule.id === "defeitos_pontos");
+}
+
 export type CollectionPointStatus = { spent: number; own: string[]; unpriced: string[]; complete: boolean };
 
 /** Points the player's own items (granted ones excluded) and the listed number fields spend. */
@@ -195,7 +199,9 @@ export function collectionPointStatus(template: SheetTemplate, rule: CollectionP
   const own = strings(values[rule.collection]).filter((item) => !granted.includes(item));
   const unpriced = own.filter((item) => itemPoints(item) === 0);
   const spent = own.reduce((sum, item) => sum + itemPoints(item), 0) + rule.fields.reduce((sum, id) => sum + numeric(values[id]), 0);
-  const complete = unpriced.length === 0 && ((rule.exact ?? true) ? spent === rule.points : spent <= rule.points);
+  // Optional purchases (V5 Advantages and Flaws) accept anything from zero up to the rule's points.
+  const exact = (rule.exact ?? true) && !canSkipCollectionPoints(template, rule);
+  const complete = unpriced.length === 0 && (exact ? spent === rule.points : spent <= rule.points);
   return { spent, own, unpriced, complete };
 }
 

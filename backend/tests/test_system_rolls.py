@@ -9,9 +9,13 @@ from app.routes.generators import require_signed_in_user
 from app.routes.system_rolls import router
 from app.services import system_rolls
 from app.services.system_rolls import (
+    CprDeathSaveRequest,
+    CprRollRequest,
     HunterRollRequest,
     OneRingRollRequest,
     SotdlRollRequest,
+    roll_cpr_death_save,
+    roll_cyberpunk_red,
     roll_hunter,
     roll_one_ring,
     roll_sotdl,
@@ -188,6 +192,71 @@ def test_sotdl_routes_return_rolls(client, monkeypatch: pytest.MonkeyPatch) -> N
     fate = client.post("/api/v1/system-rolls/shadow-demon-lord/fate")
     assert fate.status_code == 200
     assert fate.json()["outcome"] == "dying"
+
+
+def test_cpr_plain_roll_adds_stat_skill_and_modifier(monkeypatch: pytest.MonkeyPatch) -> None:
+    force_rolls(monkeypatch, [5])
+    result = roll_cyberpunk_red(CprRollRequest(stat=6, skill=4, modifier=-2, dv=13))
+    assert (result.d10, result.extra_die, result.total) == (6, None, 14)
+    assert (result.critical, result.fumble, result.success, result.verdict) == (False, False, True, "Sucesso")
+
+
+def test_cpr_natural_ten_explodes_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    force_rolls(monkeypatch, [9, 9])
+    result = roll_cyberpunk_red(CprRollRequest(stat=5, skill=3, dv=24))
+    assert (result.d10, result.extra_die, result.total) == (10, 10, 28)
+    assert result.critical is True and result.success is True
+    assert result.verdict == "Sucesso crítico"
+
+
+def test_cpr_natural_one_subtracts_the_extra_die(monkeypatch: pytest.MonkeyPatch) -> None:
+    force_rolls(monkeypatch, [0, 6])
+    result = roll_cyberpunk_red(CprRollRequest(stat=8, skill=6, dv=9))
+    assert (result.d10, result.extra_die, result.total) == (1, 7, 8)
+    assert result.fumble is True and result.success is False
+    assert result.verdict == "Falha crítica"
+
+
+def test_cpr_tie_goes_to_the_defender_and_dv_is_optional(monkeypatch: pytest.MonkeyPatch) -> None:
+    force_rolls(monkeypatch, [4])
+    assert roll_cyberpunk_red(CprRollRequest(stat=5, skill=5, dv=15)).success is False
+    force_rolls(monkeypatch, [4])
+    free = roll_cyberpunk_red(CprRollRequest(stat=5))
+    assert (free.dv, free.success, free.verdict) == (None, None, "Rolado")
+
+
+@pytest.mark.parametrize(("roll", "body", "penalty", "success"),
+                         [(2, 7, 0, True), (6, 7, 0, False), (2, 6, 3, False), (2, 7, 3, True), (9, 10, 0, False)])
+def test_cpr_death_save(monkeypatch: pytest.MonkeyPatch, roll: int, body: int, penalty: int, success: bool) -> None:
+    force_rolls(monkeypatch, [roll])
+    result = roll_cpr_death_save(CprDeathSaveRequest(body=body, penalty=penalty))
+    assert result.die == roll + 1
+    assert result.total == roll + 1 + penalty
+    assert result.success is success
+
+
+def test_cpr_validation_is_strict_and_bounded() -> None:
+    for payload in ({"stat": 11}, {"stat": -1}, {"stat": True}, {"stat": 5, "skill": 11}, {"stat": 5, "modifier": 11},
+                    {"stat": 5, "dv": 41}, {"stat": 5, "extra": 1}):
+        with pytest.raises(ValidationError):
+            CprRollRequest(**payload)
+    # COR with implants goes up to 14 (Linear Frame Beta).
+    for payload in ({"body": 15}, {"body": 5, "penalty": 11}, {"body": 5, "extra": 1}):
+        with pytest.raises(ValidationError):
+            CprDeathSaveRequest(**payload)
+    assert CprDeathSaveRequest(body=14).body == 14
+
+
+def test_cpr_routes_return_rolls(client, monkeypatch: pytest.MonkeyPatch) -> None:
+    force_rolls(monkeypatch, [9, 2])
+    response = client.post("/api/v1/system-rolls/cyberpunk-red", json={"stat": 4, "skill": 2, "dv": 15})
+    assert response.status_code == 200
+    assert response.json()["total"] == 19
+    assert response.json()["critical"] is True
+    force_rolls(monkeypatch, [0])
+    save = client.post("/api/v1/system-rolls/cyberpunk-red/death-save", json={"body": 6, "penalty": 1})
+    assert save.status_code == 200
+    assert save.json()["success"] is True
 
 
 def test_roll_routes_require_signed_in_user() -> None:

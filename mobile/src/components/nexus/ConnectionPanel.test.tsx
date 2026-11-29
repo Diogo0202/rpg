@@ -8,7 +8,7 @@ const nexus = vi.hoisted(() => ({
   campaignId: "campaign-1",
   campaignName: "Crônica",
   user: { id: "account-1", email: "player@example.test" },
-  campaigns: [],
+  campaigns: [] as { id: string; name: string }[],
   connectionMessage: "",
   connectionConfigured: true,
   state: { outbox: [{}, {}] },
@@ -20,7 +20,33 @@ vi.mock("@/lib/nexus/store", () => ({ useNexus: () => nexus }));
 vi.mock("@/lib/nexus/auth", () => ({ getSupabaseConfigProblem: () => null }));
 
 describe("ConnectionPanel sign-out confirmation", () => {
-  beforeEach(() => { nexus.signOut.mockReset().mockResolvedValue(undefined); });
+  beforeEach(() => {
+    nexus.mode = "connected";
+    nexus.campaigns = [];
+    nexus.connectCampaign.mockReset().mockResolvedValue(undefined);
+    nexus.signOut.mockReset().mockResolvedValue(undefined);
+  });
+
+  it("opens the campaign on the selected cover once its animation finishes", async () => {
+    nexus.mode = "local";
+    nexus.campaigns = [{ id: "one", name: "Biblioteca Lunar" }, { id: "two", name: "Farol de Vidro" }];
+    render(<ConnectionPanel />);
+    const book = screen.getByRole("button", { name: "Abrir campanha Farol de Vidro" });
+    const cover = book.querySelector(".campaign-volume-cover")!;
+    let finish!: () => void;
+    const finished = new Promise<void>((resolve) => { finish = resolve; });
+    Object.defineProperty(cover, "getAnimations", { value: () => [{ finished }] });
+
+    fireEvent.click(book);
+    expect(book).toHaveAttribute("data-opening", "true");
+    expect(book).toBeDisabled();
+    expect(nexus.connectCampaign).not.toHaveBeenCalled();
+
+    finish();
+    await waitFor(() => expect(nexus.connectCampaign).toHaveBeenCalledWith("two"));
+    await waitFor(() => expect(book).not.toHaveAttribute("data-opening"));
+    expect(nexus.connectCampaign).toHaveBeenCalledTimes(1);
+  });
 
   it("cancels without signing out and confirms once after focusable alert dialog", async () => {
     render(<ConnectionPanel />);

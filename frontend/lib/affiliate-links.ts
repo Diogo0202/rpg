@@ -24,6 +24,7 @@ export const AFFILIATE_SYSTEMS: readonly AffiliateSystem[] = [
   { id: "one-ring", label: "O Um Anel", amazonQuery: "O Um Anel RPG", drivethruQuery: "The One Ring Roleplaying Game" },
   { id: "shadow-demon-lord", label: "Shadow of the Demon Lord", amazonQuery: "Shadow of the Demon Lord RPG", drivethruQuery: "Shadow of the Demon Lord" },
   { id: "demon-the-fallen", label: "Demônio: A Queda", amazonQuery: "Demon The Fallen RPG", drivethruQuery: "Demon: The Fallen" },
+  { id: "cyberpunk-red", label: "Cyberpunk RED", amazonQuery: "Cyberpunk RED RPG livro de regras", drivethruQuery: "Cyberpunk RED" },
 ];
 
 const AMAZON_DOMAINS = ["amazon.com.br", "amazon.com"] as const;

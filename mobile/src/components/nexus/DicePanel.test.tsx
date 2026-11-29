@@ -51,6 +51,42 @@ describe("DicePanel", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Rolagem local registrada");
   });
 
+  it.each([4, 8, 12])("rolls and saves a d%i from the Demon Lord tab", async (faces) => {
+    render(<DicePanel />);
+    await screen.findByText("Nenhuma rolagem neste aparelho.");
+    fireEvent.click(screen.getByRole("tab", { name: "Demon Lord" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rolar D" + faces }));
+
+    await waitFor(() => expect(prefs.set).toHaveBeenCalled());
+    const [saved] = prefs.set.mock.lastCall![1];
+    expect(saved.expression).toBe("1d" + faces);
+    expect(saved.total).toBeGreaterThanOrEqual(1);
+    expect(saved.total).toBeLessThanOrEqual(faces);
+    expect(saved.terms[0].rolls).toEqual([saved.total]);
+  });
+
+  it("rolls a Cyberpunk RED check and a death save from its tab", async () => {
+    render(<DicePanel />);
+    await screen.findByText("Nenhuma rolagem neste aparelho.");
+    fireEvent.click(screen.getByRole("tab", { name: "Cyberpunk RED" }));
+    // The death save button sits outside form validation, so the roller's own check shows.
+    fireEvent.change(screen.getByLabelText(/^COR/), { target: { value: "15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvamento contra a morte" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("COR");
+    fireEvent.change(screen.getByLabelText(/^COR/), { target: { value: "6" } });
+
+    fireEvent.change(screen.getByLabelText(/Atributo \(0 a 10\)/), { target: { value: "7" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rolar" }));
+    await waitFor(() => expect(prefs.set).toHaveBeenCalled());
+    const [check] = prefs.set.mock.lastCall![1];
+    expect(check.label).toBe("Cyberpunk RED");
+    expect(check.cpr.dv).toBe(15);
+    expect(check.cpr.success).toBe(check.total > 15);
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvamento contra a morte" }));
+    await waitFor(() => expect(prefs.set.mock.lastCall![1][0].cpr.deathSave).toEqual({ body: 6, penalty: 0 }));
+  });
+
   it("keeps V5 pools labeled local and rejects a hunger count above the pool", async () => {
     render(<DicePanel />);
     await screen.findByText("Nenhuma rolagem neste aparelho.");
@@ -95,6 +131,44 @@ describe("DicePanel", () => {
     fireEvent.change(screen.getByLabelText("Dados de fome"), { target: { value: "3" } });
     expect(probability).toHaveTextContent("Informe parada de 0 a 30");
     expect(probability).not.toHaveTextContent("75.0%");
+  });
+
+  it("fills a Cyberpunk RED roll from a connected sheet and adds its implant effects", async () => {
+    const sheet = {
+      type: "character_sheets",
+      id: "20000000-0000-4000-8000-000000000002",
+      version: 3,
+      data: {
+        name: "Vex", system_key: "cyberpunk-red", template_name: "CPR", template_version: 2,
+        values: { sistema: "Cyberpunk RED", int: 7, ref: 6, percepcao: 4, cor: 6, cor_implantes: 2 },
+        effects: [
+          { id: "implante:imagem", label: "Aprimoramento de Imagem: +2", delta: 2, enabled: true, applies_to_tags: ["percepcao"], exempt_tags: [], remaining_scenes: null },
+          { id: "implante:sandevistan", label: "Sandevistan", delta: 3, enabled: false, applies_to_tags: ["percepcao"], exempt_tags: [], remaining_scenes: null },
+        ],
+      },
+      pending: false,
+      conflict: false,
+    };
+    const context = { mode: "connected", user: { id: "user-1", email: null }, list: () => [sheet] } as unknown as NexusContextValue;
+    render(<NexusContext.Provider value={context}><DicePanel /></NexusContext.Provider>);
+    await screen.findByText("Nenhuma rolagem neste aparelho.");
+    fireEvent.click(screen.getByRole("tab", { name: "Cyberpunk RED" }));
+    fireEvent.change(screen.getByLabelText("Ficha Cyberpunk RED conectada"), { target: { value: sheet.id } });
+    fireEvent.change(screen.getByLabelText("Perícia da ficha"), { target: { value: "percepcao" } });
+
+    expect(screen.getByLabelText("STAT da ficha")).toHaveValue("int");
+    expect(screen.getByLabelText(/Atributo \(0 a 10\)/)).toHaveValue(7);
+    expect(screen.getByLabelText(/Perícia \(0 a 10\)/)).toHaveValue(4);
+    expect(screen.getByLabelText(/^COR/)).toHaveValue(8);
+    expect(screen.getByTestId("cpr-effects")).toHaveTextContent("+2");
+    expect(screen.getByTestId("cpr-effects")).not.toHaveTextContent("Sandevistan");
+
+    fireEvent.click(screen.getByRole("button", { name: "Rolar" }));
+    await waitFor(() => expect(prefs.set).toHaveBeenCalled());
+    const [saved] = prefs.set.mock.lastCall![1];
+    expect(saved.label).toBe("Vex · Inteligência (INT) + Percepção");
+    expect(saved.cpr.base).toBe(11);
+    expect(saved.cpr.modifier).toBe(2);
   });
 
   it("shows server conditions for a selected connected sheet", async () => {

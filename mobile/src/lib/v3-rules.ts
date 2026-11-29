@@ -1,3 +1,4 @@
+import { V20_LABEL } from "../../../shared/v20/starter.ts";
 import { V3_ABILITY_GROUPS, V3_ATTRIBUTE_GROUPS, V3_BLOOD_BY_GENERATION, V3_DISCIPLINES, V3_HEALTH_LEVELS, V3_PATHS } from "./v3-creation-data.ts";
 import type { FieldValue } from "./sheet-template.ts";
 
@@ -16,6 +17,7 @@ const numberOf = (values: Values, id: string) => {
 
 /** A V3 sheet: the starter's system label, or the Generation background with a Path field. */
 export function isV3Sheet(values: Values): boolean {
+  if (values.sistema === V20_LABEL) return false;
   return values.sistema === "Vampiro V3" || ("ant_geracao" in values && ("trilha" in values || "forca_vontade" in values));
 }
 

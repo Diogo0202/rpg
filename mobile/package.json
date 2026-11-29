@@ -7,6 +7,8 @@
     "dev": "vite dev",
     "build": "vite build",
     "build:local": "node scripts/build-local.mjs",
+    "build:android:web": "vite build --config vite.android.config.ts --mode android",
+    "build:android": "npm run build:android:web && cap sync android && node scripts/build-android.mjs",
     "typecheck": "tsc --noEmit",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
@@ -20,6 +22,8 @@
     "rolldown": "1.2.1"
   },
   "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/core": "8.6.2",
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
@@ -62,6 +66,7 @@
     "framer-motion": "14.6.0",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.575.0",
+    "pdf-lib": "1.17.1",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",
     "react-dom": "^19.2.0",
@@ -78,6 +83,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.2",
     "@eslint/js": "^9.32.0",
     "@lovable.dev/vite-tanstack-config": "2.26.5",
     "@testing-library/jest-dom": "^6.6.0",

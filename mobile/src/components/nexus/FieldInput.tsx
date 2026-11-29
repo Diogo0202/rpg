@@ -2,8 +2,9 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import type { FieldValue, SheetField, SheetTemplate } from "@/lib/sheet-template.ts";
 import { fieldOptions, isFieldActive } from "@/lib/sheet-creation.ts";
-import { collectionPointRules, collectionPointStatus } from "@/lib/creation-grants.ts";
+import { canSkipCollectionPoints, collectionPointRules, collectionPointStatus } from "@/lib/creation-grants.ts";
 import { specialtyRules, specialtyStatus } from "@/lib/creation-checks.ts";
+import { specialtySuggestions } from "@/lib/specialty-suggestions.ts";
 import type { FormulaResult } from "@/lib/formula";
 import { Btn } from "./ui";
 
@@ -23,6 +24,8 @@ type Props = {
   fixedNote?: string | undefined;
 };
 
+type SpecialtyGroup = { label: string; dots: number; required: boolean; suggestions: string[] };
+
 /** Point count, catalog and specialty hints for collections with creation rules (same text as the web wizard). */
 function collectionHints(template: SheetTemplate, field: SheetField, values: Record<string, FieldValue>, locked: string[]) {
   const lines: string[] = [];
@@ -30,16 +33,24 @@ function collectionHints(template: SheetTemplate, field: SheetField, values: Rec
   if (pointRule) {
     const points = collectionPointStatus(template, pointRule, values);
     const labels = new Map(template.fields.map((item) => [item.id, item.label]));
+    if (canSkipCollectionPoints(template, pointRule)) lines.push(`Opcional. Gaste até ${pointRule.points} pontos ou deixe em branco para pular.`);
     lines.push(`${points.spent} de ${pointRule.points} pontos${pointRule.fields.length ? ` (inclui ${pointRule.fields.map((id) => labels.get(id) ?? id).join(", ")})` : ""}. Marque os pontos com • ou (2).`);
   }
   const specialtyRule = specialtyRules(template).find((rule) => rule.collection === field.id);
+  let specialties: SpecialtyGroup[] | null = null;
   if (specialtyRule) {
     const status = specialtyStatus(specialtyRule, values, locked);
     lines.push(`${status.own.length} de ${status.expected} especializações gratuitas${status.due.length ? ` (uma em ${status.due.join(", ")}, mais ${specialtyRule.free} livre)` : ""}. Formato: Habilidade (especialização).`);
+    // Skills that can take a specialty now (enough dots), with example specialties to tap.
+    const minimum = specialtyRule.min_value ?? 1;
+    specialties = specialtyRule.skills
+      .filter((skill) => typeof values[skill.field] === "number" && (values[skill.field] as number) >= minimum)
+      .map((skill) => ({ label: skill.label, dots: values[skill.field] as number, required: specialtyRule.required.includes(skill.field), suggestions: specialtySuggestions(skill.label) }));
+    if (specialties.length === 0) lines.push(`Nenhuma habilidade com ${minimum} ${minimum === 1 ? "ponto" : "pontos"} ou mais ainda. Distribua os pontos para ver as especializações disponíveis.`);
   }
   // Catalog items are offered with their dots so the point count reads them.
   const catalog = (pointRule?.catalog ?? []).flatMap((entry) => entry.costs.map((cost) => `${entry.name} ${"•".repeat(cost)}`));
-  return { lines, catalog, homebrew: pointRule?.allow_homebrew === true };
+  return { lines, catalog, homebrew: pointRule?.allow_homebrew === true, specialties };
 }
 
 export function FieldInput({ template, field, values, error, formula, onChange, idPrefix = "f", fixed, lockedItems, fixedNote }: Props) {
@@ -205,6 +216,34 @@ function CollectionInput({ id, field, value, locked, onChange, error, rules }: {
       )}
       {hint && <p id={hintId} className="mt-1 text-xs text-ink-muted">{hint}</p>}
       {rules.lines.map((line) => <p key={line} className="mt-1 text-xs text-ink-muted" aria-live="polite">{line}</p>)}
+      {rules.specialties && rules.specialties.length > 0 && (
+        <div className="mt-2 space-y-3" role="group" aria-label="Especializações disponíveis">
+          {rules.specialties.map((group) => (
+            <section key={group.label} aria-label={group.label}>
+              <p className="flex justify-between gap-2 text-sm font-semibold text-ink">
+                <span>{group.label}</span>
+                <span className="text-xs font-normal text-ink-muted">{group.dots} {group.dots === 1 ? "ponto" : "pontos"}{group.required ? " · obrigatória" : ""}</span>
+              </p>
+              {group.suggestions.length > 0 ? (
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {group.suggestions.map((name) => {
+                    const item = `${group.label} (${name})`;
+                    const chosen = value.find((entry) => entry.trim().toLowerCase() === item.toLowerCase());
+                    return (
+                      <button key={item} type="button" aria-pressed={Boolean(chosen)} disabled={!chosen && full}
+                        className={`tap rounded-full border px-3 text-sm ${chosen ? "border-primary bg-parchment-deep font-semibold text-ink" : "border-ink/20 text-ink"}`}
+                        onClick={() => onChange(field.id, chosen ? value.filter((entry) => entry !== chosen) : [...value, item])}>
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : <p className="mt-1 text-xs text-ink-muted">Escreva no campo acima, como {group.label} (detalhe).</p>}
+            </section>
+          ))}
+          <p className="text-xs text-ink-muted">Outra especialização: escreva no campo acima no formato Habilidade (especialização).</p>
+        </div>
+      )}
       {value.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-2">
           {value.map((item) => (

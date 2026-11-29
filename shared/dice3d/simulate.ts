@@ -1,13 +1,13 @@
 import { Body, Box, ConvexPolyhedron, Material, ContactMaterial, Plane, Vec3 as CVec3, World } from "cannon-es";
 import { Euler, Quaternion } from "three";
-import { faceForValue, solid, symmetryBetween, upFace } from "./geometry.ts";
+import { faceForValue, solid, symmetryBetween, readingFace } from "./geometry.ts";
 import { seededRandom } from "./random.ts";
 import type { Aim, DieKind, DieRequest, Quat, Vec3 } from "./types.ts";
 
 /**
  * Pre-computes a throw: the physics runs first at a fixed step, every frame is recorded, then each
  * die gets a fixed local rotation (a symmetry of its solid) so the face the server decided is the
- * one that ends up on top. Pure and deterministic for a given seed, so it runs in Node tests.
+ * value shown by the resting die (the upward tip on a d4). Pure and deterministic for Node tests.
  */
 export const STEP = 1 / 60;
 export const MAX_FRAMES = 60 * 7;
@@ -112,9 +112,9 @@ function runOnce(requests: DieRequest[], random: () => number, halfExtent: numbe
     if (frame > 30 && bodies.every((body) => body.sleepState === Body.SLEEPING)) break;
   }
   const final = bodies.map((body) => new Quaternion(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w));
-  const flat = requests.every((request, index) => upFace(request.kind, final[index]).alignment > 0.97);
+  const flatness = Math.min(...requests.map((request, index) => readingFace(request.kind, final[index]).alignment));
+  const flat = flatness > 0.97;
   const inside = bodies.every((body) => Math.abs(body.position.x) < halfExtent && Math.abs(body.position.z) < halfExtent);
-  const flatness = Math.min(...requests.map((request, index) => upFace(request.kind, final[index]).alignment));
   return { frames, final, settled: flat && inside && frame < MAX_FRAMES, quality: inside ? flatness - (frame < MAX_FRAMES ? 0 : 0.2) : -1 };
 }
 
@@ -134,7 +134,7 @@ export function simulateThrow(requests: DieRequest[], seed: number, aim?: Aim): 
   }
   if (!result) throw new Error("A simulação não rodou.");
   const tracks = requests.map((request, index) => {
-    const landed = upFace(request.kind, result.final[index]).face;
+    const landed = readingFace(request.kind, result.final[index]).face;
     const wanted = faceForValue(request.kind, request.value);
     const correction = symmetryBetween(request.kind, wanted, landed);
     return { request, frames: result.frames[index], correction: [correction.x, correction.y, correction.z, correction.w] as Quat };
@@ -147,5 +147,5 @@ export function landedValue(track: DieTrack): number {
   const last = track.frames.at(-1)!;
   const body = new Quaternion(...last.quaternion);
   const shown = body.multiply(new Quaternion(...track.correction));
-  return solid(track.request.kind).values[upFace(track.request.kind, shown).face];
+  return solid(track.request.kind).values[readingFace(track.request.kind, shown).face];
 }

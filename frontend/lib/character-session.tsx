@@ -23,6 +23,7 @@ export type SessionCharacter = {
   version: number;
   values: Record<string, unknown>;
   effects: CharacterEffect[];
+  systemKey?: string | null;
 };
 
 export function normalizeCharacter<T extends SessionCharacter>(character: T): T {
@@ -88,10 +89,11 @@ export function CharacterSessionBar({ campaignId }: { campaignId: string }) {
     async function load() {
       const current = ++request;
       const { data, error: queryError } = await client.from("character_sheets")
-        .select("id,name,version,values,effects").eq("campaign_id", campaignId).order("name");
+        .select("id,name,version,values,effects,system_templates(schema)").eq("campaign_id", campaignId).order("name");
       if (!active || current !== request) return;
       if (queryError) { setError("Não foi possível ler as fichas. Confira a conexão e as migrations de efeitos."); return; }
-      const rows = ((data ?? []) as SessionCharacter[]).map(normalizeCharacter);
+      const rows = ((data ?? []) as unknown as Array<SessionCharacter & { system_templates?: { schema?: { system_key?: string } } | null }>)
+        .map(({ system_templates, ...sheet }) => normalizeCharacter({ ...sheet, systemKey: system_templates?.schema?.system_key }));
       setSheets(rows);
       setError("");
       const selected = selectedRef.current;

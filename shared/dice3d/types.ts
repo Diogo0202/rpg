@@ -1,5 +1,5 @@
 /** Dice engine contracts. Kept free of DOM and React so the simulation runs in Node tests. */
-export type DieKind = "d20" | "d6" | "d10";
+export type DieKind = "d4" | "d6" | "d8" | "d10" | "d12" | "d20";
 
 /** Why the die is on the table; the style colors the medallion rim by role. */
 export type DieRole = "main" | "boon" | "bane" | "fate" | "hunger" | "desperation";

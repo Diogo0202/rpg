@@ -1,4 +1,5 @@
 import { prefGet } from "@/lib/nexus/prefs";
+import { downloadJson } from "@/lib/download-json";
 import { normalizeQueue, type QueuedAction } from "@/lib/game/action-queue";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -141,7 +142,10 @@ function SyncQueue() {
     <>
       {legacyActions.length > 0 && <Panel title="Pendencias da versao anterior">
         <p>{legacyActions.length} operacoes sem campanha registrada. A fila permanece preservada e bloqueada para envio automatico. Exporte os recibos para conferir a campanha antes de recuperar os ajustes.</p>
-        <a download="pendencias-mesa-legado.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(legacyActions, null, 2))}`}>Exportar pendencias preservadas</a>
+        <Btn variant="outline" onClick={() => void downloadJson("pendencias-mesa-legado.json", legacyActions)
+          .catch((error) => toast.error(error instanceof Error ? error.message : "Falha ao exportar."))}>
+          Exportar pendências preservadas
+        </Btn>
       </Panel>}
       <PageHeader
         title="Sincronização"

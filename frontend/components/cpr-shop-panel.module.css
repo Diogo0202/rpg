@@ -1,0 +1,79 @@
+.panel { display: grid; gap: 16px; min-width: 0; }
+.panel * { box-sizing: border-box; }
+.card { min-width: 0; padding: 18px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.card h2, .card h3 { margin: 0 0 10px; font: 21px Georgia, serif; color: var(--ink); }
+.card h3 { font-size: 17px; }
+.eyebrow { margin: 0 0 4px; color: var(--accent); font: 700 10px Arial, sans-serif; letter-spacing: .13em; }
+.note { margin: 8px 0; color: var(--muted); font: 12px/1.5 Arial, sans-serif; overflow-wrap: anywhere; }
+.warn { margin: 8px 0; padding: 9px 11px; border-left: 3px solid var(--accent); background: var(--surface-raised); color: var(--ink); font: 12px/1.5 Arial, sans-serif; overflow-wrap: anywhere; }
+.status { margin: 8px 0 0; padding: 9px 11px; border-left: 3px solid var(--moss); background: var(--surface-raised); color: var(--ink); font: 12px/1.5 Arial, sans-serif; overflow-wrap: anywhere; }
+
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.summary li { min-width: 0; padding: 8px 10px; border: 1px solid var(--line); background: var(--surface-raised); font: 12px Arial, sans-serif; color: var(--muted); }
+.summary b { display: block; color: var(--ink); font: 20px Georgia, serif; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab { min-height: 40px; padding: 8px 14px; border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); font: 13px Arial, sans-serif; cursor: pointer; }
+.tab[aria-pressed="true"] { border-color: var(--accent); background: var(--field); font-weight: 700; }
+
+.button, .primary { min-height: 38px; padding: 7px 12px; border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); font: 12px Arial, sans-serif; cursor: pointer; }
+.primary { border-color: var(--primary-fill, var(--moss)); background: var(--primary-fill, var(--moss)); color: var(--on-accent, #fff); }
+.button:disabled, .primary:disabled, .tab:disabled { cursor: not-allowed; opacity: .5; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* Body map: one SVG (250 x 280 units) with the two card columns laid over its left and right 30%. */
+.map { position: relative; width: 100%; max-width: 780px; margin: 0 auto; aspect-ratio: 250 / 280; }
+.mapSvg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.silhouette { fill: var(--surface-raised); stroke: var(--line); stroke-width: 1.4; }
+.connector { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 2; fill: none; }
+.anchor { fill: var(--field); stroke: var(--moss); stroke-width: 1.4; }
+.anchorOn { fill: var(--accent); stroke: var(--accent); }
+.anchorSel { stroke: var(--accent); stroke-width: 2.2; }
+.col { position: absolute; top: 0; bottom: 0; width: 30%; display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); }
+.colLeft { left: 0; }
+.colRight { right: 0; }
+.region { display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 0; margin: 2px; padding: 6px 8px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); color: var(--ink); text-align: left; font: 11px/1.35 Arial, sans-serif; cursor: pointer; }
+.region:hover { border-color: var(--moss); }
+.region[aria-pressed="true"] { border-color: var(--accent); background: var(--field); }
+.regionHead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; }
+.regionHead b { font: 700 12px Georgia, serif; }
+.regionHead small { color: var(--muted); font-size: 10px; }
+.regionList { margin: 0; padding: 0; overflow: auto; list-style: none; color: var(--muted); }
+.regionList li { overflow-wrap: anywhere; }
+.empty { color: var(--muted); font-style: italic; }
+
+.rows { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); background: var(--surface-raised); font: 12px/1.5 Arial, sans-serif; color: var(--ink); }
+.row[data-blocked="true"] { opacity: .7; }
+.row h4 { margin: 0 0 2px; font: 700 14px Georgia, serif; }
+.meta { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.bonus { margin: 4px 0 0; padding-left: 16px; color: var(--ink); }
+.bonus li { overflow-wrap: anywhere; }
+.reason { margin: 4px 0 0; color: var(--accent); font-weight: 700; }
+
+.group { margin-top: 14px; }
+.group h3 { text-transform: capitalize; }
+.form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.form label, .check { display: grid; gap: 4px; color: var(--muted); font: 700 11px Arial, sans-serif; }
+.check { display: flex; align-items: center; gap: 7px; margin-top: 8px; }
+.check input { accent-color: var(--accent); }
+.form select, .form input { min-width: 0; min-height: 36px; padding: 6px 8px; border: 1px solid var(--field-border, var(--line)); background: var(--field); color: var(--ink); font: 13px Georgia, serif; }
+.form input[type="number"] { width: 84px; }
+.price { font: 700 14px Georgia, serif; white-space: nowrap; }
+
+.overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .55); }
+.dialog { width: min(440px, 100%); max-height: 90vh; overflow: auto; padding: 20px; border: 1px solid var(--accent); background: var(--panel); color: var(--ink); }
+.dialog h3 { margin: 0 0 10px; font: 20px Georgia, serif; }
+.dialog dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0 0 8px; font: 13px Arial, sans-serif; }
+.dialog dt { color: var(--muted); }
+.dialog dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  .card { padding: 14px; }
+  .map { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; aspect-ratio: auto; }
+  .mapSvg { position: static; grid-column: 1 / -1; justify-self: center; width: min(100%, 300px); height: auto; }
+  .connector { display: none; }
+  .col { position: static; width: auto; display: grid; grid-template-rows: none; align-content: start; gap: 8px; }
+  .region { margin: 0; }
+  .row { grid-template-columns: minmax(0, 1fr); }
+}

@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { createClient } from "../lib/supabase/client";
+import { isV20Sheet } from "../../shared/v20/starter";
+import { V20Table } from "./v20-table";
+import { V20Compendium } from "./v20-compendium";
+import { V20SupplementsPanel } from "./v20-supplements-panel";
 import { useCharacterSession } from "../lib/character-session";
 import { HUNTER_SKILLS as HUNTER_SKILL_LIST } from "../lib/hunter-creation-data";
 import { hunterTraitProblems, inDespair, isLegacyHunterSheet, migrateHunterTraits, usableEdges } from "../lib/hunter-traits";
@@ -9,11 +14,13 @@ import { oneRingReminders } from "../../shared/one-ring/reminders.ts";
 import { ONE_RING_SKILLS, oneRingDerived, oneRingProblems, oneRingStates } from "../lib/one-ring-rules";
 import type { FieldValue } from "../lib/sheet-template";
 import { buildChronicleContext, chronicleActivityLabel, newRollKey, withChronicle, type ChronicleActivityStatus } from "../lib/chronicle-context";
-import { sotdlDice, sotdlFateDice } from "@dice3d/sotdl";
+import { SOTDL_FREE_DICE, sotdlDice, sotdlFateDice, type SotdlFreeDie } from "@dice3d/sotdl";
+import { cprDeathSaveDice, cprDeathSaveResult, cprDice, cprResult } from "@dice3d/cyberpunk-red";
+import { CPR_LABEL, CPR_SKILLS, CPR_STATS } from "../lib/cpr-creation-data";
 import { authenticatedPost, authenticatedPostWithChronicle } from "./character-effects-panel";
 import { DiceTrayOverlay, type TrayRoll } from "./dice-tray";
 import { hunterDice } from "@dice3d/hunter";
-import { poolResult, sotdlFateResult, sotdlResult } from "@dice3d/result";
+import { expressionResult, poolResult, sotdlFateResult, sotdlResult } from "@dice3d/result";
 import { HunterCellsPanel } from "./hunter-cells-panel";
 import { HunterConsequencesCard, useHunterState, type HunterRoll } from "./hunter-roll-card";
 import styles from "./system-roll-panel.module.css";
@@ -41,10 +48,16 @@ type SotdlResult = {
   total: number; target: number; success: boolean; critical: boolean; verdict: string;
 };
 type SotdlFate = { die: number; outcome: "dying" | "stable" | "recovers"; verdict: string };
-type RollResult = HunterResult | HunterRoll | OneRingResult | ShadowResult | JourneyResult | SotdlResult | SotdlFate;
+type SotdlFreeResult = { dieKind: SotdlFreeDie; rolls: number[]; total: number };
+type CprResult = {
+  stat: number; skill: number; modifier: number; d10: number; extra_die: number | null; critical: boolean; fumble: boolean;
+  total: number; dv: number | null; success: boolean | null; verdict: string;
+};
+type CprDeathSave = { body: number; penalty: number; die: number; total: number; success: boolean; verdict: string };
+type RollResult = HunterResult | HunterRoll | OneRingResult | ShadowResult | JourneyResult | SotdlResult | SotdlFate | SotdlFreeResult | CprResult | CprDeathSave;
 type HistoryEntry = { title: string; at: string; result: RollResult; chronicle?: ChronicleActivityStatus | null };
 type Pending = { id: number; controller: AbortController; characterId: string };
-type RollKind = "main" | "fate" | "shadow" | "journey";
+type RollKind = "main" | "fate" | "shadow" | "journey" | "death" | SotdlFreeDie;
 const NO_SKILL = "__none__";
 
 const HUNTER_ATTRIBUTES: Trait[] = [
@@ -64,6 +77,9 @@ const SOTDL_ATTRIBUTES: Trait[] = [
   { id: "vontade", label: "Vontade" }, { id: "percepcao", label: "Percepção" },
 ];
 const SOTDL_LABEL = "Shadow of the Demon Lord";
+const CPR_ATTRIBUTES: Trait[] = CPR_STATS.map(([id, label]) => ({ id, label }));
+const CPR_SKILL_TRAITS: Trait[] = CPR_SKILLS.map(({ id, label }) => ({ id, label }));
+const CPR_SKILL_STAT = new Map(CPR_SKILLS.map((skill) => [skill.id, skill.stat]));
 const SHADOW_SOURCES = [["pavor", "Pavor (Valor)"], ["ganancia", "Ganância (Sabedoria)"], ["feiticaria", "Feitiçaria (Sabedoria)"]] as const;
 const REGIONS = [["fronteira", "Terra de fronteira (favorecido)"], ["selvagem", "Terra selvagem"], ["sombria", "Terra sombria (desfavorecido)"]] as const;
 
@@ -85,6 +101,12 @@ function describe(result: RollResult): string {
   if ("role_die" in result) return `${result.label} · Feito ${result.feat_dice.join(" / ")} · Cansaço +${result.fatigue} · teste de ${result.role_label} (d6 ${result.role_die}) · sucesso: ${result.on_success} · falha: ${result.on_failure}`;
   if ("feat_dice" in result) return describeRing(result);
   if ("outcome" in result) return `Destino: ${result.verdict} · d6 ${result.die}`;
+  if ("dieKind" in result) return "Resultado " + result.total;
+  if ("penalty" in result) return `Salvamento contra a morte: ${result.verdict} · d10 ${result.die}${result.penalty ? ` + ${result.penalty}` : ""} = ${result.total} contra COR ${result.body}`;
+  if ("extra_die" in result) {
+    const extra = result.extra_die === null ? "" : ` ${result.fumble ? "−" : "+"} ${result.extra_die} (${result.fumble ? "falha crítica" : "crítico"})`;
+    return `${result.verdict} · total ${result.total}${result.dv === null ? "" : ` contra DV ${result.dv}`} · d10 ${result.d10}${extra} + STAT ${result.stat} + perícia ${result.skill}${result.modifier ? ` ${signed(result.modifier)}` : ""}`;
+  }
   const boons = result.net_boons === 0 ? "sem dádivas" : `${Math.abs(result.net_boons)} ${result.net_boons > 0 ? "dádiva(s)" : "perdição(ões)"} [${result.boon_dice.join(" · ")}] ${signed(result.boon_value)}`;
   return `${result.verdict} · total ${result.total} contra ${result.target} · d20 ${result.d20} ${signed(result.modifier)} · ${boons}`;
 }
@@ -102,6 +124,15 @@ function choices(definitions: Trait[], values: Record<string, unknown>) {
 
 function clamp(value: number, max: number) {
   return Math.max(0, Math.min(max, value));
+}
+
+async function readV20State(path: string): Promise<unknown> {
+  const api = process.env.NEXT_PUBLIC_API_URL;
+  const { data } = await createClient().auth.getSession();
+  if (!api || !data.session) throw new Error("Conecte-se à campanha.");
+  const response = await fetch(api + path, { cache: "no-store", headers: { Authorization: "Bearer " + data.session.access_token } });
+  if (!response.ok) throw new Error("A ficha está indisponível.");
+  return response.json();
 }
 
 export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?: string; canManage?: boolean } = {}) {
@@ -128,6 +159,10 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
   const [shadowPoints, setShadowPoints] = useState(1);
   const [shadowTarget, setShadowTarget] = useState(14);
   const [region, setRegion] = useState<(typeof REGIONS)[number][0]>("selvagem");
+  const [cprModifier, setCprModifier] = useState(0);
+  const [cprDv, setCprDv] = useState("15");
+  const [deathPenalty, setDeathPenalty] = useState(0);
+  const [cprTags, setCprTags] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [tray, setTray] = useState<TrayRoll | null>(null);
@@ -161,18 +196,29 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
     setBanes(0);
     setShadowPoints(1);
     setShadowTarget(14);
+    setCprModifier(0);
+    setCprDv("15");
+    setDeathPenalty(0);
+    setCprTags([]);
   }, [character?.id]);
 
   const values = (character?.values ?? {}) as Record<string, FieldValue>;
+  // Cyberpunk RED pelo rótulo do sistema, antes da heurística por campos.
+  const isCpr = values.sistema === CPR_LABEL || Boolean(character?.systemKey?.startsWith("cyberpunk-red"));
   const isSotdl = values.sistema === SOTDL_LABEL || ("agilidade" in values && "corrupcao" in values);
   // F4: v4 sheets have no `desespero` (Desperation lives in the cell); the Despair state marks them.
   const isHunter = values.sistema === "Caçador: A Revanche" || "em_desespero" in values || "desespero" in values || "desperation" in values;
   const isOneRing = "vigor_marcha" in values || "carga" in values;
-  const system = isSotdl ? "shadow-demon-lord" : isHunter ? "hunter" : isOneRing ? "one-ring" : null;
-  const attributeChoices = choices(system === "shadow-demon-lord" ? SOTDL_ATTRIBUTES : system === "hunter" ? HUNTER_ATTRIBUTES : RING_ATTRIBUTES, values);
-  const skillChoices = system === "shadow-demon-lord" ? [] : choices(system === "hunter" ? HUNTER_SKILLS : RING_SKILLS, values);
+  const system = isCpr ? "cyberpunk-red" : isSotdl ? "shadow-demon-lord" : isHunter ? "hunter" : isOneRing ? "one-ring" : null;
+  const attributeChoices = choices(system === "cyberpunk-red" ? CPR_ATTRIBUTES : system === "shadow-demon-lord" ? SOTDL_ATTRIBUTES : system === "hunter" ? HUNTER_ATTRIBUTES : RING_ATTRIBUTES, values);
+  const skillChoices = system === "shadow-demon-lord" ? [] : choices(system === "cyberpunk-red" ? CPR_SKILL_TRAITS : system === "hunter" ? HUNTER_SKILLS : RING_SKILLS, values);
   const selectedAttribute = attributeChoices.find((item) => item.id === attributeId) ?? attributeChoices[0];
   const selectedSkill = skillId === NO_SKILL ? undefined : skillChoices.find((item) => item.id === skillId) ?? (skillId ? undefined : skillChoices[0]);
+  // Cyberpunk RED: enabled effects (implants and conditions) whose tags meet the stat, the skill or the extra context tags.
+  const cprRollTags = system === "cyberpunk-red" ? [selectedAttribute?.id, selectedSkill?.id, ...cprTags].filter((tag): tag is string => Boolean(tag)) : [];
+  const cprApplied = system === "cyberpunk-red" ? (character?.effects ?? []).filter((effect) => effect.enabled && effect.remaining_scenes !== 0
+    && effect.applies_to_tags.some((tag) => cprRollTags.includes(tag)) && !effect.exempt_tags.some((tag) => cprRollTags.includes(tag))) : [];
+  const cprEffectTotal = cprApplied.reduce((sum, effect) => sum + effect.delta, 0);
   const currentHistory = character ? history.current.get(character.id) ?? [] : [];
   void historyRevision;
   const ring = system === "one-ring" ? { derived: oneRingDerived(values), states: oneRingStates(values), problems: "corpo" in values ? oneRingProblems(values) : [] } : null;
@@ -224,9 +270,34 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
     try {
       let result: RollResult;
       let title: string;
-      if (system === "shadow-demon-lord" && kind === "fate") {
+      if (system === "cyberpunk-red" && kind === "death") {
+        // COR total (with implants, up to 14 with a Linear Frame) when the sheet has it.
+        const bodyRaw = integer(selected.values.cor_total) ?? integer(selected.values.cor);
+        if (bodyRaw === null || bodyRaw < 0) throw new Error("A ficha precisa ter COR entre 0 e 14.");
+        const body = Math.min(bodyRaw, 14);
+        if (!Number.isSafeInteger(deathPenalty) || deathPenalty < 0 || deathPenalty > 10) throw new Error("A penalidade vai de 0 a 10.");
+        title = "Salvamento contra a morte";
+        result = await authenticatedPost("/api/v1/system-rolls/cyberpunk-red/death-save", { body, penalty: deathPenalty }, operation.controller.signal) as CprDeathSave;
+      } else if (system === "cyberpunk-red") {
+        const stat = selectedAttribute;
+        if (!stat) return;
+        if (stat.value < 0 || stat.value > 10) throw new Error("O atributo precisa ficar entre 0 e 10.");
+        const skillValue = selectedSkill?.value ?? 0;
+        if (skillValue < 0 || skillValue > 10) throw new Error("A perícia precisa ficar entre 0 e 10.");
+        if (!Number.isSafeInteger(cprModifier) || cprModifier < -10 || cprModifier > 10) throw new Error("O modificador vai de −10 a +10.");
+        const dv = cprDv.trim() === "" ? null : Number(cprDv);
+        if (dv !== null && (!Number.isSafeInteger(dv) || dv < 0 || dv > 40)) throw new Error("Informe uma DV de 0 a 40 ou deixe em branco.");
+        title = `${stat.label}${selectedSkill ? ` + ${selectedSkill.label}` : ""}${dv === null ? "" : ` contra DV ${dv}`}`;
+        result = await postWithChronicle("/api/v1/system-rolls/cyberpunk-red", {
+          stat: stat.value, skill: skillValue, modifier: Math.max(-10, Math.min(10, cprModifier + cprEffectTotal)), ...(dv === null ? {} : { dv }),
+        }, "cpr", [stat.id, selectedSkill?.id]) as CprResult;
+      } else if (system === "shadow-demon-lord" && kind === "fate") {
         title = "Teste de destino";
         result = await authenticatedPost("/api/v1/system-rolls/shadow-demon-lord/fate", {}, operation.controller.signal) as SotdlFate;
+      } else if (system === "shadow-demon-lord" && (kind === "d4" || kind === "d8" || kind === "d12")) {
+        title = kind.toUpperCase();
+        const response = await authenticatedPost("/api/v1/dice/roll", { expression: "1" + kind }, operation.controller.signal) as Pick<SotdlFreeResult, "rolls" | "total">;
+        result = { ...response, dieKind: kind };
       } else if (system === "one-ring" && kind === "journey") {
         title = "Evento de jornada";
         result = await authenticatedPost("/api/v1/system-rolls/one-ring/journey-event", { region }, operation.controller.signal) as JourneyResult;
@@ -279,6 +350,31 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
       if (operation.id !== operationId.current || selectedRef.current?.id !== operation.characterId) return;
       const entry: HistoryEntry = { title, at: new Date().toLocaleTimeString(), result, chronicle };
       addHistory(selected.id, entry);
+      if ("dieKind" in result) {
+        const { dieKind, rolls, total } = result;
+        setTray({
+          id: selected.id + "-" + operation.id,
+          systemKey: system,
+          requests: rolls.map((value) => ({ kind: dieKind, value, role: "main" })),
+          summary: title + " · " + describe(result),
+          result: expressionResult([{ label: "1" + dieKind, subtotal: total }], total),
+        });
+        return;
+      }
+      if (system === "cyberpunk-red" && ("penalty" in result || "extra_die" in result)) {
+        const id = `${selected.id}-${operation.id}-${entry.at}`;
+        const summary = `${title} · ${describe(result)}`;
+        if ("penalty" in result) {
+          setTray({ id, systemKey: system, summary, requests: cprDeathSaveDice(result.die), result: cprDeathSaveResult(result.die, result.penalty, result.body, result.success) });
+        } else {
+          const dice = { d10: result.d10, extraDie: result.extra_die, fumble: result.fumble };
+          setTray({ id, systemKey: system, summary, requests: cprDice(dice), result: cprResult({
+            ...dice, critical: result.critical, base: result.stat + result.skill, modifier: result.modifier,
+            total: result.total, dv: result.dv, success: result.success, verdict: result.verdict,
+          }) });
+        }
+        return;
+      }
       if (system === "shadow-demon-lord") {
         const requests = "outcome" in result ? sotdlFateDice(result.die)
           : "d20" in result ? sotdlDice({ d20: result.d20, boonDice: result.boon_dice, netBoons: result.net_boons }) : null;
@@ -319,13 +415,21 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
     }
   }
 
-  const title = "Roladores de Caçador, O Um Anel e Shadow of the Demon Lord";
+  const title = "Roladores de Caçador, O Um Anel, Shadow of the Demon Lord e Cyberpunk RED";
   const cells = campaignId ? <HunterCellsPanel campaignId={campaignId} canManage={canManage} /> : null;
   if (!character) return <><section className={`content ${styles.panel}`}><h2>{title}</h2><p>Selecione uma ficha da sessão.</p></section>{cells}</>;
+  if (isV20Sheet(character.systemKey, values)) return <section className={`content ${styles.panel}`}>
+    <h2>Vampiro: A Máscara 20 Anos</h2>
+    <V20Table key={character.id} sheet={character}
+      post={campaignId ? authenticatedPost : undefined} readState={campaignId ? readV20State : undefined} narrator={canManage}
+      onSheet={(sheet) => acceptSavedCharacter({ ...character, ...sheet })} />
+    <V20Compendium />
+    <V20SupplementsPanel campaignId={campaignId} canManage={canManage} />
+  </section>;
   // Vampiro V3 (frente F3): its own roller and sheet actions.
   if (!system && isV3Sheet(values)) return <section className={`content ${styles.panel}`}><h2>Rolador de Vampiro V3</h2><V3VampirePanel key={character.id} character={character} campaignId={campaignId} canManage={canManage} onSheet={(nextValues, version) => acceptSavedCharacter({ ...character, version: version ?? character.version, values: nextValues })} /></section>;
   if (!system) return <><section className={`content ${styles.panel}`}><h2>{title}</h2><p>A ficha selecionada não tem campos reconhecidos desses sistemas.</p></section>{cells}</>;
-  const eyebrow = system === "shadow-demon-lord" ? "SHADOW OF THE DEMON LORD · d20" : system === "hunter" ? "CAÇADOR · 5ª EDIÇÃO" : "O UM ANEL · 2ª EDIÇÃO";
+  const eyebrow = system === "cyberpunk-red" ? "CYBERPUNK RED · d10" : system === "shadow-demon-lord" ? "SHADOW OF THE DEMON LORD · d20" : system === "hunter" ? "CAÇADOR · 5ª EDIÇÃO" : "O UM ANEL · 2ª EDIÇÃO";
   const tnKey = selectedAttribute ? `tn_${selectedAttribute.id}` as const : null;
   const attributeTn = ring && tnKey && tnKey in ring.derived ? ring.derived[tnKey as keyof typeof ring.derived] : null;
   const favorChecks = <div className={styles.checks}><label><input type="checkbox" checked={favored} onChange={(event) => { setFavored(event.target.checked); if (event.target.checked) setIllFavored(false); }} /> Favorecido</label><label><input type="checkbox" checked={illFavored} onChange={(event) => { setIllFavored(event.target.checked); if (event.target.checked) setFavored(false); }} /> Desfavorecido</label></div>;
@@ -337,9 +441,30 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
         <h3>Montar a rolagem</h3>
         <div className={styles.selectGrid}>
           <label>Atributo<select value={selectedAttribute?.id ?? ""} onChange={(event) => setAttributeId(event.target.value)}>{attributeChoices.map((trait) => <option key={trait.id} value={trait.id}>{trait.label} · {trait.value}</option>)}</select></label>
-          {system !== "shadow-demon-lord" && <label>{system === "hunter" ? "Habilidade" : "Perícia"}<select value={selectedSkill?.id ?? NO_SKILL} onChange={(event) => setSkillId(event.target.value)}><option value={NO_SKILL}>Sem perícia</option>{skillChoices.map((trait) => <option key={trait.id} value={trait.id}>{trait.label} · {trait.value}</option>)}</select></label>}
+          {system !== "shadow-demon-lord" && <label>{system === "hunter" ? "Habilidade" : "Perícia"}<select value={selectedSkill?.id ?? NO_SKILL} onChange={(event) => {
+            setSkillId(event.target.value);
+            // Cyberpunk RED: cada perícia já tem o STAT que a acompanha.
+            const linked = system === "cyberpunk-red" ? CPR_SKILL_STAT.get(event.target.value) : undefined;
+            if (linked) setAttributeId(linked);
+          }}><option value={NO_SKILL}>Sem perícia</option>{skillChoices.map((trait) => <option key={trait.id} value={trait.id}>{trait.label} · {trait.value}</option>)}</select></label>}
         </div>
-        {system === "shadow-demon-lord" ? <>
+        {system === "cyberpunk-red" ? <>
+          <div className={styles.selectGrid}>
+            <label>Modificador<input type="number" min={-10} max={10} value={cprModifier} onChange={(event) => setCprModifier(Number(event.target.value))} /></label>
+            <label>DV (vazio para rolagem livre)<input type="number" min={0} max={40} value={cprDv} onChange={(event) => setCprDv(event.target.value)} /></label>
+          </div>
+          <div className={styles.checks} role="group" aria-label="Contexto da ação">
+            {([["iniciativa", "Iniciativa"], ["tiro_mirado", "Tiro mirado"], ["longa_distancia", "Longa distância (51 m ou mais)"]] as const).map(([tag, label]) => <label key={tag}>
+              <input type="checkbox" checked={cprTags.includes(tag)} onChange={(event) => setCprTags(event.target.checked ? [...cprTags, tag] : cprTags.filter((item) => item !== tag))} /> {label}</label>)}
+          </div>
+          <p className={styles.poolLine}>Implantes e efeitos: <b>{signed(cprEffectTotal)}</b>{cprApplied.length ? ` (${cprApplied.map((effect) => effect.label).join("; ")})` : ""}</p>
+          <p className={styles.poolLine}>1d10 + STAT <b>{selectedAttribute?.value ?? 0}</b> + perícia <b>{selectedSkill?.value ?? 0}</b>{cprModifier + cprEffectTotal ? ` ${signed(Math.max(-10, Math.min(10, cprModifier + cprEffectTotal)))}` : ""}. Um 10 rola mais 1d10 e soma; um 1 rola mais 1d10 e subtrai. Vence quem supera a DV.</p>
+          <div className={styles.selectGrid}>
+            <label>Penalidade do salvamento<input type="number" min={0} max={10} value={deathPenalty} onChange={(event) => setDeathPenalty(Number(event.target.value))} /></label>
+            <button className={styles.ghostButton} type="button" disabled={busy} onClick={() => void roll("death")}>Salvamento contra a morte (COR {String(values.cor_total ?? values.cor ?? "?")})</button>
+          </div>
+          <p className={styles.note}>1d10 + penalidade precisa ficar abaixo de COR. Números marcados para conferir no livro.</p>
+        </> : system === "shadow-demon-lord" ? <>
           <div className={styles.selectGrid}>
             <label>Dádivas<input type="number" min={0} max={10} value={boons} onChange={(event) => setBoons(Number(event.target.value))} /></label>
             <label>Perdições<input type="number" min={0} max={10} value={banes} onChange={(event) => setBanes(Number(event.target.value))} /></label>
@@ -348,6 +473,13 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
           <p className={styles.poolLine}>d20 {signed((selectedAttribute?.value ?? 10) - 10)}. Dádivas e perdições se anulam; das que sobram vale o maior d6. Defesa da ficha: <b>{String(values.defesa ?? "?")}</b>.</p>
           <button className={styles.rollButton} type="button" disabled={busy} onClick={() => void roll("fate")}>Teste de destino (1d6)</button>
           <p className={styles.note}>Para personagens incapacitados ao fim da rodada: 1 morrendo, 2 a 5 estável, 6 recupera 1 de dano.</p>
+          <div className={styles.selectGrid} role="group" aria-label="Dados avulsos">
+            {SOTDL_FREE_DICE.map((kind) => (
+              <button key={kind} className={styles.ghostButton} type="button" disabled={busy} onClick={() => void roll(kind)}>
+                Rolar {kind.toUpperCase()}
+              </button>
+            ))}
+          </div>
         </> : system === "hunter" ? <>
           <label className={styles.target}>Dificuldade<input type="number" min={1} max={69} value={difficulty} onChange={(event) => setDifficulty(Number(event.target.value))} /></label>
           <p className={styles.poolLine}>Reserva base: <b>{Math.max(0, (selectedAttribute?.value ?? 0) + (selectedSkill?.value ?? 0))} dados</b>. {hunterState?.cell

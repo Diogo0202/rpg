@@ -1,3 +1,6 @@
+import { activeRangeCase } from "./creation-checks.ts";
+import type { FieldValue, SelectRangesRule } from "./sheet-template.ts";
+import { V20_XP_TRAITS } from "../../../shared/v20/starter.ts";
 /**
  * EXP-02: custos de XP por sistema. Espelho exato das tabelas
  * experience_cost_rules e experience_trait_categories da migration
@@ -8,11 +11,11 @@
  * TODOS os números estão marcados para conferência no livro.
  */
 
-export type ExperienceSystem = "vampire-v5" | "vampire-v3" | "hunter";
+export type ExperienceSystem = "vampire-v20" | "vampire-v5" | "vampire-v3" | "hunter";
 export type CostBasis = "new" | "current" | "flat" | "level" | "per_dot";
 export type AdvanceCategory =
   | "attribute" | "skill" | "specialty" | "clan_discipline" | "out_of_clan_discipline" | "caitiff_discipline"
-  | "ritual" | "formula" | "advantage" | "blood_potency" | "virtue" | "humanity" | "willpower" | "edge" | "perk";
+  | "ritual" | "secondary_path" | "formula" | "advantage" | "blood_potency" | "virtue" | "humanity" | "willpower" | "edge" | "perk";
 export type CostRule = { basis: CostBasis; multiplier: number; newCost: number | null; label: string };
 
 const rule = (basis: CostBasis, multiplier: number, label: string, newCost: number | null = null): CostRule => ({ basis, multiplier, newCost, label });
@@ -41,6 +44,17 @@ export const EXPERIENCE_COST_TABLES: Record<ExperienceSystem, Partial<Record<Adv
     virtue: rule("current", 2, "Virtude"),
     humanity: rule("current", 2, "Humanidade / Trilha"),
     willpower: rule("current", 1, "Força de Vontade"),
+  },
+  "vampire-v20": {
+    attribute: rule("current", 4, "Atributo"),
+    skill: rule("current", 2, "Habilidade", 3),
+    clan_discipline: rule("current", 5, "Disciplina de clã", 10),
+    out_of_clan_discipline: rule("current", 7, "Disciplina externa", 10),
+    caitiff_discipline: rule("current", 6, "Disciplina de Caitiff", 10),
+    virtue: rule("current", 2, "Virtude"),
+    humanity: rule("current", 2, "Humanidade / Trilha"),
+    willpower: rule("current", 1, "Força de Vontade"),
+    secondary_path: rule("current", 4, "Trilha secundária", 7),
   },
   // Caçador: A Revanche 5ª edição — conferir.
   hunter: {
@@ -84,6 +98,12 @@ export const EXPERIENCE_TRAIT_CATEGORIES: Record<ExperienceSystem, Record<string
     consciencia: "virtue", autocontrole: "virtue", coragem: "virtue", conviccao: "virtue", instintos: "virtue",
     humanidade: "humanity", trilha_nivel: "humanity", forca_vontade: "willpower",
   },
+  "vampire-v20": {
+    ...tag(V20_XP_TRAITS.attributes, "attribute"), ...tag(V20_XP_TRAITS.abilities, "skill"),
+    ...tag(V20_XP_TRAITS.disciplines, "discipline"), ...tag(V20_XP_TRAITS.virtues, "virtue"),
+    humanidade: "humanity", forca_vontade: "willpower",
+    trilha_necromancia_secundaria: "secondary_path", trilha_taumaturgia_secundaria: "secondary_path",
+  },
   hunter: {
     ...tag(V5_ATTRIBUTES, "attribute"), ...tag(HUNTER_SKILLS, "skill"),
     especialidades: "specialty", vantagens: "advantage", triunfos: "edge", distincoes: "perk",
@@ -111,7 +131,7 @@ export function advanceCost(costRule: CostRule, from: number, to: number): numbe
 
 type TemplateLike = { system_key?: string | null; fields?: Array<{ id: string; kind: string; max?: number | null }>; creation_rules?: unknown[] | null };
 
-function clanDisciplines(template: TemplateLike, clan: string): string[] {
+function clanDisciplines(template: TemplateLike, clan: string, values: Record<string, unknown>): string[] {
   const out: string[] = [];
   for (const raw of template.creation_rules ?? []) {
     if (!raw || typeof raw !== "object") continue;
@@ -128,13 +148,25 @@ function clanDisciplines(template: TemplateLike, clan: string): string[] {
     }
     if (entry.type === "priority_points" && Array.isArray(entry.pools)) {
       for (const pool of entry.pools as Array<Record<string, unknown>>) {
-        const allowed = pool?.allowed as { field?: string; cases?: Record<string, unknown> } | undefined;
+        const allowed = pool?.allowed as { field?: string; cases?: Record<string, unknown>; extra?: { field: string; cases: Record<string, unknown> } } | undefined;
         const list = allowed?.field === "cla" ? allowed.cases?.[clan] : undefined;
         if (Array.isArray(list)) out.push(...list.filter((id): id is string => typeof id === "string"));
+        const extra = allowed?.extra;
+        const selection = extra ? values[extra.field] : undefined;
+        const additional = extra && typeof selection === "string" ? extra.cases[selection] : undefined;
+        if (Array.isArray(additional)) out.push(...additional.filter((id): id is string => typeof id === "string"));
       }
     }
   }
   return out;
+}
+
+function v20TraitMaximum(template: TemplateLike, values: Record<string, unknown>, trait: string): number {
+  return (template.creation_rules ?? []).reduce<number>((maximum, entry) => {
+    if (!entry || typeof entry !== "object" || !("type" in entry) || entry.type !== "select_ranges") return maximum;
+    const limit = activeRangeCase(entry as SelectRangesRule, values as Record<string, FieldValue>)?.ranges?.[trait]?.max;
+    return typeof limit === "number" ? Math.min(maximum, limit) : maximum;
+  }, Infinity);
 }
 
 /** Categoria final de um traço nesta ficha, ou null se não se compra com XP. */
@@ -143,10 +175,12 @@ export function resolveAdvanceCategory(template: TemplateLike, values: Record<st
   if (!isExperienceSystem(system)) return null;
   const category = EXPERIENCE_TRAIT_CATEGORIES[system][trait];
   if (!category || !template.fields?.some((field) => field.id === trait)) return null;
+  if (system === "vampire-v20" && v20TraitMaximum(template, values, trait) === 0) return null;
   if (category !== "discipline") return EXPERIENCE_COST_TABLES[system][category] ? category : null;
   const clan = typeof values.cla === "string" ? values.cla : "";
-  if (clan === "Caitiff") return "caitiff_discipline";
-  return clan && clanDisciplines(template, clan).includes(trait) ? "clan_discipline" : "out_of_clan_discipline";
+  if (system === "vampire-v20" && trait === "disc_bardo" && (!clan || clan === "Caitiff" || clan === "Panders" || values.ordem_v20 !== "Filhos de Osíris")) return null;
+  if (clan === "Caitiff" || (system === "vampire-v20" && clan === "Panders")) return "caitiff_discipline";
+  return clan && clanDisciplines(template, clan, values).includes(trait) ? "clan_discipline" : "out_of_clan_discipline";
 }
 
 /** Pontos de um item de coleção "Nome ••" ou "Nome 2". */
@@ -188,7 +222,15 @@ export function quoteAdvance(
   if (field?.kind !== "number") throw new RangeError("Este traço não se compra com XP neste sistema.");
   const raw = values[trait];
   const from = typeof raw === "number" && Number.isInteger(raw) ? raw : 0;
-  const maximum = Math.min(20, typeof field.max === "number" ? field.max : 10);
+  const maximum = Math.min(20, typeof field.max === "number" ? field.max : 10,
+    template.system_key === "vampire-v20" ? v20TraitMaximum(template, values, trait) : Infinity);
+  if (category === "secondary_path") {
+    const discipline = trait === "trilha_necromancia_secundaria" ? "necromancia" : "taumaturgia";
+    const selected = values["nome_trilha_" + discipline];
+    if (typeof selected !== "string" || !selected.trim() || Number(values["disc_" + discipline] ?? 0) < target) {
+      throw new RangeError("Escolha a trilha secundária e eleve a Disciplina correspondente.");
+    }
+  }
   if (target <= from) throw new RangeError("O nível desejado deve superar o nível atual.");
   if (target - from > 5) throw new RangeError("Compre no máximo cinco níveis de uma vez.");
   if (target > maximum) throw new RangeError(`O limite deste traço é ${maximum}.`);
@@ -196,10 +238,11 @@ export function quoteAdvance(
 }
 
 /** Traços compráveis do modelo, na ordem dos campos. */
-export function purchasableTraits(template: TemplateLike): string[] {
+export function purchasableTraits(template: TemplateLike, values?: Record<string, unknown>): string[] {
   if (!isExperienceSystem(template.system_key)) return [];
   const categories = EXPERIENCE_TRAIT_CATEGORIES[template.system_key];
-  return (template.fields ?? []).filter((field) => categories[field.id] && (field.kind === "number" || field.kind === "collection")).map((field) => field.id);
+  return (template.fields ?? []).filter((field) => categories[field.id] && (field.kind === "number" || field.kind === "collection")
+    && (!values || resolveAdvanceCategory(template, values, field.id))).map((field) => field.id);
 }
 
 // Calculadora antiga (V5, só estimativa). Mantida para ler o histórico local

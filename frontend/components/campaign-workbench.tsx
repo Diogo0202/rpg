@@ -33,8 +33,9 @@ import { AffiliateLinks } from "./affiliate-links";
 import { clearOfflineAccount } from "../lib/one-ring-offline";
 import { OneRingCompanyPanel } from "./one-ring-company-panel";
 import { MarketplaceImportsPanel } from "./marketplace-imports-panel";
+import { CprShopPanel } from "./cpr-shop-panel";
 
-type Area = "companhia" | "biblioteca" | "regras" | "compendio" | "grupo" | "si" | "cronica" | "efeitos" | "fichas" | "marketplace" | "cofre" | "inventario" | "acoes" | "sangue" | "vinculos" | "sistemas" | "diario" | "experiencia" | "musica" | "mundo" | "mapa" | "mesa" | "geracao" | "v5" | "ai" | "participantes";
+type Area = "companhia" | "biblioteca" | "regras" | "compendio" | "grupo" | "si" | "cronica" | "efeitos" | "fichas" | "marketplace" | "cofre" | "inventario" | "loja" | "acoes" | "sangue" | "vinculos" | "sistemas" | "diario" | "experiencia" | "musica" | "mundo" | "mapa" | "mesa" | "geracao" | "v5" | "ai" | "participantes";
 type Book = { name: string; kind: string; state: "Pronto" | "Em revisão" | "Na fila" };
 
 const initialBooks: Book[] = [];
@@ -52,6 +53,7 @@ const areas: Array<{ id: Area; label: string; detail: string }> = [
   { id: "marketplace", label: "Modelos importados", detail: "Revisão do Marketplace" },
   { id: "cofre", label: "Cofre local", detail: "Backup, JSON e impressão" },
   { id: "inventario", label: "Inventário", detail: "Equipamento e aquisições" },
+  { id: "loja", label: "Loja", detail: "Implantes, armas e armaduras" },
   { id: "acoes", label: "Ações V5", detail: "Dados de Fome e trilhas" },
   { id: "sangue", label: "Sangue V5", detail: "Rouse, Remorso, Frenesi e Torpor" },
   { id: "vinculos", label: "Caçada e Vínculos V5", detail: "Ressonância, Vínculo e Regente" },
@@ -138,7 +140,8 @@ function Workbench({ campaignId, campaignName, viewerId, isOwner, canManageTempl
         {area === "compendio" && <CompendiumPanel campaignId={campaignId} viewerId={viewerId} canReview={canManageTemplates} />}
         {area === "cofre" && <LocalVaultPanel campaignId={campaignId} viewerId={viewerId} canEditSheets={canEditSheets} canManageTemplates={canManageTemplates} />}
         {area === "inventario" && <CharacterInventoryPanel campaignId={campaignId} canEdit={canEditSheets} />}
-        {area === "acoes" && <V5ActionPanel campaignId={campaignId} canEdit={canEditSheets} canNarrate={canManageTemplates} />}
+        {area === "loja" && <CprShopPanel campaignId={campaignId} canEdit={canEditSheets} />}
+        {area === "acoes" &&<V5ActionPanel campaignId={campaignId} canEdit={canEditSheets} canNarrate={canManageTemplates} />}
         {area === "sangue" && <V5BloodPanel canEdit={canEditSheets} />}
         {area === "vinculos" && <V5SanguinePanel campaignId={campaignId} canEdit={canEditSheets} canNarrate={canManageTemplates} />}
         {area === "sistemas" && <SystemRollPanel campaignId={campaignId} canManage={canManageTemplates} />}

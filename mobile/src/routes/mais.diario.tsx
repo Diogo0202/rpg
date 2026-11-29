@@ -39,6 +39,7 @@ function Diary() {
   const [summary, setSummary] = useState("");
   const [noteId, setNoteId] = useState<string | null>(null);
   const [noteSessionId, setNoteSessionId] = useState("");
+  const selectedNoteSessionId = noteSessionId || sessions[0]?.id || "";
   const [noteTitle, setNoteTitle] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
@@ -92,7 +93,7 @@ function Diary() {
     event.preventDefault();
     setError("");
     if (
-      !noteSessionId ||
+      !sessions.some((session) => session.id === selectedNoteSessionId) ||
       !noteTitle.trim() ||
       noteTitle.trim().length > 120 ||
       body.length > 8000
@@ -101,7 +102,7 @@ function Diary() {
       return;
     }
     try {
-      const values = { session_id: noteSessionId, title: noteTitle.trim(), body };
+      const values = { session_id: selectedNoteSessionId, title: noteTitle.trim(), body };
       if (noteId)
         await update(
           "journal_notes",
@@ -211,7 +212,7 @@ function Diary() {
                 Sessão
                 <select
                   className="field-input mt-1"
-                  value={noteSessionId}
+                  value={selectedNoteSessionId}
                   onChange={(e) => setNoteSessionId(e.target.value)}
                 >
                   {sessions.map((session) => (

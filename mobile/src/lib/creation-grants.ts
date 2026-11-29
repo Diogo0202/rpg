@@ -1,6 +1,7 @@
 import type { CollectionPointsRule, CreationRule, FieldValue, Grant, GrantCase, GrantChoice, GrantChoiceOption, PowerEntry, PowerPicksRule, PowerSource, SelectGrantsRule, SheetField, SheetTemplate } from "./sheet-template.ts";
 import { priorityRules, tallyPriority } from "./priority-points.ts";
 import { creationCheckProblems, creationCheckViolations } from "./creation-checks.ts";
+import { cyberwareRules, cyberwareStatus, weightedBudgetProblem, weightedBudgetRules } from "./cyberware.ts";
 
 /**
  * Clan and predator packages (select_grants) and locked power lists (power_picks).
@@ -188,6 +189,10 @@ export function itemPoints(item: string): number {
   return match ? Number(match[1]) : 0;
 }
 
+export function canSkipCollectionPoints(template: SheetTemplate, rule: CollectionPointsRule): boolean {
+  return template.system_key === "vampire-v5" && (rule.id === "vantagens_pontos" || rule.id === "defeitos_pontos");
+}
+
 export type CollectionPointStatus = { spent: number; own: string[]; unpriced: string[]; complete: boolean };
 
 /** Points the player's own items (granted ones excluded) and the listed number fields spend. */
@@ -196,7 +201,9 @@ export function collectionPointStatus(template: SheetTemplate, rule: CollectionP
   const own = strings(values[rule.collection]).filter((item) => !granted.includes(item));
   const unpriced = own.filter((item) => itemPoints(item) === 0);
   const spent = own.reduce((sum, item) => sum + itemPoints(item), 0) + rule.fields.reduce((sum, id) => sum + numeric(values[id]), 0);
-  const complete = unpriced.length === 0 && ((rule.exact ?? true) ? spent === rule.points : spent <= rule.points);
+  // Optional purchases (V5 Advantages and Flaws) accept anything from zero up to the rule's points.
+  const exact = (rule.exact ?? true) && !canSkipCollectionPoints(template, rule);
+  const complete = unpriced.length === 0 && (exact ? spent === rule.points : spent <= rule.points);
   return { spent, own, unpriced, complete };
 }
 
@@ -323,6 +330,8 @@ export function ruleMessage(rule: CreationRule): string {
   if (rule.type === "select_grants") return `${rule.label}: os valores e escolhas concedidos não conferem.`;
   if (rule.type === "collection_points") return `${rule.label}: gaste ${(rule.exact ?? true) ? "exatamente" : "até"} ${rule.points} pontos, marcados com • ou (2)${rule.catalog?.length ? ", com nomes e pontos do catálogo do modelo" : ""}.`;
   if (rule.type === "select_ranges") return `${rule.label}: a escolha pede outros valores (confira a geração e o tipo de predador).`;
+  if (rule.type === "weighted_budget") return `${rule.label}: gaste ${(rule.exact ?? true) ? "exatamente" : "até"} ${rule.budget} pontos (algumas custam 2 por nível).`;
+  if (rule.type === "cyberware_picks") return `${rule.label}: confira requisitos, espaços${typeof rule.budget === "number" ? `, o orçamento de ${rule.budget}eb` : ""} e a Humanidade.`;
   if (rule.type === "specialty_picks") return `${rule.label}: uma em ${rule.required.length ? "cada habilidade obrigatória com pontos" : "nenhuma obrigatória"} mais ${rule.free} livre, no formato Habilidade (especialização).`;
   return `${rule.label}: escolha um poder da lista por ponto, até o nível permitido.`;
 }
@@ -367,6 +376,9 @@ export function creationRuleViolations(template: SheetTemplate, values: Values):
       || !collectionPointStatus(template, rule, values).complete) violated.add(rule.id);
   }
   for (const id of creationCheckViolations(template, values, grantedItems(template, values))) violated.add(id);
+  for (const rule of weightedBudgetRules(template)) if (weightedBudgetProblem(rule, values)) violated.add(rule.id);
+  const granted = grantedItems(template, values);
+  for (const rule of cyberwareRules(template)) if (cyberwareStatus(rule, values, granted.get(rule.collection) ?? []).problems.length) violated.add(rule.id);
   return rules.filter((rule) => violated.has(rule.id));
 }
 

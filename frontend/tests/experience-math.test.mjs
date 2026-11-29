@@ -8,13 +8,16 @@ import {
 import { SYSTEM_STARTERS } from "../lib/system-starters.ts";
 
 // F4 follow-up (20261029140100) maps the Hunter Edge/Perk categories to `triunfos`/`distincoes`.
-const migration = ["20261029140000_experience_advances.sql", "20261029140100_hunter_experience_edge_fields.sql"]
+const migration = ["20261029140000_experience_advances.sql", "20261029140100_hunter_experience_edge_fields.sql", "20261120101000_v20_creation_experience.sql"]
   .map((name) => readFileSync(new URL(`../../supabase/migrations/${name}`, import.meta.url), "utf8")).join("\n");
 const starter = (id) => SYSTEM_STARTERS.find((entry) => entry.id === id).template;
 
 test("cost tables mirror experience_cost_rules in the migration", () => {
   const seeded = [...migration.matchAll(/\('([a-z0-9-]+)', '([a-z_]+)', '(new|current|flat|level|per_dot)', (\d+), (null|\d+), '([^']+)'\)/g)]
     .map(([, system, category, basis, multiplier, newCost, label]) => ({ system, category, basis, multiplier: Number(multiplier), newCost: newCost === "null" ? null : Number(newCost), label }));
+  if (/select 'vampire-v20', category, basis, multiplier, new_cost, label\s+from public\.experience_cost_rules where system_key = 'vampire-v3'/.test(migration)) {
+    seeded.push(...seeded.filter(({ system }) => system === "vampire-v3").map((row) => ({ ...row, system: "vampire-v20" })));
+  }
   const mirrored = Object.entries(EXPERIENCE_COST_TABLES).flatMap(([system, rules]) =>
     Object.entries(rules).map(([category, rule]) => ({ system, category, basis: rule.basis, multiplier: rule.multiplier, newCost: rule.newCost, label: rule.label })));
   const key = (entry) => `${entry.system}/${entry.category}`;

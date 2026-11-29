@@ -143,6 +143,14 @@ test("a Brujah built through the mobile wizard passes the server's V5 template",
   assert.deepEqual(violations(fixture.template, brujah(fixture.template, { ...fixture.values })), []);
 });
 
+test("predator grants can stand on their own without personal advantages or flaws", () => {
+  const values = brujah();
+  values.vantagens = [];
+  values.recursos = 0;
+  values.defeitos = values.defeitos.filter((item) => item !== "Vício Irremediável ••");
+  assert.deepEqual(violations(fixture.template, values), []);
+});
+
 test("tampered values break the same rules the database names", () => {
   const cases = [
     [{ disc_dominacao: 1 }, ["cla_disciplinas", "poderes", "predador_bonus"]],
@@ -152,7 +160,7 @@ test("tampered values break the same rules the database names", () => {
     [{ predador_disciplina: "Dominação" }, ["cla_disciplinas", "predador_bonus"]],
     // Without the pick its specialty is no longer granted, so it counts as one of the player's.
     [{ predador_especialidade: undefined }, ["especializacoes", "predador_bonus"]],
-    [{ defeitos: [] }, ["defeitos_pontos", "predador_bonus"]],
+    [{ defeitos: [] }, ["predador_bonus"]],
     [{ disciplinas: ["Potência: Corpo Letal", "Presença: Fascínio", "Rapidez: Graça Felina"] }, ["poderes"]],
     [{ disciplinas: ["Potência: Proeza", "Presença: Fascínio", "Rapidez: Graça Felina", "Rapidez: Ligeireza"] }, ["poderes"]],
     [{ disciplinas: ["Potência: Inventado", "Presença: Fascínio", "Rapidez: Graça Felina", "Rapidez: Ligeireza"] }, ["poderes"]],

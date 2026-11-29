@@ -12,19 +12,21 @@ import { MemorySyncStore } from "../src/lib/mobile-sync/store.ts";
 import { applyChanges } from "../src/lib/mobile-sync/merge.ts";
 
 const read = async (name) => JSON.parse(await readFile(new URL(`../../backend/tests/fixtures/${name}.json`, import.meta.url), "utf8"));
-const source = async (path) => (await readFile(new URL(path, import.meta.url), "utf8")).replace(/\r\n/g, "\n").trimEnd();
+const source = async (path) => (await readFile(new URL(path, import.meta.url), "utf8"))
+  .replace(/\r\n/g, "\n").replace(/(?:\.\.\/){2,3}(shared\/v20\/starter\.ts)/g, "$1").trimEnd();
 const starter = (id) => SYSTEM_STARTERS.find((item) => item.id === id);
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const violated = (template, values) => creationRuleViolations(template, values).map((rule) => rule.id).sort();
 
-// Copied verbatim from frontend/lib: the web is the reference, so any drift fails here.
+// Os imports compartilhados têm profundidades diferentes. O restante deve coincidir.
 const MIRRORED = [
   "creation-checks.ts", "priority-points.ts", "sheet-template.ts", "sheet-creation.ts", "system-starters.ts",
   "v3-creation-data.ts", "v3-rules.ts", "v5-creation-data.ts", "v5-blood.ts", "v5-sanguine.ts",
-  "experience-math.ts", "hunter-traits.ts", "hunter-creation-data.ts",
+  "experience-math.ts", "hunter-traits.ts", "hunter-creation-data.ts", "cpr-creation-data.ts", "cyberware.ts",
+  "specialty-suggestions.ts",
 ];
 
-test("as bibliotecas de ficha e criação do mobile são cópias exatas das da web", async () => {
+test("as bibliotecas de ficha e criação do mobile coincidem com as da web", async () => {
   for (const file of MIRRORED) {
     assert.equal(await source(`../src/lib/${file}`), await source(`../../frontend/lib/${file}`), `mobile/src/lib/${file} difere de frontend/lib/${file}`);
   }

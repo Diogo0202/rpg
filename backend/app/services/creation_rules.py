@@ -411,13 +411,26 @@ class PriorityGroup(BaseModel):
     _ids = field_validator("fields")(_valid_ids)
 
 
-class PriorityAllowed(BaseModel):
-    """Only the listed fields may rise above their base for the value a select holds; the rest stay at base."""
-
+class PriorityAllowedCases(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     field: Annotated[str, Field(min_length=2, max_length=64)]
     cases: dict[Annotated[str, Field(min_length=1, max_length=160)], FieldIds] = Field(min_length=1, max_length=100)
+
+
+class PriorityAllowed(PriorityAllowedCases):
+    """Traits available by selection, with optional access from a second selection."""
+
+    initial_only: bool = False
+    extra: PriorityAllowedCases | None = None
+    unaffiliated: list[Annotated[str, Field(min_length=1, max_length=160)]] = Field(default_factory=list, max_length=100)
+
+
+class PriorityBaseOverrides(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    field: Annotated[str, Field(min_length=2, max_length=64)]
+    cases: dict[str, dict[str, Annotated[int, Field(ge=-100, le=100)]]] = Field(max_length=100)
 
 
 class PriorityPool(BaseModel):
@@ -435,6 +448,8 @@ class PriorityPool(BaseModel):
     budgets: list[Annotated[int, Field(ge=0, le=1000)]] = Field(min_length=1, max_length=4)
     groups: list[PriorityGroup] = Field(min_length=1, max_length=4)
     allowed: PriorityAllowed | None = None
+    base_overrides: PriorityBaseOverrides | None = None
+    initial_max: Annotated[int, Field(ge=0, le=100)] | None = None
     primary_choice: dict[str, Any] | None = None
 
     _ids = field_validator("base_from", "base_from_highest")(_valid_ids)
@@ -452,6 +467,12 @@ class PriorityPool(BaseModel):
             raise ValueError(f"{self.label}: um campo aparece em mais de um grupo")
         if self.allowed and any(field_id not in listed for fields in self.allowed.cases.values() for field_id in fields):
             raise ValueError(f"{self.label}: a lista de permitidos cita campos fora dos grupos")
+        if self.allowed and self.allowed.extra and any(
+            field_id not in listed for fields in self.allowed.extra.cases.values() for field_id in fields
+        ):
+            raise ValueError(f"{self.label}: as permissões adicionais citam campos fora dos grupos")
+        if self.base_overrides and any(field_id not in listed for fields in self.base_overrides.cases.values() for field_id in fields):
+            raise ValueError(f"{self.label}: a base por escolha cita campos fora dos grupos")
         if self.primary_choice is not None:
             choice = self.primary_choice
             if set(choice) != {"field", "options"} or not isinstance(choice["field"], str) \
@@ -530,8 +551,89 @@ class PriorityPoints(BaseModel):
         return self
 
 
+class WeightedBudget(BaseModel):
+    """Each field value times its weight (default 1) must equal (or not exceed) the budget.
+
+    Cyberpunk RED: 86 skill points where some skills cost 2 per level.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["weighted_budget"]
+    id: Annotated[str, Field(min_length=2, max_length=64)]
+    label: Annotated[str, Field(min_length=1, max_length=80)]
+    fields: FieldIds = Field(min_length=1, max_length=100)
+    weights: dict[Annotated[str, Field(min_length=2, max_length=64)], Annotated[int, Field(ge=0, le=100)]] = Field(default_factory=dict, max_length=100)
+    budget: Annotated[int, Field(ge=0, le=10000)]
+    exact: bool = True
+
+    _ids = field_validator("fields")(_valid_ids)
+
+    @model_validator(mode="after")
+    def weights_in_fields(self) -> "WeightedBudget":
+        if any(field_id not in self.fields for field_id in self.weights):
+            raise ValueError(f"{self.label}: os pesos citam campos fora da regra")
+        return self
+
+
+CyberwareCategory = Literal["moda", "neural", "optico", "audio", "interno", "externo", "membros", "borgware"]
+
+
+class CyberwareEntry(BaseModel):
+    """An implant: Humanity loss at creation (dice average), price, and the foundation it needs or offers."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, Field(min_length=1, max_length=80)]
+    category: CyberwareCategory
+    install: Literal["shopping", "clinica", "hospital"]
+    humanity_loss: Annotated[int, Field(ge=0, le=100)]
+    dice: Annotated[str, Field(max_length=20)] | None = None
+    cost: Annotated[int, Field(ge=0, le=1000000)]
+    requires: Annotated[str, Field(min_length=1, max_length=80)] | None = None
+    slots: Annotated[int, Field(ge=0, le=20)] | None = None
+    # 0: an option that needs the foundation but takes none of its slots (chips in a Chipware Socket).
+    slot_cost: Annotated[int, Field(ge=0, le=20)] | None = None
+
+
+class CyberwarePicks(BaseModel):
+    """Implants in a collection: catalog names or homebrew "Nome (PH 7, 500eb, categoria)".
+
+    Humanity must equal `humanity_from` x `humanity_per_point` minus the loss; options need their
+    foundation and fit its slots; `budget` caps the price of items no select_grants package gives.
+    Same verdicts as frontend/mobile cyberware.ts and private.cyberware_violations.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["cyberware_picks"]
+    id: Annotated[str, Field(min_length=2, max_length=64)]
+    label: Annotated[str, Field(min_length=1, max_length=80)]
+    collection: Annotated[str, Field(min_length=2, max_length=64)]
+    humanity_field: Annotated[str, Field(min_length=2, max_length=64)]
+    humanity_from: Annotated[str, Field(min_length=2, max_length=64)]
+    humanity_per_point: Annotated[int, Field(ge=1, le=100)] = 10
+    fields: FieldIds = Field(default_factory=list, max_length=10)
+    catalog: list[CyberwareEntry] = Field(default_factory=list, max_length=300)
+    allow_homebrew: bool = False
+    budget: Annotated[int, Field(ge=0, le=10000000)] | None = None
+    # Wizard hint only: implants suggested for the value a select holds.
+    suggested_field: Annotated[str, Field(min_length=2, max_length=64)] | None = None
+    suggested: dict[Annotated[str, Field(min_length=1, max_length=160)], list[Annotated[str, Field(min_length=1, max_length=160)]]] | None = Field(default=None, max_length=100)
+
+    _ids = field_validator("fields")(_valid_ids)
+
+    @model_validator(mode="after")
+    def unique_catalog(self) -> "CyberwarePicks":
+        _valid_ids([self.collection, self.humanity_field, self.humanity_from])
+        names = [entry.name.strip().lower() for entry in self.catalog]
+        if len(names) != len(set(names)):
+            raise ValueError(f"{self.label}: o catálogo repete um implante")
+        return self
+
+
 CreationRule = Annotated[Union[GroupDistribution, GroupSum, PointsBudget, SelectGrants, PowerPicks, PriorityPoints, CollectionPoints,
-                               SelectRanges, SpecialtyPicks],
+                               SelectRanges, SpecialtyPicks, WeightedBudget, CyberwarePicks],
                          Field(discriminator="type")]
 
 
@@ -699,7 +801,7 @@ def _specialty_problem(rule: SpecialtyPicks, values: dict[str, Any], granted: di
     return None
 
 
-def _collection_problem(rule: CollectionPoints, values: dict[str, Any], granted: dict[str, set[str]], labels: dict[str, str]) -> str | None:
+def _collection_problem(rule: CollectionPoints, values: dict[str, Any], granted: dict[str, set[str]], labels: dict[str, str], *, optional: bool = False) -> str | None:
     raw = values.get(rule.collection, [])
     if not isinstance(raw, list) or not all(isinstance(item, str) for item in raw):
         return "a lista precisa conter textos"
@@ -715,7 +817,8 @@ def _collection_problem(rule: CollectionPoints, values: dict[str, Any], granted:
     if any(number is None for number in numbers):
         return "preencha os campos numéricos"
     spent = sum(item_points(item) for item in own) + sum(number for number in numbers if number is not None)
-    if (rule.exact and spent != rule.points) or spent > rule.points:
+    # Optional purchases (V5 Advantages and Flaws) accept anything from zero up to the rule's points.
+    if (rule.exact and not optional and spent != rule.points) or spent > rule.points:
         counted = ", ".join(labels.get(field_id, field_id) for field_id in rule.fields)
         return f"{spent} de {rule.points} pontos" + (f" (inclui {counted})" if counted else "")
     return None
@@ -809,6 +912,15 @@ def _priority_problems(rule: PriorityPoints, values: dict[str, Any], labels: dic
         if pool.allowed:
             selected = values.get(pool.allowed.field)
             permitted = set(pool.allowed.cases.get(selected, [])) if isinstance(selected, str) else set()
+            if pool.allowed.extra:
+                selected = values.get(pool.allowed.extra.field)
+                if isinstance(selected, str):
+                    permitted.update(pool.allowed.extra.cases.get(selected, []))
+        overrides: dict[str, int] = {}
+        if pool.base_overrides:
+            selected = values.get(pool.base_overrides.field)
+            if isinstance(selected, str):
+                overrides = pool.base_overrides.cases.get(selected, {})
         if pool.primary_choice:
             choice = pool.primary_choice
             selected = values.get(choice["field"])
@@ -818,22 +930,28 @@ def _priority_problems(rule: PriorityPoints, values: dict[str, Any], labels: dic
                     or ratings[primary] <= 0 or ratings[primary] < max(ratings.values(), default=0):
                 problems.append(f"{pool.label}: escolha um campo principal permitido com pontuação máxima")
         spent: list[int | float] = []
+        total_spent = 0
         for group in pool.groups:
             total = 0
             for field_id in group.fields:
                 value = _number(values, field_id) or 0
+                field_base = overrides.get(field_id, base)
+                allowed = permitted is None or field_id in permitted
                 if value != int(value):
                     problems.append(f"{labels.get(field_id, field_id)} precisa ser inteiro")
                     continue
-                if value < base:
-                    problems.append(f"{labels.get(field_id, field_id)} fica abaixo de {base}")
-                elif permitted is not None and field_id not in permitted and value != base:
+                if value < field_base:
+                    problems.append(f"{labels.get(field_id, field_id)} fica abaixo de {field_base}")
+                elif not allowed and value != field_base and not pool.allowed.initial_only:
                     problems.append(f"{labels.get(field_id, field_id)} não está disponível para esta escolha")
-                total += value - base
+                total_spent += value - field_base
+                if allowed:
+                    initial_value = min(value, pool.initial_max) if pool.initial_max is not None else value
+                    total += max(0, initial_value - field_base)
             spent.append(total)
         # Clamped for readable messages: a pool short of its budgets has bought nothing, and the shortfall is
         # reported on its own. A valid sheet has no shortfall, so this equals the unclamped sum the database uses.
-        bonus += max(0, sum(spent) - sum(pool.budgets)) * pool.cost
+        bonus += max(0, total_spent - sum(pool.budgets)) * pool.cost
         # A match of budgets to groups exists exactly when the sorted spending covers the sorted budgets.
         shortfalls = sum(max(0, need - have) for have, need in zip(sorted(spent, reverse=True), sorted(pool.budgets, reverse=True)))
         if shortfalls:
@@ -853,7 +971,107 @@ def _priority_problems(rule: PriorityPoints, values: dict[str, Any], labels: dic
     return list(dict.fromkeys(problems))
 
 
-def evaluate_creation_rules(rules: list[CreationRule], values: dict[str, Any], labels: dict[str, str] | None = None) -> list[Violation]:
+_HOMEBREW_IMPLANT = re.compile(r"^(.+?) \(PH (\d{1,3}), (\d{1,7}) ?eb, ([a-z]+)(?:, requer ([^,()]+))?\)$")
+_CYBERWARE_CATEGORIES = {"moda", "neural", "optico", "audio", "interno", "externo", "membros", "borgware"}
+
+
+def parse_homebrew_implant(item: str) -> CyberwareEntry | None:
+    """ "Remendo-19 (PH 7, 500eb, membros)" or "... (PH 7, 500eb, membros, requer Ciberbraço)"."""
+    match = _HOMEBREW_IMPLANT.match(item.strip())
+    if not match or match.group(4) not in _CYBERWARE_CATEGORIES:
+        return None
+    requires = (match.group(5) or "").strip() or None
+    return CyberwareEntry(name=match.group(1).strip(), humanity_loss=int(match.group(2)), cost=int(match.group(3)),
+                          category=match.group(4), install="clinica", requires=requires)
+
+
+_PLACEMENT = re.compile(r" @ [a-z_]{2,40}$")
+
+
+def implant_name(item: str) -> str:
+    """Name without the body-map place: "Ciberbraço @ braco_esq" is "Ciberbraço"."""
+    return _PLACEMENT.sub("", item.strip()).strip()
+
+
+def _implant_entry(rule: CyberwarePicks, item: str) -> CyberwareEntry | None:
+    item = implant_name(item)
+    wanted = item.strip().lower()
+    listed = next((entry for entry in rule.catalog if entry.name.strip().lower() == wanted), None)
+    if listed is not None:
+        return listed
+    return parse_homebrew_implant(item) if rule.allow_homebrew else None
+
+
+def expected_humanity(rule: CyberwarePicks, values: dict[str, Any]) -> int | float:
+    items = _strings(values.get(rule.collection))
+    loss = sum(entry.humanity_loss for entry in (_implant_entry(rule, item) for item in items) if entry is not None)
+    return (_number(values, rule.humanity_from) or 0) * rule.humanity_per_point - loss
+
+
+def _cyberware_problems(rule: CyberwarePicks, values: dict[str, Any], granted: dict[str, set[str]]) -> list[str]:
+    raw = values.get(rule.collection, [])
+    if not isinstance(raw, list) or not all(isinstance(item, str) for item in raw):
+        return ["a lista precisa conter textos"]
+    # Each granted item is free once; a second copy the player adds is bought.
+    free = list(granted.get(rule.collection, set()))
+    problems: list[str] = []
+    known: list[tuple[CyberwareEntry, bool]] = []
+    unknown: list[str] = []
+    for item in raw:
+        entry = _implant_entry(rule, item)
+        if entry is None:
+            unknown.append(item)
+            continue
+        is_free = implant_name(item) in free
+        if is_free:
+            free.remove(implant_name(item))
+        known.append((entry, is_free))
+    if unknown:
+        hint = " (implante criado usa o formato Nome (PH 7, 500eb, categoria))" if rule.allow_homebrew else ""
+        problems.append(f"{', '.join(unknown)} fora do catálogo{hint}")
+    foundations: dict[str, list[Any]] = {}
+    for entry, _ in known:
+        if entry.slots:
+            current = foundations.setdefault(entry.name.strip().lower(), [0, 0, entry.name])
+            current[0] += entry.slots
+    missing: list[str] = []
+    for entry, _ in known:
+        if not entry.requires:
+            continue
+        foundation = foundations.get(entry.requires.strip().lower())
+        if foundation is None:
+            message = f"{entry.name} pede {entry.requires}"
+            if message not in missing:
+                missing.append(message)
+            continue
+        foundation[1] += 1 if entry.slot_cost is None else entry.slot_cost
+    problems.extend(missing)
+    for available, used, label in foundations.values():
+        if used > available:
+            problems.append(f"{label}: {used} de {available} espaços")
+    expected = expected_humanity(rule, values)
+    actual = values.get(rule.humanity_field)
+    if isinstance(actual, bool) or not isinstance(actual, (int, float)) or actual != expected:
+        problems.append(f"Humanidade deve ser {expected}")
+    cost = sum(entry.cost for entry, is_free in known if not is_free)
+    if rule.budget is not None and cost > rule.budget:
+        problems.append(f"os implantes custam {cost}eb, o orçamento é {rule.budget}eb")
+    return problems
+
+
+def _weighted_problem(rule: WeightedBudget, values: dict[str, Any]) -> str | None:
+    spent: int | float = 0
+    for field_id in rule.fields:
+        value = values.get(field_id, 0)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return "preencha todos os campos com números"
+        spent += value * rule.weights.get(field_id, 1)
+    if (rule.exact and spent != rule.budget) or spent > rule.budget:
+        return f"{spent:g} de {rule.budget} pontos gastos"
+    return None
+
+
+def evaluate_creation_rules(rules: list[CreationRule], values: dict[str, Any], labels: dict[str, str] | None = None, *, system_key: str | None = None) -> list[Violation]:
     """Returns every violated rule; an empty list means the sheet may be created."""
     labels = labels or {}
     grant_rules = [rule for rule in rules if isinstance(rule, SelectGrants)]
@@ -863,7 +1081,8 @@ def evaluate_creation_rules(rules: list[CreationRule], values: dict[str, Any], l
         if isinstance(rule, SelectGrants):
             continue
         if isinstance(rule, CollectionPoints):
-            problem = _collection_problem(rule, values, granted, labels)
+            optional = system_key == "vampire-v5" and rule.id in {"vantagens_pontos", "defeitos_pontos"}
+            problem = _collection_problem(rule, values, granted, labels, optional=optional)
             if problem:
                 violations.append(Violation(rule_id=rule.id, label=rule.label, fields=[rule.collection, *rule.fields], message=f"{rule.label}: {problem}"))
             continue
@@ -882,6 +1101,17 @@ def evaluate_creation_rules(rules: list[CreationRule], values: dict[str, Any], l
             problem = _specialty_problem(rule, values, granted)
             if problem:
                 violations.append(Violation(rule_id=rule.id, label=rule.label, fields=[rule.collection], message=f"{rule.label}: {problem}"))
+            continue
+        if isinstance(rule, CyberwarePicks):
+            problems = _cyberware_problems(rule, values, granted)
+            if problems:
+                violations.append(Violation(rule_id=rule.id, label=rule.label, fields=[rule.collection, rule.humanity_field, *rule.fields],
+                                            message=f"{rule.label}: {'; '.join(problems)}"))
+            continue
+        if isinstance(rule, WeightedBudget):
+            problem = _weighted_problem(rule, values)
+            if problem:
+                violations.append(Violation(rule_id=rule.id, label=rule.label, fields=rule.fields, message=f"{rule.label}: {problem}"))
             continue
         numbers = [_number(values, field_id) for field_id in rule.fields]
         if any(number is None for number in numbers):
