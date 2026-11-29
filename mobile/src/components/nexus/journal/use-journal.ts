@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/error-message";
 import type { Entity } from "@/lib/nexus/context";
 import { useNexus } from "@/lib/nexus/store";
 import {
@@ -14,8 +15,6 @@ import {
   type SessionData,
   type SessionDraft,
 } from "./journal-model";
-
-const errorMessage = (caught: unknown, fallback: string) => (caught instanceof Error ? caught.message : fallback);
 
 /** Estado e gravação do diário local: rascunhos de sessão e nota, edição e exclusão. */
 export function useJournal() {

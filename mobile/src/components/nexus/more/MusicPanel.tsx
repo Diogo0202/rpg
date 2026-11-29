@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Btn, Empty, Panel } from "@/components/nexus/ui";
+import { errorMessage } from "@/lib/error-message";
 import { useNexus } from "@/lib/nexus/store";
 import { MUSIC_TITLE_LIMIT, musicLinkInput, spotifyUrl, type MusicLink } from "./more-model";
-
-const errorMessage = (caught: unknown, fallback: string) => (caught instanceof Error ? caught.message : fallback);
 
 export function MusicPanel() {
   const { list, create, update, remove } = useNexus();

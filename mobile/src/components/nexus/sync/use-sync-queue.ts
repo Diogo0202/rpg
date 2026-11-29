@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useTableApi } from "@/components/game/useTableApi";
+import { errorMessage } from "@/lib/error-message";
 import { normalizeQueue, type QueuedAction } from "@/lib/game/action-queue";
 import type { OutboxEntry } from "@/lib/mobile-sync";
 import { prefGet } from "@/lib/nexus/prefs";
 import { outboxSummary, useNexus } from "@/lib/nexus/store";
 import { legacyQueueKey, reapplyOnBase, receivedBase } from "./sync-model";
-
-const errorMessage = (caught: unknown, fallback: string) => (caught instanceof Error ? caught.message : fallback);
 
 /** Fila da versão anterior, guardada sem campanha; fica só para exportação. */
 function useLegacyActions(accountId: string | undefined) {
