@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.domain.models import FieldKind, TemplateDraft, TemplateField
 from app.domain.creation_rules import CreationRule
 from app.domain.models import MetaCurrency
+from app.domain.system_document import DocumentPart, EventKind, SourceRef
 
 
 class PartitionedSystemSchema(BaseModel):
@@ -24,6 +25,9 @@ class PartitionedSystemSchema(BaseModel):
     experience_field: str | None = Field(default=None, max_length=64)
     meta_currencies: list[MetaCurrency] = Field(default_factory=list, max_length=10)
     creation_rules: list[CreationRule] = Field(default_factory=list, max_length=50)
+    provenance: dict[str, SourceRef] = Field(default_factory=dict)
+    parts: dict[str, DocumentPart] = Field(default_factory=dict)
+    event_kinds: dict[str, EventKind] = Field(default_factory=dict)
 
 
 PARTITION_KEYS = {"primitives", "computed_stats"}
@@ -106,5 +110,10 @@ def normalize_template_document(value: Any) -> Any:
         "meta_currencies": [item.model_dump(mode="json") for item in parsed.meta_currencies],
         "creation_rules": [item.model_dump(mode="json") for item in parsed.creation_rules],
     }
+    # Only carry the document parts that were declared, so older documents compile unchanged.
+    for key in ("provenance", "parts", "event_kinds"):
+        declared = getattr(parsed, key)
+        if declared:
+            compiled[key] = {name: item.model_dump(mode="json") for name, item in declared.items()}
     return compiled
 
