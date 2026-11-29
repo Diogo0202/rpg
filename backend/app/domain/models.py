@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.domain.creation_rules import CollectionPoints, CreationRule, PowerPicks, PriorityPoints, SelectGrants, SelectRanges, SpecialtyPicks
 from app.domain.modifiers import Effect, ModifierPreview, Tag
 from app.domain.roll_activity import RollChronicleContext
+from app.domain.system_document import DocumentPart, EventKind, SourceRef, check_system_document
 
 
 FIELD_ID = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
@@ -155,6 +156,17 @@ class TemplateDraft(BaseModel):
     inventory_schema: list[TemplateField] = Field(default_factory=list, max_length=200)
     meta_currencies: list[MetaCurrency] = Field(default_factory=list, max_length=10)
     creation_rules: list[CreationRule] = Field(default_factory=list, max_length=50)
+    provenance: dict[str, SourceRef] = Field(default_factory=dict)
+    parts: dict[str, DocumentPart] = Field(default_factory=dict)
+    event_kinds: dict[str, EventKind] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def document_parts(self) -> "TemplateDraft":
+        check_system_document(
+            self.provenance, self.parts, self.event_kinds,
+            {field.id for field in self.fields}, {rule.id for rule in self.creation_rules},
+        )
+        return self
 
     @model_validator(mode="after")
     def rule_references(self) -> "TemplateDraft":

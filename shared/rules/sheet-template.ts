@@ -119,7 +119,17 @@ export type SheetTemplate = {
   experience_field?: string | null;
   meta_currencies?: MetaCurrency[];
   creation_rules?: CreationRule[];
+  /** Page of the rulebook PDF each field, rule, part or event came from (ADR 0003). */
+  provenance?: Record<string, SourceRef>;
+  /** Sheet parts that used to be system tables, each described by a JSON Schema. */
+  parts?: Record<string, DocumentPart>;
+  /** Event types the system records in the sheet event stream. */
+  event_kinds?: Record<string, EventKind>;
 };
+export type SourceRef = { source_id?: string | null; page: number };
+export type JsonSchemaObject = { type: "object"; [keyword: string]: unknown };
+export type DocumentPart = { label: string; json_schema: JsonSchemaObject };
+export type EventKind = { label: string; payload: JsonSchemaObject };
 export type FieldValue = string | number | boolean | string[];
 export type StoredTemplate = { id: string; name: string; version: number; schema: SheetTemplate };
 

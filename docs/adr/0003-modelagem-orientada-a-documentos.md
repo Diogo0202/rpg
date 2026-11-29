@@ -1,6 +1,6 @@
 # 0003. Modelagem orientada a documentos
 
-Status: proposta, aguardando aprovação.
+Status: aceita. M0 concluída em 28/11/2026; M1 a M5 pendentes.
 
 ## Contexto
 
@@ -52,13 +52,17 @@ Um dado entra no documento quando as quatro condições valem: tem um dono só, 
 
 ### Validação
 
-O banco valida o formato com JSON Schema. O Postgres do Supabase oferece a extensão `pg_jsonschema`; nenhuma migração atual a ativa. O backend continua validando as regras de jogo antes de gravar, como faz hoje com `creation_rules.py`. O banco garante o formato; o backend garante a regra.
+O banco garante o formato e o backend garante a regra, como já acontece com `creation_rules.py`. A proposta previa o `pg_jsonschema` no banco. A M0 trocou isso por funções SQL simples sobre `jsonb_typeof`, por dois motivos: a extensão não está confirmada no Supabase de produção, e o PGlite dos testes de banco não a tem. Essas funções conferem a forma das partes (chaves, tipos, limites). O conteúdo de um evento ou de uma parte da ficha contra o JSON Schema declarado fica para o backend, que valida antes de gravar. Ativar o `pg_jsonschema` continua possível numa etapa posterior.
 
 ## Migração
 
 Nenhuma migração antiga é editada. Cada etapa é uma migração nova, e cada uma mantém a API e o mobile funcionando:
 
-1. **M0, validação**: ativar `pg_jsonschema` e acrescentar `provenance`, `parts` e `event_kinds` ao documento do sistema, com valores vazios nos modelos existentes.
+1. **M0, validação**: concluída. A migração `20261128100000_system_document_parts.sql` cria `private.system_document_parts_valid` e a restrição `system_templates_document_parts_valid`. As três partes são opcionais: os modelos gravados não foram reescritos, e uma parte ausente vale como vazia.
+   - Formato no banco: `provenance` aceita até 300 entradas `{ source_id, page }`. `parts` aceita até 20 entradas `{ label, json_schema }`, e `event_kinds` até 50 entradas `{ label, payload }`. Cada JSON Schema precisa ser `type: object` com até 16 KiB.
+   - Referências no backend: `app/domain/system_document.py` faz o mesmo controle de formato e confere as referências. Cada chave de `provenance` precisa ser um campo, uma regra, uma parte ou um evento do modelo, e uma parte não pode repetir o id de um campo. `TemplateDraft` e o formato particionado aceitam as três partes.
+   - Tipos: `shared/rules/sheet-template.ts` ganhou os tipos opcionais para o web e o mobile.
+   - Testes: `supabase/tests/system_document_parts.test.sql` tem 14 asserções e `backend/tests/test_system_document.py` tem 12 testes.
 2. **M1, eventos**: ampliar `character_sheet_events` com `payload`, copiar as 12 tabelas de histórico para ela e criar views com os nomes antigos para leitura. As RPCs passam a gravar no fluxo único.
 3. **M2, ficha**: mover inventário, estado de vida, lista de compras e favoritos para o corpo da ficha. As tabelas antigas viram views até web e mobile pararem de usá-las.
 4. **M3, grupos**: criar `campaign_groups` e copiar Companhias e células.
@@ -77,6 +81,7 @@ As RPCs que hoje travam linhas de tabelas próprias passam a travar a versão do
 
 ## Falta confirmar
 
-- Se `pg_jsonschema` está disponível no projeto Supabase de produção: [falta detalhe real].
+- Se `pg_jsonschema` está disponível no projeto Supabase de produção, para uma validação de conteúdo no banco: [falta detalhe real].
+- A M0 não foi aplicada a nenhum banco real, só ao PGlite dos testes: [falta detalhe real].
 - O volume atual de linhas nas tabelas de histórico, que define o tempo da cópia da M1: [falta detalhe real].
 - Se o extrator do PDF consegue devolver a página de cada campo, que alimenta `provenance`: [falta detalhe real].
