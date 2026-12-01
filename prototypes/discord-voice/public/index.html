@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10120f" />
+    <title>Voz da mesa | Atlas</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="/vendor/livekit-client.umd.js"></script>
+    <script type="module" src="./client.mjs"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <span class="brand"
+          ><span class="brand-mark">A</span
+          ><span>RPG Atlas<small>TESTE DE VOZ</small></span></span
+        >
+      </header>
+      <section class="layout">
+        <div class="main-column">
+          <h1>Entre na conversa.</h1>
+          <p class="intro">
+            Escolha uma mesa e conecte seu áudio. Você pode ouvir mesmo com o
+            microfone desligado.
+          </p>
+          <form id="join-form" class="join-card">
+            <span class="field-label">Mesa</span>
+            <div class="room-options" role="group" aria-label="Escolha a mesa">
+              <label class="room-option"
+                ><input type="radio" name="room" value="a" checked /><span
+                  class="room-card"
+                  ><span class="room-icon">✦</span
+                  ><span
+                    ><b>Salão do Corvo</b><small>Fantasia sombria</small></span
+                  ><span class="room-dot"></span></span
+              ></label>
+              <label class="room-option"
+                ><input type="radio" name="room" value="b" /><span
+                  class="room-card"
+                  ><span class="room-icon">⌁</span
+                  ><span
+                    ><b>Estação Érebo</b><small>Ficção científica</small></span
+                  ><span class="room-dot"></span></span
+              ></label>
+            </div>
+            <label class="field-label access-label" for="access-code"
+              >Código de acesso</label
+            >
+            <input
+              id="access-code"
+              name="accessCode"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Digite o código da sessão"
+              required
+            />
+            <button id="join-button" class="primary" type="submit">
+              <span>Entrar na mesa</span><span aria-hidden="true">↗</span>
+            </button>
+          </form>
+          <section
+            id="controls"
+            class="voice-card"
+            hidden
+            aria-label="Controles de áudio"
+          >
+            <div class="voice-state">
+              <span class="live-pulse"></span>
+              <div>
+                <b id="connected-room">Conectado</b
+                ><small>Áudio da campanha</small>
+              </div>
+            </div>
+            <div class="voice-controls">
+              <button
+                id="mic-button"
+                class="secondary"
+                type="button"
+                aria-pressed="false"
+              >
+                Ativar microfone</button
+              ><button
+                id="playback-button"
+                class="secondary"
+                type="button"
+                hidden
+              >
+                Ativar som</button
+              ><button id="leave-button" class="leave" type="button">
+                Sair da mesa
+              </button>
+            </div>
+            <p id="mic-help" class="mic-help" hidden></p>
+          </section>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </div>
+        <aside class="sheet" aria-label="Ficha de exemplo">
+          <div class="sheet-head">
+            <span>FICHA DE EXEMPLO</span><span class="level">NÍVEL 3</span>
+          </div>
+          <div class="character">
+            <div class="portrait">✦</div>
+            <div>
+              <h2>Maelis Vento-Cinzento</h2>
+              <p>Elfa • Barda • Salão do Corvo</p>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="stats">
+            <div>
+              <small>PV</small><b>24 <em>/ 28</em></b
+              ><span class="meter"><i style="width: 86%"></i></span>
+            </div>
+            <div>
+              <small>INSPIRAÇÃO</small><b>2 <em>usos</em></b
+              ><span class="inspiration">✦ ✦ ◇</span>
+            </div>
+          </div>
+          <div class="sheet-section">
+            <div class="section-title">ATRIBUTOS</div>
+            <div class="attributes">
+              <div><small>FOR</small><b>8</b><em>−1</em></div>
+              <div><small>DES</small><b>16</b><em>+3</em></div>
+              <div><small>CON</small><b>12</b><em>+1</em></div>
+              <div><small>INT</small><b>13</b><em>+1</em></div>
+              <div><small>SAB</small><b>10</b><em>+0</em></div>
+              <div><small>CAR</small><b>17</b><em>+3</em></div>
+            </div>
+          </div>
+        </aside>
+      </section>
+      <footer><span>Use fones para evitar eco.</span></footer>
+    </main>
+  </body>
+</html>
