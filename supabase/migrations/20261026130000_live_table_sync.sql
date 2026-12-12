@@ -72,7 +72,8 @@ begin
   if to_regclass('realtime.messages') is null then
     return;
   end if;
-  execute 'alter table realtime.messages enable row level security';
+  -- realtime.messages já vem com RLS ligado e pertence ao serviço Realtime;
+  -- o postgres não é dono da tabela, então só as políticas são criadas aqui.
   if not exists (select 1 from pg_catalog.pg_policies where schemaname = 'realtime' and tablename = 'messages' and policyname = 'campaign members receive live channel') then
     execute $policy$create policy "campaign members receive live channel" on realtime.messages
       for select to authenticated
