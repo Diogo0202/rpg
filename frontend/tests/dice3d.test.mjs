@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { faceForValue, kiteLayout, solid, symmetryBetween } from "../../shared/dice3d/geometry.ts";
@@ -9,6 +9,7 @@ import { seedFrom } from "../../shared/dice3d/random.ts";
 import { sotdlDice, sotdlFateDice } from "../../shared/dice3d/sotdl.ts";
 import { diceStyleFor } from "../../shared/dice3d/styles.ts";
 import { hunterDice } from "../../shared/dice3d/hunter.ts";
+import { diceQualityProfile } from "../../shared/dice3d/quality.ts";
 import { equation, expressionResult, poolResult, resultText, sotdlFateResult, sotdlResult } from "../../shared/dice3d/result.ts";
 
 test("sólidos têm normais para fora e faces opostas somando faces + 1", () => {
@@ -226,4 +227,27 @@ test("three, cannon-es e @types/three têm a mesma versão exata no web, no mobi
     assert.ok(versions.every((version) => /^\d+\.\d+\.\d+$/.test(version)), `${name} sem versão exata: ${versions}`);
     assert.equal(new Set(versions).size, 1, `${name} diverge: ${versions}`);
   }
+});
+
+test("perfil de qualidade 3D alivia celular e hardware modesto sem reduzir desktop", () => {
+  const desktop = diceQualityProfile({ innerWidth: 1440, coarsePointer: false, hardwareConcurrency: 8, deviceMemory: 16 });
+  assert.equal(desktop.isMobile, false);
+  assert.equal(desktop.maxPixelRatio, 2);
+  assert.equal(desktop.shadowMapSize, 2048);
+  assert.equal(desktop.shadowMapType, "soft");
+  assert.equal(desktop.atlasSize, 1024);
+  assert.equal(desktop.antialias, true);
+
+  const mobile = diceQualityProfile({ innerWidth: 390, coarsePointer: true, hardwareConcurrency: 6, deviceMemory: 6 });
+  assert.equal(mobile.isMobile, true);
+  assert.equal(mobile.maxPixelRatio, 1.5);
+  assert.equal(mobile.shadowMapSize, 512);
+  assert.equal(mobile.shadowMapType, "standard");
+  assert.equal(mobile.atlasSize, 512);
+  assert.equal(mobile.spikeSegments, 5);
+  assert.equal(mobile.antialias, true);
+
+  const lowEnd = diceQualityProfile({ innerWidth: 360, coarsePointer: true, hardwareConcurrency: 2, deviceMemory: 2 });
+  assert.equal(lowEnd.isMobile, true);
+  assert.equal(lowEnd.antialias, false);
 });

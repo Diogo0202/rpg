@@ -63,14 +63,13 @@ function cell(context: CanvasRenderingContext2D, kind: DieKind, x: number, y: nu
   splatter(context, centerX - radius, centerY - radius, radius * 2, { ...style, splatterAmount: style.splatterAmount * 0.5 }, random);
 
   const label = kind === "d20" && (value === 6 || value === 9) ? `${value}.` : String(value);
-  context.fillStyle = style.numeral;
   context.font = `700 ${Math.round(radius * (label.length > 1 ? 0.95 : 1.15))}px Georgia, "Times New Roman", serif`;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.shadowColor = "#000";
-  context.shadowBlur = radius * 0.12;
+  context.fillStyle = "#000";
+  context.fillText(label, centerX + Math.max(1, radius * 0.03), centerY + radius * 0.08);
+  context.fillStyle = style.numeral;
   context.fillText(label, centerX, centerY + radius * 0.05);
-  context.shadowBlur = 0;
 }
 
 function dot(context: CanvasRenderingContext2D, x: number, y: number, radius: number) {
@@ -131,10 +130,10 @@ function skull(context: CanvasRenderingContext2D, x: number, y: number, unit: nu
 }
 
 /** One V5 face: grainy or glittering body, then the engraved glyph at the cell center. */
-function v5Cell(context: CanvasRenderingContext2D, x: number, y: number, size: number, value: number, role: DieRole, body: DieBody, random: () => number) {
+function v5Cell(context: CanvasRenderingContext2D, x: number, y: number, size: number, value: number, role: DieRole, body: DieBody, random: () => number, speckleScale: number) {
   context.fillStyle = body.color;
   context.fillRect(x, y, size, size);
-  const specks = Math.round(900 * body.speckleAmount);
+  const specks = Math.round(900 * body.speckleAmount * speckleScale);
   for (let index = 0; index < specks; index++) {
     const glitter = role === "hunger" && index % 9 === 0;
     context.globalAlpha = glitter ? 0.9 : 0.35 + random() * 0.4;
@@ -153,14 +152,15 @@ function v5Cell(context: CanvasRenderingContext2D, x: number, y: number, size: n
 }
 
 /** Original Hunter-inspired stencil: readable value with a cut flame on 10 and an alert on 1. */
-function hunterCell(context: CanvasRenderingContext2D, x: number, y: number, size: number, value: number, body: DieBody, random: () => number) {
+function hunterCell(context: CanvasRenderingContext2D, x: number, y: number, size: number, value: number, body: DieBody, random: () => number, speckleScale: number) {
   const shade = context.createLinearGradient(x, y, x + size, y + size);
   shade.addColorStop(0, body.color);
   shade.addColorStop(0.52, body.color);
   shade.addColorStop(1, body.speckle[1] ?? body.color);
   context.fillStyle = shade;
   context.fillRect(x, y, size, size);
-  for (let index = 0; index < 220 * body.speckleAmount; index++) {
+  const specks = Math.round(220 * body.speckleAmount * speckleScale);
+  for (let index = 0; index < specks; index++) {
     context.globalAlpha = 0.14 + random() * 0.16;
     context.fillStyle = body.speckle[0];
     dot(context, x + random() * size, y + random() * size, size * 0.002);
@@ -185,30 +185,34 @@ function hunterCell(context: CanvasRenderingContext2D, x: number, y: number, siz
   }
 }
 
+export type AtlasOptions = { size?: number; speckleScale?: number };
+
 const atlasCache = new Map<string, CanvasTexture>();
 
 /** Atlas for one kind and rim role; cells follow the solid's face order. */
-export function faceAtlas(kind: DieKind, values: number[], role: DieRole, style: DiceStyle): CanvasTexture {
-  const key = `${style.id}:${kind}:${role}`;
+export function faceAtlas(kind: DieKind, values: number[], role: DieRole, style: DiceStyle, options: AtlasOptions = {}): CanvasTexture {
+  const atlasSize = options.size ?? ATLAS_SIZE;
+  const speckleScale = options.speckleScale ?? 1;
+  const key = `${style.id}:${kind}:${role}:${atlasSize}:${speckleScale}`;
   const cached = atlasCache.get(key);
   if (cached) return cached;
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = ATLAS_SIZE;
+  canvas.width = canvas.height = atlasSize;
   const context = canvas.getContext("2d")!;
   const [columns, rows] = ATLAS_GRID[kind];
-  const size = ATLAS_SIZE / Math.max(columns, rows);
+  const size = atlasSize / Math.max(columns, rows);
   const random = seededRandom(kind === "d20" ? 2020 : 66);
   const body = style.bodies?.[role];
   values.forEach((value, index) => {
     const x = (index % columns) * size;
     const y = Math.floor(index / columns) * size;
-    if (kind === "d10" && body && style.id === "hunter") hunterCell(context, x, y, size, value, body, random);
-    else if (kind === "d10" && body) v5Cell(context, x, y, size, value, role, body, random);
+    if (kind === "d10" && body && style.id === "hunter") hunterCell(context, x, y, size, value, body, random, speckleScale);
+    else if (kind === "d10" && body) v5Cell(context, x, y, size, value, role, body, random, speckleScale);
     else cell(context, kind, x, y, size, value, style.rims[role], style, random);
   });
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = atlasSize >= 1024 ? 4 : 2;
   atlasCache.set(key, texture);
   return texture;
 }

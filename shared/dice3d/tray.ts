@@ -1,11 +1,12 @@
 import {
   ACESFilmicToneMapping, AmbientLight, BufferGeometry, Color, ConeGeometry, DirectionalLight, Float32BufferAttribute,
-  Group, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, Quaternion, Scene,
-  ShadowMaterial, SRGBColorSpace, Vector3, WebGLRenderer, PCFSoftShadowMap,
+  Group, Mesh, MeshStandardMaterial, PCFShadowMap, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator,
+  PointLight, Quaternion, Scene, ShadowMaterial, SRGBColorSpace, Vector3, WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { kiteLayout, solid } from "./geometry.ts";
+import { diceQualityProfile, type DiceQualityProfile } from "./quality.ts";
 import { DIE_RADIUS, STEP, simulateThrow, startOf, trayHalfExtent, type Throw } from "./simulate.ts";
 import { simulateInWorker } from "./simulate-client.ts";
 import { seededRandom } from "./random.ts";
@@ -76,14 +77,14 @@ function numeralUp(geometry: BufferGeometry, localNormal: Vector3): Vector3 {
 }
 
 /** One cone per vertex, pointing outward, like the spiked dice of the reference set. */
-function spikeGeometry(kind: DieKind, length: number): BufferGeometry | null {
+function spikeGeometry(kind: DieKind, length: number, segments: number): BufferGeometry | null {
   if (length <= 0) return null;
   const up = new Vector3(0, 1, 0);
   const height = length * DIE_RADIUS;
   const radius = DIE_RADIUS * (kind === "d20" ? 0.16 : 0.2);
   return mergeGeometries(solid(kind).vertices.map((vertex) => {
     // Cones share attributes, so the merge never fails here.
-    const cone = new ConeGeometry(radius, height, 7);
+    const cone = new ConeGeometry(radius, height, segments);
     cone.applyQuaternion(new Quaternion().setFromUnitVectors(up, vertex));
     const base = vertex.clone().multiplyScalar(DIE_RADIUS * (kind === "d20" ? 0.88 : 0.82) + height / 2);
     cone.translate(base.x, base.y, base.z);
@@ -136,20 +137,37 @@ export class DiceTray {
   private halfExtent = 0;
   private panelHeight: number | undefined;
   private metal: Color;
+  private quality: DiceQualityProfile;
+  private currentPixelRatio: number;
+  private adapted = false;
+  private floorGeometry: PlaneGeometry;
+  private floorMaterial: ShadowMaterial;
   private faces = new Map<DieKind, BufferGeometry>();
   private spikeShapes = new Map<DieKind, BufferGeometry | null>();
   private from = new Quaternion();
   private to = new Quaternion();
   private look = new Vector3();
+  private labelPoint = new Vector3();
+  private labelEdge = new Vector3();
+  private worldUp = new Vector3(0, 1, 0);
+  private localUp = new Vector3();
+  private invStart = new Quaternion();
 
   constructor(private canvas: HTMLCanvasElement, private style: DiceStyle) {
     this.metal = new Color(style.metal);
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.quality = diceQualityProfile();
+    this.currentPixelRatio = Math.min(window.devicePixelRatio || 1, this.quality.maxPixelRatio);
+    this.renderer = new WebGLRenderer({
+      canvas,
+      antialias: this.quality.antialias,
+      alpha: true,
+      powerPreference: this.quality.isMobile ? "default" : "high-performance",
+    });
+    this.renderer.setPixelRatio(this.currentPixelRatio);
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.renderer.shadowMap.type = this.quality.shadowMapType === "soft" ? PCFSoftShadowMap : PCFShadowMap;
     const environment = new PMREMGenerator(this.renderer);
     this.scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
     environment.dispose();
@@ -157,18 +175,18 @@ export class DiceTray {
     const key = new DirectionalLight("#fff4e6", 2.4);
     key.position.set(-6, 14, 8);
     key.castShadow = true;
-    // Phones keep the smaller map; the larger one removes the stair-stepped shadow edges on desktops.
-    const shadowSize = window.innerWidth >= 900 ? 2048 : 1024;
-    key.shadow.mapSize.set(shadowSize, shadowSize);
+    key.shadow.mapSize.set(this.quality.shadowMapSize, this.quality.shadowMapSize);
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.03;
-    key.shadow.radius = 3;
+    key.shadow.radius = this.quality.shadowRadius;
     Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 });
     this.scene.add(key);
     const ember = new PointLight("#b0301c", 40, 30);
     ember.position.set(7, 4, -6);
     this.scene.add(ember);
-    const floor = new Mesh(new PlaneGeometry(60, 60), new ShadowMaterial({ opacity: 0.5 }));
+    this.floorGeometry = new PlaneGeometry(60, 60);
+    this.floorMaterial = new ShadowMaterial({ opacity: 0.5 });
+    const floor = new Mesh(this.floorGeometry, this.floorMaterial);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     this.scene.add(floor);
@@ -212,7 +230,7 @@ export class DiceTray {
   private shapeOf(kind: DieKind): { face: BufferGeometry; spikes: BufferGeometry | null } {
     if (!this.faces.has(kind)) {
       this.faces.set(kind, faceGeometry(kind));
-      this.spikeShapes.set(kind, spikeGeometry(kind, this.style.spikes));
+      this.spikeShapes.set(kind, spikeGeometry(kind, this.style.spikes, this.quality.spikeSegments));
     }
     return { face: this.faces.get(kind)!, spikes: this.spikeShapes.get(kind) ?? null };
   }
@@ -220,8 +238,11 @@ export class DiceTray {
   private buildDie(request: DieRequest): LiveDie {
     const group = new Group();
     const body = this.style.bodies?.[request.role];
-    const map = faceAtlas(request.kind, solid(request.kind).values, request.role, this.style);
-    const sharpness = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    const map = faceAtlas(request.kind, solid(request.kind).values, request.role, this.style, {
+      size: this.quality.atlasSize,
+      speckleScale: this.quality.speckleScale,
+    });
+    const sharpness = Math.min(this.quality.maxAnisotropy, this.renderer.capabilities.getMaxAnisotropy());
     if (map.anisotropy !== sharpness) { map.anisotropy = sharpness; map.needsUpdate = true; }
     const face = new MeshStandardMaterial({
       map, metalness: body?.metalness ?? this.style.metalness, roughness: body?.roughness ?? this.style.roughness, flatShading: true,
@@ -285,15 +306,14 @@ export class DiceTray {
     const target = new Vector3(center.x, height, center.z + height * 0.12);
     // Turning a resting die about the vertical axis keeps its contact, so each one turns until its
     // top numeral stands upright on screen (top of the screen is world -z from this camera).
-    const worldUp = new Vector3(0, 1, 0);
     const turns = this.dice.map((die) => {
       const start = die.group.quaternion.clone();
       const mesh = die.group.children[0] as Mesh;
-      const localUp = worldUp.clone().applyQuaternion(start.clone().invert());
-      const numeral = numeralUp(mesh.geometry, localUp).applyQuaternion(start).setY(0);
+      this.localUp.copy(this.worldUp).applyQuaternion(this.invStart.copy(start).invert());
+      const numeral = numeralUp(mesh.geometry, this.localUp).applyQuaternion(start).setY(0);
       if (numeral.lengthSq() < 1e-6) return { start, end: start };
       // Rotating about +y by θ adds θ to atan2(x, z); screen up (0, 0, -1) sits at π.
-      const yaw = new Quaternion().setFromAxisAngle(worldUp, Math.PI - Math.atan2(numeral.x, numeral.z));
+      const yaw = new Quaternion().setFromAxisAngle(this.worldUp, Math.PI - Math.atan2(numeral.x, numeral.z));
       return { start, end: yaw.multiply(start) };
     });
     return { from: this.camera.position.clone(), target, center, turns };
@@ -323,13 +343,11 @@ export class DiceTray {
   labels(): DieLabel[] {
     const { clientWidth, clientHeight } = this.canvas;
     if (!this.rested || !clientWidth || !clientHeight) return [];
-    const point = new Vector3();
-    const edge = new Vector3();
     const toScreen = (vector: Vector3) => vector.project(this.camera).set((vector.x + 1) / 2 * clientWidth, (1 - vector.y) / 2 * clientHeight, 0);
     return this.dice.map((die) => {
-      toScreen(point.copy(die.group.position));
-      toScreen(edge.copy(die.group.position).setX(die.group.position.x + DIE_RADIUS));
-      return { x: point.x, y: point.y, radius: Math.abs(edge.x - point.x), value: die.request.value, role: die.request.role, kept: die.request.kept !== false };
+      toScreen(this.labelPoint.copy(die.group.position));
+      toScreen(this.labelEdge.copy(die.group.position).setX(die.group.position.x + DIE_RADIUS));
+      return { x: this.labelPoint.x, y: this.labelPoint.y, radius: Math.abs(this.labelEdge.x - this.labelPoint.x), value: die.request.value, role: die.request.role, kept: die.request.kept !== false };
     });
   }
 
@@ -388,10 +406,26 @@ export class DiceTray {
     }
     const duration = last * STEP;
     return new Promise((resolve) => {
-      const start = performance.now();
+      let start: number | null = null;
+      let previous = 0;
+      let slowFrames = 0;
       const tick = (now: number) => {
         if (this.disposed || run !== this.run) return resolve(thrown);
-        const elapsed = (now - start) / 1000;
+        if (start === null) {
+          start = now;
+          previous = now;
+        } else if (!this.adapted && this.currentPixelRatio > this.quality.minAdaptivePixelRatio) {
+          const dt = now - previous;
+          previous = now;
+          slowFrames = dt > 28 ? slowFrames + 1 : 0;
+          if (slowFrames >= 6) {
+            this.adapted = true;
+            this.currentPixelRatio = this.quality.minAdaptivePixelRatio;
+            this.renderer.setPixelRatio(this.currentPixelRatio);
+            this.resize();
+          }
+        }
+        const elapsed = Math.max(0, (now - start) / 1000);
         this.pose(thrown, Math.min(elapsed, duration) / STEP);
         this.settle(focus, easeInOut(unit((elapsed - (duration - CAMERA_LEAD)) / CAMERA_TIME)), unit((elapsed - duration) / SETTLE));
         this.render();
@@ -411,6 +445,8 @@ export class DiceTray {
     cancelAnimationFrame(this.frame);
     this.clearDice();
     for (const geometry of [...this.faces.values(), ...this.spikeShapes.values()]) geometry?.dispose();
+    this.floorGeometry.dispose();
+    this.floorMaterial.dispose();
     this.scene.environment?.dispose();
     this.renderer.dispose();
   }
