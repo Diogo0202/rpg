@@ -47,7 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav className="flex flex-col gap-1">
           {NAV.map(({ to, label, icon: Icon }) => (
             <Link key={to} to={to} aria-current={isActive(path, to) ? "page" : undefined}
-              className={cn("tap flex items-center gap-3 rounded-lg px-3 text-base font-semibold",
+              className={cn("tap flex items-center gap-3 rounded-lg px-3 text-base font-semibold transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
                 isActive(path, to) ? "bg-sidebar-primary text-sidebar-primary-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent")}>
               <Icon className="size-5" aria-hidden />{label}
             </Link>
@@ -55,14 +55,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="safe-top sticky top-0 z-30 border-b border-border bg-forest-deep/95 backdrop-blur">
+        <header className="safe-top sticky top-0 z-30 border-b border-border bg-forest-deep/98 lg:bg-forest-deep/95 lg:backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2">
             <Link to="/" className="font-display text-xl font-semibold text-primary lg:hidden">RPG-Atlas</Link>
             <span className="hidden text-sm text-muted-foreground lg:block">{mode === "local" ? "Modo local, API RPG-Atlas não conectada" : campaignName}</span>
             <SyncIndicator />
           </div>
         </header>
-        <main id="conteudo" className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-4 lg:pb-10">{children}</main>
+        <main id="conteudo" className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-4 lg:pb-10">
+          <div key={path} className="motion-safe:animate-panel-in">{children}</div>
+        </main>
       </div>
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border bg-forest-deep lg:hidden" aria-label="Navegação principal">
         <ul className="grid grid-cols-5">
@@ -71,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             return (
               <li key={to}>
                 <Link to={to} aria-current={active ? "page" : undefined}
-                  className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold", active ? "text-primary" : "text-muted-foreground")}>
+                  className={cn("tap flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-[color,transform] duration-150 ease-out active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100", active ? "text-primary" : "text-muted-foreground")}>
                   <Icon className="size-5" aria-hidden />{label}
                 </Link>
               </li>

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiceRoll } from "@/lib/dice";
-import { ROLL_ANIMATION_MS } from "@/lib/dice-roller";
+import { ROLL_ANIMATION_MS, ROLL_STAGGER_MAX_MS } from "@/lib/dice-roller";
 import { DiceRollStage } from "./DiceRollStage";
 
 const v5Roll: DiceRoll = {
@@ -60,7 +60,11 @@ describe("DiceRollStage", () => {
     rerender(<DiceRollStage roll={{ ...v5Roll, id: "v5-2" }} context={{ mode: "v5", hunger: 1, difficulty: 3 }} />);
     expect(screen.queryByTestId("dice-stage-result")).not.toBeInTheDocument();
     act(() => {
-      vi.advanceTimersByTime(ROLL_ANIMATION_MS + 200);
+      vi.advanceTimersByTime(ROLL_ANIMATION_MS + ROLL_STAGGER_MAX_MS - 1);
+    });
+    expect(screen.queryByTestId("dice-stage-result")).not.toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(80);
     });
     expect(screen.getByTestId("dice-stage-result")).toHaveAttribute("data-tone", "messy");
     expect(document.querySelector("[style*='will-change']")).toBeNull();

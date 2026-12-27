@@ -9,7 +9,9 @@ export { randomInt };
 /** Above this many dice the stage groups them instead of animating one element per die. */
 export const MAX_ANIMATED_DICE = 20;
 /** Length of the presentation animation, in milliseconds. */
-export const ROLL_ANIMATION_MS = 650;
+export const ROLL_ANIMATION_MS = 480;
+/** Maximum stagger delay applied to later dice, in milliseconds. */
+export const ROLL_STAGGER_MAX_MS = 120;
 
 export type RandomSource = (arr: Uint32Array) => unknown;
 

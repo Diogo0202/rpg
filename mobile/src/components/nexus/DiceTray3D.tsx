@@ -115,10 +115,15 @@ export function DiceTray3D({ roll, onDone }: { roll: DiceRoll; onDone: () => voi
     let detach = () => {};
     setPhase(interactive ? "armed" : "rolling");
     setLabels([]);
+    let resizeFrame = 0;
     const onResize = () => {
-      if (!tray) return;
-      tray.resize();
-      setLabels(tray.labels());
+      if (resizeFrame) return;
+      resizeFrame = window.requestAnimationFrame(() => {
+        resizeFrame = 0;
+        if (!tray) return;
+        tray.resize();
+        setLabels(tray.labels());
+      });
     };
     void import("@dice3d/tray").then(async ({ DiceTray }) => {
       if (!active || !canvas.current) return;
@@ -146,6 +151,7 @@ export function DiceTray3D({ roll, onDone }: { roll: DiceRoll; onDone: () => voi
     }).catch(() => { if (active) doneRef.current(); });
     return () => {
       active = false;
+      window.cancelAnimationFrame(resizeFrame);
       window.removeEventListener("resize", onResize);
       detach();
       throwRef.current = null;
@@ -160,7 +166,7 @@ export function DiceTray3D({ roll, onDone }: { roll: DiceRoll; onDone: () => voi
       ref={overlay}
       role="dialog"
       aria-label="Rolagem de dados"
-      className="fixed inset-0 z-50 grid cursor-pointer touch-none select-none place-items-end justify-center px-4 pb-[calc(6rem+env(safe-area-inset-bottom))]"
+      className="fixed inset-0 z-50 grid cursor-pointer touch-none select-none place-items-end justify-center px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] motion-safe:animate-overlay-in"
       style={{ background: "radial-gradient(circle at 50% 40%, #2a1a12cc, #0d0c0bf2 70%)" }}
       onClick={interactive ? undefined : () => doneRef.current()}
     >
@@ -169,15 +175,15 @@ export function DiceTray3D({ roll, onDone }: { roll: DiceRoll; onDone: () => voi
         <span
           key={index}
           aria-hidden="true"
-          className={`pointer-events-none absolute grid h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 bg-[#15130f] px-1.5 font-display text-base font-bold tabular-nums shadow-[0_2px_8px_#000a] ${label.kept ? "text-[#f4ead2]" : "text-[#a39c8f] line-through opacity-80"}`}
-          style={{ left: label.x + label.radius * 0.72, top: label.y - label.radius * 0.72, borderColor: label.kept ? RIM[label.role] ?? "#c9a14a" : "#6b665f" }}
+          className={`pointer-events-none absolute grid h-7 min-w-7 place-items-center rounded-full border-2 bg-[#15130f] px-1.5 font-display text-base font-bold tabular-nums shadow-[0_2px_8px_#000a] motion-safe:animate-badge-pop ${label.kept ? "text-[#f4ead2]" : "text-[#a39c8f] line-through opacity-80"}`}
+          style={{ left: label.x + label.radius * 0.72, top: label.y - label.radius * 0.72, transform: "translate3d(-50%, -50%, 0)", borderColor: label.kept ? RIM[label.role] ?? "#c9a14a" : "#6b665f" }}
         >
           {label.value}
         </span>
       ))}
       <div aria-live="polite" className={`relative w-full max-w-sm${interactive ? " mb-16" : ""}`}>
         {result ? (
-          <div className="grid justify-items-center gap-1.5 rounded-lg border bg-[#15130ff2] px-4 pb-3 pt-3.5 text-center font-display text-[#ebe0c9] shadow-[0_10px_32px_#000a]" style={{ borderColor: tone }}>
+          <div className="grid justify-items-center gap-1.5 rounded-lg border bg-[#15130ff2] px-4 pb-3 pt-3.5 text-center font-display text-[#ebe0c9] shadow-[0_10px_32px_#000a] motion-safe:animate-result-rise" style={{ borderColor: tone }}>
             {result.verdict && (
               <strong className="rounded-full px-3 py-0.5 font-sans text-xs font-bold uppercase tracking-wider text-[#15130f]" style={{ background: tone }}>
                 {result.verdict}
@@ -191,12 +197,19 @@ export function DiceTray3D({ roll, onDone }: { roll: DiceRoll; onDone: () => voi
             {result.parts.length > 1 && (
               <ol className="mt-0.5 flex flex-wrap justify-center gap-2" aria-label={`Conta: ${equation(result)}`}>
                 {result.parts.map((part, index) => (
-                  <li key={index} className="grid min-w-14 justify-items-center rounded-md border border-[#d8ccb4]/20 bg-[#221e18] px-2.5 py-1">
+                  <li
+                    key={index}
+                    className="grid min-w-14 justify-items-center rounded-md border border-[#d8ccb4]/20 bg-[#221e18] px-2.5 py-1 motion-safe:animate-result-rise"
+                    style={{ animationDelay: `${Math.min(index * 50, 250)}ms` }}
+                  >
                     <b className="text-xl tabular-nums">{index === 0 ? part.value : signed(part.value)}</b>
                     <span className="font-sans text-[11px] text-[#bfb49d]">{part.label}</span>
                   </li>
                 ))}
-                <li className="grid min-w-14 justify-items-center rounded-md border bg-[#2b241a] px-2.5 py-1" style={{ borderColor: tone }}>
+                <li
+                  className="grid min-w-14 justify-items-center rounded-md border bg-[#2b241a] px-2.5 py-1 motion-safe:animate-result-rise"
+                  style={{ borderColor: tone, animationDelay: `${Math.min(result.parts.length * 50, 250)}ms` }}
+                >
                   <b className="text-xl tabular-nums">= {result.total}</b>
                   <span className="font-sans text-[11px] text-[#bfb49d]">Total</span>
                 </li>
@@ -206,7 +219,7 @@ export function DiceTray3D({ roll, onDone }: { roll: DiceRoll; onDone: () => voi
             {roll.label && <p className="font-sans text-xs text-[#bfb49d]">{roll.label}</p>}
           </div>
         ) : (
-          <p className="mx-auto w-fit rounded-md border border-[#c9a14a] bg-[#15130fe6] px-4 py-2 text-center font-display font-semibold text-[#ebe0c9]">
+          <p className="mx-auto w-fit rounded-md border border-[#c9a14a] bg-[#15130fe6] px-4 py-2 text-center font-display font-semibold text-[#ebe0c9] motion-safe:animate-result-rise">
             {phase === "armed" ? "Arraste ou toque para lançar" : "Rolando…"}
           </p>
         )}
@@ -214,11 +227,11 @@ export function DiceTray3D({ roll, onDone }: { roll: DiceRoll; onDone: () => voi
       {interactive && (
         <div className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 gap-3">
           {phase === "armed" && (
-            <button type="button" className="min-h-11 rounded-md border border-[#c9a14a] bg-[#15130fe6] px-4 text-sm font-semibold text-[#ebe0c9]" onClick={(event) => { event.stopPropagation(); throwRef.current?.(null); }}>
+            <button type="button" className="min-h-11 rounded-md border border-[#c9a14a] bg-[#15130fe6] px-4 text-sm font-semibold text-[#ebe0c9] transition-transform duration-150 ease-out active:scale-95 touch-manipulation motion-reduce:transition-none" onClick={(event) => { event.stopPropagation(); throwRef.current?.(null); }}>
               Lançar
             </button>
           )}
-          <button type="button" className="min-h-11 rounded-md border border-[#d8ccb4]/40 bg-[#15130fe6] px-4 text-sm text-[#d8ccb4]" onClick={(event) => { event.stopPropagation(); doneRef.current(); }}>
+          <button type="button" className="min-h-11 rounded-md border border-[#d8ccb4]/40 bg-[#15130fe6] px-4 text-sm text-[#d8ccb4] transition-transform duration-150 ease-out active:scale-95 touch-manipulation motion-reduce:transition-none" onClick={(event) => { event.stopPropagation(); doneRef.current(); }}>
             Fechar
           </button>
         </div>

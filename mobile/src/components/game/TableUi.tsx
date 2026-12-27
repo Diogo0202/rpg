@@ -1,25 +1,56 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { LazyMotion, MotionConfig, domAnimation, m } from "framer-motion";
 import { CloudOff, RotateCcw, Trash2 } from "lucide-react";
 import type { QueuedAction } from "@/lib/game/action-queue";
+import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
 import { cn } from "@/lib/utils";
 import { Btn } from "@/components/nexus/ui";
 
-function useReducedMotion(): boolean {
-  const query = "(prefers-reduced-motion: reduce)";
-  const read = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
-  const [reduced, setReduced] = useState(read);
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const list = window.matchMedia(query);
-    const update = () => setReduced(list.matches);
-    list.addEventListener?.("change", update);
-    return () => list.removeEventListener?.("change", update);
-  }, []);
-  return reduced;
-}
-
 export type DieView = { face: number; tone?: "normal" | "special" | "bad" | "good"; label?: string };
+
+const DIE_EASE = [0.22, 1, 0.36, 1] as const;
+
+function AnimatedDie({ die, index, picked, className, name, reduced, disabled, onToggle }: {
+  die: DieView;
+  index: number;
+  picked: boolean;
+  className: string;
+  name: string;
+  reduced: boolean;
+  disabled?: boolean;
+  onToggle?: (index: number) => void;
+}) {
+  const [animating, setAnimating] = useState(!reduced);
+  const motion = reduced
+    ? {}
+    : {
+        initial: { opacity: 0, y: -18, rotate: index % 2 ? -90 : 90, scale: 0.72 },
+        animate: { opacity: 1, y: 0, rotate: 0, scale: 1 },
+        transition: { duration: 0.36, delay: Math.min(index * 0.024, 0.12), ease: DIE_EASE },
+        style: animating ? { willChange: "transform, opacity" as const } : undefined,
+        onAnimationComplete: () => setAnimating(false),
+      };
+  if (onToggle) {
+    return (
+      <m.button
+        type="button"
+        className={cn(className, "touch-manipulation transition-transform duration-150 ease-out active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100")}
+        aria-pressed={picked}
+        aria-label={name}
+        disabled={disabled}
+        onClick={() => onToggle(index)}
+        {...motion}
+      >
+        {die.face}
+      </m.button>
+    );
+  }
+  return (
+    <m.div className={className} aria-label={name} role="img" {...motion}>
+      {die.face}
+    </m.div>
+  );
+}
 
 /**
  * A row of 2D dice (DOM + Framer Motion transform/opacity only, no WebGL). With `onToggle` each
@@ -28,7 +59,7 @@ export type DieView = { face: number; tone?: "normal" | "special" | "bad" | "goo
 export function DiceRow({ dice, rollKey, selected = [], onToggle, disabled, label }: {
   dice: DieView[]; rollKey: string; selected?: number[]; onToggle?: (index: number) => void; disabled?: boolean; label: string;
 }) {
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
   const tones = {
     normal: "border-ink/30 bg-card text-ink",
     special: "border-destructive bg-destructive text-destructive-foreground",
@@ -45,20 +76,19 @@ export function DiceRow({ dice, rollKey, selected = [], onToggle, disabled, labe
               "flex min-h-11 min-w-11 items-center justify-center rounded-lg border-2 px-2 text-lg font-bold tabular-nums shadow-sm",
               tones[die.tone ?? "normal"], picked && "ring-4 ring-ring",
             );
-            const motion = reduced ? {} : {
-              initial: { opacity: 0, y: -28, rotate: index % 2 ? -160 : 160, scale: 0.6 },
-              animate: { opacity: 1, y: 0, rotate: 0, scale: 1 },
-              transition: { duration: 0.45, delay: Math.min(index * 0.03, 0.2), ease: [0.2, 0.9, 0.3, 1.15] as const },
-            };
             const name = `${die.label ?? "Dado"} ${die.face}${picked ? ", marcado para rerrolar" : ""}`;
             return (
               <li key={`${rollKey}-${index}`}>
-                {onToggle ? (
-                  <m.button type="button" className={cn(className, "touch-manipulation")} aria-pressed={picked} aria-label={name}
-                    disabled={disabled} onClick={() => onToggle(index)} {...motion}>{die.face}</m.button>
-                ) : (
-                  <m.div className={className} aria-label={name} role="img" {...motion}>{die.face}</m.div>
-                )}
+                <AnimatedDie
+                  die={die}
+                  index={index}
+                  picked={picked}
+                  className={className}
+                  name={name}
+                  reduced={reduced}
+                  disabled={disabled}
+                  onToggle={onToggle}
+                />
               </li>
             );
           })}

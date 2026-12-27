@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { useNexus } from "@/lib/nexus/store";
 
 export const btn = cva(
-  "tap inline-flex items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+  "tap inline-flex items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100",
   {
     variants: {
       variant: {
