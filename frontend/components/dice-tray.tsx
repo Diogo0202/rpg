@@ -65,10 +65,15 @@ export function DiceTrayOverlay({ roll, onDone, autoCloseMs = null }: { roll: Tr
     let detach = () => {};
     setPhase(interactive ? "armed" : "rolling");
     setLabels([]);
+    let resizeFrame = 0;
     const onResize = () => {
-      if (!tray) return;
-      tray.resize();
-      setLabels(tray.labels());
+      if (resizeFrame) return;
+      resizeFrame = window.requestAnimationFrame(() => {
+        resizeFrame = 0;
+        if (!tray) return;
+        tray.resize();
+        setLabels(tray.labels());
+      });
     };
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") doneRef.current(); };
     window.addEventListener("keydown", onKey);
@@ -100,6 +105,7 @@ export function DiceTrayOverlay({ roll, onDone, autoCloseMs = null }: { roll: Tr
     return () => {
       active = false;
       window.clearTimeout(timer);
+      window.cancelAnimationFrame(resizeFrame);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("keydown", onKey);
       detach();
