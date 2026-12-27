@@ -36,8 +36,9 @@ nav { display:grid; gap:5px; } .nav { border:0; background:transparent; color:#e
 .hub-layout .panel-title { margin-bottom:18px; }
 .hub-layout .panel-title h2 { margin-bottom:12px; }
 .campaign-list { display:grid;gap:12px; }
-.campaign-card { display:block;padding:25px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;transition:transform .15s,border-color .15s; }
-.campaign-card:hover,.campaign-card:focus-visible { border-color:var(--accent);transform:translateY(-2px); }
+.campaign-card { display:block;padding:25px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;transition:transform .15s cubic-bezier(.22,1,.36,1),border-color .15s; }
+.campaign-card:focus-visible { border-color:var(--accent);transform:translate3d(0,-2px,0); }
+@media (hover: hover) { .campaign-card:hover { border-color:var(--accent);transform:translate3d(0,-2px,0); } }
 .campaign-card h3 { font-family:Georgia,serif;font-size:25px;margin:10px 0; }
 .campaign-card p { color:var(--muted);line-height:1.5;overflow-wrap:anywhere; }
 .campaign-open { color:var(--accent);font-size:13px;font-weight:bold; }

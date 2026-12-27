@@ -45,12 +45,12 @@ export function TableScreens({ sheet }: { sheet: Entity<SheetData> }) {
         {tabs.map(([id, label]) => (
           <button key={id} type="button" role="tab" id={`table-tab-${id}`} aria-selected={active === id} aria-controls={`table-panel-${id}`}
             onClick={() => setTab(id)}
-            className={cn("tap shrink-0 rounded-full border px-4 text-sm font-semibold", active === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground")}>
+            className={cn("tap shrink-0 rounded-full border px-4 text-sm font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100", active === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground")}>
             {label}
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`table-panel-${active}`} aria-labelledby={`table-tab-${active}`}>
+      <div key={active} role="tabpanel" id={`table-panel-${active}`} aria-labelledby={`table-tab-${active}`} className="motion-safe:animate-panel-in">
         {active === "roll" && system === "vampire-v3" && <V3TablePanel key={view.id} sheet={view} api={api} />}
         {active === "roll" && system === "hunter" && <HunterTablePanel sheet={view} api={api} />}
         {active === "roll" && system === "vampire-v5" && <V5RollPanel sheetId={sheet.id} potency={Number(view.values.potencia_sangue ?? 0)} hunger={Number(view.values.fome ?? 0)} api={api} />}

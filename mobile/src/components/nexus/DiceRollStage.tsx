@@ -3,33 +3,17 @@ import { LazyMotion, MotionConfig, domAnimation, m } from "framer-motion";
 import type { DiceRoll } from "@/lib/dice";
 import {
   ROLL_ANIMATION_MS,
+  ROLL_STAGGER_MAX_MS,
   planDice,
   summarizeRoll,
   type DieTone,
   type RollContext,
   type RollTone,
 } from "@/lib/dice-roller";
+import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
-const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
-
-/** Live `prefers-reduced-motion` read straight from matchMedia (no global cache). */
-export function usePrefersReducedMotion(): boolean {
-  const read = () =>
-    typeof window !== "undefined" && typeof window.matchMedia === "function"
-      ? window.matchMedia(REDUCED_QUERY).matches
-      : false;
-  const [reduced, setReduced] = useState(read);
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const query = window.matchMedia(REDUCED_QUERY);
-    const update = () => setReduced(query.matches);
-    update();
-    query.addEventListener?.("change", update);
-    return () => query.removeEventListener?.("change", update);
-  }, []);
-  return reduced;
-}
+export { usePrefersReducedMotion };
 
 const DIE_TONES: Record<DieTone, string> = {
   neutral: "border-ink/25 bg-card text-ink",
@@ -85,7 +69,7 @@ export function DiceRollStage({ roll, context, reducedMotion }: DiceRollStagePro
 
   useEffect(() => {
     if (activePhase !== "rolling") return;
-    const timer = window.setTimeout(() => setPhase("done"), ROLL_ANIMATION_MS + 120);
+    const timer = window.setTimeout(() => setPhase("done"), ROLL_ANIMATION_MS + ROLL_STAGGER_MAX_MS + 60);
     return () => window.clearTimeout(timer);
   }, [activePhase, rollId]);
 
@@ -163,29 +147,33 @@ export function DiceRollStage({ roll, context, reducedMotion }: DiceRollStagePro
                 );
                 return (
                   <li key={item.key} aria-label={item.label} data-tone={item.tone}>
-                    {rolling ? (
-                      <m.div
-                        className={className}
-                        style={{ willChange: "transform, opacity" }}
-                        initial={{ opacity: 0, x: -24 + ((item.index * 37) % 48), y: -36, rotate: item.index % 2 ? -200 : 200, scale: 0.6 }}
-                        animate={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
-                        transition={{
-                          duration: ROLL_ANIMATION_MS / 1000,
-                          delay: Math.min(item.index * 0.015, 0.15),
-                          ease: [0.2, 0.9, 0.3, 1.15],
-                        }}
-                      >
-                        {content}
-                      </m.div>
-                    ) : (
-                      <div className={className}>{content}</div>
-                    )}
+                    <m.div
+                      className={className}
+                      style={rolling ? { willChange: "transform, opacity" } : undefined}
+                      initial={
+                        rolling
+                          ? { opacity: 0, x: -18 + ((item.index * 29) % 36), y: -24, rotate: item.index % 2 ? -120 : 120, scale: 0.72 }
+                          : false
+                      }
+                      animate={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
+                      transition={
+                        rolling
+                          ? {
+                              duration: ROLL_ANIMATION_MS / 1000,
+                              delay: Math.min(item.index * 0.015, ROLL_STAGGER_MAX_MS / 1000),
+                              ease: [0.22, 1, 0.36, 1],
+                            }
+                          : { duration: 0 }
+                      }
+                    >
+                      {content}
+                    </m.div>
                   </li>
                 );
               })}
             </ul>
             {plan.mode === "grouped" && !rolling && (
-              <p className="mt-2 break-words text-xs text-ink-muted">
+              <p className="mt-2 break-words text-xs text-ink-muted motion-safe:animate-result-rise">
                 {plan.groups.map((group) => `${group.label}: ${group.values.join(", ")}`).join(" · ")}
               </p>
             )}
@@ -195,7 +183,7 @@ export function DiceRollStage({ roll, context, reducedMotion }: DiceRollStagePro
               Toque nos dados para pular.
             </p>
           ) : (
-            <div data-testid="dice-stage-result" data-tone={summary.tone}>
+            <div data-testid="dice-stage-result" data-tone={summary.tone} className="motion-safe:animate-result-rise">
               <p className={cn("text-2xl font-bold", ROLL_TONES[summary.tone])}>{summary.headline}</p>
               <p className="text-sm text-ink">{summary.detail}</p>
               {plan.mode === "grouped" && (

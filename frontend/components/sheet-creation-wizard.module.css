@@ -208,7 +208,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .grantButton,.power { transition: none; }
+  .templateChoice,.grantButton,.power { transition: none; }
   .modeCard { transition: none; }
   .modeCard:active { transform: none; }
 }

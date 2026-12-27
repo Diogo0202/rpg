@@ -7,6 +7,7 @@
   padding: 0 16px calc(28px + env(safe-area-inset-bottom));
   background: radial-gradient(circle at 50% 40%, #2a1a12cc, #0d0c0bf2 70%);
   cursor: pointer;
+  animation: fade-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .canvas {
   position: absolute;
@@ -47,9 +48,9 @@
   font: 700 17px/1 Georgia, "Times New Roman", serif;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 2px 8px #000a;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-50%, -50%, 0);
   pointer-events: none;
-  animation: pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  animation: pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .badge[data-role="hunger"], .badge[data-role="bane"] { border-color: #c2513f; }
 .badge[data-role="boon"] { border-color: #7fae6b; }
@@ -75,7 +76,7 @@
   font-family: Georgia, "Times New Roman", serif;
   text-align: center;
   box-shadow: 0 10px 32px #000a;
-  animation: rise 0.3s ease-out both;
+  animation: rise 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .result[data-tone="success"] { --tone: #7fae6b; }
 .result[data-tone="failure"] { --tone: #c2513f; }
@@ -129,8 +130,8 @@
   border: 1px solid #d8ccb433;
   border-radius: 6px;
   background: #221e18;
-  animation: rise 0.28s ease-out both;
-  animation-delay: calc(0.12s + var(--step, 0) * 0.11s);
+  animation: rise 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(0.06s + var(--step, 0) * 0.06s);
 }
 .parts b {
   font-size: 20px;
@@ -180,6 +181,7 @@
   color: #ebe0c9;
   font: 600 15px Georgia, "Times New Roman", serif;
   cursor: pointer;
+  touch-action: manipulation;
 }
 .actions .secondary {
   border-color: #d8ccb466;
@@ -187,18 +189,22 @@
   font-weight: 400;
 }
 
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 @keyframes rise {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes pop {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  from { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(0.65); }
+  to { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(1); }
 }
 @media (max-width: 480px) {
   .number { font-size: 44px; }
   .badge { min-width: 26px; height: 26px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .badge, .result, .parts li { animation: none; }
+  .overlay, .badge, .result, .parts li { animation: none; }
 }

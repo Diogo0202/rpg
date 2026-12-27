@@ -89,8 +89,8 @@ export function ConnectionPanel() {
       {error && <p role="alert" className="mt-3 text-sm font-semibold text-destructive">{error}</p>}
     </Panel>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
-        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,30rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xl focus:outline-none">
+        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-150 motion-reduce:animate-none" />
+        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,30rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xl duration-150 focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 motion-reduce:animate-none">
           <AlertDialog.Title className="text-lg font-semibold">Sair e apagar os dados locais?</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 text-sm text-ink-muted">
             Esta ação remove todas as cópias locais desta conta, incluindo todas as campanhas e operações pendentes. O contador desta tela cobre apenas a campanha aberta. Exporte antes os rascunhos de cada campanha que deseja preservar.
