@@ -57,6 +57,9 @@ def test_private_narrator_routes_are_mounted_and_require_a_session(monkeypatch) 
         ("one-ring", {"target": 1, "skill_dice": 0, "endurance": 1, "load": 0}),
         ("shadow-demon-lord", {"attribute": 10}),
         ("shadow-demon-lord/fate", {}),
+        ("shadowlords", {"modifier": 0}),
+        ("shadowlords/spell", {"modifier": 0}),
+        ("shadowlords/oracle", {"kind": "yes_no"}),
     ):
         assert client.post(f"/api/v1/system-rolls/{system}", json=payload).status_code == 401
 

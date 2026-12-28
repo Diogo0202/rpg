@@ -1,4 +1,4 @@
-"""Adaptador HTTP das rolagens de Caçador, O Um Anel, Shadow of the Demon Lord e Vampiro V3."""
+"""Adaptador HTTP das rolagens de Caçador, O Um Anel, Shadow of the Demon Lord, Shadowlords e Vampiro V3."""
 
 from __future__ import annotations
 
@@ -25,6 +25,12 @@ from app.domain.system_rolls import (
     OneRingShadowTestRequest,
     OneRingShadowTestResponse,
     OneRingSheetResponse,
+    ShadowlordsOracleRequest,
+    ShadowlordsOracleResponse,
+    ShadowlordsRollRequest,
+    ShadowlordsRollResponse,
+    ShadowlordsSpellResponse,
+    ShadowlordsTestRequest,
     SheetValuesRequest,
     SotdlFateResponse,
     SotdlRollRequest,
@@ -38,6 +44,9 @@ from app.domain.system_rolls import (
     roll_journey_event,
     roll_one_ring,
     roll_one_ring_shadow_test,
+    roll_shadowlords,
+    roll_shadowlords_oracle,
+    roll_shadowlords_spell,
     roll_sotdl,
     roll_sotdl_fate,
     v3_sheet,
@@ -105,6 +114,21 @@ async def roll_sotdl_action(payload: SotdlRollRequest, response: Response, servi
 @router.post("/shadow-demon-lord/fate", response_model=SotdlFateResponse)
 def roll_sotdl_fate_action() -> SotdlFateResponse:
     return roll_sotdl_fate()
+
+
+@router.post("/shadowlords", response_model=ShadowlordsRollResponse)
+async def roll_shadowlords_action(payload: ShadowlordsRollRequest, response: Response, service: SystemRollService = Rolls) -> ShadowlordsRollResponse:
+    return _answer(await service.with_chronicle(roll_shadowlords(payload), payload.chronicle), response)
+
+
+@router.post("/shadowlords/spell", response_model=ShadowlordsSpellResponse)
+async def roll_shadowlords_spell_action(payload: ShadowlordsTestRequest, response: Response, service: SystemRollService = Rolls) -> ShadowlordsSpellResponse:
+    return _answer(await service.with_chronicle(roll_shadowlords_spell(payload), payload.chronicle), response)
+
+
+@router.post("/shadowlords/oracle", response_model=ShadowlordsOracleResponse)
+def roll_shadowlords_oracle_action(payload: ShadowlordsOracleRequest) -> ShadowlordsOracleResponse:
+    return roll_shadowlords_oracle(payload)
 
 
 # Vampiro V3 (frente F3): regras em app/services/v3_vampire.py; mudanças da ficha nas RPCs v3_*.

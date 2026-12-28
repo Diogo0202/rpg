@@ -399,3 +399,16 @@ from app.domain.v3_vampire import (  # noqa: E402
     v3_outcome,
     v3_sheet,
 )
+
+# Shadowlords: modelos, rolagens e a tabela de Maldição ficam em app/domain/shadowlords.py.
+from app.domain.shadowlords import (  # noqa: E402
+    ShadowlordsOracleRequest,
+    ShadowlordsOracleResponse,
+    ShadowlordsRollRequest,
+    ShadowlordsRollResponse,
+    ShadowlordsSpellResponse,
+    ShadowlordsTestRequest,
+    roll_shadowlords,
+    roll_shadowlords_oracle,
+    roll_shadowlords_spell,
+)
