@@ -8,6 +8,8 @@ import { V5_ADVANTAGE_RULES, V5_CLAN_CASES, V5_CLAN_GENERATION_RULE, V5_DISCIPLI
 import { V3_ABILITY_GROUPS, V3_ATTRIBUTE_GROUPS, V3_BACKGROUNDS, V3_CLAN_WEAKNESSES, V3_CLANS, V3_DISCIPLINES, V3_MERIT_FLAW_RULES, V3_PATH_NAMES, V3_PATH_VIRTUES, V3_PRIORITY_RULE, V3_SECTS, V3_SPECIALTY_RULE } from "./v3-creation-data.ts";
 import { SOTDL_AFFLICTIONS, SOTDL_ANCESTRIES, SOTDL_ANCESTRY_BASE, SOTDL_ANCESTRY_CASES, SOTDL_ANCESTRY_CHOICE_FIELD, SOTDL_ANCESTRY_FIELDS, SOTDL_ATTRIBUTES, SOTDL_FAITHS } from "./sotdl-creation-data.ts";
 import { DEMON_ABILITY_GROUPS, DEMON_ATTRIBUTE_GROUPS, DEMON_BACKGROUNDS, DEMON_HOUSES, DEMON_LORES, DEMON_PRIMARY_LORE_CASES, DEMON_PRIORITY_RULE, DEMON_TORMENT_CASES, DEMON_VIRTUES } from "./demon-fallen-creation-data.ts";
+import { MM_CREATION_RULES, MM_EXPERIENCE_LABEL, MM_FIELDS, MM_META_CURRENCIES, MM_STEPS, MM_TEMPLATE_NAME } from "./mm-creation-data.ts";
+import { MM_LABEL, MM_SYSTEM_KEY } from "./mm-types.ts";
 
 /**
  * Proveniência: contratos estruturados no RPG Atlas, checkout local
@@ -26,7 +28,7 @@ import { DEMON_ABILITY_GROUPS, DEMON_ATTRIBUTE_GROUPS, DEMON_BACKGROUNDS, DEMON_
 export type StarterValue = string | number | boolean | string[];
 export type StarterField = SheetField;
 export type SystemStarter = {
-  id: "vampire-v5" | "vampire-v3" | "hunter" | "one-ring" | "shadow-demon-lord" | "demon-the-fallen";
+  id: "vampire-v5" | "vampire-v3" | "hunter" | "one-ring" | "shadow-demon-lord" | "demon-the-fallen" | "mutantes-malfeitores";
   label: string;
   template: SheetTemplate;
   values: Record<string, StarterValue>;
@@ -365,7 +367,14 @@ sotdl.template.creation_rules = [
     fields: SOTDL_ANCESTRY_FIELDS, base: SOTDL_ANCESTRY_BASE, cases: SOTDL_ANCESTRY_CASES },
 ];
 
-export const SYSTEM_STARTERS: SystemStarter[] = [vampire, vampireV3, hunter, oneRing, sotdl, demon];
+// Mutantes & Malfeitores 3ª edição: tudo sai de um orçamento de pontos e os limites seguem o Nível de Poder.
+const mm = makeStarter(MM_SYSTEM_KEY, MM_LABEL, MM_TEMPLATE_NAME, MM_FIELDS, MM_META_CURRENCIES);
+// Aqui o campo de avanço guarda o total ganho e nunca é descontado.
+mm.template.fields = mm.template.fields.map((item) => item.id === "experiencia"
+  ? { ...item, label: MM_EXPERIENCE_LABEL, min: 0, max: 9999 } : item);
+mm.template.creation_rules = MM_CREATION_RULES;
+
+export const SYSTEM_STARTERS: SystemStarter[] = [vampire, vampireV3, hunter, oneRing, sotdl, demon, mm];
 
 type StarterMetadata = {
   identity: string[];
@@ -426,6 +435,7 @@ const starterMetadata: Record<SystemStarter["id"], StarterMetadata> = {
     story: ["forma_apocaliptica", "rituais", "pactos", "historia", "notas", "segredos"],
     identities: { casa: "clan" },
   },
+  "mutantes-malfeitores": { ...MM_STEPS, identities: {} },
 };
 
 for (const starter of SYSTEM_STARTERS) {

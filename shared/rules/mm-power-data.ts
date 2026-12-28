@@ -80,6 +80,9 @@ const flat = (kind: MmModifier["kind"], name: string, values: number[], page: nu
 const ranked = (kind: MmModifier["kind"], name: string, page: number): MmModifier => ({ name, kind, flat: [1], ranked: true, page });
 
 export const MM_MODIFIERS: readonly MmModifier[] = [
+  // Só para o efeito Variável, que lista estes preços na própria descrição.
+  perRank("extra", "Ação de Movimento", [1], 127),
+  perRank("extra", "Ação Livre", [2], 127),
   ranked("extra", "Acurado", 131),
   ranked("extra", "Afeta Corpóreo", 131),
   flat("extra", "Afeta Intangível", [1, 2], 131),

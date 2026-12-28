@@ -7,8 +7,8 @@ const extras = MM_MODIFIERS.filter((modifier) => modifier.kind === "extra");
 const flaws = MM_MODIFIERS.filter((modifier) => modifier.kind === "flaw");
 
 test("contagens conferidas nas tabelas do livro", () => {
-  // Tabela de efeitos sem Forma Alternativa; extras sem Efeito Alternativo; falhas sem Removível.
-  assert.deepEqual([MM_EFFECTS.length, extras.length, flaws.length], [60, 38, 21]);
+  // Tabela de efeitos sem Forma Alternativa; extras sem Efeito Alternativo; falhas sem Removível. Dois extras vêm da p. 127 (Variável).
+  assert.deepEqual([MM_EFFECTS.length, extras.length, flaws.length], [60, 40, 21]);
 });
 
 test("nomes únicos por lista e por tipo", () => {
