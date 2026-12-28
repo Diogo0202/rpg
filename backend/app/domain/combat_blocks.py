@@ -18,10 +18,10 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, model_validator
 
 
-CombatSystem = Literal["v5", "v3", "hunter", "one_ring", "sotdl"]
+CombatSystem = Literal["v5", "v3", "hunter", "one_ring", "sotdl", "shadowlords"]
 CombatTier = Literal["fraco", "padrao", "perigoso", "chefe"]
 
-COMBAT_SYSTEMS: tuple[CombatSystem, ...] = ("v5", "v3", "hunter", "one_ring", "sotdl")
+COMBAT_SYSTEMS: tuple[CombatSystem, ...] = ("v5", "v3", "hunter", "one_ring", "sotdl", "shadowlords")
 COMBAT_TIERS: tuple[CombatTier, ...] = ("fraco", "padrao", "perigoso", "chefe")
 SYSTEM_LABELS: dict[str, str] = {
     "v5": "Vampiro: A Máscara 5ª edição",
@@ -29,6 +29,7 @@ SYSTEM_LABELS: dict[str, str] = {
     "hunter": "Caçador: A Revanche",
     "one_ring": "O Um Anel",
     "sotdl": "Shadow of the Demon Lord",
+    "shadowlords": "Shadowlords",
 }
 TIER_LABELS: dict[str, str] = {"fraco": "Fraco", "padrao": "Padrão", "perigoso": "Perigoso", "chefe": "Chefe"}
 BOOK_CHECK_NOTE = "Estatísticas genéricas e originais para a mesa: conferir no livro do sistema antes de usar."
@@ -137,7 +138,7 @@ def build_combat_block(system: CombatSystem, tier: CombatTier, seed: int) -> Com
             "damage": f"Dano {(2, 4, 5, 7)[t] + j[3]}; ferimento NA {(12, 14, 16, 18)[t]}",
             "stats": {"nível_atributo": level, "poder": (1, 1, 2, 3)[t], "ódio_ou_determinação": (1, 3, 5, 8)[t] + j[4], "armadura_dados": (1, 2, 3, 4)[t]},
         }
-    else:  # sotdl
+    elif system == "sotdl":
         speed = (10, 10, 12, 14)[t] + j[0]
         dice = (1, 2, 4, 6)[t] + j[1]
         data = {
@@ -148,6 +149,18 @@ def build_combat_block(system: CombatSystem, tier: CombatTier, seed: int) -> Com
             "attack": f"Ataque +{(1, 2, 3, 4)[t]} com {(0, 1, 1, 2)[t]} dádiva(s)",
             "damage": f"{dice}d6",
             "stats": {"dificuldade": (5, 25, 50, 100)[t], "percepção": (9, 10, 12, 14)[t] + j[4], "força": (10, 11, 13, 15)[t] + j[5], "deslocamento": speed},
+        }
+    else:  # shadowlords: faixas do bestiário do manual (p. 64-74)
+        bonus = (0, 1, 2, 3)[t] + j[0]
+        attacks = (1, 1, 2, 2)[t]
+        data = {
+            "initiative": 0,
+            "initiative_rule": "Sem valor de iniciativa: quem tem a habilidade Prontidão age primeiro.",
+            "health": (6, 12, 24, 48)[t] + 6 * j[1], "health_label": "Pontos de Vida",
+            "defense": (11, 12, 13, 15)[t] + j[2], "defense_label": "Defesa",
+            "attack": f"3d6 +{bonus} contra a Defesa do alvo",
+            "damage": f"{(1, 2, 2, 3)[t]}d6 por ataque",
+            "stats": {"modificador_ataque": bonus, "ataques": attacks},
         }
     return CombatBlock(
         system=system, system_label=SYSTEM_LABELS[system], tier=tier, tier_label=TIER_LABELS[tier],
