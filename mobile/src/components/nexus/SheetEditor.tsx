@@ -9,6 +9,7 @@ import { useNexus, type Entity } from "@/lib/nexus/store";
 import { FieldInput } from "./FieldInput";
 import { XP_FIELD } from "@/lib/game/table-rules";
 import { InventoryEditor } from "./InventoryEditor";
+import { SystemCredit } from "./SystemCredit";
 import { Btn, Panel } from "./ui";
 
 export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
@@ -63,5 +64,6 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
     </form>
     {sheet.data.system_key==="one-ring" && <Panel title="Lembretes de combate e Sombra"><ul>{oneRingReminders(values).map(note=><li key={note.id}>{note.text} (p. {note.page})</li>)}</ul></Panel>}
     <InventoryEditor sheetId={sheet.id} />
+    <SystemCredit systemKey={sheet.data.system_key} />
   </div>;
 }
