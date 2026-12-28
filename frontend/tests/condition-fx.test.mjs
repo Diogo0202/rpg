@@ -8,9 +8,9 @@ const root = new URL("../../", import.meta.url);
 // Ids do pacote anterior de condições, para nenhum arquivo colidir na junção.
 const EXISTING = ["bleeding", "poisoned", "stunned", "slowed", "rage", "burning"];
 
-test("catálogo tem os 20 Estados, com ids únicos e novos", () => {
+test("catálogo tem os 43 Estados, com ids únicos e novos", () => {
   const ids = CONDITION_FX.map((fx) => fx.id);
-  assert.equal(ids.length, 20);
+  assert.equal(ids.length, 43);
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(new Set(CONDITION_FX.map((fx) => fx.label)).size, ids.length);
   assert.deepEqual(ids.filter((id) => EXISTING.includes(id)), []);

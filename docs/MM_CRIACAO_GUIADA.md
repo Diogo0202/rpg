@@ -35,11 +35,11 @@ Na criação, a soma precisa ser exatamente igual ao orçamento. A ficha exige p
 
 Cada item de `vantagens` e `poderes` termina com o custo entre parênteses, como `Ataque Poderoso (1)` ou `Voo: Voo 5 (10)`. O texto tem até 300 caracteres e o custo vai de 1 a 99.
 
-A calculadora de poderes (`shared/rules/mm-powers.ts`) trata custo fracionado abaixo de 1 PP por graduação, mínimo de 1 PP, Efeito Alternativo (1 PP estático ou 2 PP dinâmico) e Removível (1 ou 2 PP a menos a cada 5 PP).
+A calculadora de poderes (`shared/rules/mm-powers.ts`) trata custo fracionado abaixo de 1 PP por graduação, mínimo de 1 PP, Efeito Alternativo (1 PP estático ou 2 PP dinâmico) e Removível (1 ou 2 PP a menos a cada 5 PP). Perícia aumentada por poder custa 1 PP por 2 graduações.
 
 O catálogo de vantagens (`shared/rules/mm-advantages-data.ts`) tem 74 entradas, das tabelas das páginas 79 e 80: 33 de Combate, 20 de Perícia, 6 de Sorte e 15 Gerais. Quatro têm graduação máxima fixa: Ataque Preciso (4), Atraente (2), Evasão (2) e Tontear (2).
 
-O catálogo de condições (`shared/rules/mm-conditions.ts`) tem 15 básicas e 13 combinadas (p. 18 a 20). Os ids ainda sem animação estão em `MM_FX_PENDING`.
+O catálogo de condições (`shared/rules/mm-conditions.ts`) tem 15 básicas e 13 combinadas (p. 18 a 20). Cada uma tem animação em `shared/condition-fx/catalog.ts`; Atordoado usa o id `reeling`, porque `stunned` pertence ao pacote anterior. As telas de ficha e de mesa ainda não exibem as animações: a conferência fica em `/dev/condition-fx`.
 
 ## O que o servidor confere
 
@@ -59,7 +59,12 @@ No avanço (`backend/app/domain/mm_progression.py`):
 
 ## Rolagens
 
-`POST /api/v1/system-rolls/mutantes-malfeitores/check`, `/attack` e `/resistance`. Os campos de cada pedido estão no spec, e as respostas em `shared/rules/mm-types.ts`.
+`POST /api/v1/system-rolls/mutantes-malfeitores/check`, `/attack` e `/resistance`. Os campos de cada pedido estão no spec, e as respostas em `shared/rules/mm-types.ts`. O celular calcula com `shared/rules/mm-rolls.ts`, sem conexão, e os 56 casos de `mm-roll-vectors.json` comparam as duas versões.
+
+- Acerto crítico soma 5 à CD do salvamento para qualquer efeito. O livro (p. 183) dá outras opções ao jogador, que o app não oferece.
+- Capanga que falha sofre o pior grau, e contra crítico não tem salvamento.
+- `staggered` marca o alvo já abatido: uma nova falha de 3 graus vale 4.
+- Aflição devolve só o grau, porque as condições dependem do poder comprado.
 
 ## O que fica com o mestre
 
@@ -71,7 +76,7 @@ No avanço (`backend/app/domain/mm_progression.py`):
 ## Limites conhecidos
 
 - A calculadora recusa item acima de 99 PP.
-- `mm_progression.py` roda na API. Uma escrita direta no Supabase não passa por ele, como no SotDL.
+- `mm_progression.py` roda na API, e os editores da web e do celular repetem a conferência antes de salvar. Uma escrita direta no Supabase não passa por ela, como no SotDL.
 - Fora desta versão: blocos de combate, regras de veículos e bases, kit de mapas, arquétipos prontos e conteúdo da 2ª edição.
 
 ## Licença

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CONDITION_FX } from "../../shared/condition-fx/catalog.ts";
 import { MM_ADVANTAGES } from "../../shared/rules/mm-advantages-data.ts";
-import { MM_CONDITIONS, MM_FX_PENDING } from "../../shared/rules/mm-conditions.ts";
+import { MM_CONDITIONS } from "../../shared/rules/mm-conditions.ts";
 
 const unique = (values) => new Set(values).size === values.length;
 const byId = new Map(MM_CONDITIONS.map((condition) => [condition.id, condition]));
@@ -59,15 +59,10 @@ test("sobreposições apontam para condições existentes, sem ciclo", () => {
   });
 });
 
-test("toda animação existe no catálogo ou está pendente", () => {
+test("toda condição tem animação própria no catálogo", () => {
   const drawn = new Set(CONDITION_FX.map(({ id }) => id));
-  for (const { id, fx } of MM_CONDITIONS) {
-    assert.ok(fx === null || drawn.has(fx) || MM_FX_PENDING.includes(fx), id);
-    // Depois de desenhada, a condição precisa sair da lista de pendentes.
-    if (MM_FX_PENDING.includes(id)) assert.equal(fx, id);
-  }
-  assert.ok(unique(MM_FX_PENDING));
-  for (const id of MM_FX_PENDING) assert.ok(byId.has(id), id);
-  for (const id of ["blinded", "dazed", "deafened", "paralyzed", "prone", "restrained"])
-    assert.equal(byId.get(id)?.fx, id);
+  for (const { id, fx } of MM_CONDITIONS) assert.ok(drawn.has(fx), id);
+  assert.ok(unique(MM_CONDITIONS.map(({ fx }) => fx)));
+  // "stunned" pertence ao pacote anterior de Estados.
+  assert.equal(byId.get("stunned")?.fx, "reeling");
 });

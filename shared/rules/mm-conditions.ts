@@ -6,16 +6,14 @@ export type MmCondition = {
   includes: string[];
   /** Condições que esta sobrepõe. */
   replaces: string[];
-  /** Id da animação em shared/condition-fx/catalog.ts, ou em MM_FX_PENDING até ser desenhada. */
-  fx: string | null;
+  /** Id da animação em shared/condition-fx/catalog.ts. */
+  fx: string;
   page: number;
 };
 
-// Só estas têm desenho pronto; o id da condição coincide com o da animação.
-const ANIMATED = new Set(["blinded", "dazed", "deafened", "paralyzed", "prone", "restrained"]);
-
+// O id da condição é o da animação, menos em Atordoado: "stunned" pertence ao pacote anterior de Estados.
 const condition = (id: string, name: string, page: number, includes: string[] = [], replaces: string[] = []): MmCondition =>
-  ({ id, name, includes, replaces, fx: id, page });
+  ({ id, name, includes, replaces, fx: id === "stunned" ? "reeling" : id, page });
 
 export const MM_CONDITIONS: readonly MmCondition[] = [
   condition("stunned", "Atordoado", 18, [], ["dazed"]),
@@ -49,5 +47,3 @@ export const MM_CONDITIONS: readonly MmCondition[] = [
   condition("surprised", "Surpreso", 20, ["stunned", "vulnerable"]),
   condition("entranced", "Transe", 20, ["stunned"]),
 ];
-
-export const MM_FX_PENDING: readonly string[] = MM_CONDITIONS.map(({ id }) => id).filter((id) => !ANIMATED.has(id));
