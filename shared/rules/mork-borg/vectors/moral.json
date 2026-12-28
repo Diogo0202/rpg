@@ -1,0 +1,10 @@
+{"leia": "personagem = base + os campos do caso (abilities é mesclado). saida é parcial. dados na ordem de sorteio; sobra = a quantidade consumida não é conferida.",
+ "casos": [
+  {"id": "igual-resiste", "pagina": 31, "funcao": "rollMorale", "entrada": {"morale": 7}, "saida": {"total": 7, "broken": false, "outcome": null}, "dados": [3, 4]},
+  {"id": "abaixo-resiste", "pagina": 31, "funcao": "rollMorale", "entrada": {"morale": 7}, "saida": {"total": 2, "broken": false, "outcome": null}, "dados": [1, 1]},
+  {"id": "um-acima-foge", "pagina": 31, "funcao": "rollMorale", "entrada": {"morale": 7}, "saida": {"total": 8, "broken": true, "outcome": "foge"}, "dados": [4, 4, 1]},
+  {"id": "foge-limite-3", "pagina": 31, "funcao": "rollMorale", "entrada": {"morale": 7}, "saida": {"total": 10, "broken": true, "outcome": "foge"}, "dados": [5, 5, 3]},
+  {"id": "rende-limite-4", "pagina": 31, "funcao": "rollMorale", "entrada": {"morale": 7}, "saida": {"total": 10, "broken": true, "outcome": "rende"}, "dados": [5, 5, 4]},
+  {"id": "rende-6", "pagina": 31, "funcao": "rollMorale", "entrada": {"morale": 2}, "saida": {"total": 3, "broken": true, "outcome": "rende"}, "dados": [1, 2, 6]},
+  {"id": "moral-12-nunca", "pagina": 31, "funcao": "rollMorale", "entrada": {"morale": 12}, "saida": {"total": 12, "broken": false, "outcome": null}, "dados": [6, 6]}
+ ]}

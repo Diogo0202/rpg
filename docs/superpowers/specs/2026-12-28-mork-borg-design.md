@@ -175,3 +175,20 @@ TypeScript, Python e SQL precisam dar o mesmo resultado para os mesmos dados. Ca
 | Realeza: a extração mostra "4d6+ 10p" | 4d6×10, conferido na imagem da página |
 
 O PDF é uma tradução em português. Nomes de classes, itens e poderes seguem essa versão.
+
+## 12. Estado da implementação
+
+As regras estão em `shared/rules/mork-borg` como funções puras em TypeScript. Os vetores de `vectors/` passam também em uma segunda implementação, escrita à parte em Python (`backend/tests/test_mork_borg_vectors.py`). O pacote do motor deve cumprir os mesmos vetores. A mesa de conferência fica em `/dev/mork-borg`, só em desenvolvimento.
+
+Decisões tomadas ao escrever o código, todas **[nossa]**:
+
+- 20 natural sempre acerta e 1 natural sempre falha, mesmo que o total diga o contrário.
+- Zonzo que tenta um Poder falha sem rolar o d20 e perde d2 PV.
+- Com 0 PV, o descanso não cura. A rolagem de Caído decide a volta. Os presságios ainda recarregam.
+- Armadura média avariada continua impedindo Poderes, porque a penalidade segue o grau original.
+- O escudo pode ser sacrificado antes da defesa ou depois de ver o dano.
+- A mordida do Desertor é ataque do corpo: não pesa e não quebra.
+- As especialidades da Escória nunca se repetem na mesma ficha.
+- "0–3 nada" na tabela de achados (p. 33) foi lido como 1 a 3.
+
+As animações dos 20 Estados novos saem de `scripts/condition-fx` (galeria em `/dev/condition-fx`). O Effekseer serviu de referência de comportamento: nenhum código ou textura dele entrou.
