@@ -75,7 +75,7 @@ class ShadowlordsTestResponse(BaseModel):
 
 
 class ShadowlordsRollResponse(ShadowlordsTestResponse):
-    damage_dice: int
+    damage_dice: list[int]  # as faces roladas, para a bandeja 3D
     damage_total: int | None
     potential_damage: int | None
 
@@ -118,7 +118,7 @@ def roll_shadowlords(payload: ShadowlordsRollRequest) -> ShadowlordsRollResponse
     damage = max(1, sum(faces) + payload.damage_modifier) if faces else None
     return ShadowlordsRollResponse(
         **test.model_dump(),
-        damage_dice=payload.damage_dice,
+        damage_dice=faces,
         damage_total=damage if test.success else None,
         potential_damage=damage,
     )

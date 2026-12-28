@@ -68,7 +68,7 @@ shadowlordsResult(input: { dice: number[]; modifier: number; skillBonus: number;
 pedido:  modifier (-6..10), skilled (bool), boons (0..3), banes (0..3), target (1..40, padrão 13),
          damage_dice (0..6, padrão 0), damage_modifier (-6..10, padrão 0), chronicle?
 resposta: dice [3], modifier, skill_bonus (0|1), situational (boons - banes), total, target, success,
-          missing (0 em sucesso; target - total em falha), damage_dice, damage_total (null sem dano),
+          missing (0 em sucesso; target - total em falha), damage_dice (lista das faces), damage_total (null sem dano),
           potential_damage (mesmo valor do dano rolado, também em falha), verdict ("Sucesso" | "Falha")
 ```
 

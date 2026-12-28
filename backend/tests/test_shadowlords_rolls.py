@@ -54,7 +54,7 @@ def test_difficulty_13_succeeds_on_a_tie(monkeypatch, faces, total, success, mis
     assert result.dice == faces
     assert (result.total, result.target, result.success, result.missing, result.verdict) == (
         total, 13, success, missing, verdict)
-    assert (result.damage_dice, result.damage_total, result.potential_damage) == (0, None, None)
+    assert (result.damage_dice, result.damage_total, result.potential_damage) == ([], None, None)
 
 
 def test_skill_boons_and_banes_add_one_each(monkeypatch) -> None:
@@ -78,13 +78,13 @@ def test_natural_extremes_have_no_special_effect(monkeypatch, faces, modifier) -
 def test_damage_has_a_minimum_of_one(monkeypatch) -> None:
     force_faces(monkeypatch, [5, 5, 5, 2])
     result = roll_shadowlords(ShadowlordsRollRequest(modifier=0, damage_dice=1, damage_modifier=-6))
-    assert (result.damage_dice, result.damage_total, result.potential_damage) == (1, 1, 1)
+    assert (result.damage_dice, result.damage_total, result.potential_damage) == ([2], 1, 1)
 
 
 def test_damage_sums_dice_and_modifier(monkeypatch) -> None:
     force_faces(monkeypatch, [5, 5, 5, 3, 4, 2])
     result = roll_shadowlords(ShadowlordsRollRequest(modifier=0, damage_dice=3, damage_modifier=1))
-    assert (result.damage_dice, result.damage_total, result.potential_damage) == (3, 10, 10)
+    assert (result.damage_dice, result.damage_total, result.potential_damage) == ([3, 4, 2], 10, 10)
 
 
 def test_failed_attack_keeps_only_the_potential_damage(monkeypatch) -> None:
@@ -167,7 +167,7 @@ def test_routes_return_rolls(client, monkeypatch) -> None:
     assert test.status_code == 200
     assert test.json() == {"dice": [4, 4, 5], "modifier": 0, "skill_bonus": 0, "situational": 0, "total": 13,
                            "target": 13, "success": True, "missing": 0, "verdict": "Sucesso",
-                           "damage_dice": 1, "damage_total": 6, "potential_damage": 6}
+                           "damage_dice": [6], "damage_total": 6, "potential_damage": 6}
     force_faces(monkeypatch, [1, 1, 1, 6, 6])
     spell = client.post("/api/v1/system-rolls/shadowlords/spell", json={"modifier": 0})
     assert spell.status_code == 200 and spell.json()["curse"]["roll"] == 66

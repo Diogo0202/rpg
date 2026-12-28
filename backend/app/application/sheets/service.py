@@ -245,6 +245,8 @@ def _check_currency_maximum(draft: TemplateDraft, values: dict[str, Any], curren
     A função do banco garante o piso zero e os máximos fixos.
     """
     delta = amount if currency.mode == "track" else -amount
+    if delta <= 0:  # reduzir é sempre permitido, mesmo se o máximo caiu abaixo do valor atual
+        return
     current = values.get(currency.field, 0)
     inputs = {key: value for key, value in values.items() if value is not None}
     try:
