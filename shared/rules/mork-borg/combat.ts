@@ -116,3 +116,20 @@ export function maximizeDamage(outcome: AttackOutcome, { damage }: WeaponData): 
   const most = damage.count * damage.sides * (damage.times ?? 1) + (damage.plus ?? 0);
   return { ...outcome, damage: outcome.check.crit ? most * 2 : most };
 }
+
+/**
+ * Presságio que anula o Vexame da defesa: o dano volta ao valor sem dobrar e a armadura não cai.
+ * `before` é quem defendeu, `rolled` o dano que saiu nos dados. `null` se não houver o que anular.
+ */
+export function cancelDefenseFumble(outcome: DefenseOutcome, before: Character, rolled: number): DefenseOutcome | null {
+  const { character, check, damageTaken, reduction } = outcome;
+  if (!check.fumble || character.omens === 0) return null;
+  const single = Math.max(0, rolled - reduction.armor - reduction.shield);
+  const taken = Math.min(damageTaken, single);
+  return {
+    ...outcome,
+    check: { ...check, fumble: false },
+    damageTaken: taken,
+    character: { ...character, omens: character.omens - 1, armorCurrent: before.armorCurrent, hp: character.hp + damageTaken - taken },
+  };
+}

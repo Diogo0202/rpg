@@ -1,5 +1,5 @@
 // Armadura avariada. Do Effekseer (01_NextSoft01/MagicShield: muitos aros curtos, defasados, que surgem e somem
-// rápido em volta do protegido) veio o aro feito de peças independentes, cada uma no seu ritmo — aqui quebradas:
+// rápido em volta do protegido) veio o aro feito de peças independentes, cada uma no seu ritmo: aqui quebradas:
 // faltam placas, outras tremem e caem com gravidade. Escudo de aço rachando no topo, faíscas, rebite que salta.
 import { Canvas, TAU, clamp, curve, fade, lerp } from "../engine.mjs";
 

@@ -1,5 +1,5 @@
 /**
- * Infeccionado. Guia: 01_Pierre02/LossOfBlood do Effekseer — de lá vêm os jatos curtos em rajada que saem
+ * Infeccionado. Guia: 01_Pierre02/LossOfBlood do Effekseer: de lá vêm os jatos curtos em rajada que saem
  * de um ponto da borda, as gotas com impulso inicial, queda e vida desencontrada e o rastro que escorre.
  * Aqui o sinal é ferida e pus: veias que crescem do aro, pústula que incha e estoura, moscas.
  */

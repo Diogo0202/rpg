@@ -34,6 +34,22 @@ export const DICE_STYLES: Record<string, DiceStyle> = {
       hunger: { color: "#b3121a", speckle: ["#ff7a68", "#ffd9d2", "#ff3c32", "#7d0a10"], speckleAmount: 1, glyph: "#140506", metalness: 0.3, roughness: 0.2 },
     },
   },
+  // Our own set for MÖRK BORG: acid yellow resin with black numerals and ink drops.
+  "mork-borg": {
+    id: "mork-borg",
+    label: "Amarelo e preto",
+    metal: "#d2a900",
+    metalness: 0,
+    roughness: 0.6,
+    shade: ["#e0b800", "#a68500"],
+    medallion: "#e6bf00",
+    numeralScale: 1.45,
+    numeral: "#0b0a06",
+    splatter: "#0b0a06",
+    splatterAmount: 0.3,
+    rims: { main: "#0b0a06", boon: "#0b0a06", bane: "#0b0a06", fate: "#0b0a06", hunger: "#0b0a06", desperation: "#0b0a06" },
+    spikes: 0,
+  },
   hunter: {
     id: "hunter",
     label: "Caçador: laranja e Desespero preto",

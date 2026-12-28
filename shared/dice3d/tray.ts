@@ -5,7 +5,7 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { kiteLayout, solid } from "./geometry.ts";
+import { kiteLayout, pentagonLayout, solid } from "./geometry.ts";
 import { diceQualityProfile, type DiceQualityProfile } from "./quality.ts";
 import { DIE_RADIUS, STEP, simulateThrow, startOf, trayHalfExtent, type Throw } from "./simulate.ts";
 import { simulateInWorker } from "./simulate-client.ts";
@@ -33,9 +33,10 @@ function faceGeometry(kind: DieKind): BufferGeometry {
     const width = u1 - u0;
     const height = v1 - v0;
     const normal = shape.normals[index];
-    if (kind === "d10") {
-      const corners = kiteLayout(index).map(([u, v]): [number, number] => [u0 + u * width, v0 + v * height]);
-      for (const corner of [0, 1, 2, 0, 2, 3]) push(face[corner], normal, corners[corner]);
+    if (kind === "d10" || kind === "d12") {
+      const corners = (kind === "d10" ? kiteLayout(index) : pentagonLayout(index)).map(([u, v]): [number, number] => [u0 + u * width, v0 + v * height]);
+      // Triangle fan from the first corner.
+      for (let last = 2; last < face.length; last++) for (const corner of [0, last - 1, last]) push(face[corner], normal, corners[corner]);
     } else if (face.length === 3) {
       push(face[0], normal, [u0 + width / 2, v1 - height * 0.04]);
       push(face[1], normal, [u0 + width * 0.015, v1 - height * 0.88]);
@@ -85,7 +86,7 @@ function spikeGeometry(kind: DieKind, length: number, segments: number): BufferG
   return mergeGeometries(solid(kind).vertices.map((vertex) => {
     // Cones share attributes, so the merge never fails here.
     const cone = new ConeGeometry(radius, height, segments);
-    cone.applyQuaternion(new Quaternion().setFromUnitVectors(up, vertex));
+    cone.applyQuaternion(new Quaternion().setFromUnitVectors(up, vertex.clone().normalize()));
     const base = vertex.clone().multiplyScalar(DIE_RADIUS * (kind === "d20" ? 0.88 : 0.82) + height / 2);
     cone.translate(base.x, base.y, base.z);
     return cone;
@@ -308,6 +309,7 @@ export class DiceTray {
     // top numeral stands upright on screen (top of the screen is world -z from this camera).
     const turns = this.dice.map((die) => {
       const start = die.group.quaternion.clone();
+      if (die.request.kind === "d4") return { start, end: this.faceViewer(start) };
       const mesh = die.group.children[0] as Mesh;
       this.localUp.copy(this.worldUp).applyQuaternion(this.invStart.copy(start).invert());
       const numeral = numeralUp(mesh.geometry, this.localUp).applyQuaternion(start).setY(0);
@@ -317,6 +319,23 @@ export class DiceTray {
       return { start, end: yaw.multiply(start) };
     });
     return { from: this.camera.position.clone(), target, center, turns };
+  }
+
+  /**
+   * A resting d4 reads at its upper vertex. It turns until one side face looks toward the bottom of
+   * the screen (world +z), which stands that face's upper numeral upright.
+   */
+  private faceViewer(start: Quaternion): Quaternion {
+    let front = new Vector3();
+    let facing = -Infinity;
+    for (const normal of solid("d4").normals) {
+      const side = normal.clone().applyQuaternion(start);
+      // The face on the table points straight down and is skipped.
+      if (side.y < -0.5) continue;
+      side.setY(0).normalize();
+      if (side.z > facing) { facing = side.z; front = side; }
+    }
+    return new Quaternion().setFromAxisAngle(this.worldUp, -Math.atan2(front.x, front.z)).multiply(start);
   }
 
   /**

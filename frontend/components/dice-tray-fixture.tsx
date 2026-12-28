@@ -5,12 +5,13 @@ import { useState } from "react";
 import { sotdlDice, sotdlFateDice } from "@dice3d/sotdl";
 import { hunterDice } from "@dice3d/hunter";
 import { v5Dice } from "@dice3d/v5";
-import { poolResult, sotdlFateResult, sotdlResult } from "@dice3d/result";
+import { morkBorgDice } from "@dice3d/mork-borg";
+import { expressionResult, poolResult, sotdlFateResult, sotdlResult } from "@dice3d/result";
 import { DiceTrayOverlay, type TrayRoll } from "./dice-tray";
 
 /**
- * Development-only harness: throws Shadow of the Demon Lord dice with fixed values so the landed
- * faces can be compared with the text. Served only by app/dev/dice-tray outside production.
+ * Development-only harness: throws dice with fixed values so the landed faces can be compared with
+ * the text. Served only by app/dev/dice-tray outside production.
  */
 const sotdl = (d20: number, modifier: number, boonValue: number, netBoons: number, target = 10) => {
   const total = d20 + modifier + boonValue;
@@ -20,6 +21,16 @@ const pool = (dice: number[], difficulty: number) => {
   const criticalPairs = Math.floor(dice.filter((value) => value === 10).length / 2);
   const successes = dice.filter((value) => value >= 6).length + criticalPairs * 2;
   return poolResult({ dice, criticalPairs, successes, difficulty, verdict: successes >= difficulty ? (criticalPairs ? "Crítico" : "Sucesso") : "Falha", tone: successes >= difficulty ? (criticalPairs ? "critical" : "success") : "failure" });
+};
+
+/** One MÖRK BORG case from [sides, value] pairs. */
+const morkBorg = (label: string, pairs: Array<[number, number]>, systemKey = "mork-borg") => {
+  const { requests } = morkBorgDice(pairs.map(([sides, value]) => ({ sides, value, label: `d${sides}` })));
+  const total = requests.reduce((sum, request) => sum + request.value, 0);
+  return {
+    label, requests, systemKey, summary: requests.map((request) => `${request.kind} ${request.value}`).join(" · "),
+    result: expressionResult(requests.map((request) => ({ label: request.kind, subtotal: request.value })), total),
+  };
 };
 
 const CASES: Array<{ label: string; requests: TrayRoll["requests"]; summary: string; systemKey?: string; result?: TrayRoll["result"] }> = [
@@ -33,6 +44,12 @@ const CASES: Array<{ label: string; requests: TrayRoll["requests"]; summary: str
   { label: "V5 6 dados, Fome 2", requests: v5Dice([10, 3, 7, 1, 6, 9], 2), summary: "V5 · Fome 10, 3 · comuns 7, 1, 6, 9", systemKey: "vampire-v5", result: pool([10, 3, 7, 1, 6, 9], 5) },
   { label: "V5 15 dados, Fome 5", requests: v5Dice([1, 10, 4, 9, 2, 10, 8, 3, 7, 6, 5, 10, 1, 9, 2], 5), summary: "V5 · bandeja cheia", systemKey: "vampire-v5", result: pool([1, 10, 4, 9, 2, 10, 8, 3, 7, 6, 5, 10, 1, 9, 2], 6) },
   { label: "Só texto (sem soma)", requests: sotdlDice({ d20: 12, boonDice: [], netBoons: 0 }), summary: "d20 12 · sem painel de soma" },
+  morkBorg("MÖRK BORG d4 · d8 · d12", [[4, 3], [8, 6], [12, 9]]),
+  morkBorg("MÖRK BORG 4d4", [[4, 1], [4, 2], [4, 3], [4, 4]]),
+  morkBorg("MÖRK BORG 8d8", [[8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 6], [8, 7], [8, 8]]),
+  morkBorg("MÖRK BORG 12d12", [[12, 1], [12, 2], [12, 3], [12, 4], [12, 5], [12, 6], [12, 7], [12, 8], [12, 9], [12, 10], [12, 11], [12, 12]]),
+  morkBorg("MÖRK BORG todos", [[4, 4], [6, 5], [8, 8], [10, 7], [12, 12], [20, 19]]),
+  morkBorg("Ferro: d4 · d8 · d12", [[4, 2], [8, 5], [12, 6]], "shadow-demon-lord"),
 ];
 
 export function DiceTrayFixture() {

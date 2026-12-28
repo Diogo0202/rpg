@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fixedDice } from "../../shared/rules/mork-borg/dice.ts";
 import {
-  armorReduction, dropArmor, healthState, maximizeDamage, omenReducesDamage, repairArmor, rollAttack, rollBroken,
+  armorReduction, cancelDefenseFumble, dropArmor, healthState, maximizeDamage, omenReducesDamage, repairArmor, rollAttack, rollBroken,
   rollDefense, rollInitiative, rollOwnInitiative, sacrificeShield,
 } from "../../shared/rules/mork-borg/combat.ts";
 
@@ -241,4 +241,13 @@ test("presságio de dano máximo vale só para acerto e dobra no Crítico", () =
   assert.equal(maximizeDamage(rollAttack(fixedDice([15, 1]), hero(), sword), sword).damage, 6);
   assert.equal(maximizeDamage(rollAttack(fixedDice([20, 1]), hero(), sword), sword).damage, 12);
   assert.equal(maximizeDamage(rollAttack(fixedDice([2]), hero(), sword), sword).damage, 0);
+});
+
+test("presságio anula o Vexame da defesa: dano simples e armadura inteira", () => {
+  const before = hero({ omens: 1, armorOriginal: 2, armorCurrent: 2 });
+  const hit = rollDefense(fixedDice([1, 5, 2]), before, d6);
+  assert.deepEqual([hit.damageTaken, hit.character.hp, hit.character.armorCurrent], [8, 0, 1]);
+  const saved = cancelDefenseFumble(hit, before, 5);
+  assert.deepEqual([saved.damageTaken, saved.character.hp, saved.character.armorCurrent, saved.character.omens], [3, 5, 2, 0]);
+  assert.equal(cancelDefenseFumble(saved, before, 5), null);
 });

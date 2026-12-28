@@ -1,5 +1,5 @@
 /**
- * Faminto. Guia: 01_Pierre01/Atmosphere do Effekseer — de lá vêm as migalhas soltas, pequenas, de vida
+ * Faminto. Guia: 01_Pierre01/Atmosphere do Effekseer: de lá vêm as migalhas soltas, pequenas, de vida
  * igual e nascimento escalonado, com deriva lateral e queda lenta, sumindo por opacidade.
  * Símbolo: prato fundo vazio com osso roído balançando; a barriga ronca em ondas na base do aro.
  */
