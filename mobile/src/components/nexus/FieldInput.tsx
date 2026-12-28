@@ -5,7 +5,11 @@ import { fieldOptions, isFieldActive } from "../../../../shared/rules/sheet-crea
 import { collectionPointRules, collectionPointStatus } from "../../../../shared/rules/creation-grants.ts";
 import { specialtyRules, specialtyStatus } from "../../../../shared/rules/creation-checks.ts";
 import type { FormulaResult } from "@/lib/formula";
+import { collectionEditor } from "../../../../shared/rules/collection-editors.ts";
 import { Btn } from "./ui";
+import { AdvantagePicker } from "./mm/AdvantagePicker";
+import { ConditionPicker } from "./mm/ConditionPicker";
+import { PowerEditor } from "./mm/PowerEditor";
 
 type Props = {
   template: SheetTemplate;
@@ -126,6 +130,11 @@ export function FieldInput({ template, field, values, error, formula, onChange, 
   if (field.kind === "collection") {
     const items = Array.isArray(value) ? value : [];
     const locked = lockedItems ?? [];
+    const editor = collectionEditor(template.system_key, field.id);
+    if (editor) {
+      const Editor = { "mm-powers": PowerEditor, "mm-advantages": AdvantagePicker, "mm-conditions": ConditionPicker }[editor];
+      return <Editor id={id} field={field} value={items} onChange={onChange} error={error} />;
+    }
     return <CollectionInput id={id} field={field} value={items} locked={locked} onChange={onChange} error={error}
       rules={collectionHints(template, field, values, locked)} />;
   }
