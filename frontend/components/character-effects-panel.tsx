@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { StateFxBadge } from "./state-fx";
+import { stateFxForLabel } from "../../shared/state-fx/match";
 import { parseTags, useCharacterSession, type CharacterEffect, type SessionCharacter } from "../lib/character-session";
 import { buildChronicleContext, CHRONICLE_ACTIVITY_HEADER, chronicleActivityLabel, newRollKey, parseChronicleActivity, withChronicle, type ChronicleActivityStatus } from "../lib/chronicle-context";
 import { browserDb } from "../lib/data/browser";
@@ -61,6 +63,7 @@ export function CharacterEffectsPanel({ campaignId, canEdit }: { campaignId: str
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const effects = character?.effects;
+  const typedState = stateFxForLabel(label);
   const rollContext = useRef("");
   rollContext.current = JSON.stringify({ id: character?.id, effects, pool, sides, contextTags });
 
@@ -131,18 +134,24 @@ export function CharacterEffectsPanel({ campaignId, canEdit }: { campaignId: str
       <p className="eyebrow">ESTADO DE {character.name.toUpperCase()}</p><h2>Condições em jogo</h2>
       <p>Registre a penalidade ou o bônus aprovado para a mesa. Tags definem em quais ações o efeito entra e quais ações são exceções.</p>
       <div className="effect-list">
-        {(effects ?? []).map((effect) => <div className="effect-row" key={effect.id}>
+        {(effects ?? []).map((effect) => {
+          const state = effect.enabled && effect.remaining_scenes !== 0 ? stateFxForLabel(effect.label) : null;
+          return <div className="effect-row" key={effect.id}>
           <label><input type="checkbox" checked={effect.enabled && effect.remaining_scenes !== 0} disabled={busy || !canEdit || effect.remaining_scenes === 0} onChange={(event) => void saveEffects((effects ?? []).map((item) => item.id === effect.id ? { ...item, enabled: event.target.checked } : item))} /> {effect.label} ({effect.delta >= 0 ? "+" : ""}{effect.delta})</label>
+          {state && <p><StateFxBadge id={state} /></p>}
           <p>{effect.remaining_scenes === null ? "Até remover" : `${effect.remaining_scenes} cenas restantes`} · {effect.source_note}</p>
           <small>Escopo: {effect.applies_to_tags.join(", ") || "todas as ações"}. Exceções: {effect.exempt_tags.join(", ") || "nenhuma"}.</small>
           <button className="quiet" type="button" disabled={busy || !canEdit} onClick={() => void saveEffects((effects ?? []).filter((item) => item.id !== effect.id))}>Remover {effect.label}</button>
-        </div>)}
+          </div>;
+        })}
         {effects?.length === 0 && <p>Nenhuma condição registrada.</p>}
       </div>
       <button className="quiet" type="button" disabled={busy || !canEdit || !effects?.some((effect) => effect.enabled && effect.remaining_scenes !== null && effect.remaining_scenes > 0)} onClick={() => void saveEffects((effects ?? []).map((effect) => effect.enabled && effect.remaining_scenes !== null ? { ...effect, remaining_scenes: Math.max(0, effect.remaining_scenes - 1) } : effect))}>Encerrar uma cena</button>
       <form onSubmit={addEffect} className="effect-form">
         <h3>Adicionar efeito</h3>
         <label>Condição ou Ressonância<input value={label} maxLength={120} required onChange={(event) => setLabel(event.target.value)} placeholder="Nome aprovado pela mesa" /></label>
+        {/* Espaço fixo: o selo aparece ao digitar sem empurrar o formulário. */}
+        <div style={{ minHeight: 36 }} aria-live="polite">{typedState && <StateFxBadge id={typedState} size={36} />}</div>
         <label>Modificador em dados<input type="number" min={-10} max={10} value={delta} required onChange={(event) => setDelta(Number(event.target.value))} /></label>
         <label>Tags de aplicação, separadas por vírgula<input value={scope} maxLength={500} onChange={(event) => setScope(event.target.value)} placeholder="Vazio aplica em todas as ações" /></label>
         <label>Tags de exceção<input value={exceptions} maxLength={500} onChange={(event) => setExceptions(event.target.value)} placeholder="Ex.: escapar-ameaca" /></label>

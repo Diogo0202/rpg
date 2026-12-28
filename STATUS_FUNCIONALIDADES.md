@@ -26,11 +26,11 @@ Os percentuais são estimativas de conclusão do escopo descrito em cada item. E
 
 ## Resumo
 
-- **142 funcionalidades avaliadas.**
-- **8 implementadas:** 5,6% dos itens.
-- **97 em processo:** 68,3% dos itens.
-- **37 não implementadas:** 26,1% dos itens.
-- **52,6% de avanço médio neste checklist**, atribuindo o mesmo peso a cada item. Esse número depende desta divisão de funcionalidades e não mede o esforço necessário para lançar o produto.
+- **146 funcionalidades avaliadas.**
+- **8 implementadas:** 5,5% dos itens.
+- **109 em processo:** 74,7% dos itens.
+- **29 não implementadas:** 19,9% dos itens.
+- **57,2% de avanço médio neste checklist**, atribuindo o mesmo peso a cada item. Esse número depende desta divisão de funcionalidades e não mede o esforço necessário para lançar o produto.
 - A contagem inclui os IDs com números, como `V5`, e as novas entregas do inventário Atlas. A divisão do escopo mudou; a média não deve ser comparada diretamente à versão anterior.
 
 ## Aplicação web e acesso em diferentes dispositivos
@@ -79,7 +79,7 @@ Evidências: [criação de campanha](frontend/app/app/actions.ts), [login](front
 - **FIC-16 | 50% | Em processo:** modelos iniciais V5, V3, Caçador, O Um Anel e Shadow of the Demon Lord (nível 0 por ancestralidade, números marcados para conferência no livro), editáveis e sujeitos à aprovação do mestre, com roladores específicos iniciais. As fichas completas e todas as regras de criação ainda não estão entregues.
 - **FIC-17 | 75% | Em processo:** importar/exportar JSON Nexus com modelo, valores, efeitos e inventário; restauração cria ficha nova com modelo idêntico aprovado. Compatibilidade direta Atlas e formato universal pendentes.
 - **FIC-18 | 0% | Não implementada:** histórico navegável de alterações e restauração de versões anteriores da ficha.
-- **FIC-19 | 50% | Em processo:** Shadowlords Mini System 3ª Edição: modelo, criação guiada com rolagens, testes, feitiços, PV e XP, com crédito CC BY-NC-SA 4.0 na ficha. Faltam verificação completa, migração no banco de destino e autorização dos autores; veja `docs/CHECKLIST_SHADOWLORDS.md`.
+- **FIC-19 | 75% | Em processo:** Shadowlords Mini System 3ª Edição: modelo, criação guiada com rolagens, testes, feitiços, PV e XP, com crédito CC BY-NC-SA 4.0 na ficha. Faltam rolagem com login real, migração no banco de destino e autorização dos autores; veja `docs/CHECKLIST_SHADOWLORDS.md`.
 
 Evidências: [editor de fichas](frontend/components/sheet-builder.tsx), [cálculos](backend/app/domain/sheet_calculations.py), [rotas de fichas](backend/app/adapters/inbound/http/sheets.py), [migration de fichas](supabase/migrations/20261014100000_modular_character_sheets.sql) e [testes](backend/tests/test_sheets.py).
 
@@ -202,6 +202,7 @@ Evidências: [painel do grupo](frontend/components/party-status-panel.tsx) e [mi
 - **MOD-05 | 75% | Em processo:** estado de personagem compartilhado com Zustand por campanha, ligado ao rolador, aos campos de rolagem da ficha e à previsão V5.
 - **MOD-06 | 75% | Em processo:** explicação dos bônus e penalidades na interface, com limites recalculados no servidor antes da rolagem.
 - **MOD-07 | 75% | Em processo:** trilhas visuais de dano superficial/agravado com ajustes persistidos e penalidades automáticas no contexto físico ou mental. Rolagem e previsão compartilham o cálculo. Conversão automática do excesso de dano e teste remoto pendentes.
+- **MOD-08 | 75% | Em processo:** 42 animações de estados em Canvas 2D (`shared/state-fx/`), com ideias de emissor do Effekseer e desenho próprio. Aparecem nas etiquetas e no retrato da ficha, na web e no celular, e param com movimento reduzido. Galeria em `/dev/state-fx`. Falta ver o painel do grupo com login real.
 
 Evidências: [motor de modificadores](backend/app/domain/modifiers.py), [rotas](backend/app/adapters/inbound/http/modifiers.py), [painel](frontend/components/character-effects-panel.tsx), [estado da sessão](frontend/lib/character-session.tsx) e [migration de efeitos](supabase/migrations/20261014141000_character_effects.sql).
 

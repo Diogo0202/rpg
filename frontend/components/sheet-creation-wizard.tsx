@@ -124,7 +124,7 @@ export function SheetCreationWizard(props: Props) {
     </article>
     <GrantDialog wizard={wizard} template={template} values={values} busy={busy} />
     <p className={styles.visuallyHidden} role="status" aria-live="polite">{wizard.dependencyAnnouncement}</p>
-    <aside className={styles.desktopPreview} aria-label="Prévia da ficha"><p className={styles.eyebrow}>PRÉVIA DA MESA</p><WizardPreview {...previewProps} /><small>Os resultados são atualizados ao preencher a ficha. Dados só são rolados na sessão.</small></aside>
+    <aside className={styles.desktopPreview} aria-label="Prévia da ficha"><p className={styles.eyebrow}>PRÉVIA DA MESA</p><WizardPreview {...previewProps} /><small>Os resultados são atualizados ao preencher a ficha.</small></aside>
     <details className={styles.mobilePreview}><summary>Ver prévia da ficha</summary><WizardPreview {...previewProps} /></details>
     {templateId && canCreate && <AiSheetRequest campaignId={campaignId} templateId={templateId} />}
   </section>;
