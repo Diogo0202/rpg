@@ -33,7 +33,8 @@ test("condições: 15 básicas e 13 combinadas, com ids e nomes únicos", () => 
     assert.match(id, /^[a-z]+(-[a-z]+)*$/);
     assert.ok(page >= 18 && page <= 20, id);
   }
-  for (const id of BASIC) assert.deepEqual(byId.get(id)?.includes, [], id);
+  // Fatigado é básica, mas implica Impedido (p. 18).
+  for (const id of BASIC) assert.deepEqual(byId.get(id)?.includes, id === "fatigued" ? ["hindered"] : [], id);
   assert.equal(MM_CONDITIONS.filter(({ id }) => !BASIC.includes(id)).length, 13);
 });
 
