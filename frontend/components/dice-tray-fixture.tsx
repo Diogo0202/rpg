@@ -5,11 +5,12 @@ import { useState } from "react";
 import { sotdlDice, sotdlFateDice } from "@dice3d/sotdl";
 import { hunterDice } from "@dice3d/hunter";
 import { v5Dice } from "@dice3d/v5";
-import { poolResult, sotdlFateResult, sotdlResult } from "@dice3d/result";
+import { shadowlordsDamageDice, shadowlordsDice } from "@dice3d/shadowlords";
+import { poolResult, shadowlordsResult, sotdlFateResult, sotdlResult } from "@dice3d/result";
 import { DiceTrayOverlay, type TrayRoll } from "./dice-tray";
 
 /**
- * Development-only harness: throws Shadow of the Demon Lord dice with fixed values so the landed
+ * Development-only harness: throws dice of each system with fixed values so the landed
  * faces can be compared with the text. Served only by app/dev/dice-tray outside production.
  */
 const sotdl = (d20: number, modifier: number, boonValue: number, netBoons: number, target = 10) => {
@@ -22,6 +23,12 @@ const pool = (dice: number[], difficulty: number) => {
   return poolResult({ dice, criticalPairs, successes, difficulty, verdict: successes >= difficulty ? (criticalPairs ? "Crítico" : "Sucesso") : "Falha", tone: successes >= difficulty ? (criticalPairs ? "critical" : "success") : "failure" });
 };
 
+const shadowlords = (dice: number[], modifier: number, skillBonus: number, situational: number, target: number, hitPoints = 0) => {
+  const total = dice.reduce((sum, value) => sum + value, modifier + skillBonus + situational);
+  const success = total + hitPoints >= target;
+  return shadowlordsResult({ dice, modifier, skillBonus, situational, hitPoints, total, target, success, verdict: success ? "Sucesso" : "Falha" });
+};
+
 const CASES: Array<{ label: string; requests: TrayRoll["requests"]; summary: string; systemKey?: string; result?: TrayRoll["result"] }> = [
   { label: "1d20", requests: sotdlDice({ d20: 17, boonDice: [], netBoons: 0 }), summary: "d20 17", result: sotdl(17, 0, 0, 0) },
   { label: "1d20 + 2 dádivas", requests: sotdlDice({ d20: 9, boonDice: [2, 5], netBoons: 2 }), summary: "d20 9 · dádivas 2 e 5 (vale 5)", result: sotdl(9, 2, 5, 2, 14) },
@@ -32,6 +39,9 @@ const CASES: Array<{ label: string; requests: TrayRoll["requests"]; summary: str
   { label: "Caçador com Desespero", requests: hunterDice([4, 6, 10, 2, 8], [1, 10, 5]).requests, summary: "Caçador · laranja 4, 6, 10, 2, 8 · preto 1, 10, 5", systemKey: "hunter", result: { ...pool([4, 6, 10, 2, 8, 1, 10, 5], 4), note: "1 dado(s) de Desespero em 1" } },
   { label: "V5 6 dados, Fome 2", requests: v5Dice([10, 3, 7, 1, 6, 9], 2), summary: "V5 · Fome 10, 3 · comuns 7, 1, 6, 9", systemKey: "vampire-v5", result: pool([10, 3, 7, 1, 6, 9], 5) },
   { label: "V5 15 dados, Fome 5", requests: v5Dice([1, 10, 4, 9, 2, 10, 8, 3, 7, 6, 5, 10, 1, 9, 2], 5), summary: "V5 · bandeja cheia", systemKey: "vampire-v5", result: pool([1, 10, 4, 9, 2, 10, 8, 3, 7, 6, 5, 10, 1, 9, 2], 6) },
+  { label: "Shadowlords 3d6", requests: shadowlordsDice([4, 6, 5]), summary: "Shadowlords · 3d6 4, 6, 5", systemKey: "shadowlords", result: shadowlords([4, 6, 5], 1, 1, 1, 13) },
+  { label: "Shadowlords falha e PV", requests: shadowlordsDice([1, 2, 3]), summary: "Shadowlords · 3d6 1, 2, 3 · 5 PV", systemKey: "shadowlords", result: shadowlords([1, 2, 3], 1, 1, 0, 13, 5) },
+  { label: "Shadowlords com dano", requests: [...shadowlordsDice([6, 2, 4]), ...shadowlordsDamageDice([5, 1, 3])], summary: "Shadowlords · 3d6 6, 2, 4 · dano 5, 1, 3", systemKey: "shadowlords", result: shadowlords([6, 2, 4], 2, 0, -1, 13) },
   { label: "Só texto (sem soma)", requests: sotdlDice({ d20: 12, boonDice: [], netBoons: 0 }), summary: "d20 12 · sem painel de soma" },
 ];
 
