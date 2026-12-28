@@ -1,3 +1,4 @@
+import { linearLimitProblems, linearLimitRules, linearStepProblems } from "./linear-limits.ts";
 import type { CollectionPointsRule, FieldValue, SelectRangeDefault, SelectRangesRule, SheetTemplate, SpecialtyPicksRule } from "./sheet-template.ts";
 
 /**
@@ -143,10 +144,11 @@ export function creationCheckProblems(template: SheetTemplate, values: Values, f
     const problem = catalogProblem(rule, ownItems(rule, values, granted));
     if (problem) problems.push(`${rule.label}: ${problem}.`);
   }
+  for (const rule of linearLimitRules(template)) problems.push(...linearStepProblems(rule, values, labels, fieldIds));
   return problems;
 }
 
-/** Ids of violated select_ranges, specialty_picks and catalog checks, as the server would refuse them. */
+/** Ids of violated select_ranges, specialty_picks, catalog and linear_limits checks, as the server would refuse them. */
 export function creationCheckViolations(template: SheetTemplate, values: Values, granted: Map<string, string[]>): Set<string> {
   const violated = new Set<string>();
   const labels = new Map<string, string>();
@@ -155,5 +157,6 @@ export function creationCheckViolations(template: SheetTemplate, values: Values,
   for (const rule of template.creation_rules ?? []) {
     if (rule.type === "collection_points" && Array.isArray(values[rule.collection] ?? []) && catalogProblem(rule, ownItems(rule, values, granted))) violated.add(rule.id);
   }
+  for (const rule of linearLimitRules(template)) if (linearLimitProblems(rule, values, labels).length) violated.add(rule.id);
   return violated;
 }

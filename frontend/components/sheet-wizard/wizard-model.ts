@@ -1,7 +1,8 @@
 /** Textos e contas do assistente de criação de ficha, sem React. */
 
+import { linearLimitRules } from "../../../shared/rules/linear-limits.ts";
 import type { DistributionTally } from "../../../shared/rules/sheet-creation.ts";
-import type { CreationDistribution, FieldValue } from "../../../shared/rules/sheet-template.ts";
+import type { CreationDistribution, FieldValue, SheetTemplate } from "../../../shared/rules/sheet-template.ts";
 import type { PriorityTally } from "../../../shared/rules/priority-points.ts";
 
 /** Pares [valor, quantidade] de um modo, do maior valor ao menor; o resto do grupo fica em `rest`. */
@@ -53,4 +54,14 @@ export function firstInvalidTarget(errors: Record<string, string>, identityStep:
   const first = identityStep && errors.$name ? "$name" : Object.keys(errors)[0];
   if (!first) return null;
   return first === "$name" ? "sheet-character-name" : `sheet-field-${first}`;
+}
+
+/**
+ * Violações do servidor que valem no passo. Ele confere a regra linear_limits inteira, então em
+ * passos parciais ela fica de fora (a conferência local cobre o que o passo já permite cobrar).
+ */
+export function violationsForStep<T extends { rule_id: string; fields: string[] }>(template: SheetTemplate, violations: T[], stepFieldIds: Set<string>, isReview: boolean): T[] {
+  if (isReview) return violations;
+  const linear = new Set(linearLimitRules(template).map((rule) => rule.id));
+  return violations.filter((violation) => !linear.has(violation.rule_id) && violation.fields.some((id) => stepFieldIds.has(id)));
 }
