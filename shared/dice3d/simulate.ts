@@ -17,6 +17,16 @@ export const MAX_TRAY_DICE = 15;
 /** Re-throws of a tilted landing; each one costs a full simulation, so the bound keeps phones responsive. */
 const MAX_ATTEMPTS = 4;
 
+/**
+ * Damping per solid. The d12 keeps jittering on its pentagon contacts and never falls asleep with
+ * the common values, and the d4 ends up leaning more often; both are braked a little harder.
+ */
+const BODY = { sleepSpeedLimit: 0.15, angularDamping: 0.12, linearDamping: 0.08 };
+const BODY_BY_KIND: Partial<Record<DieKind, Partial<typeof BODY>>> = {
+  d4: { linearDamping: 0.3 },
+  d12: { sleepSpeedLimit: 0.5, angularDamping: 0.3, linearDamping: 0.3 },
+};
+
 export type DieTrack = {
   request: DieRequest;
   frames: { position: Vec3; quaternion: Quat }[];
@@ -91,7 +101,7 @@ function runOnce(requests: DieRequest[], random: () => number, halfExtent: numbe
   }
 
   const bodies = requests.map((request, index) => {
-    const body = new Body({ mass: request.kind === "d20" ? 1.4 : 1, material: diceMaterial, shape: shapeFor(request.kind), allowSleep: true, sleepSpeedLimit: 0.15, sleepTimeLimit: 0.25, angularDamping: 0.12, linearDamping: 0.08 });
+    const body = new Body({ mass: request.kind === "d20" ? 1.4 : 1, material: diceMaterial, shape: shapeFor(request.kind), allowSleep: true, sleepTimeLimit: 0.25, ...BODY, ...BODY_BY_KIND[request.kind] });
     const start = startOf(index, requests.length, random, halfExtent, aim);
     body.position.set(...start.position);
     body.quaternion.set(...start.quaternion);
@@ -142,7 +152,7 @@ export function simulateThrow(requests: DieRequest[], seed: number, aim?: Aim): 
   return { tracks, frameCount: Math.max(...result.frames.map((frames) => frames.length)), halfExtent, attempts };
 }
 
-/** Value shown on top of a track's last frame once the correction is applied (used by tests and the a11y text). */
+/** Value the track's last frame shows (on top; on the d4, at the upper vertex) once the correction is applied (used by tests and the a11y text). */
 export function landedValue(track: DieTrack): number {
   const last = track.frames.at(-1)!;
   const body = new Quaternion(...last.quaternion);
