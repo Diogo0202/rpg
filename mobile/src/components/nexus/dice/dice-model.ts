@@ -1,19 +1,20 @@
 /** Regras do rolador local, sem React: validação das entradas, rolagem por modo e histórico. */
 
-import { DICE_LIMITS, rollExpression, rollHunter, rollPool, rollSotdl, type DiceRoll } from "@/lib/dice";
+import { DICE_LIMITS, rollExpression, rollHunter, rollMm, rollPool, rollSotdl, type DiceRoll } from "@/lib/dice";
 import type { RollContext } from "@/lib/dice-roller";
 
 export const HISTORY_KEY = "dice-roll-history-v1";
 export const HISTORY_LIMIT = 30;
 export const LABEL_LIMIT = 48;
 
-export type RollMode = "expression" | "v5" | "sotdl" | "hunter";
+export type RollMode = "expression" | "v5" | "sotdl" | "hunter" | "mm";
 
 export const ROLL_MODES: Array<{ mode: RollMode; label: string }> = [
   { mode: "expression", label: "NdM + modificador" },
   { mode: "v5", label: "Parada V5 local" },
   { mode: "sotdl", label: "d20 Demon Lord" },
   { mode: "hunter", label: "d10 Caçador" },
+  { mode: "mm", label: "d20 M&M" },
 ];
 
 /** Entradas do formulário, todas como texto digitado, menos a escolha de somar Desespero. */
@@ -30,6 +31,20 @@ export type DiceInputs = {
   target: string;
   desperation: string;
   useDesperation: boolean;
+  mmAction: "check" | "attack" | "resistance";
+  mmBonus: string;
+  mmDc: string;
+  mmCircumstance: string;
+  mmRoutine: boolean;
+  mmHeroPoint: boolean;
+  mmDefense: string;
+  mmRank: string;
+  mmThreat: string;
+  mmEffect: "damage" | "affliction" | "other";
+  mmPenalty: string;
+  mmMinion: boolean;
+  mmStaggered: boolean;
+  mmCritical: boolean;
   label: string;
 };
 
@@ -46,6 +61,20 @@ export const INITIAL_INPUTS: DiceInputs = {
   target: "10",
   desperation: "0",
   useDesperation: false,
+  mmAction: "check",
+  mmBonus: "0",
+  mmDc: "10",
+  mmCircumstance: "0",
+  mmRoutine: false,
+  mmHeroPoint: false,
+  mmDefense: "10",
+  mmRank: "0",
+  mmThreat: "20",
+  mmEffect: "damage",
+  mmPenalty: "0",
+  mmMinion: false,
+  mmStaggered: false,
+  mmCritical: false,
   label: "",
 };
 
@@ -81,6 +110,87 @@ function rollV5(inputs: DiceInputs, label: string): { roll: DiceRoll; context: R
   };
 }
 
+function readSigned(text: string, name: string): number {
+  if (!/^-?\d+$/.test(text.trim())) throw new Error(`${name} precisa ser um número inteiro.`);
+  return Number(text);
+}
+
+function rollMmInputs(inputs: DiceInputs, label: string): { roll: DiceRoll; context: RollContext } {
+  const action = inputs.mmAction;
+  const bonus = readSigned(inputs.mmBonus, "O bônus");
+  const effect = inputs.mmEffect;
+  const roll = action === "check"
+    ? rollMm({ kind: "check", request: {
+        bonus, dc: readSigned(inputs.mmDc, "A CD"), circumstance: readSigned(inputs.mmCircumstance, "A circunstância"),
+        routine: inputs.mmRoutine, hero_point: inputs.mmHeroPoint,
+      } }, label || "Teste M&M")
+    : action === "attack"
+      ? rollMm({ kind: "attack", request: {
+          bonus, defense: readSigned(inputs.mmDefense, "A defesa"), rank: readSigned(inputs.mmRank, "A graduação"),
+          circumstance: readSigned(inputs.mmCircumstance, "A circunstância"), routine: inputs.mmRoutine,
+          critical_threat: readSigned(inputs.mmThreat, "A margem de ameaça"), effect,
+        } }, label || "Ataque M&M")
+      : rollMm({ kind: "resistance", request: {
+          bonus, rank: readSigned(inputs.mmRank, "A graduação"), effect, hero_point: inputs.mmHeroPoint,
+          penalty: effect === "damage" ? readSigned(inputs.mmPenalty, "A penalidade") : 0,
+          minion: inputs.mmMinion, critical: inputs.mmCritical, staggered: effect === "damage" && inputs.mmStaggered,
+        } }, label || "Resistência M&M");
+  return { roll, context: { mode: "mm" } };
+}
+
+/** Característica da ficha que preenche o formulário; só traz os campos que ela conhece. */
+export type MmTrait = { id: string; label: string; fill: Partial<DiceInputs> };
+
+const MM_ABILITIES = [
+  ["forca", "Força"], ["vigor", "Vigor"], ["agilidade", "Agilidade"], ["destreza", "Destreza"],
+  ["luta", "Luta"], ["intelecto", "Intelecto"], ["prontidao", "Prontidão"], ["presenca", "Presença"],
+] as const;
+const MM_DEFENSES = [
+  ["esquiva", "Esquiva", "agilidade"], ["aparar", "Aparar", "luta"], ["fortitude", "Fortitude", "vigor"],
+  ["resistencia", "Resistência", "vigor"], ["vontade", "Vontade", "prontidao"],
+] as const;
+const MM_SKILLS = [
+  ["acrobacia", "Acrobacia", "agilidade"], ["atletismo", "Atletismo", "forca"], ["enganacao", "Enganação", "presenca"],
+  ["furtividade", "Furtividade", "agilidade"], ["intimidacao", "Intimidação", "presenca"], ["intuicao", "Intuição", "prontidao"],
+  ["investigacao", "Investigação", "intelecto"], ["percepcao", "Percepção", "prontidao"], ["persuasao", "Persuasão", "presenca"],
+  ["prestidigitacao", "Prestidigitação", "destreza"], ["tecnologia", "Tecnologia", "intelecto"], ["tratamento", "Tratamento", "intelecto"],
+  ["veiculos", "Veículos", "destreza"],
+] as const;
+const MM_NAMED_SKILLS = [
+  ["corpo", 3, "Combate corpo a corpo", "luta"], ["distancia", 4, "Combate à distância", "destreza"], ["especialidade", 4, "Especialidade", "intelecto"],
+] as const;
+
+/** Opções da ficha para a ação escolhida, com os totais somados dos campos brutos. */
+export function mmSheetTraits(values: Record<string, unknown>, action: DiceInputs["mmAction"]): MmTrait[] {
+  const num = (id: string) => (Number.isInteger(values[id]) ? (values[id] as number) : 0);
+  const text = (id: string) => (typeof values[id] === "string" ? (values[id] as string).trim() : "");
+  const ability = (id: string) => num(id) + num(`aum_${id}`);
+  const trait = (id: string, label: string, bonus: number, extra: Partial<DiceInputs> = {}): MmTrait => ({
+    id, label: `${label} (${bonus >= 0 ? "+" : ""}${bonus})`, fill: { mmBonus: String(bonus), ...extra },
+  });
+  if (action === "attack") {
+    return [1, 2, 3, 4]
+      .filter((index) => text(`ataque_${index}_nome`))
+      .map((index) => trait(`ataque_${index}`, text(`ataque_${index}_nome`), num(`ataque_${index}_bonus`), { mmRank: String(num(`ataque_${index}_efeito`)) }));
+  }
+  const defenses = MM_DEFENSES.map(([id, label, base]) => {
+    const total = ability(base) + num(id) + num(`outros_${id}`);
+    const extra = action === "resistance" ? { mmPenalty: String(num("dano_penalidade")) } : {};
+    return trait(id, label, total, extra);
+  });
+  if (action === "resistance") return defenses;
+  return [
+    ...MM_ABILITIES.map(([id, label]) => trait(id, label, ability(id))),
+    trait("iniciativa", "Iniciativa", ability("agilidade") + num("outros_iniciativa")),
+    ...MM_SKILLS.map(([id, label, base]) => trait(id, label, ability(base) + num(`per_${id}`) + num(`outros_per_${id}`))),
+    ...MM_NAMED_SKILLS.flatMap(([prefix, count, group, base]) =>
+      Array.from({ length: count }, (_, index) => `${prefix}_${index + 1}`)
+        .filter((id) => text(`nome_${id}`))
+        .map((id) => trait(id, `${group}: ${text(`nome_${id}`)}`, ability(base) + num(`per_${id}`) + num(`outros_per_${id}`)))),
+    ...defenses,
+  ];
+}
+
 /** Rola no modo escolhido; lança erro com a mensagem para o jogador quando a entrada é inválida. */
 export function rollFor(mode: RollMode, inputs: DiceInputs): { roll: DiceRoll; context: RollContext } {
   const label = inputs.label.trim();
@@ -100,6 +210,7 @@ export function rollFor(mode: RollMode, inputs: DiceInputs): { roll: DiceRoll; c
     const [pool, desperation, difficulty] = numbers;
     return { roll: rollHunter(pool!, desperation!, inputs.useDesperation, difficulty!, label || "Caçador local"), context: { mode } };
   }
+  if (mode === "mm") return rollMmInputs(inputs, label);
   return rollV5(inputs, label);
 }
 

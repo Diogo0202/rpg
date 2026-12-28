@@ -5,6 +5,7 @@ import { sotdlDice } from "@dice3d/sotdl";
 import { hunterDice } from "@dice3d/hunter";
 import { attachThrowGesture } from "@dice3d/aim";
 import { v5Dice } from "@dice3d/v5";
+import { mmDice } from "@dice3d/mutantes-malfeitores";
 import { diceStyleFor } from "@dice3d/styles";
 import { canUseWebGL, prefersReducedMotion } from "@dice3d/support";
 import { MAX_TRAY_DICE } from "@dice3d/simulate";
@@ -27,6 +28,10 @@ function expressionRequests(roll: DiceRoll): DieRequest[] | null {
 
 /** Dice the 3D tray can show for a local roll; null when the roll has no 3D set yet. */
 export function trayRequests(roll: DiceRoll): DieRequest[] | null {
+  if (roll.mm) {
+    const dice = mmDice(roll.mm);
+    return dice.length ? dice : null;
+  }
   if (roll.hunter) {
     try {
       return hunterDice(roll.terms[0]?.rolls ?? [], roll.terms[1]?.rolls ?? []).requests;
@@ -47,6 +52,17 @@ export function trayRequests(roll: DiceRoll): DieRequest[] | null {
 
 /** Sum and verdict the tray shows once the dice rest, built from the roll that was already decided. */
 export function trayResult(roll: DiceRoll): TrayResult {
+  if (roll.mm) {
+    const result = roll.mm;
+    const good = result.kind === "attack" ? result.hit : result.success;
+    const critical = result.kind === "attack" ? result.critical : result.success && result.natural_20;
+    return {
+      ...expressionResult(roll.terms, roll.total),
+      against: result.kind === "attack" ? { label: "Defesa", value: result.defense } : { label: "CD", value: result.dc },
+      verdict: result.verdict,
+      tone: critical ? "critical" : good ? "success" : "failure",
+    };
+  }
   if (roll.hunter) {
     const normal = roll.terms[0]?.rolls ?? [];
     const desperate = roll.terms[1]?.rolls ?? [];
@@ -127,7 +143,7 @@ export function DiceTray3D({ roll, onDone }: { roll: DiceRoll; onDone: () => voi
     };
     void import("@dice3d/tray").then(async ({ DiceTray }) => {
       if (!active || !canvas.current) return;
-      const instance = new DiceTray(canvas.current, diceStyleFor(roll.hunter ? "hunter" : roll.pool ? "vampire-v5" : "shadow-demon-lord"));
+      const instance = new DiceTray(canvas.current, diceStyleFor(roll.mm ? "mutantes-malfeitores" : roll.hunter ? "hunter" : roll.pool ? "vampire-v5" : "shadow-demon-lord"));
       tray = instance;
       window.addEventListener("resize", onResize);
       const seed = seedFrom(roll.id);
