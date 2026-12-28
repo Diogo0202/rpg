@@ -7,6 +7,7 @@ import {
   type V3Action, type V3ActionResult, type V3DamageKind, type V3RollResult,
 } from "@/lib/game/table-rules";
 import { Btn, Panel } from "@/components/nexus/ui";
+import { StateFxIcon } from "@/components/nexus/StateFx";
 import { Check, DiceRow, Field, History, QueueBanner, StatusLine, inputClass, type HistoryItem } from "./TableUi";
 import { useOperationIds, type TableApi } from "./useTableApi";
 
@@ -143,7 +144,7 @@ export function V3TablePanel({ sheet, api }: { sheet: Sheet; api: TableApi }) {
           <Check id={`${idp}-wp`} checked={willpower} disabled={willpowerLeft < 1} onChange={setWillpower}>Gastar 1 Vontade (+1 sucesso)</Check>
         </div>
         <p className="my-3 text-sm text-ink">Parada: <b>{rolled} dados</b>{derived.penalty ? ` (${pool} ${derived.penalty} de Vitalidade)` : ""}. Cada 1 anula um sucesso; sem sucessos e com um 1 é falha crítica.</p>
-        <p role="status">Estado: {lifeState === "active" ? "Ativo" : lifeState === "torpor" ? "Torpor" : lifeState === "final_death" ? "Morte Final" : "aguardando consulta"}.</p>
+        <p role="status">Estado: {lifeState === "active" ? "Ativo" : lifeState === "torpor" ? "Torpor" : lifeState === "final_death" ? "Morte Final" : "aguardando consulta"}.{lifeState === "torpor" && <StateFxIcon id="torpor" />}{lifeState === "final_death" && <StateFxIcon id="morto" />}</p>
         <Btn className="w-full" disabled={busy || !attribute || derived.penalty === null || !api.request || offline || lifeState !== "active"} onClick={() => void roll()} aria-busy={busy}>
           <Dices className="size-4" aria-hidden />{busy ? "Rolando…" : offline ? "Rolar (precisa de conexão)" : "Rolar"}
         </Btn>

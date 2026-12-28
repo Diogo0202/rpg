@@ -14,6 +14,11 @@ const sources = [
   ...["sheet-template", "sheet-creation", "system-starters", "hunter-creation-data", "v3-creation-data", "v5-creation-data", "sotdl-creation-data", "step-help", "shadowlords-creation-data", "creation-rolls", "shadowlords-catalog", "shadowlords-bestiary", "inventory-presets", "system-credits"].map((name) => `shared/rules/${name}.ts`),
   "shared/dice3d/shadowlords.ts",
   "frontend/lib/sheet-backup.ts",
+  // State animations and what they import.
+  ...["types", "engine", "draw", "catalog", "loop", "match"].map((name) => `shared/state-fx/${name}.ts`),
+  ...["corpo", "corpo-estado", "mente", "mente-sentidos", "elemento", "magia", "sombra", "sistema"].map((name) => `shared/state-fx/effects/${name}.ts`),
+  ...["support", "random"].map((name) => `shared/dice3d/${name}.ts`),
+  ...["one-ring-rules", "v3-rules", "v5-blood", "shadowlords-derived"].map((name) => `shared/rules/${name}.ts`),
 ];
 const manifest = [];
 for (const source of sources) {
