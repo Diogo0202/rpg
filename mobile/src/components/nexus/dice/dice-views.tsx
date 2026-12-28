@@ -203,6 +203,13 @@ function HistoryEntry({ entry }: { entry: DiceRoll }) {
           {entry.pool.hungerDice.length ? ` · fome: ${entry.pool.hungerDice.join(", ")}` : ""}
         </p>
       )}
+      {entry.shadowlords && (
+        <p className="text-sm text-ink">
+          {"success" in entry.shadowlords
+            ? `${entry.shadowlords.success ? "Sucesso" : "Falha"} contra ${entry.shadowlords.target}`
+            : entry.shadowlords.verdict}
+        </p>
+      )}
       {entry.sotdl && (
         <p className="text-sm text-ink">
           {entry.sotdl.critical ? "Crítico" : entry.sotdl.success ? "Sucesso" : "Falha"} contra {entry.sotdl.target}
