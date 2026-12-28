@@ -66,3 +66,14 @@ Orçamento: até 60 partículas vivas por efeito e 400 por tela. `dt` limitado a
 | elemento | `em_chamas`, `congelado`, `eletrizado`, `enredado`, `paralisado`, `petrificado` |
 | magia | `amaldicoado`, `abencoado`, `protegido`, `invisivel`, `fortalecido`, `metamorfoseado`, `corrompido`, `apodrecendo` |
 | sistema | `faminto`, `frenesi`, `rotschreck`, `torpor`, `atormentado`, `sombrio`, `ultimo_alento` |
+
+## Integração (segunda leva)
+
+```ts
+// loop.ts, sem React: um único requestAnimationFrame para a página inteira
+mountFx(target: { back?: HTMLCanvasElement | null; front: HTMLCanvasElement }, id: StateFxId, options: { size: number; seed?: number }): () => void
+```
+
+`mountFx` ajusta o canvas a `size * devicePixelRatio` (teto 2), aquece o efeito, desenha, pausa fora da tela (IntersectionObserver) e com a aba oculta, respeita `prefersReducedMotion` (inclusive se a preferência mudar) com um quadro parado, e limita a tela a 400 partículas: quem passar do teto fica no quadro parado. Efeito sem repetição volta ao começo depois de uma pausa de 1,5 s. A função devolvida desmonta tudo; o laço para quando não há efeito ativo. Sem canvas 2D (jsdom), não faz nada.
+
+Componentes finos, um por aplicativo, com a mesma forma: `StateFxBadge({ id, label?, size = 28 })` (canvas decorativo com `aria-hidden` ao lado do nome em texto) e `StateFxPortrait({ states, size, children })` (camadas atrás e na frente do retrato; no máximo dois efeitos por vez, os primeiros da lista). `statesOf` devolve a lista já ordenada por gravidade: morto, morrendo e torpor primeiro.
