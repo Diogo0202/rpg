@@ -12,6 +12,8 @@ import { createCampaignSheet } from "../../lib/sheet-api";
 import { deleteCampaignSheet } from "../../lib/sheet-history";
 import { SYSTEM_STARTERS } from "../../../shared/rules/system-starters";
 import { characterNameField, type FieldKind, type FieldValue, type SelectDependency, type SheetField, type SheetTemplate, type StoredTemplate } from "../../../shared/rules/sheet-template";
+import { mmAdvanceProblem } from "../../../shared/rules/mm-advance";
+import { MM_SYSTEM_KEY } from "../../../shared/rules/mm-types";
 import { reconcileDependentValues } from "../../../shared/rules/sheet-creation";
 import { authenticatedPost, authenticatedPostWithChronicle, type ModifierPreview } from "../character-effects-panel";
 import {
@@ -208,6 +210,9 @@ export function useSheetBuilder({ campaignId, viewerId, canManageTemplates, canE
     try {
       const payloadValues = submittedValues ?? collectSheetValues(template, values, sheetName) as Record<string, FieldValue>;
       if (sheetId) {
+        const stored = sheets.find((item) => item.id === sheetId);
+        const refusal = template.system_key === MM_SYSTEM_KEY && stored ? mmAdvanceProblem(template, stored.values, payloadValues) : null;
+        if (refusal) throw new Error(refusal);
         const { data, error } = await sheetRepo.updateSheetValues(browserDb(), { id: sheetId, campaignId, version: sheetVersion },
           { name, values: payloadValues, portrait_path: portraitPath });
         if (error || !data) throw new Error(error?.message ?? "A ficha mudou em outra sessão. Reabra antes de salvar.");
