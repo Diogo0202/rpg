@@ -399,3 +399,17 @@ from app.domain.v3_vampire import (  # noqa: E402
     v3_outcome,
     v3_sheet,
 )
+
+
+# Mutantes & Malfeitores 3e: regras em app/domain/mm_rolls.py, reexportadas pelo mesmo motivo.
+from app.domain.mm_rolls import (  # noqa: E402
+    MmAttackRequest,
+    MmAttackResponse,
+    MmCheckRequest,
+    MmCheckResponse,
+    MmResistanceRequest,
+    MmResistanceResponse,
+    roll_mm_attack,
+    roll_mm_check,
+    roll_mm_resistance,
+)
