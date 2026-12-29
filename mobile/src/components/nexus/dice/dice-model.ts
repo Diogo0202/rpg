@@ -17,7 +17,7 @@ export const HISTORY_KEY = "dice-roll-history-v1";
 export const HISTORY_LIMIT = 30;
 export const LABEL_LIMIT = 48;
 
-export type RollMode = "expression" | "v5" | "sotdl" | "hunter" | "mm" | "shadowlords";
+export type RollMode = "expression" | "v5" | "sotdl" | "hunter" | "mm" | "shadowlords" | "mork-borg";
 
 export type ShadowlordsKind = "test" | "spell" | "yes_no" | "golden";
 
@@ -28,6 +28,7 @@ export const ROLL_MODES: Array<{ mode: RollMode; label: string }> = [
   { mode: "hunter", label: "d10 Caçador" },
   { mode: "mm", label: "d20 M&M" },
   { mode: "shadowlords", label: "3d6 Shadowlords" },
+  { mode: "mork-borg", label: "d20 MÖRK BORG" },
 ];
 
 /** Entradas do formulário, todas como texto digitado, menos a escolha de somar Desespero. */

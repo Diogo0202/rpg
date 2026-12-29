@@ -27,12 +27,15 @@ const SHEET_MESSAGES: SessionMessages = {
 };
 
 /** Authenticated JSON call to the FastAPI backend; errors carry the API's detail text. */
-export function request(path: string, init: { method: "GET" | "POST"; body?: unknown }): Promise<unknown> {
+export function request(path: string, init: { method: "GET" | "POST" | "PATCH"; body?: unknown }): Promise<unknown> {
   return sessionJson(path, init, SHEET_MESSAGES);
 }
 
 function adjustedSheet(result: unknown): AdjustedSheet {
-  const sheet = result && typeof result === "object" && "sheet" in result ? (result as { sheet: unknown }).sheet : null;
+  return sheetRow(result && typeof result === "object" && "sheet" in result ? (result as { sheet: unknown }).sheet : null);
+}
+
+function sheetRow(sheet: unknown): AdjustedSheet {
   if (!sheet || typeof sheet !== "object") throw new Error("A API não confirmou a ficha ajustada.");
   const row = sheet as Record<string, unknown>;
   if (typeof row.id !== "string" || typeof row.version !== "number" || !row.values || typeof row.values !== "object") {
@@ -52,6 +55,14 @@ export async function spendMetaCurrency(sheetId: string, currencyId: string, amo
     `/api/v1/sheets/${encodeURIComponent(sheetId)}/meta-currencies/${encodeURIComponent(currencyId)}`,
     { method: "POST", body: { amount, reason: reason || null } },
   ));
+}
+
+/**
+ * Grava a ficha inteira na versão esperada, para sistemas em que uma ação muda vários campos juntos.
+ * Edição concorrente volta como conflito e nada é gravado.
+ */
+export async function saveSheetValues(sheetId: string, expectedVersion: number, values: Record<string, unknown>): Promise<AdjustedSheet> {
+  return sheetRow(await request(`/api/v1/sheets/${encodeURIComponent(sheetId)}`, { method: "PATCH", body: { expected_version: expectedVersion, values } }));
 }
 
 export type CreationViolation = { rule_id: string; label: string; message: string; fields: string[] };

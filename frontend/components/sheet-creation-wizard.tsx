@@ -89,7 +89,7 @@ export function SheetCreationWizard(props: Props) {
         {templates.length === 0 && !loadError && <p className={styles.empty}>Ainda não há modelos publicados nesta campanha.</p>}
       </div>}
 
-      {!loading && <CreationRollButtons systemKey={template.system_key} step={step.key} busy={busy} onRoll={wizard.applyRoll} />}
+      {!loading && <CreationRollButtons systemKey={template.system_key} step={step.key} busy={busy} values={values} onRoll={wizard.applyRoll} />}
 
       {step.kind === "identity" && <div className={styles.fieldGrid}>
         <label className={`${styles.field} ${styles.wide}`} htmlFor="sheet-character-name"><span className={styles.label}>Nome do personagem<span className={styles.required}>Obrigatório</span></span><input id="sheet-character-name" maxLength={120} value={name} disabled={busy} aria-invalid={Boolean(errors.$name)} aria-describedby={errors.$name ? "sheet-character-name-error" : undefined} placeholder="Como a mesa vai chamar seu personagem?" onChange={(event) => wizard.setName(event.target.value)} />{errors.$name && <span className={styles.fieldError} id="sheet-character-name-error">{errors.$name}</span>}</label>

@@ -7,6 +7,7 @@ import { attachThrowGesture } from "@dice3d/aim";
 import { v5Dice } from "@dice3d/v5";
 import { mmDice } from "@dice3d/mutantes-malfeitores";
 import { shadowlordsDamageDice, shadowlordsDice } from "@dice3d/shadowlords";
+import { morkBorgDice, morkBorgResult } from "@dice3d/mork-borg";
 import { diceStyleFor } from "@dice3d/styles";
 import { canUseWebGL, prefersReducedMotion } from "@dice3d/support";
 import { MAX_TRAY_DICE } from "@dice3d/simulate";
@@ -43,6 +44,10 @@ export function trayRequests(roll: DiceRoll): DieRequest[] | null {
     const dice = mmDice(roll.mm);
     return dice.length ? dice : null;
   }
+  if (roll.morkBorg) {
+    const { requests } = morkBorgDice(morkBorgLog(roll));
+    return requests.length ? requests : null;
+  }
   if (roll.hunter) {
     try {
       return hunterDice(roll.terms[0]?.rolls ?? [], roll.terms[1]?.rolls ?? []).requests;
@@ -65,6 +70,10 @@ export function trayRequests(roll: DiceRoll): DieRequest[] | null {
   return sotdlDice({ d20, boonDice, netBoons: (boons && boons.subtotal < 0 ? -1 : 1) * boonDice.length });
 }
 
+/** The log of a MÖRK BORG action, rebuilt from its terms (`1d20`). */
+const morkBorgLog = (roll: DiceRoll) =>
+  roll.terms.map((term) => ({ sides: Number(term.label.slice(2)), value: term.rolls[0] ?? 1, label: term.label }));
+
 /** Sum and verdict the tray shows once the dice rest, built from the roll that was already decided. */
 export function trayResult(roll: DiceRoll): TrayResult {
   if (roll.mm) {
@@ -77,6 +86,10 @@ export function trayResult(roll: DiceRoll): TrayResult {
       verdict: result.verdict,
       tone: critical ? "critical" : good ? "success" : "failure",
     };
+  }
+  if (roll.morkBorg) {
+    const { check, message } = roll.morkBorg;
+    return morkBorgResult(check, morkBorgLog(roll)) ?? { parts: [], total: roll.total, note: message };
   }
   if (roll.hunter) {
     const normal = roll.terms[0]?.rolls ?? [];
@@ -181,7 +194,9 @@ export function DiceTray3D({ roll, onDone }: { roll: DiceRoll; onDone: () => voi
         const instance = new DiceTray(
           canvas.current,
           diceStyleFor(
-            roll.mm
+            roll.morkBorg
+              ? "mork-borg"
+              : roll.mm
               ? "mutantes-malfeitores"
               : roll.shadowlords
                 ? "shadowlords"

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { ABILITY_IDS, ABILITY_LABELS } from "../../shared/rules/mork-borg/abilities.ts";
+import { count, signed, type Run } from "../../shared/rules/mork-borg/actions.ts";
 import { carriedCount, carryLimit, isOverloaded } from "../../shared/rules/mork-borg/checks.ts";
 import { CLASSES, classById, specialtyById } from "../../shared/rules/mork-borg/classes.ts";
 import { healthState } from "../../shared/rules/mork-borg/combat.ts";
@@ -10,11 +11,8 @@ import type { AbilityId, Character, ClassId } from "../../shared/rules/mork-borg
 import { createCharacter, rollClass } from "../../shared/rules/mork-borg/creation.ts";
 import { ARMORS } from "../../shared/rules/mork-borg/equipment.ts";
 import { scrollById } from "../../shared/rules/mork-borg/scrolls.ts";
-import type { Run } from "./mork-borg-fixture";
-import styles from "./mork-borg-fixture.module.css";
+import styles from "./mork-borg.module.css";
 
-export const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
-export const signed = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : "0");
 const HEALTH = { vivo: "vivo", caido: "Caído", morto: "morto" } as const;
 
 export function CreationPanel({ run }: { run: Run }) {

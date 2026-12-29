@@ -10,16 +10,17 @@ type Props = {
   systemKey: string | null | undefined;
   step: string;
   busy: boolean;
+  values: Record<string, FieldValue>;
   onRoll: (values: Record<string, FieldValue>) => void;
 };
 
 /** Botões "Rolar" da etapa e o detalhe dos dados do último resultado. */
-export function CreationRollButtons({ systemKey, step, busy, onRoll }: Props) {
+export function CreationRollButtons({ systemKey, step, busy, values, onRoll }: Props) {
   const [last, setLast] = useState({ step: "", detail: "" });
   const rolls = creationRolls(systemKey, step);
   if (!rolls.length) return null;
   function run(item: CreationRoll) {
-    const result = item.roll(cryptoRandom);
+    const result = item.roll(cryptoRandom, values);
     onRoll(result.values);
     setLast({ step, detail: result.detail });
   }

@@ -3,89 +3,15 @@
 import { useState } from "react";
 
 import { ABILITY_IDS, ABILITY_LABELS } from "../../shared/rules/mork-borg/abilities.ts";
-import { abilityOf, dcFor, rollCheck } from "../../shared/rules/mork-borg/checks.ts";
-import { cancelDefenseFumble, healthState, maximizeDamage, omenReducesDamage, rollAttack, rollDefense, sacrificeShield } from "../../shared/rules/mork-borg/combat.ts";
-import type { AbilityId, AttackOutcome, Character, CheckKind, CheckOptions, CheckResult, DefenseOutcome, Dice, DiceSpec, PowerOutcome, WeaponData } from "../../shared/rules/mork-borg/contracts.ts";
+import { attackAction, defenseAction, payOmen, POWER_BLOCKED, powerAction, signed, testAction, weaponsOf, type Run } from "../../shared/rules/mork-borg/actions.ts";
+import { abilityOf, dcFor } from "../../shared/rules/mork-borg/checks.ts";
+import type { AbilityId, Character, CheckKind, CheckOptions, DiceSpec } from "../../shared/rules/mork-borg/contracts.ts";
 import { specText } from "../../shared/rules/mork-borg/dice.ts";
-import { IMPROVISED, UNARMED } from "../../shared/rules/mork-borg/equipment.ts";
-import { canUsePower, spendOmen, usePower as castPower } from "../../shared/rules/mork-borg/resources.ts";
+import { canUsePower } from "../../shared/rules/mork-borg/resources.ts";
 import { scrollById } from "../../shared/rules/mork-borg/scrolls.ts";
-import type { Change, FollowUp, Run } from "./mork-borg-fixture";
-import { signed } from "./mork-borg-sheet";
-import styles from "./mork-borg-fixture.module.css";
+import styles from "./mork-borg.module.css";
 
 type Props = { character: Character; run: Run };
-
-const BLOCKED: Record<NonNullable<PowerOutcome["blocked"]>, string> = {
-  "sem-usos": "sem usos de Poder hoje",
-  "arma-de-duas-maos": "arma de duas mãos na mão",
-  armadura: "armadura pesada demais para pergaminhos",
-  analfabeto: "o personagem não lê pergaminhos",
-  "sem-pergaminho": "sem pergaminho",
-};
-
-const describe = (check: CheckResult) =>
-  `d20 ${check.natural} ${check.modifier < 0 ? "−" : "+"} ${Math.abs(check.modifier)} = ${check.total} contra CD ${check.dc.total}. ` +
-  `${check.success ? "✓ Sucesso" : "✖ Falha"}${check.crit ? ", Crítico" : ""}${check.fumble ? ", Vexame" : ""}.`;
-
-/** Presságio que refaz a rolagem a partir de como o personagem estava antes dela. */
-function reroll(before: Character, again: (dice: Dice, character: Character) => Change): FollowUp[] {
-  const paid = spendOmen(before);
-  return paid ? [{ label: "Presságio: rolar de novo", action: (dice) => again(dice, paid) }] : [];
-}
-
-function attackWith(dice: Dice, before: Character, key: string, weapon: WeaponData, options: CheckOptions): Change {
-  return attackChange(rollAttack(dice, before, weapon, options), before, key, weapon, reroll(before, (again, paid) => attackWith(again, paid, key, weapon, options)));
-}
-
-function attackChange(attack: AttackOutcome, before: Character, key: string, weapon: WeaponData, again: FollowUp[]): Change {
-  const after = [...again];
-  const paid = spendOmen(before);
-  const best = maximizeDamage(attack, weapon);
-  if (paid && best.damage > attack.damage) after.push({ label: "Presságio: dano máximo", action: () => attackChange(best, paid, key, weapon, []) });
-  if (paid && attack.weaponBreaks) after.push({
-    label: "Presságio: anular o Vexame",
-    action: () => attackChange({ ...attack, weaponBreaks: false, check: { ...attack.check, fumble: false } }, paid, key, weapon, []),
-  });
-  return {
-    character: attack.weaponBreaks ? { ...before, items: before.items.map((item, index) => (String(index) === key ? { ...item, broken: true } : item)) } : before,
-    message: `${describe(attack.check)}${attack.check.success ? ` Dano ${attack.damage}, antes da armadura do alvo.` : ""}` +
-      `${attack.targetArmorDrops ? " A armadura do alvo cai um grau." : ""}${attack.weaponBreaks ? " A arma quebra ou se perde." : ""}`,
-    after,
-  };
-}
-
-type DefenseOptions = CheckOptions & { breakShield?: boolean };
-
-function defendAgainst(dice: Dice, before: Character, damage: DiceSpec, options: DefenseOptions): Change {
-  const outcome = rollDefense(dice, before, damage, options);
-  const rolled = dice.log.filter((die) => die.label === "dano do inimigo").reduce((sum, die) => sum + die.value, 0);
-  return defenseChange(outcome, before, rolled, reroll(before, (again, paid) => defendAgainst(again, paid, damage, options)));
-}
-
-function defenseChange(outcome: DefenseOutcome, before: Character, rolled: number, again: FollowUp[]): Change {
-  const { character, check, damageTaken, reduction } = outcome;
-  const after = [...again];
-  const offer = (label: string, react: (dice: Dice) => DefenseOutcome | null) => after.push({
-    label,
-    action: (dice) => {
-      const next = react(dice);
-      if (!next) throw new Error("não há mais o que mudar neste golpe");
-      return defenseChange(next, before, rolled, []);
-    },
-  });
-  if (damageTaken > 0 && character.shield) offer("Quebrar o escudo e ignorar o dano", () => sacrificeShield(outcome));
-  if (damageTaken > 0 && character.omens > 0) offer("Presságio: reduzir d6 do dano", (dice) => omenReducesDamage(dice, outcome));
-  if (check.fumble && character.omens > 0) offer("Presságio: anular o Vexame", () => cancelDefenseFumble(outcome, before, rolled));
-  const health = healthState(character.hp);
-  return {
-    character,
-    message: `${describe(check)} Dano recebido ${damageTaken} (armadura −${reduction.armor}, escudo −${reduction.shield}).` +
-      `${before.shield && !character.shield ? " Escudo quebrado." : ""}${outcome.extraAttack ? " Um ataque extra." : ""} PV ${character.hp}.` +
-      `${health === "caido" ? " Caído." : health === "morto" ? " Morto." : ""}`,
-    after,
-  };
-}
 
 /** CD base e presságio de um teste, com a conta aberta antes de rolar. */
 function useDc(character: Character, kind: CheckKind, itemDc?: number) {
@@ -108,14 +34,7 @@ function useDc(character: Character, kind: CheckKind, itemDc?: number) {
       <ul>{breakdown.parts.map((part, index) => <li key={index}>{part.label}: {index === 0 ? part.value : signed(part.value)}</li>)}</ul>
     </div>
   </>;
-  /** Gasta o presságio marcado e desmarca a caixa. */
-  const pay = () => {
-    if (!spending) return character;
-    const paid = spendOmen(character);
-    if (!paid) throw new Error("sem presságios");
-    return paid;
-  };
-  return { options, view, pay, clear: () => setOmen(false) };
+  return { options, view, clear: () => setOmen(false) };
 }
 
 export function ActionPanels(props: Props) {
@@ -134,14 +53,8 @@ function TestPanel({ character, run }: Props) {
     <h2 id="mb-teste">Teste</h2>
     <form className={styles.form} onSubmit={(event) => {
       event.preventDefault();
-      run(`Teste de ${ABILITY_LABELS[kind]}`, (dice) => {
-        const test = (rolling: Dice, tester: Character): Change => (
-          { character: tester, message: describe(rollCheck(rolling, tester, kind, dc.options)), after: reroll(tester, test) }
-        );
-        const change = test(dice, dc.pay());
-        dc.clear();
-        return change;
-      });
+      run(`Teste de ${ABILITY_LABELS[kind]}`, (dice) => testAction(dice, payOmen(character, dc.options), kind, dc.options), [kind]);
+      dc.clear();
     }}>
       <label>Habilidade
         <select value={kind} onChange={(event) => setKind(event.target.value as AbilityId)}>
@@ -154,12 +67,6 @@ function TestPanel({ character, run }: Props) {
   </section>;
 }
 
-const weaponsOf = (character: Character): { key: string; weapon: WeaponData }[] => [
-  ...character.items.flatMap((item, index) => (item.weapon && !item.broken ? [{ key: String(index), weapon: item.weapon }] : [])),
-  { key: "desarmado", weapon: UNARMED },
-  { key: "improvisada", weapon: IMPROVISED },
-];
-
 function AttackPanel({ character, run }: Props) {
   const weapons = weaponsOf(character);
   const [key, setKey] = useState("");
@@ -169,11 +76,8 @@ function AttackPanel({ character, run }: Props) {
     <h2 id="mb-ataque">Ataque</h2>
     <form className={styles.form} onSubmit={(event) => {
       event.preventDefault();
-      run(`Ataque com ${chosen.weapon.name}`, (dice) => {
-        const change = attackWith(dice, dc.pay(), chosen.key, chosen.weapon, dc.options);
-        dc.clear();
-        return change;
-      });
+      run(`Ataque com ${chosen.weapon.name}`, (dice) => attackAction(dice, payOmen(character, dc.options), chosen, dc.options), [abilityOf(chosen.weapon.attack)]);
+      dc.clear();
     }}>
       <label>Arma
         <select value={chosen.key} onChange={(event) => setKey(event.target.value)}>
@@ -194,17 +98,15 @@ function DefensePanel({ character, run }: Props) {
   // Arma com CD própria de defesa (p. ex. de especialidade) já entra como base.
   const guard = weaponsOf(character).find((entry) => entry.weapon.fixedDc?.defense !== undefined)?.weapon;
   const dc = useDc(character, "defesa", guard?.fixedDc?.defense);
-  const damage: DiceSpec = { count: Math.max(1, Math.trunc(Number(count)) || 1), sides };
+  const damage: DiceSpec = { count: Math.min(10, Math.max(1, Math.trunc(Number(count)) || 1)), sides };
   return <section className={styles.card} aria-labelledby="mb-defesa">
     <h2 id="mb-defesa">Defesa</h2>
     <form className={styles.form} onSubmit={(event) => {
       event.preventDefault();
-      run(`Defesa contra ${specText(damage)}`, (dice) => {
-        const change = defendAgainst(dice, dc.pay(), damage, { ...dc.options, breakShield: breaking });
-        dc.clear();
-        setBreakShield(false);
-        return change;
-      });
+      const options = { ...dc.options, breakShield: breaking };
+      run(`Defesa contra ${specText(damage)}`, (dice) => defenseAction(dice, payOmen(character, options), damage, options), [abilityOf("defesa")]);
+      dc.clear();
+      setBreakShield(false);
     }}>
       <label>Dados de dano do inimigo
         <input type="number" inputMode="numeric" min={1} max={10} value={count} onChange={(event) => setCount(event.target.value)} />
@@ -238,18 +140,8 @@ function PowerPanel({ character, run }: Props) {
     <form className={styles.form} onSubmit={(event) => {
       event.preventDefault();
       if (scrollId === undefined) return;
-      run(`Poder ${scrollById(scrollId)?.name ?? scrollId}`, (dice) => {
-        const paid = dc.pay();
-        const power = castPower(dice, paid, scrollId, wielded, dc.options);
-        dc.clear();
-        if (power.blocked) return { message: `Não rolou: ${BLOCKED[power.blocked]}.` };
-        // Zonzo: falha sem d20, mas o d2 de PV vale.
-        return {
-          character: power.character,
-          message: `${power.check ? describe(power.check) : "✖ Falha sem rolar, por estar zonzo."} ` +
-            `${power.success ? "Gastou um uso." : `Perdeu ${power.hpLost} PV e ficou zonzo.`} Usos restantes: ${power.character.powersLeft}.`,
-        };
-      });
+      run(`Poder ${scrollById(scrollId)?.name ?? scrollId}`, (dice) => powerAction(dice, payOmen(character, dc.options), scrollId, wielded, dc.options), [abilityOf("poder")]);
+      dc.clear();
     }}>
       <label>Pergaminho
         <select value={character.scrolls[index] === undefined ? 0 : index} onChange={(event) => setIndex(Number(event.target.value))} disabled={character.scrolls.length === 0}>
@@ -262,7 +154,7 @@ function PowerPanel({ character, run }: Props) {
         </select>
       </label>
       {dc.view}
-      {blocked && <p className={styles.warning}>⚠ Impedido: {BLOCKED[blocked]}.</p>}
+      {blocked && <p className={styles.warning}>⚠ Impedido: {POWER_BLOCKED[blocked]}.</p>}
       {character.dazed && <p className={styles.warning}>⚠ Zonzo: todo Poder falha por uma hora.</p>}
       <button type="submit" disabled={blocked !== null}>Usar Poder</button>
     </form>

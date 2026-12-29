@@ -1,3 +1,4 @@
+import type { CheckResult, DieRoll } from "../../../shared/rules/mork-borg/contracts.ts";
 import { resolveAttack, resolveCheck, resolveResistance, type MmAttackRequest, type MmCheckRequest, type MmResistanceRequest } from "../../../shared/rules/mm-rolls.ts";
 import type { MmRollResult } from "../../../shared/rules/mm-types.ts";
 
@@ -28,6 +29,7 @@ export type DiceRoll = {
   sotdl?: { target: number; success: boolean; critical: boolean };
   mm?: MmRollResult;
   shadowlords?: ShadowlordsOutcome;
+  morkBorg?: { message: string; check?: CheckResult };
   hunter?: {
     difficulty: number;
     success: boolean;
@@ -144,6 +146,24 @@ export function rollExpression(input: string, modifier = 0, label?: string): Dic
     total,
     createdAt: Date.now(),
     ...(label ? { label } : {}),
+  };
+}
+
+/** Registro de uma ação de MÖRK BORG já resolvida: um termo por dado, na ordem rolada. */
+export function morkBorgRoll(
+  title: string,
+  message: string,
+  log: readonly DieRoll[],
+  check?: CheckResult,
+): DiceRoll {
+  return {
+    id: crypto.randomUUID(),
+    expression: log.map((die) => `${die.label} d${die.sides}`).join(", "),
+    terms: log.map((die) => ({ label: `1d${die.sides}`, rolls: [die.value], subtotal: die.value })),
+    total: check ? check.total : log.reduce((sum, die) => sum + die.value, 0),
+    createdAt: Date.now(),
+    label: title,
+    morkBorg: { message, ...(check ? { check } : {}) },
   };
 }
 

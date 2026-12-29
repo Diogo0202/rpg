@@ -1,6 +1,6 @@
 # MÖRK BORG no RPG-Atlas: desenho
 
-Data: 28/12/2026. Situação: aguardando aprovação. Caminho escolhido: pacote no motor agnóstico (A).
+Data: 28/12/2026. Situação: jogável na `main` pelo caminho B, escolhido em 29/12/2026. O pacote no motor agnóstico (A) fica para quando o motor chegar ao repositório.
 
 Páginas citadas são as impressas no livro (no PDF, some 4). Decisões marcadas com **[nossa]** interpretam o livro ou preenchem um silêncio dele.
 
@@ -190,5 +190,7 @@ Decisões tomadas ao escrever o código, todas **[nossa]**:
 - A mordida do Desertor é ataque do corpo: não pesa e não quebra.
 - As especialidades da Escória nunca se repetem na mesma ficha.
 - "0–3 nada" na tabela de achados (p. 33) foi lido como 1 a 3.
+
+A ficha, a criação guiada e as telas de sessão da web e do celular consomem essas mesmas funções (`actions.ts` e `sheet.ts`). O que falta e os limites estão em `docs/CHECKLIST_MORK_BORG.md`.
 
 As animações dos 20 Estados novos saem de `scripts/condition-fx` (galeria em `/dev/state-fx`; dezesseis delas saíram depois, por repetir as de `shared/state-fx`). O Effekseer serviu de referência de comportamento: nenhum código ou textura dele entrou.

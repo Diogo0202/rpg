@@ -4,6 +4,8 @@ Atualizado em **29/12/2026**, com base no código deste repositório, nos regist
 
 Esta revisão substitui a avaliação de 15/10/2026 e incorpora as entregas do [checklist final](CHECKLIST_IMPLEMENTACAO_FINAL.md), que adota outra escala. Os itens sem mudança de faixa mantêm a descrição anterior. Nenhum percentual certifica operação em produção.
 
+**Nota de 29/12/2026:** MÖRK BORG ficou jogável na web e no celular. O que foi conferido e os limites estão no [checklist do sistema](docs/CHECKLIST_MORK_BORG.md). Os percentuais abaixo não incluem o sistema.
+
 ## Critério dos percentuais
 
 - **100% | Implementada:** entrega delimitada presente e validada localmente. Esse percentual não comprova operação em produção.
@@ -265,7 +267,7 @@ Evidências: [diário](frontend/components/campaign-journal-panel.tsx), [música
 - **SIS-04 | 75% | Em processo:** Shadow of the Demon Lord, criação de nível 0, rolador d20 e avanço conferido na API. Faltam os benefícios numéricos de cada nível.
 - **SIS-05 | 50% | Em processo:** Demônio: A Queda, com criação guiada e evocação registrada pelo narrador. Faltam o catálogo de evocações, as formas apocalípticas, os rituais e os pactos.
 - **SIS-06 | 75% | Em processo:** O Um Anel v3, com construtor e Companhia compartilhada, na web e no celular. Falta a validação hospedada.
-- **SIS-07 | 50% | Em processo:** MÖRK BORG, com regras testadas e mesa de conferência em `/dev/mork-borg`. Falta ligar o sistema às campanhas.
+- **SIS-07 | 50% | Em processo:** MÖRK BORG, jogável na web e no celular, com regras testadas e mesa de conferência em `/dev/mork-borg`. Falta testar com campanha e login reais.
 - **SIS-08 | 50% | Em processo:** objetos interativos de mapa e pedidos dos jogadores. A revisão de 16/11/2026 registrou defeitos em corredores e na cópia de pins; não há registro de aceite.
 - **SIS-09 | 75% | Em processo:** sala de voz no Discord criada pelo narrador. Falta configurar o bot e testar.
 - **SIS-10 | 75% | Em processo:** tutor matemático por IA, com orçamento mensal e desligado por padrão. Falta testar com o provedor real.
@@ -290,6 +292,6 @@ Resultados de 29/12/2026, salvo indicação:
 
 1. Reconciliar o histórico de migrations do banco remoto com o repositório. Depois, aplicar as migrations em um Supabase de teste e percorrer login, campanha, modelo aprovado e ficha com dono, mestre, jogador e convidado. É o que mantém a maioria dos itens em 75%.
 2. Corrigir o build e as seis falhas do mobile, depois instalar o aplicativo em um celular.
-3. Ligar MÖRK BORG às campanhas e obter a autorização dos autores de Shadowlords antes de publicar.
+3. Testar MÖRK BORG com campanha e login reais e obter a autorização dos autores de Shadowlords antes de publicar.
 4. Conferir nos livros os números ainda marcados para revisão.
 5. Preparar o envio e a leitura segura de PDFs autorizados, antes da busca semântica e das respostas por IA.

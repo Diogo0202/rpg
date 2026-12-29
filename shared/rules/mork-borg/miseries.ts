@@ -36,3 +36,13 @@ function rollMisery(dice: Dice, active: readonly string[]): string {
   while (active.includes(misery));
   return misery;
 }
+
+/** Lê um calendário guardado como JSON; texto ausente ou estragado vira `null`. */
+export function readCalendar(text: string | null): MiseryCalendar | null {
+  try {
+    const value = JSON.parse(text ?? "null") as Partial<MiseryCalendar> | null;
+    if (!value || ![100, 20, 10, 6, 2].includes(value.die as number) || !Number.isInteger(value.day) || value.day! < 0) return null;
+    if (!Array.isArray(value.active) || value.active.length > MISERY_LIMIT || !value.active.every((item) => /^[1-7]:[1-7]$/.test(item))) return null;
+    return { die: value.die as CalendarDie, day: value.day!, active: [...value.active], ended: value.active.length === MISERY_LIMIT };
+  } catch { return null; }
+}
