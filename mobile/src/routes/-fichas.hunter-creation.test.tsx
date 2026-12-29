@@ -21,6 +21,11 @@ vi.mock("@/lib/nexus/store", () => ({
     list: () => state.templates,
   }),
 }));
+vi.mock("@/lib/nexus/portrait-store", () => ({
+  storePortrait: vi.fn(async () => undefined),
+  deletePortrait: vi.fn(async () => undefined),
+}));
+vi.mock("../../../frontend/lib/portrait-prepare", () => ({ preparePortrait: vi.fn(async () => new Blob(["foto"])) }));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({ options }),
   useNavigate: () => state.navigate,
@@ -151,6 +156,11 @@ describe("Caçador: salvamento pelo assistente mobile", () => {
     "%s",
     async (_name, template, values, valid) => {
       review(template, values);
+      // With the photo attached, only the creation rules can block the save.
+      fireEvent.change(screen.getByLabelText("Foto do personagem (obrigatória)"), {
+        target: { files: [new File(["x"], "ana.png", { type: "image/png" })] },
+      });
+      await screen.findByText("Foto pronta.");
       fireEvent.click(screen.getByRole("button", { name: "Criar personagem" }));
       if (valid) await waitFor(() => expect(state.create).toHaveBeenCalledTimes(1));
       else {

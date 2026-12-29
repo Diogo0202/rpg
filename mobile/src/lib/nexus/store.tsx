@@ -41,6 +41,8 @@ import {
 } from "./records";
 import { fromRemoteRecord, remoteEntityType, toRemoteCreate, toRemotePath } from "./remote-adapter";
 import { useAutoSync } from "./use-auto-sync";
+import { usePortraitFlush } from "./portrait-flush";
+import { clearPortraits, deletePortrait } from "./portrait-store";
 import { NexusContext, type Entity, type NexusContextValue as Ctx, type NexusUser, type PathSet } from "./context";
 
 export type { Entity, NexusUser, PathSet };
@@ -224,6 +226,7 @@ export function NexusProvider({ children }: { children: ReactNode }) {
       authAccountRef.current = nextAccountId;
       if (priorAccountId && !nextAccountId) {
         void clearTableAccount(priorAccountId).catch((failure) => setError(String(failure)));
+        void clearPortraits(priorAccountId).catch((failure) => setError(String(failure)));
         void storeRef.current?.clearAccount(priorAccountId).catch((failure) => setError(String(failure)));
       }
       const local = localEngineRef.current;
@@ -325,6 +328,7 @@ export function NexusProvider({ children }: { children: ReactNode }) {
       entityId: id,
       action: "delete",
     });
+    if (type === "character_sheets") await deletePortrait(active.partition, id).catch(() => undefined);
     await load(active);
   }, [load, requireEngine]);
 
@@ -363,6 +367,7 @@ export function NexusProvider({ children }: { children: ReactNode }) {
     let cleanupFailure: unknown;
     try {
       if (account) {
+        await clearPortraits(account);
         const { clearOfflineAccount } = await import("../../../../shared/one-ring/offline.ts");
         await clearOfflineAccount(account);
         if (storeRef.current) await storeRef.current.clearAccount(account);
@@ -521,6 +526,8 @@ export function NexusProvider({ children }: { children: ReactNode }) {
     onIdleError: setConnectionMessage,
   });
 
+  usePortraitFlush({ mode, accountId, campaignId, state, engineRef, authAccountRef });
+
   const setLocalMode = useCallback<Ctx["setLocalMode"]>(async () => {
     if (!storeRef.current) throw new Error("O armazenamento local ainda não abriu.");
     await accountCache.setDemoSeedDisabled(false);
@@ -538,6 +545,7 @@ export function NexusProvider({ children }: { children: ReactNode }) {
     setState(null);
     try {
       await active.logout();
+      await clearPortraits(active.partition.accountId, active.partition.campaignId);
       if (modeRef.current === "local") await accountCache.setDemoSeedDisabled(true);
       await load(active);
     } catch (caught) {
