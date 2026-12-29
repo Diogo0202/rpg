@@ -133,6 +133,23 @@ async function main() {
     return updated;
   };
 
+  // Criar campanha pela tela (pré-requisito dos itens desta frente) ------------
+  const { novo } = await world.createAccounts(["novo"]);
+  await check("uma conta nova cria a campanha pela tela e ela fica no banco", async () => {
+    const page = await login(novo);
+    const name = `fica-pela-tela-${world.stamp}`;
+    await page.getByLabel("Nome da campanha").fill(name);
+    await page.getByRole("button", { name: "Criar campanha" }).click();
+    // Registra o que foi criado antes de qualquer asserção, para a limpeza alcançar a linha.
+    await page.waitForURL(/\/app\/campaign\/|\/app$/);
+    await page.locator(".hub-error").or(page.getByRole("button", { name: "Fichas e modelos" })).or(page.locator("nav button").first()).first().waitFor();
+    const stored = await world.must("service", `campaigns?name=eq.${name}&select=id,owner_id`);
+    world.campaigns.push(...stored.map((row) => row.id));
+    assert.deepEqual(stored.map((row) => row.owner_id), [novo.id]);
+    await page.waitForURL(`${webBase}/app/campaign/${stored[0].id}`);
+    await page.context().close();
+  });
+
   const master = await login(mestre);
   const player = await login(jogador);
   const owner = await login(dono);
