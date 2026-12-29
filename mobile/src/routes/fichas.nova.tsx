@@ -20,6 +20,7 @@ import { makeSheetStarter } from "@/lib/nexus/remote-adapter";
 import { DistributionControls, distributionProblems } from "@/components/nexus/DistributionControls";
 import { distributionRulesFor, matchingDistribution } from "@/lib/creation-distributions";
 import { stepHelp } from "../../../shared/rules/step-help";
+import { withStarterDefaults } from "../../../shared/rules/sheet-system";
 import { hunterTemplateCreationProblems } from "@/lib/nexus/hunter-creation";
 import { freebieItemPoints, lockedFieldIds, priorityPatch, priorityRules, tallyPriority } from "../../../shared/rules/priority-points";
 
@@ -71,7 +72,8 @@ function OneRingNewCharacter({starter,onCancel}:{starter:WizardStarter;onCancel:
   const {create,mode,accountId,campaignId}=useNexus();
   const navigate=useNavigate();
   return <><Btn variant="outline" onClick={onCancel}>Trocar modelo</Btn><OneRingCharacterBuilder accountId={accountId} campaignId={campaignId} templateId={starter.templateId ?? "local-one-ring-v3"} initialValues={starter.values} saveMode={mode==="connected" ? "queued" : "local"} onSave={async(values)=>{
-    const payload:Record<string,JsonValue>=mode==="connected" ? {template_id:starter.templateId!,name:String(values.nome),values} : {name:String(values.nome),system_key:"one-ring",template_name:starter.template.name,template_version:3,values,effects:[]};
+    const labelled=withStarterDefaults(starter.template,values);
+    const payload:Record<string,JsonValue>=mode==="connected" ? {template_id:starter.templateId!,name:String(values.nome),values:labelled} : {name:String(values.nome),system_key:"one-ring",template_name:starter.template.name,template_version:3,values:labelled,effects:[]};
     const id=await create("character_sheets",payload);
     toast.success(mode==="connected" ? "Ficha enviada para confirmação pelo servidor." : "Ficha criada apenas no modo local.");
     await navigate({to:"/fichas",search:{ficha:id}});
@@ -86,7 +88,8 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
   // XP and pool meta currencies start at zero in a campaign; only the master grants them (the database refuses otherwise).
   const masterGranted = useMemo(() => mode === "connected" ? masterGrantedFieldIds(template) : new Set<string>(), [mode, template]);
   const [values, setValues] = useState<Record<string, FieldValue>>(() => {
-    const initial = { ...starter.values, ...applyGrants(template, starter.values, starter.values) };
+    const seed = withStarterDefaults(template, starter.values);
+    const initial = { ...seed, ...applyGrants(template, seed, seed) };
     for (const id of masterGranted) if (template.fields.some((field) => field.id === id && field.kind === "number")) initial[id] = 0;
     return initial;
   });
@@ -210,7 +213,8 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
     if (!photo) { setPhotoMissing(true); return; }
     setSaving(true);
     try {
-      const stored = mode === "connected" ? prepared.values : { ...prepared.values, ativo_na_sessao: true };
+      const labelled = withStarterDefaults(template, prepared.values);
+      const stored = mode === "connected" ? labelled : { ...labelled, ativo_na_sessao: true };
       const name = prepared.name;
       const payload: Record<string, JsonValue> = mode === "connected"
         ? { template_id: starter.templateId!, name, values: stored as Record<string, JsonValue> }

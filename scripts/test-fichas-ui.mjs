@@ -12,16 +12,17 @@ import {
 
 const { chromium } = createRequire(import.meta.url)(process.env.RPG_PLAYWRIGHT_MODULE || "playwright");
 const config = environment();
-const world = createWorld(config);
+const world = createWorld(config, process.env.FICHAS_PREFIX || "fica");
 const results = [];
 const shots = process.env.FICHAS_SHOTS;
 // localhost: o redirecionamento do callback usa o host do Next, e os cookies precisam bater.
-const webBase = process.env.FICHAS_WEB_URL ? localUrl(process.env.FICHAS_WEB_URL, "FICHAS_WEB_URL") : "http://localhost:3101";
+const webBase = process.env.FICHAS_WEB_URL ? localUrl(process.env.FICHAS_WEB_URL, "FICHAS_WEB_URL") : `http://localhost:${process.env.FICHAS_WEB_PORT || 3101}`;
 let apiServer;
 let webServer;
 let browser;
 
 async function check(label, run) {
+  if (process.env.FICHAS_ONLY && !label.includes(process.env.FICHAS_ONLY)) return;
   const started = Date.now();
   try { await run(); results.push([true, label, `${((Date.now() - started) / 1000).toFixed(1)}s`]); }
   catch (error) { results.push([false, label, error.message.split("\n").slice(0, 8).join("\n      ")]); }
@@ -33,7 +34,7 @@ async function startWeb(apiBase) {
   // O next dev reescreve este arquivo versionado; devolvemos o conteúdo ao sair.
   const nextEnv = join(front, "next-env.d.ts");
   const original = readFileSync(nextEnv);
-  const child = spawn(process.execPath, [join(front, "node_modules", "next", "dist", "bin", "next"), "dev", "-p", "3101"], {
+  const child = spawn(process.execPath, [join(front, "node_modules", "next", "dist", "bin", "next"), "dev", "-p", new URL(webBase).port], {
     cwd: front,
     env: {
       ...process.env,
@@ -379,8 +380,69 @@ async function main() {
     assert.equal(await guest.getByRole("button", { name: /^Restaurar a v/ }).count(), 0);
     assert.equal(await guest.getByRole("button", { name: "Salvar ficha" }).isDisabled(), true);
   });
+
   // A API responde com a mesma ficha que a tela mostrou.
-  assert.equal((await api(jogador.token, `/api/v1/sheets/${long.id}`)).body.version, 57);
+  if (!process.env.FICHAS_ONLY) assert.equal((await api(jogador.token, `/api/v1/sheets/${long.id}`)).body.version, 57);
+
+  // FIC-19 --------------------------------------------------------------------
+  await check("FIC-19 o assistente cria uma ficha Shadowlords e grava `sistema` sem digitação", async () => {
+    const { SYSTEM_STARTERS } = await import("../shared/rules/system-starters.ts");
+    const starter = SYSTEM_STARTERS.find((item) => item.id === "shadowlords");
+    const [model] = await world.must(dono.token, "system_templates", { method: "POST", body: {
+      campaign_id: campaign.id, owner_id: dono.id, name: starter.template.name, version: starter.template.version,
+      status: "approved", approved_at: new Date().toISOString(), schema: starter.template,
+    } });
+    const page = playerPage;
+    await openSheets(page, campaign.id);
+    await page.getByRole("button", { name: "Criar personagem", exact: true }).click();
+    const wizard = page.locator("section[aria-labelledby=sheet-wizard-title]");
+    const next = () => wizard.getByRole("button", { name: "Continuar" }).click();
+    await wizard.getByRole("button", { name: new RegExp(starter.template.name.slice(0, 11)) }).click();
+    await next();
+    // Os bônus condicionais abrem um diálogo: escolhe o primeiro de cada grupo.
+    const settle = async () => {
+      await page.waitForTimeout(600);
+      const dialog = page.locator("dialog[open]");
+      if (!(await dialog.count())) return;
+      for (const group of await dialog.locator("fieldset").all()) await group.locator("input[type=radio]").first().check();
+      await dialog.getByRole("button", { name: /Confirmar|Escolher depois/ }).click();
+    };
+    const heading = () => wizard.locator("h3").first().textContent();
+    for (let guard = 0; guard < 14; guard += 1) {
+      const title = await heading();
+      if (/Revis/.test(title)) break;
+      if (/Retrato/.test(title)) {
+        await wizard.locator('input[type="file"]').setInputFiles({ name: "retrato.png", mimeType: "image/png", buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 64, height: 64 } }) });
+        await page.getByText("Foto enviada.").waitFor();
+      } else {
+        // Atributos 10: modificador de Sabedoria zero, para as escolhas de origem serem previsíveis.
+        if (/Atributos/.test(title)) for (const number of await wizard.locator("article input[type=number]").all()) await number.fill("10");
+        else for (const roll of await wizard.getByRole("button", { name: /^Rolar/ }).all()) { await roll.click(); await settle(); }
+        const name = wizard.locator("#sheet-character-name");
+        if (await name.count()) await name.fill("ficb-Assistente");
+        for (const select of await wizard.locator("article select").all()) {
+          if (!(await select.inputValue())) await select.selectOption({ index: 1 });
+          await settle();
+        }
+        for (const box of await wizard.locator("article input[type=text][required], article textarea[required]").all()) if (!(await box.inputValue())) await box.fill("x");
+      }
+      await next();
+      await settle();
+      if ((await heading()) === title) throw new Error(`parado em ${title}: ${(await wizard.locator("article").innerText()).replace(/\n+/g, " / ").slice(0, 2500)}`);
+    }
+    await wizard.getByRole("button", { name: "Concluir e importar para a mesa" }).click();
+    await page.getByText(/Ficha salva e selecionada/).first().waitFor().catch(async (error) => {
+      await page.screenshot({ path: join(shots, "fic19-travou.png"), fullPage: true });
+      console.log("TRAVOU", (await page.locator(".sheet-feedback, [role=status], [role=alert], p[aria-live]").allInnerTexts()).join(" || ").slice(0, 2000));
+      throw error;
+    });
+    // Releitura por outra requisição, com a sessão do próprio jogador.
+    const [stored] = await rows(`character_sheets?campaign_id=eq.${campaign.id}&name=eq.ficb-Assistente&select=*`);
+    assert.equal(stored.template_id, model.id);
+    assert.equal(stored.values.sistema, "Shadowlords");
+    console.log("GRAVADO", JSON.stringify({ sistema: stored.values.sistema, pv_dado: stored.values.pv_dado, ocupacao: stored.values.ocupacao, versao: stored.version }));
+    if (shots) await page.screenshot({ path: join(shots, "fic19-assistente.png"), fullPage: true });
+  });
 }
 
 let crashed = null;
