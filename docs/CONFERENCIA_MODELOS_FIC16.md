@@ -21,8 +21,8 @@ Fonte: Companion pt-BR (Galápagos, 2021), 68 páginas; a página do PDF é a im
 | Humanidade inicial | 7 | 7 | 66 | Confere |
 | Potência de Sangue | 14–16: 0; 12–13: 1; 10–11: 2 | igual | 66 | Confere |
 | Humanidade do ancilla | −1 | −1 | 66 | Confere (corrigido no FIC-15) |
-| Vantagens e Defeitos do ancilla | 7 e 2 | +2 e +2 | 66 | Diverge; regra pronta em TS e Python, falta SQL |
-| Sangue-Ralo: Qualidades e Defeitos próprios | contam nos 7 e 2 | 1 a 3, em igual número, à parte | 66 | Diverge; regra pronta em TS e Python, falta SQL |
+| Vantagens e Defeitos do ancilla | 7 e 2 | +2 e +2 | 66 | Confere (regra em TS, Python e SQL) |
+| Sangue-Ralo: Qualidades e Defeitos próprios | contam nos 7 e 2 | 1 a 3, em igual número, à parte | 66 | Confere (regra em TS, Python e SQL) |
 | XP inicial de neófito e ancilla | orientação na criação; o narrador concede | 15 e 35 | 66 | Confere |
 | XP: Atributo, Habilidade, especialização | novo×5, novo×3, 3 | igual | 66 | Confere |
 | XP: Disciplina de clã, externa, Caitiff | novo×5, ×7, ×6 | igual | 66 | Confere |

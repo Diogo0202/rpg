@@ -4,7 +4,7 @@ import { HUNTER_EDGE_NAMES, HUNTER_LIMITS, HUNTER_PERKS } from "./hunter-traits.
 import { ONE_RING_META_CURRENCIES, ONE_RING_STEPS } from "./one-ring-rules.ts";
 import type { GrantCase, MetaCurrency, SheetField, SheetTemplate } from "./sheet-template.ts";
 import { V5_SHEET_EXTRA_IDS, v5SheetFields } from "./v5-sanguine.ts";
-import { V5_ADVANTAGE_RULES, V5_CLAN_CASES, V5_CLAN_GENERATION_RULE, V5_DISCIPLINES, V5_INITIAL_DISCIPLINE_CASES, V5_POTENCY_BY_GENERATION, V5_POWER_SOURCES, V5_PREDATOR_CASES, V5_PREDATOR_NAMES, V5_RITUAL_SOURCES, v5SpecialtyRule } from "./v5-creation-data.ts";
+import { V5_ADVANTAGE_RULES, V5_CLAN_CASES, V5_CLAN_GENERATION_RULE, V5_CONVICTION_RULE, V5_DISCIPLINES, V5_INITIAL_DISCIPLINE_CASES, V5_POTENCY_BY_GENERATION, V5_POWER_SOURCES, V5_PREDATOR_CASES, V5_PREDATOR_NAMES, V5_RITUAL_SOURCES, v5SpecialtyRule, withV5CompanionPoints } from "./v5-creation-data.ts";
 import { V3_ABILITY_GROUPS, V3_ATTRIBUTE_GROUPS, V3_BACKGROUNDS, V3_CLAN_WEAKNESSES, V3_CLANS, V3_DISCIPLINES, V3_MERIT_FLAW_RULES, V3_PATH_NAMES, V3_PATH_VIRTUES, V3_PRIORITY_RULE, V3_SECTS, V3_SPECIALTY_RULE } from "./v3-creation-data.ts";
 import { SOTDL_AFFLICTIONS, SOTDL_ANCESTRIES, SOTDL_ANCESTRY_BASE, SOTDL_ANCESTRY_CASES, SOTDL_ANCESTRY_CHOICE_FIELD, SOTDL_ANCESTRY_FIELDS, SOTDL_ATTRIBUTES, SOTDL_FAITHS } from "./sotdl-creation-data.ts";
 import { SHADOWLORDS_ATTRIBUTES, SHADOWLORDS_OCCUPATIONS, SHADOWLORDS_ORIGINS, SHADOWLORDS_SKILLS } from "./shadowlords-creation-data.ts";
@@ -251,7 +251,8 @@ vampire.template.creation_rules = [
     fields: V5_DISCIPLINES.map(([id]) => id), sources: V5_POWER_SOURCES },
   { type: "power_picks", id: "rituais_iniciais", label: "Rituais", collection: "rituais",
     fields: ["disc_feiticaria"], sources: V5_RITUAL_SOURCES },
-  ...V5_ADVANTAGE_RULES,
+  ...withV5CompanionPoints(V5_ADVANTAGE_RULES),
+  V5_CONVICTION_RULE,
   V5_CLAN_GENERATION_RULE,
   v5SpecialtyRule(v5Skills),
 ];

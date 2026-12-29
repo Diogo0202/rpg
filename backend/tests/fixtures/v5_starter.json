@@ -4915,7 +4915,38 @@
       ]
      }
     ],
-    "allow_homebrew": false
+    "allow_homebrew": false,
+    "points_by": {
+     "field": "geracao",
+     "bands": [
+      {
+       "min": 10,
+       "max": 11,
+       "add": {
+        "points": 2
+       }
+      }
+     ]
+    },
+    "set_aside": {
+     "field": "cla",
+     "equals": [
+      "Sangue-Ralo"
+     ],
+     "names": [
+      "Camaradas Anarquistas",
+      "Contato na Camarilla",
+      "Sangue Encadeador",
+      "Bebedor Diurno",
+      "Afinidade de Disciplina",
+      "Semblante Vivo",
+      "Alquimista Sangue-Ralo",
+      "Resiliência Vampírica"
+     ],
+     "min": 1,
+     "max": 3,
+     "same_count_as": "defeitos_pontos"
+    }
    },
    {
     "type": "collection_points",
@@ -5196,7 +5227,50 @@
       ]
      }
     ],
-    "allow_homebrew": false
+    "allow_homebrew": false,
+    "points_by": {
+     "field": "geracao",
+     "bands": [
+      {
+       "min": 10,
+       "max": 11,
+       "add": {
+        "points": 2
+       }
+      }
+     ]
+    },
+    "set_aside": {
+     "field": "cla",
+     "equals": [
+      "Sangue-Ralo"
+     ],
+     "names": [
+      "Dentes de Leite",
+      "Temperamento Bestial",
+      "Marcado pela Camarilla",
+      "Maldição de Clã",
+      "Carne Morta",
+      "Fragilidade Mortal",
+      "Rejeitado pelos Anarquistas",
+      "Dependência de Vitae"
+     ],
+     "min": 1,
+     "max": 3,
+     "same_count_as": "vantagens_pontos"
+    }
+   },
+   {
+    "type": "min_filled",
+    "id": "v5_conviccoes",
+    "label": "Convicções",
+    "targets": [
+     "conviccao_1",
+     "conviccao_2",
+     "conviccao_3"
+    ],
+    "min": 1,
+    "fields": []
    },
    {
     "type": "select_ranges",

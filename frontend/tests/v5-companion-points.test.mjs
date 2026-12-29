@@ -38,3 +38,9 @@ test("a criação mostra quem concede o XP inicial, na etapa de Recursos", () =>
   assert.match(stepHelp("vampire-v5", "resources"), /15 XP.*35.*narrador concede/);
   assert.match(stepHelp("vampire-v5", "story"), /uma a três Convicções/);
 });
+
+test("o modelo base V5 cobra ancilla, Sangue-Ralo e Convicção", () => {
+  const rules = SYSTEM_STARTERS.find((item) => item.id === "vampire-v5").template.creation_rules;
+  for (const expected of fixture.rules) assert.deepEqual(JSON.parse(JSON.stringify(rules.find((rule) => rule.id === expected.id))), expected);
+  assert.ok(rules.some((rule) => rule.type === "min_filled" && rule.id === "v5_conviccoes"));
+});

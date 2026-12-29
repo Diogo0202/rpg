@@ -210,8 +210,6 @@ export const V5_CONVICTION_RULE: MinFilledRule = {
 /** Choices the table should confirm against its books. */
 export const V5_REVIEW_RULES = [
   "Sangue-Ralo com predador Sanguessuga é recusado (Potência de Sangue dos Sangue-Ralo fica em 0).",
-  "Ancilla (10ª e 11ª geração) ganha 2 pontos de Vantagens e 2 de Defeitos (Companion, p. 66); o modelo ainda exige 7 e 2.",
-  "Sangue-Ralo pede 1 a 3 Qualidades próprias e o mesmo número de Defeitos, fora dos 7 e 2 (Companion, p. 66); o modelo ainda os conta nos 7 e 2.",
 ];
 
 const powers = (...levels: string[][]) => levels.flatMap((names, index) => names.map((name) => ({ name, level: index + 1 })));
