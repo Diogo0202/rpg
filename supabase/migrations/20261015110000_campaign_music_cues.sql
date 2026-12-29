@@ -1,4 +1,4 @@
-﻿create table public.campaign_music_cues (
+create table public.campaign_music_cues (
   id uuid primary key default gen_random_uuid(),
   campaign_id uuid not null references public.campaigns(id) on delete cascade,
   session_id uuid,

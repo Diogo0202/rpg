@@ -1,4 +1,4 @@
-﻿-- Sincronia de musica da mesa: o que o narrador esta tocando, visivel a todos os membros.
+-- Sincronia de musica da mesa: o que o narrador esta tocando, visivel a todos os membros.
 create table public.campaign_now_playing (
   campaign_id uuid primary key references public.campaigns(id) on delete cascade,
   context_uri text check (context_uri is null or context_uri ~ '^spotify:(playlist|album):[0-9A-Za-z]{22}$'),

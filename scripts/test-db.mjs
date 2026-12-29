@@ -46,7 +46,10 @@ export async function createTestDatabase({ through } = {}) {
     .filter((name) => name.endsWith(".sql") && (!through || name <= through)).sort();
   for (const file of files) {
     try {
-      await db.exec((await readFile(path.join(root, "supabase/migrations", file), "utf8")).replace(/^\uFEFF/, ""));
+      const sql = await readFile(path.join(root, "supabase/migrations", file), "utf8");
+      // O Supabase hospedado recusa o BOM com erro de sintaxe; o teste precisa falhar junto.
+      if (sql.startsWith("\uFEFF")) throw new Error("arquivo começa com BOM; salve em UTF-8 sem BOM");
+      await db.exec(sql);
     } catch (error) {
       await db.close();
       throw new Error(`Migration ${file}: ${error.message}`, { cause: error });
