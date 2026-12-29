@@ -21,6 +21,11 @@ import {
   V5Fields,
   type InputSetter,
 } from "./dice/dice-views";
+import {
+  ShadowlordsAftermath,
+  ShadowlordsFields,
+  isShadowlordsSheet,
+} from "./dice/shadowlords-views";
 import { useRollHistory } from "./dice/use-roll-history";
 import { useSheetProbability } from "./dice/use-sheet-probability";
 
@@ -35,6 +40,7 @@ export function DicePanel() {
   const [mode, setMode] = useState<RollMode>("expression");
   const [inputs, setInputs] = useState<DiceInputs>(INITIAL_INPUTS);
   const [selectedSheetId, setSelectedSheetId] = useState("");
+  const [shadowlordsSheetId, setShadowlordsSheetId] = useState("");
   const [contextTag, setContextTag] = useState("");
   const [lastRoll, setLastRoll] = useState<{ roll: DiceRoll; context: RollContext } | null>(null);
   const [trayRoll, setTrayRoll] = useState<DiceRoll | null>(null);
@@ -45,6 +51,12 @@ export function DicePanel() {
   const selectedSheet = connectedSheets.find((sheet) => sheet.id === selectedSheetId);
   const linkedId = selectedSheet?.id ?? "";
   const linkedHunger = selectedSheet?.data.values.fome;
+
+  // The Shadowlords roller is offline, so local sheets prefill it too.
+  const shadowlordsSheets =
+    mode === "shadowlords"
+      ? (nexus?.list<SheetData>("character_sheets") ?? []).filter(isShadowlordsSheet)
+      : [];
 
   useEffect(() => {
     if (linkedId) setInputs((prior) => ({ ...prior, hunger: String(linkedHunger) }));
@@ -142,6 +154,15 @@ export function DicePanel() {
           {mode === "v5" && (
             <V5Fields inputs={inputs} set={set} sheets={connectedSheets} selectedSheetId={selectedSheetId} onSelectSheet={setSelectedSheetId} contextTag={contextTag} onContextTag={setContextTag} />
           )}
+          {mode === "shadowlords" && (
+            <ShadowlordsFields
+              inputs={inputs}
+              set={set}
+              sheets={shadowlordsSheets}
+              selectedSheetId={shadowlordsSheetId}
+              onSelectSheet={setShadowlordsSheetId}
+            />
+          )}
           <label className="block text-sm font-semibold text-ink">
             Rótulo opcional
             <input className="field-input mt-1" value={inputs.label} onChange={(event) => set("label", event.target.value)} maxLength={LABEL_LIMIT} placeholder={mode === "v5" ? "V5 local" : "Ataque, teste…"} />
@@ -156,9 +177,21 @@ export function DicePanel() {
             </p>
           )}
         </form>
-        {lastRoll && <DiceRollStage roll={lastRoll.roll} context={lastRoll.context} reducedMotion={trayRoll === lastRoll.roll ? true : undefined} />}
+        {lastRoll && (
+          <DiceRollStage
+            roll={lastRoll.roll}
+            context={lastRoll.context}
+            reducedMotion={trayRoll === lastRoll.roll ? true : undefined}
+          />
+        )}
         {attack && inputs.mmAction === "attack" && (
           <Btn type="button" variant="outline" className="mt-3" onClick={passToResistance}>Preparar salvamento do alvo</Btn>
+        )}
+        {lastRoll && (
+          <ShadowlordsAftermath
+            roll={lastRoll.roll}
+            sheet={shadowlordsSheets.find((sheet) => sheet.id === shadowlordsSheetId)}
+          />
         )}
         {trayRoll && <DiceTray3D roll={trayRoll} onDone={() => setTrayRoll(null)} />}
         {mode === "v5" && <LocalChances comparison={comparison} />}

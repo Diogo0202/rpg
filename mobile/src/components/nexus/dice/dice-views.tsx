@@ -291,6 +291,13 @@ function HistoryEntry({ entry }: { entry: DiceRoll }) {
         </p>
       )}
       {entry.mm && <p className="text-sm text-ink">{entry.mm.verdict}</p>}
+      {entry.shadowlords && (
+        <p className="text-sm text-ink">
+          {"success" in entry.shadowlords
+            ? `${entry.shadowlords.success ? "Sucesso" : "Falha"} contra ${entry.shadowlords.target}`
+            : entry.shadowlords.verdict}
+        </p>
+      )}
       {entry.sotdl && (
         <p className="text-sm text-ink">
           {entry.sotdl.critical ? "Crítico" : entry.sotdl.success ? "Sucesso" : "Falha"} contra {entry.sotdl.target}

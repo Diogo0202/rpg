@@ -100,3 +100,13 @@ test("affiliate component marks links as sponsored and shows a visible disclosur
   assert.match(source, /AFFILIATE_DISCLOSURE/);
   assert.doesNotMatch(source, /onClick|sendBeacon|fetch\(/);
 });
+
+test("Shadowlords (CC BY-NC-SA) stays out of affiliate links and ad pages", async () => {
+  const env = { NEXT_PUBLIC_AMAZON_AFFILIATE_TAG: "rpgatlas-20", NEXT_PUBLIC_DRIVETHRURPG_AFFILIATE_ID: "4321" };
+  assert.doesNotMatch(JSON.stringify(AFFILIATE_SYSTEMS), /shadowlords/i);
+  assert.deepEqual(affiliateLinks("shadowlords", env), []);
+  for (const path of Object.keys(AD_ROUTE_FORMATS)) {
+    const source = await readFile(new URL(`../app${path === "/" ? "" : path}/page.tsx`, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /shadowlords|system-credit/i, path);
+  }
+});

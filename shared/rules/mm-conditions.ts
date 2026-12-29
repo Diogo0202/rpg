@@ -1,3 +1,5 @@
+import type { StateFxId } from "../state-fx/types.ts";
+
 /** Condições básicas e combinadas do Módulo Básico (3ª edição), páginas 18 a 20 do PDF, sem "Normal". */
 export type MmCondition = {
   id: string;
@@ -6,14 +8,15 @@ export type MmCondition = {
   includes: string[];
   /** Condições que esta sobrepõe. */
   replaces: string[];
-  /** Id da animação em shared/condition-fx/catalog.ts. */
-  fx: string;
+  /** Id da animação em shared/state-fx/catalog.ts. */
+  fx: StateFxId;
   page: number;
 };
 
-// O id da condição é o da animação, menos em Atordoado: "stunned" pertence ao pacote anterior de Estados.
+// O id da condição é o da folha em scripts/condition-fx, menos nestas três.
+const OTHER_FX: Record<string, StateFxId> = { stunned: "reeling", blinded: "cego", paralyzed: "paralisado" };
 const condition = (id: string, name: string, page: number, includes: string[] = [], replaces: string[] = []): MmCondition =>
-  ({ id, name, includes, replaces, fx: id === "stunned" ? "reeling" : id, page });
+  ({ id, name, includes, replaces, fx: OTHER_FX[id] ?? (id as StateFxId), page });
 
 export const MM_CONDITIONS: readonly MmCondition[] = [
   condition("stunned", "Atordoado", 18, [], ["dazed"]),

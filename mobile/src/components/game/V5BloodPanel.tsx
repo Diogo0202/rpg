@@ -7,6 +7,7 @@ import {
   type BloodEvent, type BloodResponse, type BloodState, type FrenzyKind,
 } from "@/lib/game/table-rules";
 import { Btn, Panel } from "@/components/nexus/ui";
+import { StateFxIcon } from "@/components/nexus/StateFx";
 import { DiceRow, Field, History, StatusLine, formatWhen, inputClass } from "./TableUi";
 import { useOperationIds, type TableApi } from "./useTableApi";
 
@@ -97,7 +98,7 @@ export function V5BloodPanel({ sheet, api }: { sheet: Sheet; api: TableApi }) {
         {state && potency ? <div className="space-y-1 text-sm text-ink">
           <p>Surto <b>+{potency.surge} dados</b> · Remendar <b>{potency.mend}</b> · Bônus de Poder <b>+{potency.power_bonus}</b></p>
           <p>Rerrolagem de Rouse <b>{potency.rouse_reroll_level ? `poderes até nível ${potency.rouse_reroll_level}` : "nenhuma"}</b> · Severidade da Perdição <b>{potency.bane_severity}</b></p>
-          <p>Fome <b>{state.hunger}/5</b> · Humanidade <b>{state.humanity}</b> · Manchas <b>{state.stains}</b> · Vontade <b>{state.willpower_current}</b>{state.in_torpor ? <> · <b>Em Torpor</b></> : null}</p>
+          <p>Fome <b>{state.hunger}/5</b> · Humanidade <b>{state.humanity}</b> · Manchas <b>{state.stains}</b> · Vontade <b>{state.willpower_current}</b>{state.in_torpor ? <> · <b>Em Torpor</b></> : null}{state.in_torpor ? <StateFxIcon id="torpor" /> : state.hunger >= 5 ? <StateFxIcon id="faminto" /> : null}</p>
         </div> : <p className="text-sm text-ink-muted" aria-live="polite">{loading ? "Lendo o Sangue…" : offline ? "Sem conexão: o estado do Sangue aparece ao reconectar." : "Estado do Sangue indisponível."}</p>}
       </Panel>
 

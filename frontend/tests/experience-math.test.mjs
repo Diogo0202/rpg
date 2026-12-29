@@ -3,17 +3,19 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
-  EXPERIENCE_COST_TABLES, EXPERIENCE_TRAIT_CATEGORIES, advanceCost, itemDots, purchasableTraits, quoteAdvance, resolveAdvanceCategory,
+  EXPERIENCE_COST_TABLES, EXPERIENCE_TRAIT_CATEGORIES, advanceCost, attributeModifier, itemDots, purchasableTraits, quoteAdvance,
+  remainingItems, resolveAdvanceCategory, shadowlordsAdvanceNote,
 } from "../../shared/rules/experience-math.ts";
+import { evaluateFormula } from "../../mobile/src/lib/formula.ts";
 import { SYSTEM_STARTERS } from "../../shared/rules/system-starters.ts";
 
 // F4 follow-up (20261029140100) maps the Hunter Edge/Perk categories to `triunfos`/`distincoes`.
-const migration = ["20261029140000_experience_advances.sql", "20261029140100_hunter_experience_edge_fields.sql"]
+const migration = ["20261029140000_experience_advances.sql", "20261029140100_hunter_experience_edge_fields.sql", "20261228120000_shadowlords_experience.sql"]
   .map((name) => readFileSync(new URL(`../../supabase/migrations/${name}`, import.meta.url), "utf8")).join("\n");
 const starter = (id) => SYSTEM_STARTERS.find((entry) => entry.id === id).template;
 
 test("cost tables mirror experience_cost_rules in the migration", () => {
-  const seeded = [...migration.matchAll(/\('([a-z0-9-]+)', '([a-z_]+)', '(new|current|flat|level|per_dot)', (\d+), (null|\d+), '([^']+)'\)/g)]
+  const seeded = [...migration.matchAll(/\('([a-z0-9-]+)', '([a-z_]+)', '(new|current|flat|level|per_dot)', (\d+), (null|\d+), '([^']+)'(?:, (?:true|false))?\)/g)]
     .map(([, system, category, basis, multiplier, newCost, label]) => ({ system, category, basis, multiplier: Number(multiplier), newCost: newCost === "null" ? null : Number(newCost), label }));
   const mirrored = Object.entries(EXPERIENCE_COST_TABLES).flatMap(([system, rules]) =>
     Object.entries(rules).map(([category, rule]) => ({ system, category, basis: rule.basis, multiplier: rule.multiplier, newCost: rule.newCost, label: rule.label })));
@@ -99,4 +101,45 @@ test("quotes check levels, limits and collection items", () => {
   assert.throws(() => quoteAdvance(v5, { especialidades: ["Briga (Socos)"] }, "especialidades", 1, "Briga (Socos)"), /já está/);
   assert.equal(itemDots("Rebanho 3"), 3);
   assert.equal(itemDots("Aliados •••"), 3);
+});
+
+const shadowlords = () => starter("shadowlords");
+
+test("Shadowlords sells the five advances at the book price", () => {
+  const template = shadowlords();
+  const skills = template.fields.find((field) => field.id === "habilidades").item_options;
+  const values = { forca: 12, mod_xp_forca: 0, pv_xp: 0, defesa_xp: 0, habilidades: [skills[0]] };
+  assert.equal(quoteAdvance(template, values, "pv_xp", 1).cost, 1);
+  assert.equal(quoteAdvance(template, values, "habilidades", 1, skills[1]).cost, 2);
+  assert.equal(quoteAdvance(template, values, "defesa_xp", 1).cost, 3);
+  assert.equal(quoteAdvance(template, values, "forca", 13).cost, 4);
+  assert.equal(quoteAdvance(template, values, "mod_xp_forca", 1).cost, 5);
+  assert.equal(quoteAdvance(template, values, "forca", 14).cost, 8, "per level bought");
+  assert.throws(() => quoteAdvance(template, values, "forca", 21), /limite|cinco/);
+  assert.throws(() => quoteAdvance(template, values, "habilidades", 1, "Voar"), /lista/);
+  assert.throws(() => quoteAdvance(template, values, "habilidades", 1, skills[0]), /já está/);
+  assert.equal(remainingItems(template, values, "habilidades").length, skills.length - 1);
+  assert.equal(remainingItems(template, values, "forca"), null);
+  assert.equal(purchasableTraits(template).length, 15);
+});
+
+test("Shadowlords preview shows the modifier and the cheaper attribute", () => {
+  const template = shadowlords();
+  assert.deepEqual([12, 13, 15, 16].map(attributeModifier), [0, 1, 1, 2]);
+  assert.deepEqual(shadowlordsAdvanceNote(template, { forca: 12 }, "forca", 13),
+    { text: "Força 12 → 13: modificador 0 → +1", warning: "" });
+  assert.equal(shadowlordsAdvanceNote(template, { forca: 12 }, "mod_xp_forca", 1).warning, "Subir Força para 13 custa 4 XP e dá o mesmo +1.");
+  assert.equal(shadowlordsAdvanceNote(template, { forca: 15, maldicao_forca: -1 }, "mod_xp_forca", 1).text, "Modificador de Força: 0 → +1");
+  assert.match(shadowlordsAdvanceNote(template, { forca: 15 }, "mod_xp_forca", 1).warning, /para 16/);
+  assert.equal(shadowlordsAdvanceNote(template, { forca: 14 }, "mod_xp_forca", 1).warning, "");
+  assert.equal(shadowlordsAdvanceNote(template, { forca: 12 }, "pv_xp", 1), null);
+  assert.equal(shadowlordsAdvanceNote(starter("vampire-v5"), { forca: 2 }, "forca", 3), null);
+});
+
+test("buying 1 PV raises pv_max in the Shadowlords sheet", () => {
+  const expression = shadowlords().fields.find((field) => field.id === "pv_max").expression;
+  const pvMax = (pv_xp) => evaluateFormula(expression, {
+    pv_dado: 9, pv_xp, mod_forca: 0, mod_agilidade: 1, mod_saude: 0, mod_inteligencia: 0, mod_sabedoria: 0, mod_personalidade: 0,
+  }).value;
+  assert.deepEqual([pvMax(0), pvMax(1)], [10, 11]);
 });

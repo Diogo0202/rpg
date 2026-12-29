@@ -11,6 +11,8 @@ import { useNexus, type Entity } from "@/lib/nexus/store";
 import { FieldInput } from "./FieldInput";
 import { XP_FIELD } from "@/lib/game/table-rules";
 import { InventoryEditor } from "./InventoryEditor";
+import { SystemCredit } from "./SystemCredit";
+import { sheetStatesOf, StateFxList, StateFxPortrait } from "./StateFx";
 import { Btn, Panel } from "./ui";
 
 export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
@@ -24,12 +26,18 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
   const [removed, setRemoved] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const formulas = computeFormulas(template, values);
+  // Saved data, not the draft: the block must not move the form while the person edits it.
+  const states = sheetStatesOf(sheet.data);
   const prepared = () => {
     const result = prepareSheetValues(template, values, name);
     setErrors(result.errors); focusSheetError("edit", result.errors);
     return Object.keys(result.errors).length ? null : result;
   };
   return <div className="space-y-4">
+    {states.length > 0 && <div className="parchment flex items-center gap-3 p-3">
+      <StateFxPortrait states={states} size={96}><span aria-hidden="true" className="grid size-[52px] place-items-center rounded-full bg-secondary text-xl font-semibold text-secondary-foreground">{sheet.data.name.trim().charAt(0).toUpperCase()}</span></StateFxPortrait>
+      <StateFxList states={states} label="Estados do personagem" />
+    </div>}
     <form onSubmit={async (event) => {
       event.preventDefault(); const result = prepared(); if (!result) return;
       setBusy(true);
@@ -67,5 +75,6 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
     </form>
     {sheet.data.system_key==="one-ring" && <Panel title="Lembretes de combate e Sombra"><ul>{oneRingReminders(values).map(note=><li key={note.id}>{note.text} (p. {note.page})</li>)}</ul></Panel>}
     <InventoryEditor sheetId={sheet.id} />
+    <SystemCredit systemKey={sheet.data.system_key} />
   </div>;
 }

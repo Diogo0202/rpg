@@ -1,18 +1,20 @@
 /**
  * EXP-02: custos de XP por sistema. Espelho exato das tabelas
  * experience_cost_rules e experience_trait_categories da migration
- * supabase/migrations/20261029140000_experience_advances.sql — o banco
+ * supabase/migrations/20261029140000_experience_advances.sql (Shadowlords em
+ * 20261228120000_shadowlords_experience.sql) — o banco
  * recalcula o custo em purchase_advance e este arquivo só serve para a prévia.
  * tests/experience-math.test.mjs compara as duas listas.
  *
- * TODOS os números estão marcados para conferência no livro.
+ * Os números de Vampiro e Caçador estão marcados para conferência no livro.
  */
 
-export type ExperienceSystem = "vampire-v5" | "vampire-v3" | "hunter";
+export type ExperienceSystem = "vampire-v5" | "vampire-v3" | "hunter" | "shadowlords";
 export type CostBasis = "new" | "current" | "flat" | "level" | "per_dot";
 export type AdvanceCategory =
   | "attribute" | "skill" | "specialty" | "clan_discipline" | "out_of_clan_discipline" | "caitiff_discipline"
-  | "ritual" | "formula" | "advantage" | "blood_potency" | "virtue" | "humanity" | "willpower" | "edge" | "perk";
+  | "ritual" | "formula" | "advantage" | "blood_potency" | "virtue" | "humanity" | "willpower" | "edge" | "perk"
+  | "hit_points" | "defense" | "modifier";
 export type CostRule = { basis: CostBasis; multiplier: number; newCost: number | null; label: string };
 
 const rule = (basis: CostBasis, multiplier: number, label: string, newCost: number | null = null): CostRule => ({ basis, multiplier, newCost, label });
@@ -51,6 +53,14 @@ export const EXPERIENCE_COST_TABLES: Record<ExperienceSystem, Partial<Record<Adv
     perk: rule("flat", 3, "Perk"),
     advantage: rule("per_dot", 3, "Vantagem"),
   },
+  // Shadowlords Mini System 3ª edição, página 63.
+  shadowlords: {
+    hit_points: rule("per_dot", 1, "Ponto de Vida"),
+    skill: rule("flat", 2, "Habilidade"),
+    defense: rule("per_dot", 3, "Defesa"),
+    attribute: rule("per_dot", 4, "Atributo"),
+    modifier: rule("per_dot", 5, "Modificador"),
+  },
 };
 
 const V5_ATTRIBUTES = ["forca", "destreza", "vigor", "carisma", "manipulacao", "autocontrole", "inteligencia", "raciocinio", "resolucao"];
@@ -70,6 +80,8 @@ const HUNTER_SKILLS = ["armas_brancas", "armas_de_fogo", "atletismo", "briga", "
   "financas", "furtividade", "intimidacao", "investigacao", "ladroagem", "lideranca", "manha", "medicina", "ocultismo", "oficios",
   "percepcao", "performance", "persuasao", "politica", "empatia", "sobrevivencia", "subterfugio", "tecnologia"];
 
+const SHADOWLORDS_ATTRIBUTE_IDS = ["forca", "agilidade", "saude", "inteligencia", "sabedoria", "personalidade"];
+
 /** "discipline" é resolvida pelo clã da ficha em clan / out_of_clan / caitiff. */
 export type TraitCategory = AdvanceCategory | "discipline";
 const tag = (ids: string[], category: TraitCategory) => Object.fromEntries(ids.map((id) => [id, category])) as Record<string, TraitCategory>;
@@ -87,6 +99,10 @@ export const EXPERIENCE_TRAIT_CATEGORIES: Record<ExperienceSystem, Record<string
   hunter: {
     ...tag(V5_ATTRIBUTES, "attribute"), ...tag(HUNTER_SKILLS, "skill"),
     especialidades: "specialty", vantagens: "advantage", triunfos: "edge", distincoes: "perk",
+  },
+  shadowlords: {
+    ...tag(SHADOWLORDS_ATTRIBUTE_IDS, "attribute"), ...tag(SHADOWLORDS_ATTRIBUTE_IDS.map((id) => `mod_xp_${id}`), "modifier"),
+    pv_xp: "hit_points", habilidades: "skill", defesa_xp: "defense",
   },
 };
 
@@ -109,7 +125,10 @@ export function advanceCost(costRule: CostRule, from: number, to: number): numbe
   return total;
 }
 
-type TemplateLike = { system_key?: string | null; fields?: Array<{ id: string; kind: string; max?: number | null }>; creation_rules?: unknown[] | null };
+type TemplateLike = {
+  system_key?: string | null; creation_rules?: unknown[] | null;
+  fields?: Array<{ id: string; kind: string; label?: string; max?: number | null; item_options?: string[] | null }>;
+};
 
 function clanDisciplines(template: TemplateLike, clan: string): string[] {
   const out: string[] = [];
@@ -173,6 +192,8 @@ export function quoteAdvance(
     const name = costRule.basis === "per_dot" ? itemBase(itemName) : itemName.trim();
     if (!name || name.length > 120) throw new RangeError("Informe o nome do item (até 120 caracteres).");
     const items = Array.isArray(values[trait]) ? (values[trait] as unknown[]).filter((item): item is string => typeof item === "string") : [];
+    // O banco recusa na gravação (gatilho de item_options); a prévia avisa antes.
+    if (field.item_options && !field.item_options.includes(name)) throw new RangeError("Escolha um item da lista do modelo.");
     let from = 0;
     if (costRule.basis === "per_dot") {
       const existing = items.find((item) => itemBase(item).toLowerCase() === name.toLowerCase());
@@ -193,6 +214,44 @@ export function quoteAdvance(
   if (target - from > 5) throw new RangeError("Compre no máximo cinco níveis de uma vez.");
   if (target > maximum) throw new RangeError(`O limite deste traço é ${maximum}.`);
   return { category, label: costRule.label, basis: costRule.basis, from, to: target, cost: advanceCost(costRule, from, target), collection: false };
+}
+
+/** Itens ainda não comprados de uma coleção com lista fechada; null quando o nome é livre. */
+export function remainingItems(template: TemplateLike, values: Record<string, unknown>, trait: string): string[] | null {
+  const options = template.fields?.find((entry) => entry.id === trait)?.item_options;
+  if (!options) return null;
+  const owned = Array.isArray(values[trait]) ? values[trait] as unknown[] : [];
+  return options.filter((option) => !owned.includes(option));
+}
+
+/** Shadowlords, página 20: até 12 vale 0, de 13 a 15 vale +1, de 16 em diante vale +2. */
+export function attributeModifier(score: number): number {
+  return Math.floor(score / 13) + Math.floor(score / 16);
+}
+const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
+
+/** Efeito no modificador ao comprar atributo ou modificador; avisa quando o atributo sai mais barato. */
+export function shadowlordsAdvanceNote(
+  template: TemplateLike, values: Record<string, unknown>, trait: string, target: number,
+): { text: string; warning: string } | null {
+  if (template.system_key !== "shadowlords") return null;
+  const id = trait.replace(/^mod_xp_/, "");
+  if (!SHADOWLORDS_ATTRIBUTE_IDS.includes(id)) return null;
+  const read = (key: string) => (typeof values[key] === "number" ? values[key] as number : 0);
+  const score = read(id);
+  if (target <= read(trait)) return null;
+  const name = template.fields?.find((entry) => entry.id === id)?.label ?? id;
+  const current = attributeModifier(score) + read(`mod_xp_${id}`) + read(`maldicao_${id}`);
+  if (trait === id) {
+    const next = current - attributeModifier(score) + attributeModifier(target);
+    return { text: `${name} ${score} → ${target}: modificador ${signed(current)} → ${signed(next)}`, warning: "" };
+  }
+  const cheaper = attributeModifier(score + 1) > attributeModifier(score);
+  const costs = EXPERIENCE_COST_TABLES.shadowlords;
+  return {
+    text: `Modificador de ${name}: ${signed(current)} → ${signed(current + target - read(trait))}`,
+    warning: cheaper ? `Subir ${name} para ${score + 1} custa ${costs.attribute?.multiplier} XP e dá o mesmo +1.` : "",
+  };
 }
 
 /** Traços compráveis do modelo, na ordem dos campos. */

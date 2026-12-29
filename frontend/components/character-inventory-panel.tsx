@@ -6,6 +6,7 @@ import { browserDb, currentUserId } from "../lib/data/browser";
 import * as inventory from "../lib/data/inventory";
 import { approvedTemplateSchema, sheetTemplateId } from "../lib/data/sheets";
 import type { SheetField, FieldValue } from "../../shared/rules/sheet-template";
+import { inventoryPresets, presetDraft, PRESET_GROUPS } from "../../shared/rules/inventory-presets";
 import { CharacterShoppingLists } from "./character-shopping-lists";
 import { DAMAGE_TYPE_LABELS, type DamageType } from "../lib/damage-types";
 import { ATLAS_EQUIPMENT,filterAtlasEquipment,type AtlasEquipmentCategory,type AtlasEra,type AtlasDamageKind } from "../lib/atlas-equipment";
@@ -22,6 +23,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
   const selected = useRef(character?.id); selected.current=character?.id;
   const [items,setItems]=useState<Item[]>([]);
   const [customFields,setCustomFields]=useState<SheetField[]>([]);
+  const [systemKey,setSystemKey]=useState<unknown>(null);
   const [draft,setDraft]=useState<Draft>(empty);
   const [editing,setEditing]=useState<Item|null>(null);
   const [query,setQuery]=useState("");
@@ -65,7 +67,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
   }
 
   useEffect(()=>{
-    setItems([]);setCustomFields([]);setEditing(null);setDraft(empty);setComparison([]);setMessage("");
+    setItems([]);setCustomFields([]);setSystemKey(null);setEditing(null);setDraft(empty);setComparison([]);setMessage("");
   },[campaignId,character?.id]);
 
   useEffect(()=>{
@@ -83,7 +85,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
         if(sheetError||!sheet)throw new Error("Modelo da ficha indisponível.");
         const {data:template,error:templateError}=await approvedTemplateSchema(db,sheet.template_id,campaignId);
         if(templateError||!template)throw new Error("Modelo aprovado indisponível.");
-        if(active)setCustomFields(Array.isArray(template.schema?.inventory_schema)?template.schema.inventory_schema as SheetField[]:[]);
+        if(active){setCustomFields(Array.isArray(template.schema?.inventory_schema)?template.schema.inventory_schema as SheetField[]:[]);setSystemKey(template.schema?.system_key);}
       }catch{if(active)setMessage("Não foi possível carregar o inventário. Confira a conexão e a migration de inventário.");}
     }
     void load();return()=>{active=false;};
@@ -114,6 +116,8 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
   const filtered=items.filter(item=>(category==="all"||item.category===category)&&(!onlyPending||!item.acquired)&&`${item.name} ${item.notes}`.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")));
   const resources=typeof character.values.recursos==="number"?character.values.recursos:null;
   const catalog=filterAtlasEquipment(ATLAS_EQUIPMENT,{query:catalogQuery,category:catalogCategory,era:catalogEra,maxResources:catalogMax,damageKind:catalogDamage}).filter(item=>!onlyFavorites||favorites.includes(item.id));
+
+  const presets=inventoryPresets(systemKey);
 
   return <section className="content inventory-layout" aria-busy={busy}>
     <article className="generation-card">
@@ -167,6 +171,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
       {catalogComparison.length>0&&<div className="inventory-comparison"><h3>Comparação do arsenal</h3>{ATLAS_EQUIPMENT.filter(item=>catalogComparison.includes(item.id)).map(item=><div key={item.id}><b>{item.name}</b><p>Recursos {item.resource_cost} · Dano {item.damage_bonus??"sem valor"} · Proteção {item.protection}</p><p>{item.eras.join(", ")||"Moderna"}</p><p>{item.notes}</p></div>)}</div>}
     </details><h2>{editing?"Editar item":"Adicionar item"}</h2>
       <form onSubmit={save} className="inventory-form">
+        {presets.length>0&&<label>Adicionar do catálogo<select value="" disabled={!canEdit||busy} onChange={event=>{const preset=presets.find(item=>item.name===event.target.value);if(preset){setEditing(null);setDraft({...empty,...presetDraft(preset,customFields)});}}}><option value="">Escolha um item</option>{PRESET_GROUPS.map(([id,label])=><optgroup key={id} label={label}>{presets.filter(item=>item.category===id).map(item=><option key={item.name}>{item.name}</option>)}</optgroup>)}</select></label>}
         <label>Nome<input required maxLength={160} value={draft.name} onChange={event=>setDraft({...draft,name:event.target.value})}/></label>
         <label>Categoria<select value={draft.category} onChange={event=>setDraft({...draft,category:event.target.value as Category})}>{Object.entries(categories).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
         {([ ["quantity","Quantidade",1,999],["resource_cost","Custo em Recursos",0,10],["damage_bonus","Bônus de dano",0,10],["protection","Proteção",0,10],["sort_order","Ordem na lista",0,9999] ] as const).map(([key,label,min,max])=><label key={key}>{label}<input type="number" required min={min} max={max} value={draft[key]} onChange={event=>setDraft({...draft,[key]:Number(event.target.value)})}/></label>)}

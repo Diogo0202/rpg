@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { SheetField, FieldValue } from "../../../../shared/rules/sheet-template.ts";
+import { inventoryPresets, presetDraft, PRESET_GROUPS } from "../../../../shared/rules/inventory-presets.ts";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { createSheetBackup, type BackupInventoryItem } from "@/lib/sheet-backup.ts";
@@ -14,8 +15,9 @@ export function InventoryEditor({ sheetId }: { sheetId: string }) {
   const sheet = get("character_sheets",sheetId);
   const templateId = sheet?.data.template_id;
   const template = typeof templateId==="string"?get("system_templates",templateId):undefined;
-  const schema = template?.data.schema as {inventory_schema?:SheetField[]}|undefined;
+  const schema = template?.data.schema as {inventory_schema?:SheetField[];system_key?:string}|undefined;
   const customFields = Array.isArray(schema?.inventory_schema)?schema.inventory_schema:[];
+  const presets = inventoryPresets(schema?.system_key);
   const items = list<InventoryData>("character_inventory").filter((item) => item.data.sheet_id === sheetId).sort((a,b) => a.data.sort_order - b.data.sort_order);
   const [draft, setDraft] = useState<BackupInventoryItem | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -47,6 +49,7 @@ export function InventoryEditor({ sheetId }: { sheetId: string }) {
       </li>)}
     </ul>}
     {draft && <form className="mt-4 space-y-3 border-t border-border pt-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      {presets.length > 0 && <label className="block text-sm font-semibold text-ink">Adicionar do catálogo<select className="field-input mt-1" value="" onChange={(e) => { const preset = presets.find((item) => item.name === e.target.value); if (preset) { setEditing(null); setDraft({ ...blank, sort_order: items.length, ...presetDraft(preset, customFields) }); } }}><option value="">Escolha um item</option>{PRESET_GROUPS.map(([id, label]) => <optgroup key={id} label={label}>{presets.filter((item) => item.category === id).map((item) => <option key={item.name}>{item.name}</option>)}</optgroup>)}</select></label>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-semibold text-ink">Nome do item<input autoFocus className="field-input mt-1" value={draft.name} maxLength={160} required onChange={(e) => set("name", e.target.value)} /></label>
         <label className="text-sm font-semibold text-ink">Categoria<select className="field-input mt-1" value={draft.category} onChange={(e) => { set("category", e.target.value as BackupInventoryItem["category"]); set("equipped", false); }}>{INVENTORY_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>

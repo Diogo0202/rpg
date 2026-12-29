@@ -91,7 +91,11 @@ export type DieGroup = {
 };
 export type RollTone = "neutral" | "success" | "fail" | "crit" | "messy" | "bestial";
 export type RollSummary = { tone: RollTone; headline: string; detail: string; announce: string };
-export type RollContext = { mode: "expression" | "v5" | "sotdl" | "hunter" | "mm"; hunger?: number; difficulty?: number };
+export type RollContext = {
+  mode: "expression" | "v5" | "sotdl" | "hunter" | "mm" | "shadowlords";
+  hunger?: number;
+  difficulty?: number;
+};
 
 function facesFromLabel(label: string): number | null {
   const match = /^-?\d+d(\d+)$/.exec(label);
@@ -104,7 +108,15 @@ export function buildDiceViews(roll: DiceRoll, ctx: RollContext): DieView[] {
   roll.terms.forEach((term, termIndex) => {
     if (!term.rolls.length) return;
     const faces =
-      ctx.mode === "v5" || ctx.mode === "hunter" ? 10 : ctx.mode === "sotdl" ? (termIndex === 0 ? 20 : 6) : (facesFromLabel(term.label) ?? 0);
+      ctx.mode === "shadowlords"
+        ? 6
+        : ctx.mode === "v5" || ctx.mode === "hunter"
+          ? 10
+          : ctx.mode === "sotdl"
+            ? termIndex === 0
+              ? 20
+              : 6
+            : (facesFromLabel(term.label) ?? 0);
     term.rolls.forEach((value, index) => {
       const hunger = ctx.mode === "hunter" ? termIndex === 1 : ctx.mode === "v5" && index < (ctx.hunger ?? roll.pool?.hungerDice.length ?? 0);
       let tone: DieTone = "neutral";
@@ -116,7 +128,7 @@ export function buildDiceViews(roll: DiceRoll, ctx: RollContext): DieView[] {
         if (value === 10) tone = "crit";
         else if (value === 1 && hunger) tone = "bestial";
         else if (value >= 6) tone = "success";
-      } else if (faces >= 2) {
+      } else if (faces >= 2 && ctx.mode !== "shadowlords") {
         if (value === faces) tone = "crit";
         else if (value === 1) tone = "fail";
       }
@@ -189,6 +201,25 @@ export function summarizeRoll(roll: DiceRoll, ctx: RollContext): RollSummary {
     const dc = result.kind === "attack" && result.resistance_dc !== null ? ` Salvamento do alvo: CD ${result.resistance_dc}.` : "";
     const detail = `Total ${roll.total} contra ${result.kind === "attack" ? `defesa ${result.defense}` : `CD ${result.dc}`}.${dc}`;
     return { tone, headline: result.verdict, detail, announce: `${name}${result.verdict}. ${detail}` };
+  }
+  if (ctx.mode === "shadowlords" && roll.shadowlords) {
+    const outcome = roll.shadowlords;
+    if (!("success" in outcome)) {
+      return {
+        tone: "neutral",
+        headline: outcome.verdict,
+        detail: roll.expression,
+        announce: `${name}${roll.expression}: ${outcome.verdict}.`,
+      };
+    }
+    const headline = outcome.success ? "Sucesso" : "Falha";
+    const detail = `Total ${roll.total} contra ${outcome.target}.`;
+    return {
+      tone: outcome.success ? "success" : "fail",
+      headline,
+      detail,
+      announce: `${name}${headline}. ${detail}`,
+    };
   }
   if (ctx.mode === "hunter" && roll.hunter) {
     const { success, critical, difficulty, desperationOnes, desperationConsequence } = roll.hunter;

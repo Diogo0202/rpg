@@ -373,7 +373,9 @@ def test_roll_routes_record_chronicle_activity_in_a_header(client, monkeypatch: 
     sheet_id = "11111111-1111-1111-1111-111111111111"
     for path, body in (("/api/v1/system-rolls/hunter", {"base_pool": 2, "difficulty": 1}),
                        ("/api/v1/system-rolls/one-ring", {"target": 5, "skill_dice": 1, "endurance": 9, "load": 0}),
-                       ("/api/v1/system-rolls/shadow-demon-lord", {"attribute": 10})):
+                       ("/api/v1/system-rolls/shadow-demon-lord", {"attribute": 10}),
+                       ("/api/v1/system-rolls/shadowlords", {"modifier": 0}),
+                       ("/api/v1/system-rolls/shadowlords/spell", {"modifier": 0})):
         force_rolls(monkeypatch, [5, 5, 5])
         plain = client.post(path, json=body)
         assert plain.status_code == 200 and "X-Chronicle-Activity" not in plain.headers
@@ -383,4 +385,4 @@ def test_roll_routes_record_chronicle_activity_in_a_header(client, monkeypatch: 
         assert recorded.status_code == 200
         assert recorded.headers["X-Chronicle-Activity"] == "recorded"
         assert set(recorded.json()) == set(plain.json())
-    assert [call[0] for call in calls if call[1] is not None] == ["Bearer token"] * 3
+    assert [call[0] for call in calls if call[1] is not None] == ["Bearer token"] * 5

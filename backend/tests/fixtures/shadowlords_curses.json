@@ -1,0 +1,110 @@
+[
+  {
+    "min": 11,
+    "max": 12,
+    "effect": "O corpo apodrece aos poucos: 1d3 de dano por dia.",
+    "page": 61
+  },
+  {
+    "min": 13,
+    "max": 14,
+    "effect": "Os olhos ficam turvos e leitosos, e a visão piora.",
+    "page": 61
+  },
+  {
+    "min": 15,
+    "max": 16,
+    "effect": "Uma explosão de fogo atinge você: 1d6 de dano.",
+    "page": 61
+  },
+  {
+    "min": 21,
+    "max": 22,
+    "effect": "O paladar enfraquece e comer fica difícil.",
+    "page": 61
+  },
+  {
+    "min": 23,
+    "max": 24,
+    "effect": "Você vira um animal. Role 1d6: 1-3 corvo, 4-6 coruja.",
+    "page": 61
+  },
+  {
+    "min": 25,
+    "max": 26,
+    "effect": "Dois chifres pesados e pontudos crescem na sua cabeça.",
+    "page": 61
+  },
+  {
+    "min": 31,
+    "max": 32,
+    "effect": "Uma paralisia duradoura impede você de se mover.",
+    "page": 61
+  },
+  {
+    "min": 33,
+    "max": 34,
+    "effect": "Toque de Ashaza: seu modificador de Inteligência cai para -1.",
+    "page": 61
+  },
+  {
+    "min": 35,
+    "max": 36,
+    "effect": "Você vira um réptil. Role 1d6: 1-3 serpente, 4-6 lagarto.",
+    "page": 61
+  },
+  {
+    "min": 41,
+    "max": 42,
+    "effect": "Uma cabeça demoníaca cresce devagar no seu ombro direito.",
+    "page": 61
+  },
+  {
+    "min": 43,
+    "max": 44,
+    "effect": "Sopro de Vartha: seu modificador de Sabedoria cai para -1.",
+    "page": 61
+  },
+  {
+    "min": 45,
+    "max": 46,
+    "effect": "Você fica confuso e não lança feitiços por até 1d6 dias.",
+    "page": 61
+  },
+  {
+    "min": 51,
+    "max": 52,
+    "effect": "Você conjura um morto-vivo, a Sombra Dominadora (p.72).",
+    "page": 61
+  },
+  {
+    "min": 53,
+    "max": 54,
+    "effect": "Olhar de Borka: seu modificador de Personalidade cai para -1.",
+    "page": 61
+  },
+  {
+    "min": 55,
+    "max": 56,
+    "effect": "Você conjura a besta demoníaca Nebelor (p.66).",
+    "page": 61
+  },
+  {
+    "min": 61,
+    "max": 62,
+    "effect": "Você vira matéria. Role 1d6: 1-2 barro, 3-4 carvão, 5-6 pedra.",
+    "page": 61
+  },
+  {
+    "min": 63,
+    "max": 64,
+    "effect": "Você conjura um Demônio de Cinzas (p.67).",
+    "page": 61
+  },
+  {
+    "min": 65,
+    "max": 66,
+    "effect": "Um raio mortal atinge você: 2d6 de dano.",
+    "page": 61
+  }
+]
