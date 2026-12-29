@@ -2,28 +2,35 @@
 
 ## Resultado
 
-Só Shadowlords tem números conferidos. Cada bloco de Shadowlords traz quatro números conferidos (Defesa, Pontos de Vida, ataque, dano) e a regra de iniciativa. O valor de iniciativa fica pendente, porque o manual não define um. V5, V3, Caçador, O Um Anel e Shadow of the Demon Lord ficam com os números que já estavam no código, todos marcados como pendentes. Nenhum número novo foi criado nesses cinco.
+Só Shadowlords tem números conferidos. Cada bloco de Shadowlords traz conferidos Defesa, Pontos de Vida, ataque, dano, a regra de iniciativa e, quando a ficha tem, o efeito especial. O valor de iniciativa fica pendente, porque o manual não define um. V5, V3, Caçador, O Um Anel e Shadow of the Demon Lord ficam com os números que já estavam no código, todos marcados como pendentes. Nenhum número novo foi criado nesses cinco.
 
 `conferido` significa que o trecho foi lido na fonte, com livro, edição e página impressa. `pendente` leva o motivo na resposta da API.
 
 ## Fontes lidas
 
-| Fonte | Uso | Por quê |
+O critério é um só: `conferido` exige edição oficial com o número impresso da página. Tradução de fã e montagem de fã ficam fora, mesmo quando partem de um livro oficial.
+
+| Fonte | Aceita | Motivo |
 | --- | --- | --- |
-| Shadowlords Mini System, 3ª edição, manual em texto | aceita | manual inteiro, páginas 51 e 64 a 74 lidas |
-| Escudo do Narrador de Vampiro, 3ª edição (13 páginas em imagem) | só observação | não tem número de página impresso nem ficha de antagonista |
-| Manual do Narrador de V3 (primeiras 80 páginas) e Companheiro do Narrador | nada aproveitado | não trazem os valores exibidos no bloco |
-| Livro básico de V3, 3ª edição (primeiras 80 páginas) | nada aproveitado | o trecho lido não cobre combate nem antagonistas |
-| Módulo básico e Guia dos Jogadores da pasta de V3 | recusadas | a organização de capítulos é a da 2ª edição |
-| O Um Anel, 2ª edição, beta 2.1 (até a p. 102) e Escudo do Historiador | nada aproveitado | não trazem fichas de adversários |
-| "Ruínas do Reino Perdido" e "As Velhas Minas Anãs" em português | não aceitas | são traduções não oficiais de material da 2ª edição |
-| "O Um Anel: Demônios" (3 páginas) | recusada | não traz autoria nem editora |
+| Shadowlords Mini System, 3ª edição, manual em texto | sim | edição do autor, páginas 51 e 64 a 74 lidas |
+| Manual do Narrador de V3 (primeiras 80 páginas) | não | tradução não oficial de livro da White Wolf, feita pelo Movimento Anarquista |
+| Companheiro do Narrador de V3 | não | tradução não oficial de livro da White Wolf |
+| Escudo do Narrador de V3 (13 páginas em imagem) | não | montagem de fã, assinada pelo Movimento Anarquista |
+| Módulo básico e Guia dos Jogadores da pasta de V3 | não | cópias redigitadas por fãs; a organização de capítulos é a da 2ª edição |
+| Livro básico de V3, 3ª edição (primeiras 80 páginas) | sim, sem uso | o trecho lido não cobre combate nem antagonistas |
+| O Um Anel, 2ª edição, beta 2.1 (até a p. 102 do arquivo) | não | tradução do Grupo Herdeiros de Terra Média, "de fã para fã" (p. 4 do arquivo) |
+| "Ruínas do Reino Perdido" em português | não | tradução do mesmo grupo de fãs |
+| "As Velhas Minas Anãs" em português | não | tradução sem editora identificada |
+| Escudo do Historiador de O Um Anel (4 páginas) | não | o arquivo não identifica editora nem traz fichas de adversários |
+| "O Um Anel: Demônios" (3 páginas) | não | sem autoria nem editora |
 | Caçador: A Revanche, livro básico (123,8 MB) | indisponível | a leitura volta sem texto e o download passa de 10 MB |
 | Livro básico de V5 e de Shadow of the Demon Lord | sem fonte | decisão do usuário |
 
+Por isso V3 e O Um Anel continuam pendentes e os números deles não mudam.
+
 ## Correspondência entre dificuldade e ficha
 
-É escolha do projeto: o manual de Shadowlords não classifica criaturas por dificuldade. A seed sorteia uma ficha da faixa e copia todos os números dela.
+É escolha do projeto: o manual de Shadowlords não classifica criaturas por dificuldade. A seed sorteia uma ficha da faixa e copia os números e o efeito dela.
 
 | Dificuldade | Defesa | Pontos de Vida |
 | --- | --- | --- |
@@ -46,6 +53,7 @@ As faixas só se tocam nas bordas, por isso uma dificuldade maior nunca reduz De
 | `damage` | 1d6 / 2d6 / 2d6 / 3d6 por ataque | dados da ficha | ficha da criatura | 64 a 73 | conferido |
 | `stats.modificador_ataque` | 0 a 4 | removido | o bestiário não dá modificador | 64 a 74 | divergia do manual |
 | `stats.ataques` | 1 / 1 / 2 / 2 | removido; a quantidade está no texto do ataque | ficha da criatura | 64 a 73 | divergia do manual |
+| `stats.efeito` | ausente | efeito da ficha, só quando existe | ficha da criatura | 64 a 73 | conferido |
 | `initiative` | 0 | 0 | nenhuma | nenhuma | pendente |
 | `initiative_rule` | Prontidão age primeiro | igual | descrição da habilidade Prontidão | 51 | conferido |
 
@@ -53,28 +61,28 @@ A combinação antiga de dano e quantidade de ataques não saía de uma ficha. O
 
 ### Fichas usadas
 
-| Dificuldade | Criatura | Defesa | PV | Ataque | Dano | Página |
-| --- | --- | --- | --- | --- | --- | --- |
-| Fraco | Cão Selvagem | 12 | 6 | 1 Mordida (1d6 + Doença) | 1d6 + Doença | 65 |
-| Fraco | Dorode | 12 | 6 | 1 Chifre (1d6) | 1d6 | 65 |
-| Fraco | Lobo | 12 | 6 | 1 Mordida (2d6) | 2d6 | 65 |
-| Fraco | Cadáver Congelado | 12 | 6 | 1 Toque Congelante (1d6 + Congelação) | 1d6 + Congelação | 72 |
-| Fraco | Quinute Zelador | 12 | 6 | 1 Mordida (1d6) | 1d6 | 73 |
-| Padrão | Corpo Seco | 12 | 12 | 1 Toque Necrótico (1d6 + Doença) | 1d6 + Doença | 72 |
-| Padrão | Aranha Gigante | 13 | 12 | 1 Mordida (2d6 + Veneno) | 2d6 + Veneno | 65 |
-| Padrão | Abutre Gigante | 12 | 18 | 1 Bico (3d6) | 3d6 | 65 |
-| Padrão | Urso | 12 | 18 | 1 Mordida (3d6) | 3d6 | 65 |
-| Padrão | Criatura Simiesca | 13 | 18 | 2 Garras (1d6 cada) ou 1 Mordida (2d6) | Garras 1d6; Mordida 2d6 | 70 |
-| Perigoso | Aberração Aracnoide | 13 | 24 | 2 Garras (1d6 cada) ou 1 Mordida (2d6) | Garras 1d6; Mordida 2d6 | 64 |
-| Perigoso | Serpente Gigante | 13 | 24 | 1 Mordida (3d6 + Veneno) | 3d6 + Veneno | 65 |
-| Perigoso | Aroque | 13 | 24 | 2 Garras (2d6 cada) ou 1 Mordida (3d6) | Garras 2d6; Mordida 3d6 | 66 |
-| Perigoso | Chossora | 14 | 24 | 2 Pinças (2d6 cada) | 2d6 | 66 |
-| Perigoso | Vortrax | 14 | 36 | 1 Mordida (2d6) ou Baforada de Fogo (3d6) | Mordida 2d6; Baforada 3d6 | 66 |
-| Chefe | Lagarto Gigante | 14 | 48 | 1 Mordida (3d6) | 3d6 | 65 |
-| Chefe | Arthax | 15 | 54 | 2 Garras (1d6 cada), 1 Mordida (2d6) ou 1 Chifre (3d6) | Garras 1d6; Mordida 2d6; Chifre 3d6 | 71 |
-| Chefe | Druggur | 15 | 60 | 1 Feitiço, 1 Mordida (2d6) ou Baforada de Fogo (3d6) | Mordida 2d6; Baforada 3d6 | 71 |
-| Chefe | Gelruth | 15 | 72 | 2 Garras (2d6 cada) ou 1 Mordida (3d6) | Garras 2d6; Mordida 3d6 | 71 |
-| Chefe | Zozar | 15 | 78 | 2 Garras (2d6 cada), 1 Mordida (3d6) ou Baforada de Fogo (3d6) | Garras 2d6; Mordida 3d6; Baforada 3d6 | 71 |
+| Dificuldade | Criatura | Defesa | PV | Ataque | Dano | Página | Efeito |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Fraco | Cão Selvagem | 12 | 6 | 1 Mordida (1d6 + Doença) | 1d6 + Doença | 65 | Doença: morte em 2d6 dias. |
+| Fraco | Dorode | 12 | 6 | 1 Chifre (1d6) | 1d6 | 65 | Fere demônios e sombras como arma mágica. Alguns curam ferimentos (1 em 1d6). |
+| Fraco | Lobo | 12 | 6 | 1 Mordida (2d6) | 2d6 | 65 | nenhum |
+| Fraco | Cadáver Congelado | 12 | 6 | 1 Toque Congelante (1d6 + Congelação) | 1d6 + Congelação | 72 | Congelação. Paralisia: 1 a 3 em 1d6. |
+| Fraco | Quinute Zelador | 12 | 6 | 1 Mordida (1d6) | 1d6 | 73 | Não luta. Voa para longe do perigo. |
+| Padrão | Corpo Seco | 12 | 12 | 1 Toque Necrótico (1d6 + Doença) | 1d6 + Doença | 72 | Doença: morte em 2d6 dias. |
+| Padrão | Aranha Gigante | 13 | 12 | 1 Mordida (2d6 + Veneno) | 2d6 + Veneno | 65 | Veneno. Paralisia: 1 a 3 em 1d6. |
+| Padrão | Abutre Gigante | 12 | 18 | 1 Bico (3d6) | 3d6 | 65 | nenhum |
+| Padrão | Urso | 12 | 18 | 1 Mordida (3d6) | 3d6 | 65 | nenhum |
+| Padrão | Criatura Simiesca | 13 | 18 | 2 Garras (1d6 cada) ou 1 Mordida (2d6) | Garras 1d6; Mordida 2d6 | 70 | Escala superfícies íngremes. |
+| Perigoso | Aberração Aracnoide | 13 | 24 | 2 Garras (1d6 cada) ou 1 Mordida (2d6) | Garras 1d6; Mordida 2d6 | 64 | Sob fome ou medo pode mudar de forma (1 ou 2 em 1d6: mudança imediata). A saliva exposta ao sol vira lâminas que ferem demônios e sombras, frágeis (quebram com 1 a 4 em 1d6 após um golpe certeiro). |
+| Perigoso | Serpente Gigante | 13 | 24 | 1 Mordida (3d6 + Veneno) | 3d6 + Veneno | 65 | Veneno: morte em 1d6 horas. |
+| Perigoso | Aroque | 13 | 24 | 2 Garras (2d6 cada) ou 1 Mordida (3d6) | Garras 2d6; Mordida 3d6 | 66 | nenhum |
+| Perigoso | Chossora | 14 | 24 | 2 Pinças (2d6 cada) | 2d6 | 66 | nenhum |
+| Perigoso | Vortrax | 14 | 36 | 1 Mordida (2d6) ou Baforada de Fogo (3d6) | Mordida 2d6; Baforada 3d6 | 66 | O hálito causa náusea e pode tirar a consciência (1 ou 2 em 1d6). Só armas mágicas ou feitiços ferem. |
+| Chefe | Lagarto Gigante | 14 | 48 | 1 Mordida (3d6) | 3d6 | 65 | nenhum |
+| Chefe | Arthax | 15 | 54 | 2 Garras (1d6 cada), 1 Mordida (2d6) ou 1 Chifre (3d6) | Garras 1d6; Mordida 2d6; Chifre 3d6 | 71 | Lagarto alado: 1 a 4 em 1d6 para receber metade do dano de fogo. |
+| Chefe | Druggur | 15 | 60 | 1 Feitiço, 1 Mordida (2d6) ou Baforada de Fogo (3d6) | Mordida 2d6; Baforada 3d6 | 71 | Lagarto alado: 1 a 4 em 1d6 para receber metade do dano de fogo. Telepatia e olhar enfeitiçante. |
+| Chefe | Gelruth | 15 | 72 | 2 Garras (2d6 cada) ou 1 Mordida (3d6) | Garras 2d6; Mordida 3d6 | 71 | Lagarto alado: 1 a 4 em 1d6 para receber metade do dano de fogo. |
+| Chefe | Zozar | 15 | 78 | 2 Garras (2d6 cada), 1 Mordida (3d6) ou Baforada de Fogo (3d6) | Garras 2d6; Mordida 3d6; Baforada 3d6 | 71 | Lagarto alado: 1 a 4 em 1d6 para receber metade do dano de fogo. |
 
 `shared/rules/shadowlords-bestiary.ts` foi comparado com o manual nas páginas 64 a 74. Não achei erro de número, página ou efeito resumido.
 
@@ -161,9 +169,41 @@ A combinação antiga de dano e quantidade de ataques não saía de uma ficha. O
 
 ## Observações para uma próxima conferência
 
-- O Escudo do Narrador de V3 lista sete níveis de vitalidade, de Escoriado a Incapacitado (página 7 do PDF, sem número impresso). O código usa 8 no Perigoso e 10 no Chefe. Mantive os valores e a marca de pendente.
+Tudo abaixo vem de fonte não oficial. São indícios: nada disso muda o código nem a situação dos campos.
+
+### V3
+
+- O Escudo do Narrador lista sete níveis de vitalidade, de Escoriado a Incapacitado (página 7 do PDF, sem número impresso). O código usa 8 no Perigoso e 10 no Chefe.
 - O mesmo escudo (página 8 do PDF) diz que o maior valor de iniciativa age primeiro. Não mostra a fórmula Destreza + Raciocínio + 1d10.
-- "As Velhas Minas Anãs" tem fichas nas páginas 6 e 7 da tradução, e "Ruínas do Reino Perdido" tem várias. Se o usuário aceitar tradução não oficial, ou fornecer o original, dá para trocar os números de O Um Anel por fichas reais.
+
+### O Um Anel: ordem de ação
+
+Candidato a correção se o usuário aceitar tradução de fã. No capítulo 5 da beta 2.1:
+
+- página impressa 95: os adversários não escolhem postura;
+- página impressa 97: todos os heróis agem primeiro e só depois o Historiador resolve os adversários.
+
+O código devolve `initiative` igual ao nível de atributo e a regra "O Um Anel usa posturas; o nível de atributo só ordena a cena". As duas coisas podem levar a mesa a dar postura ao adversário ou a colocá-lo antes de um herói.
+
+### O Um Anel: fichas de adversário encontradas
+
+"As Velhas Minas Anãs" (`um_anel_minas.txt`), pelo número impresso da tradução:
+
+| Página | Ficha |
+| --- | --- |
+| 6 | Besta de Angmar |
+| 7 | Aparição da Neve |
+
+"Ruínas do Reino Perdido" (`um_anel_ruinas.txt`). A extração não marca quebras de página e a ordem dos números impressos varia, então a coluna traz a página em que a seção começa, segundo o sumário. A página exata de cada ficha é [falta detalhe real].
+
+| Seção (página no sumário) | Fichas |
+| --- | --- |
+| Principais Inimigos (34) | Zoril, Usapthon, Nerek, Lug, Numenorianos Negros (espiões, marinheiros e soldados) |
+| Agentes de Saruman (41) | Drustan |
+| Os Chefes das Terras Pardas (45) | Ivoch, Tembur, Devoradora de Fantasmas |
+| As Antigas Minas dos Anões (52) | Besta de Angmar, Criatura da Neve |
+| A Árvore da Tristeza (64) | Homens-Árvores guerreiros, Thunir |
+| As Ilhas Ocultas (70) | Ruína de Nenuial |
 
 ## O que o usuário precisa fornecer
 
@@ -171,7 +211,7 @@ Arquivos com texto extraível, abaixo de 10 MB, ou só as páginas indicadas.
 
 | Sistema | O que falta |
 | --- | --- |
-| V3 | livro básico da 3ª edição: capítulo de combate e apêndice de antagonistas, com o número impresso das páginas |
+| V3 | livro básico oficial da 3ª edição: capítulo de combate e apêndice de antagonistas, com o número impresso das páginas |
 | Caçador | livro básico de A Revanche: capítulo de antagonistas e regra de iniciativa |
 | O Um Anel | livro básico oficial da 2ª edição: capítulo de adversários e regra de posturas |
 | V5 | livro básico: antagonistas e ordem de ação |
