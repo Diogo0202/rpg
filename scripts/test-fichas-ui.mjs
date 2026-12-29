@@ -385,6 +385,40 @@ async function main() {
   if (!process.env.FICHAS_ONLY) assert.equal((await api(jogador.token, `/api/v1/sheets/${long.id}`)).body.version, 57);
 
   // FIC-19 --------------------------------------------------------------------
+  await check("FIC-15 o assistente web barra a etapa da história sem Convicção", async () => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    context.setDefaultTimeout(8000);
+    const page = await context.newPage();
+    await page.goto(`${webBase}/dev/sheet-wizard?somente=conviccao`, { waitUntil: "networkidle" });
+    const wizard = page.locator("section[aria-labelledby=sheet-wizard-title]");
+    const heading = () => wizard.locator('[aria-current="step"] small').innerText();
+    const next = () => wizard.getByRole("button", { name: "Continuar" }).click();
+    const warning = wizard.getByText("Convicções: preencha ao menos 1.");
+    const fillRequired = async () => {
+      for (const select of await wizard.locator("article select").all()) if (!(await select.inputValue())) await select.selectOption({ index: 1 });
+      for (const box of await wizard.locator("article input[type=text][required], article textarea[required]").all()) if (!(await box.inputValue())) await box.fill("x");
+    };
+    for (let count = 0; (await heading()) !== "História" && count < 12; count += 1) {
+      const title = await heading();
+      await fillRequired();
+      assert.equal(await warning.count(), 0, `aviso na etapa ${title}`);
+      await next();
+      assert.equal(await warning.count(), 0, `aviso ao sair da etapa ${title}`);
+      assert.notEqual(await heading(), title, `parado em ${title}: ${await wizard.locator("article").innerText()}`);
+    }
+    assert.equal(await heading(), "História");
+    await next();
+    await warning.waitFor();
+    assert.equal(await heading(), "História");
+    await wizard.getByRole("textbox", { name: "Convicção 1", exact: true }).fill("Nunca mentir");
+    await wizard.getByRole("textbox", { name: "Pedra de Toque 1", exact: true }).fill("Irmã");
+    await next();
+    assert.notEqual(await heading(), "História");
+    assert.equal(await warning.count(), 0);
+    if (shots) await page.screenshot({ path: join(shots, "fic15-conviccao.png"), fullPage: true });
+    await context.close();
+  });
+
   await check("FIC-19 o assistente cria uma ficha Shadowlords e grava `sistema` sem digitação", async () => {
     const { SYSTEM_STARTERS } = await import("../shared/rules/system-starters.ts");
     const starter = SYSTEM_STARTERS.find((item) => item.id === "shadowlords");

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { creationRuleViolations, ruleFieldIds, ruleMessage } from "../../shared/rules/creation-grants.ts";
+import { creationRuleViolations, grantProblems, ruleFieldIds, ruleMessage } from "../../shared/rules/creation-grants.ts";
 import { V5_CONVICTION_RULE } from "../../shared/rules/v5-creation-data.ts";
 import { creationGroups } from "../../shared/rules/sheet-creation.ts";
 import { SYSTEM_STARTERS } from "../../shared/rules/system-starters.ts";
@@ -18,6 +18,15 @@ test("o fixture do backend traz a regra de Convicção", () => {
 test("min_filled dá o mesmo veredito do Python", () => {
   for (const item of fixture.cases) {
     assert.deepEqual(creationRuleViolations(template, item.values).map((rule) => rule.id), item.violated, item.name);
+  }
+});
+
+test("o aviso do assistente sai só na etapa da história, e some com uma Convicção", () => {
+  const onlyRule = { ...starter.template, creation_rules: [V5_CONVICTION_RULE] };
+  for (const group of creationGroups(starter.template)) {
+    const ids = new Set(group.fields.map((field) => field.id));
+    assert.deepEqual(grantProblems(onlyRule, starter.values, ids, new Map()), group.step === "story" ? ["Convicções: preencha ao menos 1."] : [], group.step);
+    assert.deepEqual(grantProblems(onlyRule, { ...starter.values, conviccao_2: "Nunca mentir" }, ids, new Map()), [], group.step);
   }
 });
 

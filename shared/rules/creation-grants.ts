@@ -1,4 +1,4 @@
-import type { CollectionPointsRule, CreationRule, FieldValue, Grant, GrantCase, GrantChoice, GrantChoiceOption, PowerEntry, PowerPicksRule, PowerSource, SelectGrantsRule, SheetField, SheetTemplate } from "./sheet-template.ts";
+import type { CollectionPointsRule, CreationRule, FieldValue, Grant, GrantCase, GrantChoice, GrantChoiceOption, MinFilledRule, PowerEntry, PowerPicksRule, PowerSource, SelectGrantsRule, SheetField, SheetTemplate } from "./sheet-template.ts";
 import { priorityRules, tallyPriority } from "./priority-points.ts";
 import { creationCheckProblems, creationCheckViolations, itemNameKey } from "./creation-checks.ts";
 
@@ -173,8 +173,15 @@ export function grantProblems(template: SheetTemplate, values: Values, fieldIds:
       if (aside) problems.push(`${rule.label}: ${aside}.`);
     }
   }
+  for (const rule of template.creation_rules ?? []) {
+    if (rule.type === "min_filled" && rule.targets.some((id) => fieldIds.has(id)) && minFilledViolated(rule, values)) problems.push(ruleMessage(rule));
+  }
   problems.push(...creationCheckProblems(template, values, fieldIds, labels, grantedItems(template, values)));
   return problems;
+}
+
+function minFilledViolated(rule: MinFilledRule, values: Values): boolean {
+  return rule.targets.filter((id) => typeof values[id] === "string" && (values[id] as string).trim() !== "").length < rule.min;
 }
 
 export function collectionPointRules(template: SheetTemplate): CollectionPointsRule[] {
@@ -404,11 +411,7 @@ export function creationRuleViolations(template: SheetTemplate, values: Values):
     if (!Array.isArray(raw) || raw.some((item) => typeof item !== "string") || rule.fields.some((id) => values[id] !== undefined && typeof values[id] !== "number")
       || !collectionPointStatus(template, rule, values).complete || setAsideProblem(template, rule, values)) violated.add(rule.id);
   }
-  for (const rule of rules) {
-    if (rule.type !== "min_filled") continue;
-    const filled = rule.targets.filter((id) => typeof values[id] === "string" && (values[id] as string).trim() !== "").length;
-    if (filled < rule.min) violated.add(rule.id);
-  }
+  for (const rule of rules) if (rule.type === "min_filled" && minFilledViolated(rule, values)) violated.add(rule.id);
   for (const id of creationCheckViolations(template, values, grantedItems(template, values))) violated.add(id);
   return rules.filter((rule) => violated.has(rule.id));
 }
