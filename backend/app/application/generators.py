@@ -27,9 +27,9 @@ def generated_entity_body(content: Row) -> Row:
     }
 
 
-def tactical_map(width: int, height: int, room_count: int, seed: int | str) -> Row:
+def tactical_map(width: int, height: int, room_count: int, seed: int | str, **options: Any) -> Row:
     try:
-        return generate_tactical_map(width=width, height=height, room_count=room_count, seed=seed)
+        return generate_tactical_map(width=width, height=height, room_count=room_count, seed=seed, **options)
     except ValueError as error:
         raise InvalidInput(str(error)) from error
 

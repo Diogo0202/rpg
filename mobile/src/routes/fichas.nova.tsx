@@ -13,6 +13,8 @@ import { applyGrants, creationRuleViolations, grantChoiceFieldIds, grantedItems,
 import { Btn, LocalGate, PageHeader, Panel, Tag } from "@/components/nexus/ui";
 import { computeFormulas, focusSheetError, IDENTITY_LABELS, prepareSheetValues, wizardTransition } from "@/lib/nexus/sheets";
 import { useNexus } from "@/lib/nexus/store";
+import { deletePortrait, storePortrait } from "@/lib/nexus/portrait-store";
+import { PortraitField, PortraitImage, useObjectUrl } from "@/components/nexus/PortraitField";
 import type { JsonValue } from "@/lib/mobile-sync/index.ts";
 import { makeSheetStarter } from "@/lib/nexus/remote-adapter";
 import { DistributionControls, distributionProblems } from "@/components/nexus/DistributionControls";
@@ -78,7 +80,7 @@ function OneRingNewCharacter({starter,onCancel}:{starter:WizardStarter;onCancel:
 
 function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () => void }) {
   const template = starter.template;
-  const { create, mode } = useNexus();
+  const { create, mode, accountId, campaignId } = useNexus();
   const navigate = useNavigate();
   // Templates from the server start empty; the base grants (Humanity 7, disciplines at 0) land at once.
   // XP and pool meta currencies start at zero in a campaign; only the master grants them (the database refuses otherwise).
@@ -93,6 +95,9 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [removed, setRemoved] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [photoMissing, setPhotoMissing] = useState(false);
+  const photoUrl = useObjectUrl(photo);
   const [distributionChoices, setDistributionChoices] = useState<Record<string, number>>({});
   const [lastRoll, setLastRoll] = useState({ step: "", detail: "" });
   const nameField = characterNameField(template);
@@ -202,6 +207,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
       if (invalidStep >= 0) setStep(invalidStep);
       focusProblems(); toast.error("A ficha nÃ£o segue as regras de criaÃ§Ã£o."); return;
     }
+    if (!photo) { setPhotoMissing(true); return; }
     setSaving(true);
     try {
       const stored = mode === "connected" ? prepared.values : { ...prepared.values, ativo_na_sessao: true };
@@ -209,7 +215,13 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
       const payload: Record<string, JsonValue> = mode === "connected"
         ? { template_id: starter.templateId!, name, values: stored as Record<string, JsonValue> }
         : { name, system_key: starter.systemKey, template_name: template.name, template_version: template.version, values: stored as Record<string, JsonValue>, effects: [] };
-      const id = await create("character_sheets", payload);
+      // A foto entra no aparelho antes da ficha, para nunca existir ficha sem ela.
+      const sheetId = crypto.randomUUID();
+      const scope = { accountId, campaignId };
+      await storePortrait(scope, sheetId, photo);
+      let id: string;
+      try { id = await create("character_sheets", payload, { id: sheetId }); }
+      catch (error) { await deletePortrait(scope, sheetId).catch(() => undefined); throw error; }
       toast.success(mode === "connected" ? "Ficha na fila local; a API confirma apÃ³s sincronizaÃ§Ã£o." : "Ficha salva neste aparelho e selecionada na sessÃ£o.");
       void navigate({ to: "/fichas", search: { ficha: id } });
     } catch (e) {
@@ -234,6 +246,13 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
         ))}
       </ol>
       <Panel title={`${starter.label} Â· ${current.label}`} actions={identityKinds.map((k) => <Tag key={k} tone="gold">{k}</Tag>)}>
+        {(current.key === "identity" || current.key === "review") && <div className="mb-3">
+          <PortraitField label="Foto do personagem (obrigatória)" disabled={saving} onPick={(next) => { setPhoto(next); setPhotoMissing(false); }}>
+            <PortraitImage url={photoUrl} name={String(nameField ? values[nameField.id] ?? "" : "")} />
+          </PortraitField>
+          {photo && <p role="status" className="mt-1 text-sm text-ink-muted">Foto pronta.</p>}
+          {photoMissing && <p role="alert" className="mt-1 text-sm text-destructive">Envie a foto do personagem antes de criar a ficha.</p>}
+        </div>}
         {stepHelp(template.system_key, current.key) && <p className="mb-3 text-sm text-ink-muted">{stepHelp(template.system_key, current.key)}</p>}
         {rolls.length > 0 && (
           <div className="mb-3">

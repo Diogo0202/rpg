@@ -1,5 +1,6 @@
 import { closedOutline, MAP_SIZE, type Point } from "./map-geometry.ts";
 import { kitForSystem } from "./map-kits.ts";
+import { parseMapTerrain, validateMapTerrain, type MapTerrain } from "./map-terrain.ts";
 
 /**
  * Map document v2: vector structures and pins in 0..10000 space. The limits
@@ -63,6 +64,7 @@ export type MapDocumentV2 = {
   pins: MapPin[];
   legacy?: LegacyLayer;
   fog?: MapFog;
+  terrain?: MapTerrain;
 };
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -235,6 +237,8 @@ export function parseMapDocument(value: unknown, systemKey: string | null = null
   }
   const fog = parseFog(value.fog);
   if (fog === null) return { document: null, error: "A névoa do mapa está fora do formato aceito." };
+  const terrain = parseMapTerrain(value.terrain);
+  if (terrain === null) return { document: null, error: "O terreno do mapa está fora do formato aceito." };
   const base = createEmptyDocument(typeof value.system_key === "string" ? value.system_key : systemKey);
   const grid = record(value.grid) ? value.grid : {};
   const legacy = record(value.legacy) && Number.isInteger(value.legacy.width) && Number.isInteger(value.legacy.height)
@@ -250,6 +254,7 @@ export function parseMapDocument(value: unknown, systemKey: string | null = null
       pins,
       ...(legacy ? { legacy } : {}),
       ...(fog ? { fog } : {}),
+      ...(terrain ? { terrain } : {}),
     },
     error: "",
   };
@@ -280,6 +285,10 @@ export function validateMapDocument(document: MapDocumentV2): string {
       if (ids.has(region.id)) return "Há dois elementos com o mesmo identificador.";
       ids.add(region.id);
     }
+  }
+  if (document.terrain) {
+    const terrainError = validateMapTerrain(document.terrain);
+    if (terrainError) return terrainError;
   }
   return "";
 }

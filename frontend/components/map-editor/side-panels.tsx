@@ -9,7 +9,7 @@ import styles from "./map-editor.module.css";
 
 type Props = { editor: MapEditorState; document: MapDocumentV2 };
 
-const LAYER_LABELS = [["areas", "Pisos e casas"], ["shadows", "Sombras"], ["walls", "Muros e portas"], ["props", "Objetos"], ["pins", "Pins"], ["grid", "Grade"], ["fog", "Regiões de névoa"]] as const;
+const LAYER_LABELS = [["terrain", "Relevo e bioma"], ["contours", "Curvas de nível"], ["foliage", "Vegetação e cenário"], ["areas", "Pisos e casas"], ["shadows", "Sombras"], ["walls", "Muros e portas"], ["props", "Objetos"], ["pins", "Pins"], ["grid", "Grade"], ["fog", "Regiões de névoa"]] as const;
 
 export function MapSettingsCard({ editor, document, onDelete }: Props & { onDelete: () => void }) {
   const { kit, commit, map, view, players } = editor;
@@ -41,6 +41,8 @@ export function MapSettingsCard({ editor, document, onDelete }: Props & { onDele
     </div>
     <div className={styles.row}>
       <button type="button" className={styles.tool} disabled={map.exporting} onClick={() => void map.exportPng()} title="Imagem do mapa como está desenhado agora (com a prévia de jogador, se ativa)">Exportar PNG</button>
+      <button type="button" className={styles.tool} disabled={map.exporting} onClick={() => void map.exportWebp()} title="A mesma imagem do PNG em WebP, um arquivo menor">Exportar WebP</button>
+      <button type="button" className={styles.tool} disabled={map.exporting} onClick={() => void map.exportPdf()} title="Uma página A4 com o mapa inteiro, pronta para imprimir">Exportar PDF</button>
       <button type="button" className={styles.tool} disabled={map.exporting} onClick={() => void map.exportVtt()} title="Arquivo .dd2vtt com imagem, muros (linha de visão) e portas">Exportar Universal VTT</button>
     </div>
   </section>;
@@ -178,7 +180,7 @@ export function LayersCard({ editor, document }: Props) {
   return <section className={styles.card} aria-label="Camadas">
     <h4>Camadas</h4>
     {LAYER_LABELS.map(([key, label]) =>
-      <label key={key} className={styles.check}><input type="checkbox" checked={layers[key]} onChange={(event) => setLayers({ ...layers, [key]: event.target.checked })} />{label}</label>)}
-    <p className={styles.hint}>{document.structures.length} estruturas · {document.pins.length} pins</p>
+      <label key={key} className={styles.check}><input type="checkbox" checked={layers[key] !== false} onChange={(event) => setLayers({ ...layers, [key]: event.target.checked })} />{label}</label>)}
+    <p className={styles.hint}>{document.structures.length} estruturas · {document.pins.length} pins{document.terrain ? ` · ${document.terrain.cols}×${document.terrain.rows} terreno` : ""}</p>
   </section>;
 }

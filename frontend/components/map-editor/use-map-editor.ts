@@ -11,7 +11,18 @@ import { kitForSystem } from "../../lib/map-kits";
 import { fogCellRect, redactForViewer, viewerMasks } from "../../lib/map-visibility";
 import { buildUniversalVtt, vttImageSize } from "../../lib/map-transfer";
 import { connectRooms, duplicateSelection, findRoom, moveSelection } from "../../lib/map-editing";
-import { blobToBase64, downloadBlob, rasterizeMapSvg } from "../../lib/map-raster";
+import { blobToBase64, downloadBlob, rasterizeMapSvg, type RasterFormat } from "../../lib/map-raster";
+import { buildMapPdf } from "../../lib/map-pdf";
+import { applyTerrainBrush, type TerrainBrushMode } from "../../lib/map-terrain";
+import {
+  applyWorldToDocument,
+  effectiveTerrainRecipe,
+  generateWorldDocument,
+  generateWorldTerrain,
+  getBiomeOrDefault,
+  worldProfileForSystem,
+  type WorldGenerationOptions,
+} from "../../lib/map-world";
 import { usePortraitUrls } from "../portrait-picker";
 import { ALL_LAYERS, type CanvasDraft, type CanvasPointer, type LayerVisibility } from "./map-canvas";
 import type { EditableMap, MapEditorData } from "./map-editor-data";
@@ -115,6 +126,15 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
   const [shadowGmOnly, setShadowGmOnly] = useState(false);
   const [fogMode, setFogMode] = useState<"reveal" | "hide">("reveal");
   const [fogTarget, setFogTarget] = useState<string>("all");
+  const [brushMode, setBrushMode] = useState<TerrainBrushMode>("raise");
+  const [brushRadius, setBrushRadius] = useState(900);
+  const [brushStrength, setBrushStrength] = useState(0.55);
+  const [textureId, setTextureId] = useState(1);
+  const [uvAngle, setUvAngle] = useState(0);
+  const [uvScale, setUvScale] = useState(2);
+  const [show3d, setShow3d] = useState(false);
+  const [brushCursor, setBrushCursor] = useState<Point | null>(null);
+  const terrainStroke = useRef<{ base: MapDocumentV2; live: MapDocumentV2 } | null>(null);
 
   useEffect(() => {
     history.reset(initial.document); setName(map.name); setShared(map.shared_with_players);
@@ -226,6 +246,20 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
         setSelectedId(prop.id);
         return;
       }
+      case "terrain": {
+        const profile = worldProfileForSystem(document.system_key);
+        const existingTerrain = document.terrain ?? generateWorldTerrain({ systemKey: profile.systemKey, seed: `${map.id.slice(0, 8)}` }, document.width, document.height);
+        const biome = getBiomeOrDefault(profile, existingTerrain.biome);
+        const { recipe } = effectiveTerrainRecipe(profile, biome, existingTerrain.intensity, existingTerrain.variation_value);
+        const nextTerrain = applyTerrainBrush(existingTerrain, point, document.width, document.height, {
+          mode: brushMode, radius: brushRadius, strength: brushStrength, textureId, angle: uvAngle, scale: uvScale, recipe,
+        });
+        const nextDoc = { ...document, terrain: nextTerrain };
+        terrainStroke.current = { base: document, live: nextDoc };
+        setBrushCursor(point);
+        history.preview(nextDoc);
+        return;
+      }
       case "fog":
         setRect({ from: point, to: point });
         return;
@@ -243,6 +277,22 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
 
   function pointerMove(document: MapDocumentV2, event: CanvasPointer) {
     const point = event.point;
+    if (tool === "terrain") {
+      setBrushCursor(point);
+      if (terrainStroke.current?.live.terrain) {
+        const active = terrainStroke.current.live;
+        const profile = worldProfileForSystem(active.system_key);
+        const biome = getBiomeOrDefault(profile, active.terrain!.biome);
+        const { recipe } = effectiveTerrainRecipe(profile, biome, active.terrain!.intensity, active.terrain!.variation_value);
+        const nextTerrain = applyTerrainBrush(active.terrain!, point, active.width, active.height, {
+          mode: brushMode, radius: brushRadius, strength: brushStrength, textureId, angle: uvAngle, scale: uvScale, recipe,
+        });
+        const nextDoc = { ...active, terrain: nextTerrain };
+        terrainStroke.current.live = nextDoc;
+        history.preview(nextDoc);
+      }
+      return;
+    }
     if (drag.current) {
       const current = drag.current;
       const dx = Math.round(point[0] - current.from[0]);
@@ -257,6 +307,11 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
   }
 
   function pointerUp(document: MapDocumentV2, point: Point) {
+    if (terrainStroke.current) {
+      history.settle(terrainStroke.current.base);
+      terrainStroke.current = null;
+      return;
+    }
     if (drag.current) {
       if (drag.current.moved) history.settle(drag.current.base);
       drag.current = null;
@@ -308,7 +363,7 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
 
   function changeTool(next: Tool) {
     setTool(next);
-    setDraftPoints([]); setCursor(null); setRect(null);
+    setDraftPoints([]); setCursor(null); setRect(null); setBrushCursor(null); terrainStroke.current = null;
     if (next !== "select") { setSelectedId(null); setSelectedIds([]); }
     setMessage("");
   }
@@ -383,14 +438,15 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
   }
 
   /** Rasteriza o SVG do palco no tamanho do VTT e entrega o arquivo montado por `build`. */
-  async function exportFile(fallback: string, build: (png: Blob, document: MapDocumentV2) => Promise<{ filename: string; blob: Blob; done: string }>) {
+  async function exportFile(fallback: string, build: (image: Blob, document: MapDocumentV2, size: { width: number; height: number }) => Promise<{ filename: string; blob: Blob; done: string }>, format: RasterFormat = "png") {
     const svg = stageRef.current?.querySelector("svg");
     if (!svg || !document || exporting) return;
     setExporting(true);
     try {
       const size = vttImageSize(document);
-      const png = await rasterizeMapSvg(svg, document.width, document.height, size.width, size.height);
-      const file = await build(png, document);
+      const image = await rasterizeMapSvg(svg, document.width, document.height, size.width, size.height, format);
+      // Na prévia do jogador, os dados seguem a imagem: nada que só o Mestre vê sai no arquivo.
+      const file = await build(image, preview?.shown ?? document, size);
       downloadBlob(file.filename, file.blob);
       setMessage(file.done);
     } catch (problem) {
@@ -399,6 +455,13 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
   }
 
   const exportPng = () => exportFile("Não foi possível exportar o PNG.", async (png) => ({ filename: `${mapFilePart(name)}.png`, blob: png, done: "PNG do mapa salvo." }));
+
+  const exportWebp = () => exportFile("Não foi possível exportar o WebP.", async (webp) => ({ filename: `${mapFilePart(name)}.webp`, blob: webp, done: "WebP do mapa salvo." }), "webp");
+
+  const exportPdf = () => exportFile("Não foi possível exportar o PDF.", async (jpeg, _current, size) => {
+    const pdf = buildMapPdf({ jpeg: new Uint8Array(await jpeg.arrayBuffer()), imageWidth: size.width, imageHeight: size.height, title: name.trim() || "Mapa" });
+    return { filename: `${mapFilePart(name)}.pdf`, blob: new Blob([pdf], { type: "application/pdf" }), done: "PDF do mapa salvo." };
+  }, "jpeg");
 
   const exportVtt = () => exportFile("Não foi possível exportar o Universal VTT.", async (png, current) => {
     const vtt = buildUniversalVtt(current, await blobToBase64(png));
@@ -433,15 +496,32 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
     } finally { setSaving(false); }
   }
 
+  function toggleContours() {
+    if (!document?.terrain) return;
+    commit({ ...document, terrain: { ...document.terrain, show_contours: !document.terrain.show_contours } });
+  }
+
+  function generateWorld(options: WorldGenerationOptions) {
+    if (!document) return;
+    const next = options.includeStarterStructures
+      ? { ...generateWorldDocument(options), pins: document.pins, ...(document.fog ? { fog: document.fog } : {}) }
+      : applyWorldToDocument(document, options);
+    commit(next);
+    setSelectedId(null);
+    setSelectedIds([]);
+    setMessage(options.includeStarterStructures ? "Mundo e estruturas iniciais gerados." : "Terreno atualizado mantendo salas e pins.");
+  }
+
   const draft: CanvasDraft = rect ? { type: "rect", from: rect.from, to: rect.to }
-    : draftPoints.length ? { type: "polyline", points: draftPoints, cursor, closed: tool !== "wall" } : null;
+    : tool === "terrain" && brushCursor ? { type: "brush", center: brushCursor, radius: brushRadius }
+      : draftPoints.length ? { type: "polyline", points: draftPoints, cursor, closed: tool !== "wall" } : null;
 
   return {
     initialError: initial.error, document, kit, history, commit, undo, redo: history.redo, stageRef, message, draft,
     map: {
       name, setName: (value: string) => { setName(value); history.setDirty(true); },
       shared, setShared: (value: boolean) => { setShared(value); history.setDirty(true); },
-      saving, save, exporting, exportPng, exportVtt,
+      saving, save, exporting, exportPng, exportWebp, exportPdf, exportVtt,
     },
     tool, changeTool, houseShape, setHouseShape, draftPoints, setDraftPoints, finishPolyline, onPointer,
     selection: {
@@ -453,6 +533,11 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
       propKind, setPropKind, shadowOpacity, setShadowOpacity, shadowGmOnly, setShadowGmOnly,
     },
     fog: { mode: fogMode, setMode: setFogMode, target: fogTarget, setTarget: setFogTarget, update: updateFog, clearTarget: clearTargetRegions, fillTarget },
+    terrain: {
+      brushMode, setBrushMode, brushRadius, setBrushRadius, brushStrength, setBrushStrength,
+      textureId, setTextureId, uvAngle, setUvAngle, uvScale, setUvScale,
+      show3d, setShow3d, toggleContours, generateWorld,
+    },
     view: { layers, setLayers, snapGrid, setSnapGrid, previewPlayers, setPreviewPlayers, previewViewer, setPreviewViewer, preview },
     pins: { pinDraft, setPinDraft, submitPin, createEntity, sheets, entities, portraitUrls, portraitPaths },
     players,

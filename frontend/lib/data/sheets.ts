@@ -38,6 +38,14 @@ export function replaceSheetValues(db: Db, sheet: { id: string; campaignId: stri
     .select(anyColumns(columns)), signal).maybeSingle();
 }
 
+/** Liga só o retrato à ficha, com trava de versão; `data` nulo indica conflito. */
+export function updateSheetPortrait(db: Db, sheet: { id: string; campaignId: string; version: number }, portraitPath: string) {
+  return db.from("character_sheets")
+    .update({ portrait_path: portraitPath })
+    .eq("id", sheet.id).eq("campaign_id", sheet.campaignId).eq("version", sheet.version)
+    .select("id,version,portrait_path").maybeSingle();
+}
+
 export function listApprovedTemplates(db: Db, campaignId: string) {
   return db.from("system_templates").select("id, name, version, schema").eq("campaign_id", campaignId).eq("status", "approved").order("name");
 }

@@ -193,4 +193,4 @@ Decisões tomadas ao escrever o código, todas **[nossa]**:
 
 A ficha, a criação guiada e as telas de sessão da web e do celular consomem essas mesmas funções (`actions.ts` e `sheet.ts`). O que falta e os limites estão em `docs/CHECKLIST_MORK_BORG.md`.
 
-As animações dos 20 Estados novos saem de `scripts/condition-fx` (galeria em `/dev/state-fx`; sete delas saíram depois, por repetir as de `shared/state-fx`). O Effekseer serviu de referência de comportamento: nenhum código ou textura dele entrou.
+As animações dos 20 Estados novos saem de `scripts/condition-fx` (galeria em `/dev/state-fx`; dezesseis delas saíram depois, por repetir as de `shared/state-fx`). O Effekseer serviu de referência de comportamento: nenhum código ou textura dele entrou.

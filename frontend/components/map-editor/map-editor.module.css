@@ -54,5 +54,10 @@
 .list { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
 .list li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: #c7c0b7; font-size: .84rem; }
 
+.divider { width: 100%; border: 0; border-top: 1px solid #454047; margin: .2rem 0; }
+.preview3d { display: grid; gap: .5rem; padding: .75rem; border: 1px solid #5a4f42; border-radius: 12px; background: #0c0e12; color: #f2eee8; }
+.preview3dHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.preview3dCanvas { width: 100%; min-height: 22rem; height: 55vh; max-height: 36rem; border-radius: 8px; overflow: hidden; touch-action: none; }
+
 @media (max-width: 1000px) { .editor { grid-template-columns: 1fr; } }
-@media (max-width: 560px) { .toolGroup { padding-right: 0; border-right: 0; } .canvas { max-height: 60vh; } }
+@media (max-width: 560px) { .toolGroup { padding-right: 0; border-right: 0; } .canvas { max-height: 60vh; } .preview3dCanvas { min-height: 16rem; height: 42vh; } }

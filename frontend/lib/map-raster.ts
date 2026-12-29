@@ -1,6 +1,6 @@
 /**
- * Browser-only: rasterizes the map SVG (as drawn by MapCanvas) into a PNG.
- * CSS-module styles are inlined and remote portraits are embedded as data
+ * Browser-only: rasterizes the map SVG (as drawn by MapCanvas) into PNG, WebP
+ * or JPEG. CSS-module styles are inlined and remote portraits are embedded as data
  * URLs (or dropped when they cannot be read), so the canvas is never tainted.
  */
 
@@ -33,8 +33,11 @@ async function toDataUrl(url: string): Promise<string | null> {
   } catch { return null; }
 }
 
+const RASTER_LABEL = { png: "PNG", webp: "WebP", jpeg: "JPEG" } as const;
+export type RasterFormat = keyof typeof RASTER_LABEL;
+
 /** Renders the whole map (ignoring the current zoom) at `pixelWidth` px wide. */
-export async function rasterizeMapSvg(svg: SVGSVGElement, mapWidth: number, mapHeight: number, pixelWidth: number, pixelHeight = Math.round((pixelWidth * mapHeight) / mapWidth)): Promise<Blob> {
+export async function rasterizeMapSvg(svg: SVGSVGElement, mapWidth: number, mapHeight: number, pixelWidth: number, pixelHeight = Math.round((pixelWidth * mapHeight) / mapWidth), format: RasterFormat = "png"): Promise<Blob> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   inlineStyles(svg, clone);
   clone.setAttribute("xmlns", SVG_NS);
@@ -64,7 +67,13 @@ export async function rasterizeMapSvg(svg: SVGSVGElement, mapWidth: number, mapH
     context.fillStyle = "#0e0f12";
     context.fillRect(0, 0, pixelWidth, pixelHeight);
     context.drawImage(picture, 0, 0, pixelWidth, pixelHeight);
-    return await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Não foi possível gerar o PNG.")), "image/png"));
+    const type = `image/${format}`;
+    const label = RASTER_LABEL[format];
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, format === "png" ? undefined : 0.92));
+    if (!blob) throw new Error(`Não foi possível gerar o ${label}.`);
+    // Sem suporte ao formato, o navegador devolve PNG sem avisar.
+    if (blob.type !== type) throw new Error(`Este navegador não gera ${label}. Use outro navegador ou o botão Exportar PNG.`);
+    return blob;
   } finally {
     URL.revokeObjectURL(url);
   }

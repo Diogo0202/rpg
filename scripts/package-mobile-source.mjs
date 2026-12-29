@@ -18,7 +18,7 @@ const sources = [
   // State animations and what they import.
   ...["types", "engine", "draw", "catalog", "sheets", "loop", "match"].map((name) => `shared/state-fx/${name}.ts`),
   ...["types", "catalog"].map((name) => `shared/condition-fx/${name}.ts`),
-  ...["corpo", "corpo-estado", "mente", "mente-sentidos", "elemento", "magia", "sombra", "sistema"].map((name) => `shared/state-fx/effects/${name}.ts`),
+  ...["corpo", "corpo-estado", "corpo-lesoes", "mente", "mente-sentidos", "elemento", "magia", "sombra", "sistema"].map((name) => `shared/state-fx/effects/${name}.ts`),
   ...["support", "random"].map((name) => `shared/dice3d/${name}.ts`),
   ...["one-ring-rules", "v3-rules", "v5-blood", "shadowlords-derived"].map((name) => `shared/rules/${name}.ts`),
 ];

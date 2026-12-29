@@ -15,6 +15,7 @@ const nexus = vi.hoisted(() => ({
     }[]
   >,
   mode: "local" as "local" | "connected",
+  role: undefined as string | undefined,
   create: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
@@ -25,6 +26,10 @@ vi.mock("@/lib/nexus/store", () => ({
     list: (type: string) => nexus.records[type] ?? [],
     get: (type: string, id?: string) => nexus.records[type]?.find((record) => record.id === id),
     mode: nexus.mode,
+    ready: true,
+    campaignId: "campaign",
+    accountId: "account",
+    capabilities: nexus.role ? { role: nexus.role } : undefined,
     create: nexus.create,
     update: nexus.update,
     remove: nexus.remove,
@@ -39,6 +44,7 @@ describe("WorldPanel", () => {
   beforeEach(() => {
     nexus.records = {};
     nexus.mode = "local";
+    nexus.role = undefined;
     nexus.create
       .mockReset()
       .mockImplementation(async (type: string, data: Record<string, unknown>) => {
@@ -82,13 +88,25 @@ describe("WorldPanel", () => {
     );
   });
 
-  it("does not offer the tactical map creator on mobile", () => {
-    addRecord("maps", "map-1", { name: "Sala", columns: 8, rows: 8, description: "" });
-    addRecord("map_pins", "pin-1", { map_id: "map-1", label: "Entrada", x: 0.5, y: 0.5, note: "" });
+  it("lets the narrator list and create maps on mobile", async () => {
+    addRecord("maps", "map-1", { name: "Sala", document: {} });
     render(<WorldPanel />);
-    expect(screen.getByText(/exclusivo da versão web para computador/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sala" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Novo mapa" }));
+    await waitFor(() =>
+      expect(nexus.create).toHaveBeenCalledWith(
+        "maps",
+        expect.objectContaining({ name: "Novo mapa" }),
+      ),
+    );
+  });
+
+  it("does not offer map creation or unshared maps to a connected player", () => {
+    nexus.mode = "connected";
+    nexus.role = "player";
+    addRecord("maps", "map-1", { name: "Sala", document: {} });
+    render(<WorldPanel />);
     expect(screen.queryByRole("button", { name: "Novo mapa" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Novo marcador" })).not.toBeInTheDocument();
     expect(screen.queryByText("Sala")).not.toBeInTheDocument();
   });
 
