@@ -4,6 +4,7 @@
  */
 export type StateFxId =
   | "sangrando" | "envenenado" | "doente" | "ferido" | "debilitado" | "cansado" | "lento" | "caido" | "morrendo" | "morto" | "curado"
+  | "surdo" | "membro_quebrado" | "olho_perdido" | "armadura_avariada" | "sobrecarregado" | "infeccionado" | "nauseado" | "sufocando" | "alucinando"
   | "atordoado" | "assustado" | "confuso" | "enfeiticado" | "enfurecido" | "insano" | "adormecido" | "cego" | "silenciado" | "desesperado"
   | "em_chamas" | "congelado" | "eletrizado" | "enredado" | "paralisado" | "petrificado"
   | "amaldicoado" | "abencoado" | "protegido" | "invisivel" | "fortalecido" | "metamorfoseado" | "corrompido" | "apodrecendo"

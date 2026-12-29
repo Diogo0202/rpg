@@ -13,7 +13,7 @@ export type StateEffect = { label: string; enabled?: boolean; remaining_scenes?:
 const TERMS: Record<StateFxId, string> = {
   sangrando: "sangrando|sangramentos?|hemorragias?|sangrad@|bleed|bleeding",
   envenenado: "envenenad@|envenenamentos?|venenos?|intoxicad@|intoxicacao|poison|poisoned",
-  doente: "doentes?|doencas?|enferm@|enfermidades?|infectad@|infeccao|febre|praga|sick|diseased?",
+  doente: "doentes?|doencas?|enferm@|enfermidades?|febre|praga|sick|diseased?",
   ferido: "ferid@|ferimentos?|machucad@|lesionad@|wounded|wounds?|hurt|injured",
   debilitado: "debilitad@|enfraquecid@|fragilizad@|fraqueza|sem forcas|weakened|debilitated",
   cansado: "cansad@|cansaco|exaust@|exaustao|fatigad@|fadiga|tired|fatigued?|exhausted|exhaustion|weary",
@@ -22,6 +22,15 @@ const TERMS: Record<StateFxId, string> = {
   morrendo: "morrendo|moribund@|agonizando|agonizante|a beira da morte|quase mort@|dying",
   morto: "mort@|falecid@|obito|morte final|dead",
   curado: "curad@|cura|curando|regenerando|regeneracao|recuperando|healed|healing|cure",
+  surdo: "surd@|surdez|ensurdecid@|sem audicao|nao (?:ouve|pode ouvir)|deafened|deaf|deafness",
+  membro_quebrado: "(?:membro|braco|perna|osso|pe|mao|costela)s? (?:quebrad@|fraturad@)|fraturas?|fraturad@|(?:broken|fractured) (?:limb|arm|leg|bone)|fracture",
+  olho_perdido: "olhos? (?:perdid@|arrancad@)|perdeu (?:um|o) olho|caolh@|lost (?:an )?eye",
+  armadura_avariada: "armaduras? (?:avariad@|quebrad@|danificad@|destruid@|rachad@)|broken armou?r",
+  sobrecarregado: "sobrecarregad@|sobrecarga|excesso de (?:carga|peso)|encumbered|overloaded|overburdened",
+  infeccionado: "infeccionad@|infectad@|infeccao|infeccoes|infected|infection",
+  nauseado: "nausead@|nauseas?|enjoad@|enjoo|vomitando|vomitos?|nauseous|nauseated|nausea|vomiting",
+  sufocando: "sufocando|sufocad@|sufocamento|asfixiad@|asfixia|asfixiando|afogando|afogad@|engasgad@|sem ar|sem folego|suffocating|suffocated|choking|drowning",
+  alucinando: "alucinando|alucinad@|alucinacao|alucinacoes|hallucinating|hallucinations?",
   atordoado: "atordoad@|atordoamento|zonz@|desorientad@|stunned|stun|dazed",
   assustado: "assustad@|assustador|amedrontad@|aterrorizad@|apavorad@|medo|panico|terror|frightened|feared|fear|scared|afraid",
   confuso: "confus@|confusao|perplex@|confused|confusion",
@@ -86,10 +95,11 @@ export function stateFxForLabel(label: string): StateFxId | null {
 
 /** Most severe first: a portrait shows only the first two. */
 const SEVERITY: readonly StateFxId[] = [
-  "morto", "morrendo", "torpor", "caido", "petrificado", "paralisado", "atordoado", "adormecido", "ultimo_alento",
-  "frenesi", "rotschreck", "em_chamas", "congelado", "eletrizado", "sangrando", "envenenado", "apodrecendo", "doente", "ferido",
-  "enredado", "cego", "silenciado", "enfeiticado", "insano", "confuso", "assustado", "desesperado", "enfurecido",
-  "amaldicoado", "corrompido", "sombrio", "atormentado", "debilitado", "cansado", "lento", "faminto",
+  "morto", "morrendo", "sufocando", "torpor", "caido", "petrificado", "paralisado", "atordoado", "adormecido", "ultimo_alento",
+  "frenesi", "rotschreck", "em_chamas", "congelado", "eletrizado", "sangrando", "envenenado", "apodrecendo", "infeccionado", "doente",
+  "olho_perdido", "membro_quebrado", "ferido",
+  "enredado", "cego", "surdo", "silenciado", "nauseado", "enfeiticado", "insano", "alucinando", "confuso", "assustado", "desesperado", "enfurecido",
+  "amaldicoado", "corrompido", "sombrio", "atormentado", "debilitado", "sobrecarregado", "cansado", "lento", "faminto", "armadura_avariada",
   "metamorfoseado", "invisivel", "protegido", "fortalecido", "abencoado", "curado",
 ];
 

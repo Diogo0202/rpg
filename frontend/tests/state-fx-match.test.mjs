@@ -4,6 +4,7 @@ import { SYSTEM_STARTERS } from "../../shared/rules/system-starters.ts";
 import { stateFxForLabel, statesOf } from "../../shared/state-fx/match.ts";
 
 const IDS = ("sangrando envenenado doente ferido debilitado cansado lento caido morrendo morto curado "
+  + "surdo membro_quebrado olho_perdido armadura_avariada sobrecarregado infeccionado nauseado sufocando alucinando "
   + "atordoado assustado confuso enfeiticado enfurecido insano adormecido cego silenciado desesperado "
   + "em_chamas congelado eletrizado enredado paralisado petrificado "
   + "amaldicoado abencoado protegido invisivel fortalecido metamorfoseado corrompido apodrecendo "
@@ -22,6 +23,15 @@ test("reconhece nomes de condições digitados pelo jogador", () => {
     morrendo: ["Morrendo", "Quase morto", "À beira da morte", "Dying"],
     morto: ["Morta", "Morte Final", "Dead"],
     curado: ["Cura", "Curado de veneno", "Healing"],
+    surdo: ["Surda", "Surdez", "Sem audição", "Deafened"],
+    membro_quebrado: ["Braço quebrado", "Perna fraturada", "Fratura exposta", "Broken limb"],
+    olho_perdido: ["Perdeu um olho", "Caolha", "Lost eye"],
+    armadura_avariada: ["Armadura quebrada", "Armadura danificada", "Broken armor"],
+    sobrecarregado: ["Sobrecarregada", "Excesso de peso", "Encumbered"],
+    infeccionado: ["Ferida infeccionada", "Infecção", "Infectada", "Infected"],
+    nauseado: ["Náusea", "Enjoada", "Vômito", "Nauseous"],
+    sufocando: ["Sufocada", "Sem ar", "Afogando", "Suffocating"],
+    alucinando: ["Alucinação", "Alucinações", "Hallucinating"],
     atordoado: ["Atordoada", "Stunned"],
     assustado: ["Assustado", "Medo de fogo", "Pânico", "Frightened"],
     confuso: ["Confusão", "Confused"],
@@ -64,7 +74,7 @@ test("não confunde negação, resistência nem pedaços de palavra", () => {
   for (const label of [
     "", "Vantagem em Briga", "Sem medo", "Imune a veneno", "Imunidade a doenças", "Resistência a fogo",
     "Resistente ao gelo", "À prova de fogo", "Não está morto", "Livre de maldição", "Curandeiro", "Morto-vivo",
-    "Ver o invisível", "Cegonha", "Sonoro", "Fogueira", "Lentilha", "Medonho",
+    "Ver o invisível", "Cegonha", "Sonoro", "Fogueira", "Lentilha", "Medonho", "Absurdo", "Armadura de placas", "Imune a náusea", "Resistência a infecção",
   ]) assert.equal(stateFxForLabel(label), null, label);
   assert.equal(stateFxForLabel("sem medo, envenenado"), "envenenado");
   assert.equal(stateFxForLabel("Cura Envenenamento"), "curado");
@@ -143,7 +153,7 @@ test("junta efeitos e ficha, sem repetir, do mais grave ao mais leve", () => {
   ]);
 });
 
-test("o catálogo tem os 42 estados, e cada nome volta ao próprio id", async () => {
+test("o catálogo tem os 51 estados, e cada nome volta ao próprio id", async () => {
   const { STATE_FX, STATE_FX_LIST } = await import("../../shared/state-fx/catalog.ts");
   assert.deepEqual(STATE_FX_LIST.map((fx) => fx.id).sort(), [...IDS].sort());
   for (const id of IDS) {
