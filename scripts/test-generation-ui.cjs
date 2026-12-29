@@ -52,7 +52,8 @@ function from(table) {
 export const createClient = () => ({ from, auth: { getSession: async () => ({ data: { session: { access_token: 'fixture-token' } } }) } });
 `;
 
-const BLOCK = { system: 'v5', system_label: 'Vampiro V5', tier: 'padrao', tier_label: 'Padrão', seed: 1, initiative: 6, initiative_rule: 'Regra.', health: 7, health_label: 'Vitalidade', defense: 3, defense_label: 'Defesa', attack: '5 dados', damage: '2', stats: {}, abilities: [], needs_book_check: true, review_note: 'Conferir.' };
+const BLOCK = { system: 'v5', system_label: 'Vampiro V5', tier: 'padrao', tier_label: 'Padrão', seed: 1, initiative: 6, initiative_rule: 'Regra.', health: 7, health_label: 'Vitalidade', defense: 3, defense_label: 'Defesa', attack: '5 dados', damage: '2', stats: {}, abilities: ['Habilidade de exemplo com um nome comprido para quebrar a linha'], needs_book_check: true, review_note: 'Conferir os números pendentes.',
+  provenance: { health: { status: 'conferido', source: 'Livro de exemplo, edição de teste', page: 12 }, initiative: { status: 'pendente', reason: 'Página não lida.' } } };
 
 async function main() {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'rpg-generation-ui-'));
@@ -78,8 +79,9 @@ async function main() {
     compiler.close(() => {}); err || stats.hasErrors() ? reject(err || new Error(stats.toString({ all: false, errors: true }))) : resolve();
   }));
   const server = http.createServer((request, response) => {
-    if (request.url === '/app.js') { response.setHeader('Content-Type', 'application/javascript'); response.end(fs.readFileSync(path.join(out, 'app.js'))); }
-    else { response.setHeader('Content-Type', 'text/html; charset=utf-8'); response.end('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><div id="root"></div><script src="/app.js"></script></html>'); }
+    if (request.url === '/globals.css') { response.setHeader('Content-Type', 'text/css'); response.end(fs.readFileSync(path.join(front, 'app', 'globals.css'))); }
+    else if (request.url === '/app.js') { response.setHeader('Content-Type', 'application/javascript'); response.end(fs.readFileSync(path.join(out, 'app.js'))); }
+    else { response.setHeader('Content-Type', 'text/html; charset=utf-8'); response.end('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/globals.css"><div id="root" style="padding:16px"></div><script src="/app.js"></script></html>'); }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const browser = await playwright.chromium.launch({ headless: true }).catch(async error => {
@@ -391,6 +393,44 @@ async function main() {
     fault = 'invalid';
     await manual.click();
     await says('nome de campo do sistema inválido'); scenarios++;
+
+    // Nome do sistema digitado antes ou depois de gerar chega à entidade pelos dois caminhos.
+    const systemField = page.locator('#generation-system');
+    const systemOf = async (name) => (await entities()).find((row) => row.name === name).body.generated.system;
+    let seedValue = 600;
+    for (const [when, button] of [['antes', save], ['antes', manual], ['depois', save], ['depois', manual]]) {
+      await systemField.fill(when === 'antes' ? 'Casa das Brumas' : '');
+      const content = await generateSeed(seedValue += 1);
+      if (when === 'depois') await systemField.fill('Casa das Brumas');
+      await button.click();
+      await says(button === save ? 'Conteúdo salvo na biblioteca do mundo.' : 'entrou no combate');
+      assert.equal((await systemOf(content.name)).name, 'Casa das Brumas', `${when} de gerar`);
+      scenarios++;
+    }
+
+    // O cartão mostra a procedência de cada número.
+    const card = page.getByLabel('Bloco de combate', { exact: true }).last();
+    await card.getByText('(conferido, Livro de exemplo, edição de teste p. 12)').waitFor();
+    assert.ok(await card.getByText('(pendente)').count() >= 4);
+    await card.getByRole('button', { name: 'Inserir no combate', exact: true }).waitFor(); scenarios++;
+
+    // 390 px: nada passa da largura, na Geração nem no Mundo.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const overflow = () => page.evaluate(() => [document.documentElement.scrollWidth, ...[...document.querySelectorAll('#root *')]
+      .filter((node) => !node.closest('.map-preview') && node.getBoundingClientRect().right > 390.5)
+      .map((node) => `${node.tagName} ${node.id || node.className}`)]);
+    await autoBox.check();
+    await page.locator('#entry-fields-add').click();
+    await generateSeed(700);
+    await page.locator('#generation-fields-add').click();
+    fault = 'drop';
+    await manual.click();
+    await says('não foi confirmada');
+    assert.deepEqual(await overflow(), [390]);
+    await page.getByRole('button', { name: 'Trocar área' }).click();
+    await page.getByRole('button', { name: /^Editar / }).first().click();
+    await page.getByRole('button', { name: 'Adicionar campo' }).click();
+    assert.deepEqual(await overflow(), [390]); scenarios++;
 
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ scenarios, pageErrors: errors, environment: 'Chromium local with real panels and simulated API/Supabase; no hosted validation' }, null, 2));
