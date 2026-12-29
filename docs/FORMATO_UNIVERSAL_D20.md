@@ -37,7 +37,7 @@ O cofre usa `{"format":"rpg-nexus-universal-vault","format_version":1,"documents
 | `vampire-v5`, `vampire-v3`, `hunter`, `one-ring`, `shadow-demon-lord`, `demon-the-fallen`, `shadowlords`, `mutantes-malfeitores`, `mork-borg` | 1 | `system_key` do modelo (seção 5) |
 | `nexus-custom` | 1 | modelo sem `system_key` |
 
-O backup Nexus v1 não guarda `system_key`. Ao exportar uma ficha da campanha, o programa lê `schema.system_key` do modelo aprovado. Ao exportar uma cópia do cofre local, compara os campos com os starters (`mechanicallyEquivalentFields`, em `frontend/lib/sheet-backup.ts`). Sem correspondência, grava `nexus-custom` e não adivinha.
+O backup Nexus v1 não guarda `system_key`. Ao exportar uma ficha da campanha, o programa lê `schema.system_key` do modelo aprovado. Ao exportar uma cópia do cofre local, compara os campos com os starters (`mechanicallyEquivalentFields`, em `frontend/lib/sheet-backup.ts`), sem os limites de campo, que cópias antigas não trazem. Sem correspondência, grava `nexus-custom` e não adivinha.
 
 ## 2. Inventário comum
 
@@ -52,7 +52,7 @@ O backup Nexus v1 não guarda `system_key`. Ao exportar uma ficha da campanha, o
 | `sort_order` | inteiro | 0 a 9999 | sim |
 | `data` | objeto | números do sistema; até 200 chaves | sim, pode ser `{}` |
 
-Em `data`, cada chave segue `^[a-z][a-z0-9_]{1,63}$` e cada valor é texto (até 10000), booleano, número entre -1000000 e 1000000 ou lista de até 200 textos de 500.
+Em `data`, cada chave segue `^[a-z][a-z0-9_]{1,63}$` e cada valor é texto (até 10000), booleano, número entre -1000000 e 1000000 ou lista de até 200 textos de 500. A única exceção é `custom_values`, um objeto cujos valores seguem a mesma regra.
 
 Para os sistemas do Nexus, `data` leva `resource_cost`, `damage_bonus`, `damage_type`, `protection` e, quando existir, `custom_values`, com os limites atuais do backup. Neles continua valendo um equipado por categoria, só `weapon` ou `armor`, porque o banco e o ataque do V5 dependem disso.
 
@@ -188,8 +188,8 @@ Retrato, histórico de rolagens, diário, célula do Caçador e vínculo com a c
 
 O arquivo é entrada não confiável. A ordem de checagem é:
 
-1. Tamanho do texto antes de interpretar: 1 MiB por documento, 50 MiB por cofre.
-2. JSON válido; profundidade até 20; listas até 10000; chaves `__proto__`, `constructor` e `prototype` recusadas em qualquer nível.
+1. Tamanho: o texto tem até 50 MiB antes de ser interpretado; cada documento, até 1 MiB.
+2. JSON válido; sem número infinito nem inteiro além de 2^53, que não voltariam iguais (decimais longos são arredondados); profundidade até 20; listas até 10000; chaves `__proto__`, `constructor` e `prototype` recusadas em qualquer nível.
 3. Envelope, itens e efeitos com chaves exatas. Chave desconhecida neles recusa o documento, com o nome da chave na mensagem.
 4. Bloco dos sistemas do Nexus: validação estrita do backup (seção 5). Bloco `dnd5e`: nesta etapa, só segurança; a validação estrita da seção 4 espera a conferência do PDF. Nada é cortado para caber.
 

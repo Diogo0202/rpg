@@ -130,7 +130,7 @@ const inventoryCategories = new Set<BackupInventoryItem["category"]>([
   "weapon", "armor", "equipment", "clothing", "dwelling", "vehicle", "mount", "animal",
 ]);
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
@@ -150,12 +150,13 @@ export function assertSafeObjectTree(value: unknown, depth = 0): void {
   }
 }
 
-function exactKeys(value: Record<string, unknown>, keys: readonly string[], context: string): void {
+export function exactKeys(value: Record<string, unknown>, keys: readonly string[], context: string): void {
   const allowed = new Set(keys);
-  if (Object.keys(value).some((key) => !allowed.has(key))) throw new Error(`${context} contém campos não reconhecidos.`);
+  const unknown = Object.keys(value).filter((key) => !allowed.has(key));
+  if (unknown.length) throw new Error(`${context} contém campos não reconhecidos: ${unknown.slice(0, 5).join(", ").slice(0, 200)}.`);
 }
 
-function boundedString(value: unknown, label: string, max: number, min = 0): string {
+export function boundedString(value: unknown, label: string, max: number, min = 0): string {
   if (typeof value !== "string" || value.length < min || value.length > max) {
     throw new Error(`${label} deve ter entre ${min} e ${max} caracteres.`);
   }
@@ -214,7 +215,7 @@ function validateDependency(value: unknown, label: string): SelectDependency {
   return { field_id, cases };
 }
 
-function validateEffects(value: unknown): BackupEffect[] {
+export function validateEffects(value: unknown): BackupEffect[] {
   if (!Array.isArray(value) || value.length > 30) throw new Error("A lista de efeitos é inválida ou excede 30 itens.");
   const seen = new Set<string>();
   return value.map((item, index) => {
@@ -242,7 +243,7 @@ function validateEffects(value: unknown): BackupEffect[] {
   });
 }
 
-function validateCustomItemValues(value: unknown): Record<string, string | number | boolean | string[]> {
+export function validateCustomItemValues(value: unknown): Record<string, string | number | boolean | string[]> {
   if (!isPlainObject(value) || Object.keys(value).length > 200) throw new Error("Atributos de item inválidos.");
   for (const [key, item] of Object.entries(value)) {
     if (!/^[a-z][a-z0-9_]{1,63}$/.test(key)) throw new Error("Id de atributo inválido.");
@@ -253,6 +254,24 @@ function validateCustomItemValues(value: unknown): Record<string, string | numbe
   return structuredClone(value) as Record<string, string | number | boolean | string[]>;
 }
 
+/** Regras de item que valem em qualquer sistema; as do Nexus ficam em validateInventory. */
+export function validateItemBasics(item: Record<string, unknown>, label: string) {
+  if (!inventoryCategories.has(item.category as BackupInventoryItem["category"])) throw new Error(`${label}: categoria inválida.`);
+  if (!Number.isInteger(item.quantity) || (item.quantity as number) < 1 || (item.quantity as number) > 999) throw new Error(`${label}: quantidade deve ficar entre 1 e 999.`);
+  if (!Number.isInteger(item.sort_order) || (item.sort_order as number) < 0 || (item.sort_order as number) > 9999) throw new Error(`${label}: ordem inválida.`);
+  if (typeof item.acquired !== "boolean" || typeof item.equipped !== "boolean") throw new Error(`${label}: estados de aquisição e uso devem ser booleanos.`);
+  if (item.equipped && !item.acquired) throw new Error(`${label}: item equipado precisa estar adquirido.`);
+  return {
+    name: boundedString(item.name, `${label}: nome`, 160, 1),
+    category: item.category as BackupInventoryItem["category"],
+    quantity: item.quantity as number,
+    notes: boundedString(item.notes, `${label}: observações`, 4000),
+    acquired: item.acquired,
+    equipped: item.equipped,
+    sort_order: item.sort_order as number,
+  };
+}
+
 function validateInventory(value: unknown): BackupInventoryItem[] {
   if (!Array.isArray(value) || value.length > 500) throw new Error("A lista de equipamento excede 500 itens.");
   const equippedCategories=new Set<string>();
@@ -260,30 +279,27 @@ function validateInventory(value: unknown): BackupInventoryItem[] {
     const label = `Item ${index + 1}`;
     if (!isPlainObject(item)) throw new Error(`${label} deve ser um objeto.`);
     exactKeys(item, ["name", "category", "quantity", "resource_cost", "damage_bonus", "damage_type", "protection", "notes", "acquired", "equipped", "sort_order", "custom_values"], label);
-    if (!inventoryCategories.has(item.category as BackupInventoryItem["category"])) throw new Error(`${label}: categoria inválida.`);
-    if (!Number.isInteger(item.quantity) || (item.quantity as number) < 1 || (item.quantity as number) > 999) throw new Error(`${label}: quantidade deve ficar entre 1 e 999.`);
+    const basics = validateItemBasics(item, label);
     for (const field of ["resource_cost", "damage_bonus", "protection"] as const) {
       if (!Number.isInteger(item[field]) || (item[field] as number) < 0 || (item[field] as number) > 10) throw new Error(`${label}: ${field} deve ficar entre 0 e 10.`);
     }
-    if (!Number.isInteger(item.sort_order) || (item.sort_order as number) < 0 || (item.sort_order as number) > 9999) throw new Error(`${label}: ordem inválida.`);
     if (item.damage_type !== undefined && !damageTypes.has(item.damage_type as string)) throw new Error(`${label}: tipo de dano deve ser superficial ou agravado.`);
-    if (typeof item.acquired !== "boolean" || typeof item.equipped !== "boolean") throw new Error(`${label}: estados de aquisição e uso devem ser booleanos.`);
     if (item.equipped) {
-      if (!item.acquired || !["weapon","armor"].includes(String(item.category)) || equippedCategories.has(String(item.category))) throw new Error(`${label}: equipamento deve estar adquirido, ser arma ou armadura e ser único por categoria.`);
+      if (!["weapon","armor"].includes(String(item.category)) || equippedCategories.has(String(item.category))) throw new Error(`${label}: equipamento deve estar adquirido, ser arma ou armadura e ser único por categoria.`);
       equippedCategories.add(String(item.category));
     }
     return {
-      name: boundedString(item.name, `${label}: nome`, 160, 1),
-      category: item.category as BackupInventoryItem["category"],
-      quantity: item.quantity as number,
+      name: basics.name,
+      category: basics.category,
+      quantity: basics.quantity,
       resource_cost: item.resource_cost as number,
       damage_bonus: item.damage_bonus as number,
       damage_type: (item.damage_type ?? "superficial") as "superficial" | "aggravated",
       protection: item.protection as number,
-      notes: boundedString(item.notes, `${label}: observações`, 4000),
-      acquired: item.acquired,
-      equipped: item.equipped,
-      sort_order: item.sort_order as number,
+      notes: basics.notes,
+      acquired: basics.acquired,
+      equipped: basics.equipped,
+      sort_order: basics.sort_order,
       ...(item.custom_values === undefined ? {} : { custom_values: validateCustomItemValues(item.custom_values) }),
     };
   });
