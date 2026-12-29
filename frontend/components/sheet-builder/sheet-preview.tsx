@@ -7,7 +7,8 @@ import { CompendiumPanel, CompendiumReference } from "../compendium-panel";
 import { PortraitAvatar, usePortraitUrls } from "../portrait-picker";
 import { StateFxList, StateFxPortrait } from "../state-fx";
 import { statesOf } from "../../../shared/state-fx/match";
-import { COMPENDIUM_COLLECTIONS, linesToList, stringItems } from "./template-model";
+import { LinesTextarea } from "./draft-inputs";
+import { COMPENDIUM_COLLECTIONS, stringItems } from "./template-model";
 import type { RollResult, SheetBuilderState } from "./use-sheet-builder";
 
 const SUCCESS_PREFIXES = ["Template validado", "Ficha salva", "Modelo salvo"];
@@ -43,7 +44,7 @@ function PreviewField({ builder, field }: { builder: SheetBuilderState; field: S
   if (field.kind === "collection") {
     const items = stringItems(value);
     return <div><label className="sheet-preview-input">{field.label}
-      <textarea rows={3} value={items.join("\n")} onChange={(event) => setValue(field.id, linesToList(event.target.value))} placeholder="Um item por linha" />
+      <LinesTextarea rows={3} items={items} onItems={(next) => setValue(field.id, next)} placeholder="Um item por linha" />
     </label>{COMPENDIUM_COLLECTIONS.includes(field.id) && <div className="sheet-compendium-links">{items.map((name, index) => <CompendiumReference key={`${name}-${index}`} name={name} />)}</div>}</div>;
   }
   return <label className="sheet-preview-input">{field.label}
@@ -75,7 +76,7 @@ export function SheetPreview({ builder, campaignId, viewerId }: { builder: Sheet
     <SheetStates builder={builder} />
 
     <div className="sheet-preview-fields">
-      {template.fields.filter((field) => isFieldActive(template, field, values) && field.id !== nameFieldId).map((field) => <PreviewField key={field.id} builder={builder} field={field} />)}
+      {template.fields.filter((field) => isFieldActive(template, field, values) && field.id !== nameFieldId).map((field) => <PreviewField key={`${builder.sheetId}-${field.id}`} builder={builder} field={field} />)}
     </div>
 
     {hasCompendium && <details><summary>Adicionar do compêndio</summary><CompendiumPanel campaignId={campaignId} viewerId={viewerId}
