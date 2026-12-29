@@ -1,4 +1,4 @@
-import type { CatalogEntry, CollectionPointsRule, GrantBaseBy, GrantCase, GrantChoice, GrantChoiceOption, PowerSource, SelectRangesRule, SpecialtyPicksRule } from "./sheet-template.ts";
+import type { CatalogEntry, CollectionPointsRule, GrantBaseBy, GrantCase, GrantChoice, GrantChoiceOption, PowerSource, SelectRangesRule, SpecialtyPicksRule, MinFilledRule } from "./sheet-template.ts";
 
 /**
  * V5 creation packages as names and numbers only: which disciplines each clan
@@ -200,6 +200,11 @@ export function v5SpecialtyRule(skills: Array<[id: string, label: string]>): Spe
 export const V5_STEP_HELP: Record<string, string> = {
   resources: "Companion, p. 66: neófitos começam com 15 XP e ancillae com 35. O narrador concede esse XP depois que a ficha existe: na web, na área de experiência da campanha; no celular, em Conceder XP.",
   story: "Escolha de uma a três Convicções e um Pilar para cada uma (Companion, p. 66).",
+};
+
+/** One to three Convictions, each with its Touchstone (`paired_with` already ties the pair). Companion, p. 66. */
+export const V5_CONVICTION_RULE: MinFilledRule = {
+  type: "min_filled", id: "v5_conviccoes", label: "Convicções", targets: ["conviccao_1", "conviccao_2", "conviccao_3"], min: 1, fields: [],
 };
 
 /** Choices the table should confirm against its books. */

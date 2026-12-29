@@ -9,7 +9,7 @@ import { FieldInput } from "@/components/nexus/FieldInput";
 import { LinearBudget, linearBudgetProblems } from "@/components/nexus/mm/LinearBudget";
 import { creationRolls, cryptoRandom } from "../../../shared/rules/creation-rolls.ts";
 import { GrantPicker, GrantSummary, PowerPicker } from "@/components/nexus/CreationGrants";
-import { applyGrants, creationRuleViolations, grantChoiceFieldIds, grantedItems, grantedNumbers, grantProblems, grantRules, powerRules, ruleMessage, selectedCase, staleGrantChoices } from "../../../shared/rules/creation-grants.ts";
+import { applyGrants, creationRuleViolations, grantChoiceFieldIds, grantedItems, grantedNumbers, grantProblems, grantRules, powerRules, ruleFieldIds, ruleMessage, selectedCase, staleGrantChoices } from "../../../shared/rules/creation-grants.ts";
 import { Btn, LocalGate, PageHeader, Panel, Tag } from "@/components/nexus/ui";
 import { computeFormulas, focusSheetError, IDENTITY_LABELS, prepareSheetValues, wizardTransition } from "@/lib/nexus/sheets";
 import { useNexus } from "@/lib/nexus/store";
@@ -170,7 +170,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
       ...distributionProblems(template, values, ids, distributionChoices),
       ...grantProblems(template, values, ids, labels),
       ...creationRuleViolations(template, values)
-        .filter((rule) => rule.type !== "select_grants" && rule.type !== "power_picks" && rule.type !== "priority_points" && rule.type !== "collection_points" && rule.type !== "linear_limits" && rule.fields.some((fieldId) => ids.has(fieldId)))
+        .filter((rule) => rule.type !== "select_grants" && rule.type !== "power_picks" && rule.type !== "priority_points" && rule.type !== "collection_points" && rule.type !== "linear_limits" && ruleFieldIds(rule).some((fieldId) => ids.has(fieldId)))
         .map(ruleMessage),
     ];
   };
@@ -206,7 +206,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
     const linearProblems = linearBudgetProblems(template, prepared.values);
     if (violations.length || linearProblems.length || hunterProblems.length) {
       setProblems([...stepRules.map(ruleMessage), ...linearProblems, ...hunterProblems]);
-      const invalidStep = steps.findIndex((s) => s.fields.some((f) => stepRules.some((rule) => rule.fields.includes(f.id) || ("field" in rule && rule.field === f.id) || ("collection" in rule && rule.collection === f.id))));
+      const invalidStep = steps.findIndex((s) => s.fields.some((f) => stepRules.some((rule) => ruleFieldIds(rule).includes(f.id) || ("field" in rule && rule.field === f.id) || ("collection" in rule && rule.collection === f.id))));
       if (invalidStep >= 0) setStep(invalidStep);
       focusProblems(); toast.error("A ficha nÃ£o segue as regras de criaÃ§Ã£o."); return;
     }

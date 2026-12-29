@@ -336,6 +336,11 @@ export function staleGrantChoices(template: SheetTemplate, values: Values): stri
     .map((choice) => choice.field));
 }
 
+/** Every field a rule is about, to open the wizard step where it is fixed. */
+export function ruleFieldIds(rule: CreationRule): string[] {
+  return rule.type === "min_filled" ? rule.targets : rule.fields;
+}
+
 /** Player-facing reason for a violated rule. */
 export function ruleMessage(rule: CreationRule): string {
   if (rule.type === "group_distribution") {
@@ -355,6 +360,7 @@ export function ruleMessage(rule: CreationRule): string {
   if (rule.type === "collection_points") return `${rule.label}: gaste ${(rule.exact ?? true) ? "exatamente" : "até"} ${rule.points} pontos, marcados com • ou (2)${rule.catalog?.length ? ", com nomes e pontos do catálogo do modelo" : ""}.`;
   if (rule.type === "select_ranges") return `${rule.label}: a escolha pede outros valores (confira a geração e o tipo de predador).`;
   if (rule.type === "specialty_picks") return `${rule.label}: uma em ${rule.required.length ? "cada habilidade obrigatória com pontos" : "nenhuma obrigatória"} mais ${rule.free} livre, no formato Habilidade (especialização).`;
+  if (rule.type === "min_filled") return `${rule.label}: preencha ao menos ${rule.min}.`;
   if (rule.type === "linear_limits") return `${rule.label}: a conta de pontos ou um limite não fecha.`;
   return `${rule.label}: escolha um poder da lista por ponto, até o nível permitido.`;
 }
@@ -397,6 +403,11 @@ export function creationRuleViolations(template: SheetTemplate, values: Values):
     const raw = values[rule.collection] ?? [];
     if (!Array.isArray(raw) || raw.some((item) => typeof item !== "string") || rule.fields.some((id) => values[id] !== undefined && typeof values[id] !== "number")
       || !collectionPointStatus(template, rule, values).complete || setAsideProblem(template, rule, values)) violated.add(rule.id);
+  }
+  for (const rule of rules) {
+    if (rule.type !== "min_filled") continue;
+    const filled = rule.targets.filter((id) => typeof values[id] === "string" && (values[id] as string).trim() !== "").length;
+    if (filled < rule.min) violated.add(rule.id);
   }
   for (const id of creationCheckViolations(template, values, grantedItems(template, values))) violated.add(id);
   return rules.filter((rule) => violated.has(rule.id));

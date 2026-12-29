@@ -257,6 +257,7 @@ class CollectionPoints(BaseModel):
     points: Annotated[int, Field(ge=0, le=100)]
     exact: bool = True
     catalog: list[CatalogEntry] = Field(default_factory=list, max_length=200)
+    allow_homebrew: bool = False
     points_by: GrantBaseBy | None = None
     set_aside: SetAside | None = None
 
@@ -274,7 +275,6 @@ class CollectionPoints(BaseModel):
             if data.get(key) is None:
                 data.pop(key, None)
         return data
-    allow_homebrew: bool = False
 
     _ids = field_validator("fields")(_valid_ids)
 
@@ -668,8 +668,30 @@ def linear_check_violated(check: LinearCheck, values: dict[str, Any]) -> str | N
     return None
 
 
+class MinFilled(BaseModel):
+    """At least `min` of the listed text fields hold something besides spaces (V5 Convictions). `fields` stays empty."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["min_filled"]
+    id: Annotated[str, Field(min_length=2, max_length=64)]
+    label: Annotated[str, Field(min_length=1, max_length=80)]
+    targets: list[Annotated[str, Field(min_length=2, max_length=64)]] = Field(min_length=1, max_length=20)
+    min: Annotated[int, Field(ge=1, le=20)]
+    fields: FieldIds = Field(default_factory=list, max_length=0)
+
+    @model_validator(mode="after")
+    def reachable(self) -> "MinFilled":
+        if len(self.targets) != len(set(self.targets)):
+            raise ValueError(f"{self.label}: targets repete um campo")
+        if self.min > len(self.targets):
+            raise ValueError(f"{self.label}: min passa do número de campos em targets")
+        return self
+
+
 CreationRule = Annotated[Union[GroupDistribution, GroupSum, PointsBudget, SelectGrants, PowerPicks, PriorityPoints, CollectionPoints,
-                               SelectRanges, SpecialtyPicks, LinearLimits],
+                               SelectRanges, SpecialtyPicks, LinearLimits,
+                               MinFilled],
                          Field(discriminator="type")]
 
 
@@ -1032,6 +1054,12 @@ def evaluate_creation_rules(rules: list[CreationRule], values: dict[str, Any], l
     granted = _granted_items(grant_rules, values)
     for rule in rules:
         if isinstance(rule, SelectGrants):
+            continue
+        if isinstance(rule, MinFilled):
+            filled = sum(1 for field_id in rule.targets if isinstance(values.get(field_id), str) and values[field_id].strip())
+            if filled < rule.min:
+                violations.append(Violation(rule_id=rule.id, label=rule.label, fields=rule.targets,
+                                            message=f"{rule.label}: preencha ao menos {rule.min}"))
             continue
         if isinstance(rule, CollectionPoints):
             problem = _collection_problem(rule, [item for item in rules if isinstance(item, CollectionPoints)], values, granted, labels)

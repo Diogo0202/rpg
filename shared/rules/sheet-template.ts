@@ -96,6 +96,8 @@ export type PriorityPool = {
 };
 /** Free budgets per group (any order) plus freebie points; `fields` mirrors every pool and base_from field. */
 export type PriorityPoints = { type: "priority_points"; id: string; label: string; freebies: number; exact?: boolean; pools: PriorityPool[]; fields: string[]; initial_equal?: Array<{ field: string; source: string }>; freebie_items?: FreebieItems | null };
+/** At least `min` of the `targets` text fields hold something besides spaces (V5 Convictions). `fields` stays empty. */
+export type MinFilledRule = { type: "min_filled"; id: string; label: string; targets: string[]; min: number; fields: string[] };
 export type CreationRule =
   | PriorityPoints
   | { type: "group_distribution"; id: string; label: string; fields: string[]; options: CreationDistribution[] }
@@ -106,7 +108,8 @@ export type CreationRule =
   | CollectionPointsRule
   | SelectRangesRule
   | SpecialtyPicksRule
-  | LinearLimitsRule;
+  | LinearLimitsRule
+  | MinFilledRule;
 
 /**
  * System-neutral resource such as V5 Willpower or D&D Inspiration.
