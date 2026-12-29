@@ -33,6 +33,43 @@ export function createOrderKeys(makeId: () => string = () => crypto.randomUUID()
   };
 }
 
+export type PendingInsert = { signature: string; body: ApplyRequest & { idempotency_key: string } };
+
+/**
+ * O que já foi ao mundo, por conteúdo. Salvo, gravação pendente e inserção pendente
+ * ficam juntos porque precisam durar o mesmo tempo.
+ */
+export function createContentLedger(makeId?: () => string) {
+  const ids = createOrderKeys(makeId);
+  const saved = new Map<string, string | null>();
+  const saving = new Set<string>();
+  const inserting = new Map<string, PendingInsert>();
+  return {
+    /** `undefined`: não salvo. `null`: salvo, sem id conhecido. */
+    savedId: (content: string) => saved.get(content),
+    saved(content: string, id: string | null): void { saved.set(content, id); saving.delete(content); ids.confirm(content); },
+    forget(content: string): void { saved.delete(content); },
+    startSave(content: string): string { saving.add(content); return ids.keyFor(content); },
+    pendingSave: (content: string) => saving.has(content),
+    /** O banco recusou: nada foi gravado. */
+    dropSave(content: string): void { saving.delete(content); },
+    holdInsert(content: string, order: PendingInsert): void { inserting.set(content, order); },
+    pendingInsert: (content: string) => inserting.get(content),
+    releaseInsert(content: string): void { inserting.delete(content); },
+  };
+}
+
+/**
+ * Se a ordem continua sem confirmação. Na repetição, só 400, 404, 409 e 422 provam
+ * que a anterior não gravou: vêm depois da checagem de repetição no banco.
+ */
+export function keepsPending(failure: unknown, retry: boolean): boolean {
+  const { kind, status = 0 } = (failure ?? {}) as { kind?: string; status?: number };
+  if (kind === "http" && status < 500) return retry && ![400, 404, 409, 422].includes(status);
+  if (kind === "config") return retry;
+  return true;
+}
+
 export function orderSignature(campaignId: string, request: unknown): string {
   return stable([campaignId, request]);
 }

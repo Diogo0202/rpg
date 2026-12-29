@@ -25,6 +25,7 @@ function from(table) {
     if (q.op === 'insert') {
       const row = { id: 'row-' + (++next), version: 1, ...structuredClone(q.value) };
       if (rows.some((item) => item.id === row.id)) return { data: null, error: { code: '23505', message: 'duplicate key' } };
+      if (window.__failNextWrite) { window.__failNextWrite = false; return { data: null, error: { message: 'Failed to fetch' } }; }
       rows.push(row);
       // Gravou, mas a resposta se perdeu.
       if (window.__loseNextWrite) { window.__loseNextWrite = false; return { data: null, error: { message: 'Failed to fetch' } }; }
@@ -35,7 +36,8 @@ function from(table) {
       changed.forEach((row) => Object.assign(row, structuredClone(q.value), { version: row.version + 1 }));
       return { data: changed.map((row) => ({ id: row.id })), error: null };
     }
-    return { data: structuredClone(rows.filter(match)), error: null };
+    const found = structuredClone(rows.filter(match));
+    return { data: q.one ? found[0] ?? null : found, error: null };
   };
   const chain = {
     select: () => chain, order: () => chain, limit: () => chain, in: () => chain,
@@ -108,12 +110,15 @@ async function main() {
       if (pathname.endsWith('/maps/generate')) return json(200, { seed: 5, width: 2, height: 1, layers: [{ id: 'terrain', cells: [{ x: 0, y: 0, kind: 'room' }] }] });
       if (pathname.endsWith('/content/generate')) return json(200, contentOf(body));
       applies.push(body);
+      if (fault === 'lost') { fault = null; return route.abort('failed'); }
+      if (fault === 'invalid') { fault = null; return json(422, { detail: 'nome de campo do sistema inválido' }); }
       const combatOpen = await page.evaluate((id) => window.__db.combat_sessions.some((row) => row.id === id && row.active), body.combat_id);
-      if (!combatOpen) return json(409, { detail: 'o combate já foi encerrado' });
+      // Como na RPC, a repetição é reconhecida antes de conferir se o combate segue aberto.
+      if (!combatOpen && !applied.has(body.idempotency_key)) return json(409, { detail: 'o combate já foi encerrado' });
       if (!applied.has(body.idempotency_key)) {
         const content = contentOf({ ...body, combat_system: body.combat_system });
         const name = content.name;
-        applied.set(body.idempotency_key, name);
+        applied.set(body.idempotency_key, { participant_name: name, entity_id: body.save_entity ? 'applied-' + body.idempotency_key : null });
         await page.evaluate(({ body, content, block }) => {
           const combat = window.__db.combat_sessions.find((row) => row.id === body.combat_id);
           combat.state.participants.push({ name: content.name, initiative: block.initiative, health: block.health, kind: content.kind });
@@ -126,7 +131,7 @@ async function main() {
         }, { body, content, block: BLOCK });
       }
       if (fault === 'drop') { fault = null; return route.abort('failed'); }
-      return json(201, { application: { participant_name: applied.get(body.idempotency_key) } });
+      return json(201, { application: applied.get(body.idempotency_key) });
     });
 
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
@@ -283,6 +288,109 @@ async function main() {
     await page.evaluate(() => { window.__db.world_entities.find((row) => row.name === 'Vigia renomeado').version += 1; });
     await page.getByRole('button', { name: 'Salvar registro' }).click();
     await says('conflito'); scenarios++;
+
+    // Um conteúdo vira um só registro no Mundo, em qualquer ordem de botões.
+    await page.getByRole('button', { name: 'Trocar área' }).click();
+    await page.evaluate(() => { window.__db.combat_sessions.forEach((row) => { row.active = false; }); });
+    await addCombat('d1');
+    const combatOf = () => page.evaluate(() => window.__db.combat_sessions.find((row) => row.id === 'd1').state.participants);
+    const named = async (name) => (await entities()).filter((row) => row.name === name).length;
+    const participantsNamed = async (name) => (await combatOf()).filter((row) => row.name === name).length;
+    const toEnemy = async () => {
+      await page.locator('#content-kind').selectOption('enemy');
+      await page.locator('#combat-system').selectOption('v5');
+    };
+    const generateSeed = async (value) => {
+      await page.locator('#generation-seed').fill(String(value));
+      const content = await generate();
+      if (await page.locator('#generation-combat option[value=d1]').count()) await page.locator('#generation-combat').selectOption('d1');
+      return content;
+    };
+    await toEnemy();
+    await generateSeed(500);
+    await page.getByRole('button', { name: 'Atualizar combates' }).click();
+    await page.waitForFunction(() => document.querySelector('#generation-combat')?.value === 'd1');
+
+    // a) salvar e depois inserir.
+    const a = await generateSeed(501);
+    await save.click();
+    await says('Conteúdo salvo na biblioteca do mundo.');
+    await manual.click();
+    await says('O registro já estava no mundo.');
+    assert.equal(applies.at(-1).save_entity, false);
+    assert.equal(await named(a.name), 1); scenarios++;
+
+    // b) inserir duas vezes: dois participantes, um registro.
+    const b = await generateSeed(502);
+    await manual.click();
+    await says('foi salvo no mundo');
+    await manual.click();
+    await says('O registro já estava no mundo.');
+    assert.equal(applies.at(-1).save_entity, false);
+    assert.deepEqual([await participantsNamed(b.name), await named(b.name)], [2, 1]); scenarios++;
+
+    // c) inserção sem confirmação, gravada ou não: o botão pede a repetição, mesmo após trocar de aba.
+    for (const [seedValue, kindOfFault] of [[503, 'drop'], [504, 'lost']]) {
+      const c = await generateSeed(seedValue);
+      fault = kindOfFault;
+      await manual.click();
+      await says('não foi confirmada');
+      const original = applies.at(-1);
+      await page.getByRole('button', { name: 'Trocar área' }).click();
+      await page.getByRole('button', { name: 'Trocar área' }).click();
+      await toEnemy();
+      await generateSeed(seedValue);
+      await save.click();
+      await says('Repita a inserção antes de salvar.');
+      assert.equal(await named(c.name), kindOfFault === 'drop' ? 1 : 0);
+      // A repetição leva a chave e o corpo originais, mesmo com a opção trocada.
+      await page.getByLabel('Também salvar no mundo').uncheck();
+      await page.getByRole('button', { name: 'Repetir inserção pendente' }).click();
+      await says('aguardava confirmação');
+      assert.deepEqual(applies.at(-1), original);
+      await page.getByLabel('Também salvar no mundo').check();
+      assert.deepEqual([await participantsNamed(c.name), await named(c.name)], [1, 1]); scenarios++;
+    }
+
+    // Sem combate na tela, a repetição continua disponível.
+    const stuck = await generateSeed(505);
+    fault = 'drop';
+    await manual.click();
+    await says('não foi confirmada');
+    await page.evaluate(() => { window.__db.combat_sessions.forEach((row) => { row.active = false; }); });
+    await page.getByRole('button', { name: 'Atualizar combates' }).click();
+    await manual.waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'Repetir inserção pendente' }).click();
+    await says('aguardava confirmação');
+    assert.equal(await named(stuck.name), 1); scenarios++;
+    await page.evaluate(() => { window.__db.combat_sessions.find((row) => row.id === 'd1').active = true; });
+    await page.getByRole('button', { name: 'Atualizar combates' }).click();
+    await manual.waitFor();
+
+    // d) gravação pelo botão sem confirmação, gravada ou não: resolve com o mesmo id antes de inserir.
+    for (const [seedValue, flag] of [[506, '__loseNextWrite'], [507, '__failNextWrite']]) {
+      const d = await generateSeed(seedValue);
+      await page.evaluate((name) => { window[name] = true; }, flag);
+      await save.click();
+      await says('Falha ao gravar');
+      await manual.click();
+      await says('O registro já estava no mundo.');
+      assert.equal(applies.at(-1).save_entity, false);
+      assert.deepEqual([await participantsNamed(d.name), await named(d.name)], [1, 1]); scenarios++;
+    }
+
+    // Registro excluído no Mundo pode ser salvo de novo.
+    await page.evaluate((name) => { window.__db.world_entities = window.__db.world_entities.filter((row) => row.name !== name); }, a.name);
+    await generateSeed(501);
+    await save.click();
+    await says('Conteúdo salvo na biblioteca do mundo.');
+    assert.equal(await named(a.name), 1); scenarios++;
+
+    // A causa da recusa chega à tela.
+    await generateSeed(508);
+    fault = 'invalid';
+    await manual.click();
+    await says('nome de campo do sistema inválido'); scenarios++;
 
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ scenarios, pageErrors: errors, environment: 'Chromium local with real panels and simulated API/Supabase; no hosted validation' }, null, 2));

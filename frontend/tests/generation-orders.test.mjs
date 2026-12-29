@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fakeDb } from "./support/fake-db.mjs";
 import {
-  applyRequest, autoInsertBlocker, createOrderKeys, generatedEntityBody, orderSignature, savedSignature, withSystemFields,
+  applyRequest, autoInsertBlocker, createContentLedger, createOrderKeys, generatedEntityBody, keepsPending, orderSignature, savedSignature, withSystemFields,
 } from "../lib/generation-orders.ts";
 import { fieldsToRows } from "../lib/generation-fields.ts";
 import * as world from "../lib/data/world.ts";
@@ -101,4 +101,34 @@ test("os repositórios aceitam o id que torna a gravação repetível", () => {
   maps.createGeneratedMap(db, { id: "m-1", campaignId: "c1", createdBy: "u1", name: "Mapa", document: {} });
   assert.equal(calls[0][1][1].id, "e-1");
   assert.equal(calls[1][1][1].id, "m-1");
+});
+
+test("o registro guarda salvo, gravação pendente e inserção pendente do mesmo conteúdo", () => {
+  const ledger = createContentLedger(ids());
+  assert.equal(ledger.savedId("c"), undefined);
+  const id = ledger.startSave("c");
+  assert.equal(ledger.pendingSave("c"), true);
+  assert.equal(ledger.startSave("c"), id, "a repetição usa o mesmo id");
+  ledger.saved("c", id);
+  assert.deepEqual([ledger.pendingSave("c"), ledger.savedId("c")], [false, id]);
+  ledger.forget("c");
+  assert.equal(ledger.savedId("c"), undefined);
+  const order = { signature: "s", body: { save_entity: true, idempotency_key: "k" } };
+  ledger.holdInsert("c", order);
+  assert.deepEqual(ledger.pendingInsert("c"), order);
+  ledger.releaseInsert("c");
+  assert.equal(ledger.pendingInsert("c"), undefined);
+});
+
+test("só a resposta do banco depois da checagem de repetição libera uma inserção pendente", () => {
+  const http = (status) => ({ kind: "http", status });
+  for (const failure of [{ kind: "network", status: 0 }, { kind: "timeout", status: 0 }, http(500), http(503), new Error("?")]) {
+    assert.equal(keepsPending(failure, false), true);
+    assert.equal(keepsPending(failure, true), true);
+  }
+  for (const failure of [http(401), http(403), http(429), { kind: "config", status: 401 }]) {
+    assert.equal(keepsPending(failure, false), false, "primeira tentativa recusada antes de gravar");
+    assert.equal(keepsPending(failure, true), true, "a anterior ainda pode ter gravado");
+  }
+  for (const status of [400, 404, 409, 422]) assert.equal(keepsPending(http(status), true), false);
 });

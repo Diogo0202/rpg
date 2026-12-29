@@ -10,6 +10,10 @@ export function listEntityIds(db: Db, campaignId: string) {
   return db.from("world_entities").select("id").eq("campaign_id", campaignId);
 }
 
+export function findEntity(db: Db, campaignId: string, entityId: string) {
+  return db.from("world_entities").select("id").eq("campaign_id", campaignId).eq("id", entityId).maybeSingle();
+}
+
 /** PdMs e itens que podem virar pins no mapa. */
 export function listMapEntityOptions(db: Db, campaignId: string) {
   return db.from("world_entities").select("id,name,kind").eq("campaign_id", campaignId).in("kind", ["npc", "item"]).order("name");
