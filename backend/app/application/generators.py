@@ -14,7 +14,7 @@ from app.domain.tactical_maps import generate_tactical_map
 
 Row = dict[str, Any]
 # world_entities é lido por todos os membros: estes detalhes ficam só com o narrador.
-NARRATOR_ONLY_DETAILS = frozenset({"secret", "story_hook", "weakness", "encounter_hook", "combat_block"})
+NARRATOR_ONLY_DETAILS = frozenset({"secret", "story_hook", "weakness", "encounter_hook", "hook", "combat_block"})
 GENERATOR_SOURCE = "Gerador original RPG-Atlas"
 
 
@@ -22,7 +22,7 @@ def generated_entity_body(content: Row) -> Row:
     details = {key: value for key, value in content["details"].items() if key not in NARRATOR_ONLY_DETAILS}
     return {
         "description": content["summary"],
-        "generated": {"kind": content["kind"], "name": content["name"], "summary": content["summary"], "details": details, "seed": content["seed"]},
+        "generated": {"kind": content["kind"], "name": content["name"], "summary": content["summary"], "details": details, "seed": content["seed"], "system": content.get("system")},
         "role": "antagonist" if content["kind"] == "enemy" else "neutral",
         "source": GENERATOR_SOURCE,
     }
@@ -54,6 +54,9 @@ class ContentApplyOrder:
     save_entity: bool
     combat_id: UUID | None
     idempotency_key: UUID
+    # Campos editados pelo narrador: só vão para a entidade, nunca para o bloco.
+    system: str | None = None
+    system_fields: Row | None = None
 
 
 class GeneratorService:
@@ -61,7 +64,10 @@ class GeneratorService:
         self._applications = applications
 
     async def apply(self, campaign_id: UUID, order: ContentApplyOrder) -> Row:
-        content = campaign_content(order.kind, seed=order.seed, combat_system=order.combat_system, difficulty=order.difficulty)
+        content = campaign_content(
+            order.kind, seed=order.seed, system=order.system, system_fields=order.system_fields,
+            combat_system=order.combat_system, difficulty=order.difficulty,
+        )
         block = content["details"].get("combat_block")
         result = await apply_content(self._applications, ContentApplication(
             campaign_id=campaign_id,

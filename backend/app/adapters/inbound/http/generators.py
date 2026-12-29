@@ -69,6 +69,8 @@ class ContentApplyRequest(BaseModel):
     save_entity: StrictBool = True
     combat_id: UUID | None = None
     idempotency_key: UUID
+    system: str | None = Field(default=None, max_length=120)
+    system_fields: dict[str, Any] | None = None  # limites no serviço, para o erro sair em texto
 
     @model_validator(mode="after")
     def coherent_target(self) -> ContentApplyRequest:
@@ -81,6 +83,7 @@ class ContentApplyRequest(BaseModel):
     def order(self) -> ContentApplyOrder:
         return ContentApplyOrder(
             self.kind, self.seed, self.combat_system, self.difficulty, self.save_entity, self.combat_id, self.idempotency_key,
+            self.system, self.system_fields,
         )
 
 

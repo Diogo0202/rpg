@@ -119,12 +119,12 @@ Evidências: [gerador de mapas](backend/app/domain/tactical_maps.py), [editor](f
 
 ## Geração de NPCs, inimigos e itens
 
-- **GER-01 | 75% | Em processo:** geração de NPCs com nome, resumo e detalhes originais, disponível no painel e na API.
-- **GER-02 | 75% | Em processo:** geração de inimigos com descrição e dados genéricos para a cena.
-- **GER-03 | 75% | Em processo:** geração de itens com descrição e características.
-- **GER-04 | 75% | Em processo:** repetição do conteúdo gerado por seed e possibilidade de receber campos de sistema na API. Desde 11/11/2026 o painel tem editor chave/valor desses campos, enviado na geração e editável antes de salvar no mundo (`frontend/lib/generation-fields.ts`).
-- **GER-05 | 50% | Em processo:** blocos de combate para seis sistemas e quatro dificuldades, com inserção no combate. Os números são originais e ainda não foram conferidos nos livros.
-- **GER-06 | 75% | Em processo:** salvar geração de mapas e conteúdo original na campanha e editar entidades no painel Mundo. Inserção automática no combate e teste remoto pendentes.
+- **GER-01 | 75% | Em processo:** NPCs com nome, resumo e detalhes originais, no painel e na API. Testes locais conferem a concordância de gênero em toda combinação de nome e ofício, o preenchimento dos campos em 2000 seeds e os rótulos em português; segredo e gancho aparecem só no quadro do narrador. Falta o teste no Supabase remoto.
+- **GER-02 | 75% | Em processo:** inimigos com descrição e perfil de cena. Com bloco de combate, a ameaça acompanha a dificuldade; sem bloco, vem da seed. A escala de 1 a 5 é própria do gerador. Verificado por testes locais, falta o teste no Supabase remoto.
+- **GER-03 | 75% | Em processo:** itens com descrição e características. O tipo combina com o nome, o resumo forma uma frase em toda combinação e a API recusa bloco de combate para item. Verificado por testes locais, falta o teste no Supabase remoto.
+- **GER-04 | 75% | Em processo:** a seed repete o conteúdo, inclusive depois de passar pelo JavaScript (seeds sorteadas até 2^53 - 1; a API ainda aceita até 2^64 - 1). Painel e API aplicam os mesmos limites aos campos de sistema, e o painel envia o nome do sistema. Falta o teste no Supabase remoto.
+- **GER-05 | 50% | Em processo:** blocos de combate para seis sistemas e quatro dificuldades, com a situação de cada número na API e no painel. Shadowlords tem números conferidos no manual; o valor de iniciativa fica pendente porque o manual não o define. Os números de V5, V3, Caçador e Shadow of the Demon Lord seguem pendentes. O Um Anel está em conferência. Detalhes na [conferência dos blocos](docs/REGRAS_BLOCOS_COMBATE_CONFERENCIA_20261229.md).
+- **GER-06 | 75% | Em processo:** mapas, NPCs, inimigos e itens são salvos na campanha e editados no painel Mundo. NPC ou inimigo com bloco entra no combate por botão ou pela inserção automática (desligada por padrão), sem criar um segundo registro no Mundo. Verificado com testes de banco locais (PGlite e Postgres 16) e de tela com API simulada. Faltam aplicar a migration `20261230120000` e testar no Supabase remoto; a API precisa ser publicada antes do frontend ou junto.
 
 Evidências: [gerador de conteúdo](backend/app/domain/content_generator.py), [rotas de geração](backend/app/adapters/inbound/http/generators.py) e [painel](frontend/components/generation-panel.tsx).
 
