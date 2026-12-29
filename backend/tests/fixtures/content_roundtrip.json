@@ -1,0 +1,1181 @@
+[
+ {
+  "request": {
+   "kind": "npc",
+   "seed": 9007199254740991
+  },
+  "response": {
+   "kind": "npc",
+   "name": "Tomás Neri",
+   "summary": "Tomás Neri trabalha como dono de uma casa de chá e precisa manter aberto o abrigo que administra.",
+   "details": {
+    "role": "dono de uma casa de chá",
+    "goal": "manter aberto o abrigo que administra",
+    "secret": "altera discretamente os registros do próprio trabalho",
+    "mannerism": "fala baixo quando está nervoso",
+    "first_impression": "Tomás Neri fala baixo quando está nervoso enquanto conversa sobre seu trabalho como dono de uma casa de chá.",
+    "story_hook": "A busca para manter aberto o abrigo que administra pode revelar que altera discretamente os registros do próprio trabalho."
+   },
+   "seed": 9007199254740991,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "enemy",
+   "seed": 9007199254740991
+  },
+  "response": {
+   "kind": "enemy",
+   "name": "Vigia do Cais",
+   "summary": "Vigia do Cais atua como guardião e representa ameaça 1 de 5.",
+   "details": {
+    "role": "guardião",
+    "threat_level": 1,
+    "tactic": "protege a rota de fuga e recua quando fica isolado",
+    "weakness": "não abandona o território que recebeu ordem de guardar",
+    "combat_profile": {
+     "durability": 2,
+     "pressure": 1,
+     "mobility": 1
+    },
+    "encounter_hook": "O grupo pode evitar o confronto se descobrir que não abandona o território que recebeu ordem de guardar."
+   },
+   "seed": 9007199254740991,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "item",
+   "seed": 9007199254740991
+  },
+  "response": {
+   "kind": "item",
+   "name": "Lanterna de Maré",
+   "summary": "Lanterna de Maré é um item incomum que mantém seco um pequeno objeto guardado em seu interior.",
+   "details": {
+    "item_type": "ferramenta",
+    "quality": "incomum",
+    "effect": "mantém seco um pequeno objeto guardado em seu interior",
+    "cost_or_limit": "funciona uma vez antes de precisar de reparo",
+    "appearance": "Um objeto incomum do tipo ferramenta, marcado pelo uso.",
+    "story_hook": "O efeito deste objeto pode expor um segredo ligado ao custo: funciona uma vez antes de precisar de reparo."
+   },
+   "seed": 9007199254740991,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "npc",
+   "seed": 9007199254740991,
+   "combat_system": "v5",
+   "difficulty": "perigoso"
+  },
+  "response": {
+   "kind": "npc",
+   "name": "Tomás Neri",
+   "summary": "Tomás Neri trabalha como dono de uma casa de chá e precisa manter aberto o abrigo que administra.",
+   "details": {
+    "role": "dono de uma casa de chá",
+    "goal": "manter aberto o abrigo que administra",
+    "secret": "altera discretamente os registros do próprio trabalho",
+    "mannerism": "fala baixo quando está nervoso",
+    "first_impression": "Tomás Neri fala baixo quando está nervoso enquanto conversa sobre seu trabalho como dono de uma casa de chá.",
+    "story_hook": "A busca para manter aberto o abrigo que administra pode revelar que altera discretamente os registros do próprio trabalho.",
+    "combat_block": {
+     "system": "v5",
+     "system_label": "Vampiro: A Máscara 5ª edição",
+     "tier": "perigoso",
+     "tier_label": "Perigoso",
+     "seed": 9007199254740991,
+     "initiative": 6,
+     "initiative_rule": "Ordem por Destreza + Prontidão; conferir no livro.",
+     "health": 8,
+     "health_label": "Vitalidade",
+     "defense": 7,
+     "defense_label": "Parada de esquiva",
+     "attack": "Parada 8 (d10, dificuldade da cena)",
+     "damage": "+3 superficial; agravado conforme a arma",
+     "stats": {
+      "parada_ataque": 8,
+      "força_de_vontade": 5,
+      "parada_social": 5
+     },
+     "abilities": [
+      "Ignora a primeira penalidade por ferimento da cena.",
+      "Pressiona o alvo mais ferido."
+     ],
+     "provenance": {
+      "initiative": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "initiative_rule": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "health": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "defense": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "attack": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "damage": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "stats.parada_social": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "stats.força_de_vontade": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "stats.parada_ataque": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      }
+     },
+     "needs_book_check": true,
+     "review_note": "9 item(ns) pendente(s): conferir no livro do sistema antes de usar."
+    }
+   },
+   "seed": 9007199254740991,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "enemy",
+   "seed": 9007199254740991,
+   "combat_system": "one_ring",
+   "difficulty": "chefe"
+  },
+  "response": {
+   "kind": "enemy",
+   "name": "Vigia do Cais",
+   "summary": "Vigia do Cais atua como guardião e representa ameaça 5 de 5.",
+   "details": {
+    "role": "guardião",
+    "threat_level": 5,
+    "tactic": "protege a rota de fuga e recua quando fica isolado",
+    "weakness": "não abandona o território que recebeu ordem de guardar",
+    "combat_profile": {
+     "durability": 6,
+     "pressure": 5,
+     "mobility": 1
+    },
+    "encounter_hook": "O grupo pode evitar o confronto se descobrir que não abandona o território que recebeu ordem de guardar.",
+    "combat_block": {
+     "system": "one_ring",
+     "system_label": "O Um Anel",
+     "tier": "chefe",
+     "tier_label": "Chefe",
+     "seed": 9007199254740991,
+     "initiative": 7,
+     "initiative_rule": "O Um Anel usa posturas; o nível de atributo só ordena a cena.",
+     "health": 50,
+     "health_label": "Resistência",
+     "defense": 4,
+     "defense_label": "Aparo",
+     "attack": "Nível de atributo 7 (d12 + dados de sucesso)",
+     "damage": "Dano 7; ferimento NA 18",
+     "stats": {
+      "nível_atributo": 7,
+      "poder": 3,
+      "ódio_ou_determinação": 9,
+      "armadura_dados": 4
+     },
+     "abilities": [
+      "Age duas vezes na primeira rodada.",
+      "Tem uma rota de fuga preparada.",
+      "Comanda subordinados próximos."
+     ],
+     "provenance": {
+      "initiative": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "initiative_rule": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "health": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "defense": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "attack": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "damage": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "stats.ódio_ou_determinação": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "stats.poder": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "stats.nível_atributo": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "stats.armadura_dados": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      }
+     },
+     "needs_book_check": true,
+     "review_note": "10 item(ns) pendente(s): conferir no livro do sistema antes de usar."
+    }
+   },
+   "seed": 9007199254740991,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "enemy",
+   "seed": 9007199254740991,
+   "combat_system": "shadowlords",
+   "difficulty": "fraco",
+   "system": "Casa",
+   "system_fields": {
+    "Nível": 3
+   }
+  },
+  "response": {
+   "kind": "enemy",
+   "name": "Vigia do Cais",
+   "summary": "Vigia do Cais atua como guardião e representa ameaça 1 de 5.",
+   "details": {
+    "role": "guardião",
+    "threat_level": 1,
+    "tactic": "protege a rota de fuga e recua quando fica isolado",
+    "weakness": "não abandona o território que recebeu ordem de guardar",
+    "combat_profile": {
+     "durability": 2,
+     "pressure": 1,
+     "mobility": 1
+    },
+    "encounter_hook": "O grupo pode evitar o confronto se descobrir que não abandona o território que recebeu ordem de guardar.",
+    "combat_block": {
+     "system": "shadowlords",
+     "system_label": "Shadowlords",
+     "tier": "fraco",
+     "tier_label": "Fraco",
+     "seed": 9007199254740991,
+     "initiative": 0,
+     "initiative_rule": "Sem valor de iniciativa: quem tem a habilidade Prontidão age primeiro.",
+     "health": 6,
+     "health_label": "Pontos de Vida",
+     "defense": 12,
+     "defense_label": "Defesa",
+     "attack": "1 Mordida (1d6 + Doença)",
+     "damage": "1d6 + Doença",
+     "stats": {
+      "efeito": "Doença: morte em 2d6 dias."
+     },
+     "abilities": [
+      "Recua quando perde metade da saúde.",
+      "Chama ajuda em vez de lutar até o fim."
+     ],
+     "provenance": {
+      "health": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cão Selvagem",
+       "page": 65,
+       "reason": null
+      },
+      "defense": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cão Selvagem",
+       "page": 65,
+       "reason": null
+      },
+      "attack": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cão Selvagem",
+       "page": 65,
+       "reason": null
+      },
+      "damage": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cão Selvagem",
+       "page": 65,
+       "reason": null
+      },
+      "stats.efeito": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cão Selvagem",
+       "page": 65,
+       "reason": null
+      },
+      "initiative": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "O manual não define valor de iniciativa; o 0 é marcador do projeto."
+      },
+      "initiative_rule": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição",
+       "page": 51,
+       "reason": null
+      }
+     },
+     "needs_book_check": true,
+     "review_note": "1 item(ns) pendente(s): conferir no livro do sistema antes de usar."
+    }
+   },
+   "seed": 9007199254740991,
+   "system": {
+    "name": "Casa",
+    "fields": {
+     "Nível": 3
+    }
+   }
+  }
+ },
+ {
+  "request": {
+   "kind": "npc",
+   "seed": 4503599627370497
+  },
+  "response": {
+   "kind": "npc",
+   "name": "Lia Vilar",
+   "summary": "Lia Vilar trabalha como mecânica de autômatos e precisa recuperar uma carta que nunca chegou ao destino.",
+   "details": {
+    "role": "mecânica de autômatos",
+    "goal": "recuperar uma carta que nunca chegou ao destino",
+    "secret": "recebe cartas com instruções assinadas por um nome falso",
+    "mannerism": "anota nomes em pedaços de papel",
+    "first_impression": "Lia Vilar anota nomes em pedaços de papel enquanto conversa sobre seu trabalho como mecânica de autômatos.",
+    "story_hook": "A busca para recuperar uma carta que nunca chegou ao destino pode revelar que recebe cartas com instruções assinadas por um nome falso."
+   },
+   "seed": 4503599627370497,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "enemy",
+   "seed": 4503599627370497
+  },
+  "response": {
+   "kind": "enemy",
+   "name": "Vigia do Cais",
+   "summary": "Vigia do Cais atua como guardião e representa ameaça 5 de 5.",
+   "details": {
+    "role": "guardião",
+    "threat_level": 5,
+    "tactic": "separa o alvo do grupo antes de atacar",
+    "weakness": "se distrai com sinais de autoridade formal",
+    "combat_profile": {
+     "durability": 6,
+     "pressure": 5,
+     "mobility": 1
+    },
+    "encounter_hook": "O grupo pode evitar o confronto se descobrir que se distrai com sinais de autoridade formal."
+   },
+   "seed": 4503599627370497,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "item",
+   "seed": 4503599627370497
+  },
+  "response": {
+   "kind": "item",
+   "name": "Lanterna de Maré",
+   "summary": "Lanterna de Maré é um item comum que pode ser desmontado para revelar um compartimento escondido.",
+   "details": {
+    "item_type": "relíquia",
+    "quality": "comum",
+    "effect": "pode ser desmontado para revelar um compartimento escondido",
+    "cost_or_limit": "seu portador precisa cuidar de uma obrigação ligada ao objeto",
+    "appearance": "Um objeto comum do tipo relíquia, marcado pelo uso.",
+    "story_hook": "O efeito deste objeto pode expor um segredo ligado ao custo: seu portador precisa cuidar de uma obrigação ligada ao objeto."
+   },
+   "seed": 4503599627370497,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "npc",
+   "seed": 4503599627370497,
+   "combat_system": "v5",
+   "difficulty": "perigoso"
+  },
+  "response": {
+   "kind": "npc",
+   "name": "Lia Vilar",
+   "summary": "Lia Vilar trabalha como mecânica de autômatos e precisa recuperar uma carta que nunca chegou ao destino.",
+   "details": {
+    "role": "mecânica de autômatos",
+    "goal": "recuperar uma carta que nunca chegou ao destino",
+    "secret": "recebe cartas com instruções assinadas por um nome falso",
+    "mannerism": "anota nomes em pedaços de papel",
+    "first_impression": "Lia Vilar anota nomes em pedaços de papel enquanto conversa sobre seu trabalho como mecânica de autômatos.",
+    "story_hook": "A busca para recuperar uma carta que nunca chegou ao destino pode revelar que recebe cartas com instruções assinadas por um nome falso.",
+    "combat_block": {
+     "system": "v5",
+     "system_label": "Vampiro: A Máscara 5ª edição",
+     "tier": "perigoso",
+     "tier_label": "Perigoso",
+     "seed": 4503599627370497,
+     "initiative": 6,
+     "initiative_rule": "Ordem por Destreza + Prontidão; conferir no livro.",
+     "health": 8,
+     "health_label": "Vitalidade",
+     "defense": 5,
+     "defense_label": "Parada de esquiva",
+     "attack": "Parada 7 (d10, dificuldade da cena)",
+     "damage": "+3 superficial; agravado conforme a arma",
+     "stats": {
+      "parada_ataque": 7,
+      "força_de_vontade": 6,
+      "parada_social": 6
+     },
+     "abilities": [
+      "Ignora a primeira penalidade por ferimento da cena.",
+      "Pressiona o alvo mais ferido."
+     ],
+     "provenance": {
+      "initiative": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "initiative_rule": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "health": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "defense": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "attack": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "damage": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "stats.parada_social": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "stats.força_de_vontade": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "stats.parada_ataque": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      }
+     },
+     "needs_book_check": true,
+     "review_note": "9 item(ns) pendente(s): conferir no livro do sistema antes de usar."
+    }
+   },
+   "seed": 4503599627370497,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "enemy",
+   "seed": 4503599627370497,
+   "combat_system": "one_ring",
+   "difficulty": "chefe"
+  },
+  "response": {
+   "kind": "enemy",
+   "name": "Vigia do Cais",
+   "summary": "Vigia do Cais atua como guardião e representa ameaça 5 de 5.",
+   "details": {
+    "role": "guardião",
+    "threat_level": 5,
+    "tactic": "separa o alvo do grupo antes de atacar",
+    "weakness": "se distrai com sinais de autoridade formal",
+    "combat_profile": {
+     "durability": 6,
+     "pressure": 5,
+     "mobility": 1
+    },
+    "encounter_hook": "O grupo pode evitar o confronto se descobrir que se distrai com sinais de autoridade formal.",
+    "combat_block": {
+     "system": "one_ring",
+     "system_label": "O Um Anel",
+     "tier": "chefe",
+     "tier_label": "Chefe",
+     "seed": 4503599627370497,
+     "initiative": 7,
+     "initiative_rule": "O Um Anel usa posturas; o nível de atributo só ordena a cena.",
+     "health": 48,
+     "health_label": "Resistência",
+     "defense": 4,
+     "defense_label": "Aparo",
+     "attack": "Nível de atributo 7 (d12 + dados de sucesso)",
+     "damage": "Dano 8; ferimento NA 18",
+     "stats": {
+      "nível_atributo": 7,
+      "poder": 3,
+      "ódio_ou_determinação": 8,
+      "armadura_dados": 4
+     },
+     "abilities": [
+      "Age duas vezes na primeira rodada.",
+      "Tem uma rota de fuga preparada.",
+      "Comanda subordinados próximos."
+     ],
+     "provenance": {
+      "initiative": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "initiative_rule": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "health": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "defense": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "attack": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "damage": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "stats.ódio_ou_determinação": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "stats.poder": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "stats.nível_atributo": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "stats.armadura_dados": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      }
+     },
+     "needs_book_check": true,
+     "review_note": "10 item(ns) pendente(s): conferir no livro do sistema antes de usar."
+    }
+   },
+   "seed": 4503599627370497,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "enemy",
+   "seed": 4503599627370497,
+   "combat_system": "shadowlords",
+   "difficulty": "fraco",
+   "system": "Casa",
+   "system_fields": {
+    "Nível": 3
+   }
+  },
+  "response": {
+   "kind": "enemy",
+   "name": "Vigia do Cais",
+   "summary": "Vigia do Cais atua como guardião e representa ameaça 1 de 5.",
+   "details": {
+    "role": "guardião",
+    "threat_level": 1,
+    "tactic": "separa o alvo do grupo antes de atacar",
+    "weakness": "se distrai com sinais de autoridade formal",
+    "combat_profile": {
+     "durability": 2,
+     "pressure": 1,
+     "mobility": 1
+    },
+    "encounter_hook": "O grupo pode evitar o confronto se descobrir que se distrai com sinais de autoridade formal.",
+    "combat_block": {
+     "system": "shadowlords",
+     "system_label": "Shadowlords",
+     "tier": "fraco",
+     "tier_label": "Fraco",
+     "seed": 4503599627370497,
+     "initiative": 0,
+     "initiative_rule": "Sem valor de iniciativa: quem tem a habilidade Prontidão age primeiro.",
+     "health": 6,
+     "health_label": "Pontos de Vida",
+     "defense": 12,
+     "defense_label": "Defesa",
+     "attack": "1 Toque Congelante (1d6 + Congelação)",
+     "damage": "1d6 + Congelação",
+     "stats": {
+      "efeito": "Congelação. Paralisia: 1 a 3 em 1d6."
+     },
+     "abilities": [
+      "Recua quando perde metade da saúde.",
+      "Chama ajuda em vez de lutar até o fim."
+     ],
+     "provenance": {
+      "health": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cadáver Congelado",
+       "page": 72,
+       "reason": null
+      },
+      "defense": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cadáver Congelado",
+       "page": 72,
+       "reason": null
+      },
+      "attack": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cadáver Congelado",
+       "page": 72,
+       "reason": null
+      },
+      "damage": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cadáver Congelado",
+       "page": 72,
+       "reason": null
+      },
+      "stats.efeito": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cadáver Congelado",
+       "page": 72,
+       "reason": null
+      },
+      "initiative": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "O manual não define valor de iniciativa; o 0 é marcador do projeto."
+      },
+      "initiative_rule": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição",
+       "page": 51,
+       "reason": null
+      }
+     },
+     "needs_book_check": true,
+     "review_note": "1 item(ns) pendente(s): conferir no livro do sistema antes de usar."
+    }
+   },
+   "seed": 4503599627370497,
+   "system": {
+    "name": "Casa",
+    "fields": {
+     "Nível": 3
+    }
+   }
+  }
+ },
+ {
+  "request": {
+   "kind": "npc",
+   "seed": 99
+  },
+  "response": {
+   "kind": "npc",
+   "name": "Cora Valença",
+   "summary": "Cora Valença trabalha como médica de plantão e precisa manter aberto o abrigo que administra.",
+   "details": {
+    "role": "médica de plantão",
+    "goal": "manter aberto o abrigo que administra",
+    "secret": "recebe cartas com instruções assinadas por um nome falso",
+    "mannerism": "fala baixo quando está nervosa",
+    "first_impression": "Cora Valença fala baixo quando está nervosa enquanto conversa sobre seu trabalho como médica de plantão.",
+    "story_hook": "A busca para manter aberto o abrigo que administra pode revelar que recebe cartas com instruções assinadas por um nome falso."
+   },
+   "seed": 99,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "enemy",
+   "seed": 99
+  },
+  "response": {
+   "kind": "enemy",
+   "name": "Sentinela de Vidro",
+   "summary": "Sentinela de Vidro atua como controlador e representa ameaça 2 de 5.",
+   "details": {
+    "role": "controlador",
+    "threat_level": 2,
+    "tactic": "protege a rota de fuga e recua quando fica isolado",
+    "weakness": "evita atravessar água corrente",
+    "combat_profile": {
+     "durability": 3,
+     "pressure": 2,
+     "mobility": 2
+    },
+    "encounter_hook": "O grupo pode evitar o confronto se descobrir que evita atravessar água corrente."
+   },
+   "seed": 99,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "item",
+   "seed": 99
+  },
+  "response": {
+   "kind": "item",
+   "name": "Manto de Fibras Azuis",
+   "summary": "Manto de Fibras Azuis é um item incomum que mostra marcas recentes que seriam invisíveis a olho nu.",
+   "details": {
+    "item_type": "relíquia",
+    "quality": "incomum",
+    "effect": "mostra marcas recentes que seriam invisíveis a olho nu",
+    "cost_or_limit": "funciona uma vez antes de precisar de reparo",
+    "appearance": "Um objeto incomum do tipo relíquia, marcado pelo uso.",
+    "story_hook": "O efeito deste objeto pode expor um segredo ligado ao custo: funciona uma vez antes de precisar de reparo."
+   },
+   "seed": 99,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "npc",
+   "seed": 99,
+   "combat_system": "v5",
+   "difficulty": "perigoso"
+  },
+  "response": {
+   "kind": "npc",
+   "name": "Cora Valença",
+   "summary": "Cora Valença trabalha como médica de plantão e precisa manter aberto o abrigo que administra.",
+   "details": {
+    "role": "médica de plantão",
+    "goal": "manter aberto o abrigo que administra",
+    "secret": "recebe cartas com instruções assinadas por um nome falso",
+    "mannerism": "fala baixo quando está nervosa",
+    "first_impression": "Cora Valença fala baixo quando está nervosa enquanto conversa sobre seu trabalho como médica de plantão.",
+    "story_hook": "A busca para manter aberto o abrigo que administra pode revelar que recebe cartas com instruções assinadas por um nome falso.",
+    "combat_block": {
+     "system": "v5",
+     "system_label": "Vampiro: A Máscara 5ª edição",
+     "tier": "perigoso",
+     "tier_label": "Perigoso",
+     "seed": 99,
+     "initiative": 6,
+     "initiative_rule": "Ordem por Destreza + Prontidão; conferir no livro.",
+     "health": 9,
+     "health_label": "Vitalidade",
+     "defense": 7,
+     "defense_label": "Parada de esquiva",
+     "attack": "Parada 8 (d10, dificuldade da cena)",
+     "damage": "+3 superficial; agravado conforme a arma",
+     "stats": {
+      "parada_ataque": 8,
+      "força_de_vontade": 6,
+      "parada_social": 5
+     },
+     "abilities": [
+      "Ignora a primeira penalidade por ferimento da cena.",
+      "Pressiona o alvo mais ferido."
+     ],
+     "provenance": {
+      "initiative": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "initiative_rule": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "health": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "defense": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "attack": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "damage": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "stats.parada_social": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "stats.força_de_vontade": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "stats.parada_ataque": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      }
+     },
+     "needs_book_check": true,
+     "review_note": "9 item(ns) pendente(s): conferir no livro do sistema antes de usar."
+    }
+   },
+   "seed": 99,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "enemy",
+   "seed": 99,
+   "combat_system": "one_ring",
+   "difficulty": "chefe"
+  },
+  "response": {
+   "kind": "enemy",
+   "name": "Sentinela de Vidro",
+   "summary": "Sentinela de Vidro atua como controlador e representa ameaça 5 de 5.",
+   "details": {
+    "role": "controlador",
+    "threat_level": 5,
+    "tactic": "protege a rota de fuga e recua quando fica isolado",
+    "weakness": "evita atravessar água corrente",
+    "combat_profile": {
+     "durability": 6,
+     "pressure": 5,
+     "mobility": 2
+    },
+    "encounter_hook": "O grupo pode evitar o confronto se descobrir que evita atravessar água corrente.",
+    "combat_block": {
+     "system": "one_ring",
+     "system_label": "O Um Anel",
+     "tier": "chefe",
+     "tier_label": "Chefe",
+     "seed": 99,
+     "initiative": 8,
+     "initiative_rule": "O Um Anel usa posturas; o nível de atributo só ordena a cena.",
+     "health": 48,
+     "health_label": "Resistência",
+     "defense": 4,
+     "defense_label": "Aparo",
+     "attack": "Nível de atributo 8 (d12 + dados de sucesso)",
+     "damage": "Dano 8; ferimento NA 18",
+     "stats": {
+      "nível_atributo": 8,
+      "poder": 3,
+      "ódio_ou_determinação": 9,
+      "armadura_dados": 4
+     },
+     "abilities": [
+      "Age duas vezes na primeira rodada.",
+      "Tem uma rota de fuga preparada.",
+      "Comanda subordinados próximos."
+     ],
+     "provenance": {
+      "initiative": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "initiative_rule": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "health": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "defense": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "attack": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "damage": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "stats.ódio_ou_determinação": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "stats.poder": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "stats.nível_atributo": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      },
+      "stats.armadura_dados": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      }
+     },
+     "needs_book_check": true,
+     "review_note": "10 item(ns) pendente(s): conferir no livro do sistema antes de usar."
+    }
+   },
+   "seed": 99,
+   "system": null
+  }
+ },
+ {
+  "request": {
+   "kind": "enemy",
+   "seed": 99,
+   "combat_system": "shadowlords",
+   "difficulty": "fraco",
+   "system": "Casa",
+   "system_fields": {
+    "Nível": 3
+   }
+  },
+  "response": {
+   "kind": "enemy",
+   "name": "Sentinela de Vidro",
+   "summary": "Sentinela de Vidro atua como controlador e representa ameaça 1 de 5.",
+   "details": {
+    "role": "controlador",
+    "threat_level": 1,
+    "tactic": "protege a rota de fuga e recua quando fica isolado",
+    "weakness": "evita atravessar água corrente",
+    "combat_profile": {
+     "durability": 2,
+     "pressure": 1,
+     "mobility": 2
+    },
+    "encounter_hook": "O grupo pode evitar o confronto se descobrir que evita atravessar água corrente.",
+    "combat_block": {
+     "system": "shadowlords",
+     "system_label": "Shadowlords",
+     "tier": "fraco",
+     "tier_label": "Fraco",
+     "seed": 99,
+     "initiative": 0,
+     "initiative_rule": "Sem valor de iniciativa: quem tem a habilidade Prontidão age primeiro.",
+     "health": 6,
+     "health_label": "Pontos de Vida",
+     "defense": 12,
+     "defense_label": "Defesa",
+     "attack": "1 Mordida (1d6 + Doença)",
+     "damage": "1d6 + Doença",
+     "stats": {
+      "efeito": "Doença: morte em 2d6 dias."
+     },
+     "abilities": [
+      "Recua quando perde metade da saúde.",
+      "Chama ajuda em vez de lutar até o fim."
+     ],
+     "provenance": {
+      "health": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cão Selvagem",
+       "page": 65,
+       "reason": null
+      },
+      "defense": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cão Selvagem",
+       "page": 65,
+       "reason": null
+      },
+      "attack": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cão Selvagem",
+       "page": 65,
+       "reason": null
+      },
+      "damage": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cão Selvagem",
+       "page": 65,
+       "reason": null
+      },
+      "stats.efeito": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição, ficha Cão Selvagem",
+       "page": 65,
+       "reason": null
+      },
+      "initiative": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "O manual não define valor de iniciativa; o 0 é marcador do projeto."
+      },
+      "initiative_rule": {
+       "status": "conferido",
+       "source": "Shadowlords Mini System, 3ª edição",
+       "page": 51,
+       "reason": null
+      }
+     },
+     "needs_book_check": true,
+     "review_note": "1 item(ns) pendente(s): conferir no livro do sistema antes de usar."
+    }
+   },
+   "seed": 99,
+   "system": {
+    "name": "Casa",
+    "fields": {
+     "Nível": 3
+    }
+   }
+  }
+ }
+]

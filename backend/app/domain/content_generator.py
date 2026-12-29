@@ -28,13 +28,20 @@ class GeneratedContent(BaseModel):
     system: SystemData | None = None
 
 
+# Trocar o tamanho ou a ordem das listas abaixo muda o que cada seed produz.
 _NPC_NAMES = (
     "Lia Vilar", "Tomás Neri", "Iara Campos", "Bento Salgueiro",
     "Nina Falcão", "Raul Sampaio", "Cora Valença", "Davi Moura",
 )
+_FEMININE_NPC_NAMES = frozenset({"Lia Vilar", "Iara Campos", "Nina Falcão", "Cora Valença"})
+# (masculino, feminino)
 _NPC_ROLES = (
-    "arquivista de bairro", "mecânica de autômatos", "guia de vielas",
-    "médica de plantão", "dona de uma casa de chá", "mensageiro fluvial",
+    ("arquivista de bairro", "arquivista de bairro"),
+    ("mecânico de autômatos", "mecânica de autômatos"),
+    ("guia de vielas", "guia de vielas"),
+    ("médico de plantão", "médica de plantão"),
+    ("dono de uma casa de chá", "dona de uma casa de chá"),
+    ("mensageiro fluvial", "mensageira fluvial"),
 )
 _NPC_GOALS = (
     "recuperar uma carta que nunca chegou ao destino",
@@ -51,9 +58,12 @@ _NPC_SECRETS = (
     "recebe cartas com instruções assinadas por um nome falso",
 )
 _NPC_MANNERISMS = (
-    "anota nomes em pedaços de papel", "fala baixo quando está nervoso",
-    "sempre verifica a saída mais próxima", "coleciona botões de uniformes",
-    "faz pausas longas antes de responder", "assobia melodias incompletas",
+    ("anota nomes em pedaços de papel", "anota nomes em pedaços de papel"),
+    ("fala baixo quando está nervoso", "fala baixo quando está nervosa"),
+    ("sempre verifica a saída mais próxima", "sempre verifica a saída mais próxima"),
+    ("coleciona botões de uniformes", "coleciona botões de uniformes"),
+    ("faz pausas longas antes de responder", "faz pausas longas antes de responder"),
+    ("assobia melodias incompletas", "assobia melodias incompletas"),
 )
 
 _ENEMY_NAMES = (
@@ -79,6 +89,15 @@ _ITEM_NAMES = (
     "Manto de Fibras Azuis", "Moeda do Último Trem", "Caderno de Folhas Metálicas",
 )
 _ITEM_TYPES = ("ferramenta", "relíquia", "consumível", "proteção", "instrumento")
+# Tipos que fazem sentido para cada objeto; o sorteio antigo escolhe entre eles.
+_ITEM_TYPES_BY_NAME = {
+    "Lanterna de Maré": ("ferramenta", "relíquia"),
+    "Chave de Osso Branco": ("ferramenta", "relíquia"),
+    "Rádio de Bolso Rachado": ("ferramenta", "instrumento"),
+    "Manto de Fibras Azuis": ("proteção", "relíquia"),
+    "Moeda do Último Trem": ("relíquia", "consumível"),
+    "Caderno de Folhas Metálicas": ("ferramenta", "instrumento", "relíquia"),
+}
 _ITEM_QUALITIES = ("comum", "incomum", "raro", "singular")
 _ITEM_EFFECTS = (
     "aponta para a fonte de um som próximo quando fica em silêncio",
@@ -98,6 +117,13 @@ _ITEM_COSTS = (
 )
 
 
+# Escala de ameaça de 1 a 5 criada para este gerador. Sem bloco de combate, a seed
+# sorteia o nível; com bloco, ele segue a dificuldade pedida.
+_THREAT_BY_TIER: dict[str, int] = {"fraco": 1, "padrao": 2, "perigoso": 4, "chefe": 5}
+# Maior inteiro que o JSON.parse do navegador lê sem arredondar.
+MAX_SERVER_SEED = 2**53 - 1
+
+
 def generate_content(
     kind: ContentKind,
     *,
@@ -108,7 +134,7 @@ def generate_content(
     difficulty: CombatTier = "padrao",
 ) -> GeneratedContent:
     """Gera um NPC, inimigo ou item original e retorna a seed usada."""
-    actual_seed = secrets.randbits(64) if seed is None else seed
+    actual_seed = secrets.randbelow(MAX_SERVER_SEED + 1) if seed is None else seed
     if isinstance(actual_seed, bool) or not isinstance(actual_seed, int) or not 0 <= actual_seed < 2**64:
         raise ValueError("seed deve ser um inteiro entre 0 e 2^64 - 1")
     rng = Random(actual_seed)
@@ -119,12 +145,20 @@ def generate_content(
             fields=dict(system_fields or {}),
         )
 
+    combat_block = None
+    if combat_system is not None:
+        if kind == "item":
+            raise ValueError("itens não têm bloco de combate")
+        # RNG separado: o bloco de combate não altera os sorteios do restante do conteúdo.
+        combat_block = build_combat_block(combat_system, difficulty, actual_seed)
+
     if kind == "npc":
         name = rng.choice(_NPC_NAMES)
-        role = rng.choice(_NPC_ROLES)
+        gender = 1 if name in _FEMININE_NPC_NAMES else 0
+        role = rng.choice(_NPC_ROLES)[gender]
         goal = rng.choice(_NPC_GOALS)
         secret = rng.choice(_NPC_SECRETS)
-        mannerism = rng.choice(_NPC_MANNERISMS)
+        mannerism = rng.choice(_NPC_MANNERISMS)[gender]
         details = {
             "role": role,
             "goal": goal,
@@ -139,7 +173,9 @@ def generate_content(
         role = rng.choice(_ENEMY_ROLES)
         tactic = rng.choice(_ENEMY_TACTICS)
         weakness = rng.choice(_ENEMY_WEAKNESSES)
-        threat = rng.randint(1, 5)
+        threat = rng.randint(1, 5)  # sorteado sempre, para não deslocar a mobilidade
+        if combat_block is not None:
+            threat = _THREAT_BY_TIER[difficulty]
         details = {
             "role": role,
             "threat_level": threat,
@@ -155,7 +191,8 @@ def generate_content(
         summary = f"{name} atua como {role} e representa ameaça {threat} de 5."
     elif kind == "item":
         name = rng.choice(_ITEM_NAMES)
-        item_type = rng.choice(_ITEM_TYPES)
+        allowed_types = _ITEM_TYPES_BY_NAME[name]
+        item_type = allowed_types[rng.choice(range(len(_ITEM_TYPES))) % len(allowed_types)]
         quality = rng.choice(_ITEM_QUALITIES)
         effect = rng.choice(_ITEM_EFFECTS)
         cost = rng.choice(_ITEM_COSTS)
@@ -164,18 +201,15 @@ def generate_content(
             "quality": quality,
             "effect": effect,
             "cost_or_limit": cost,
-            "appearance": f"Um objeto do tipo {item_type}, marcado pelo uso e de qualidade {quality}.",
-            "story_hook": f"O efeito de {name.lower()} pode expor um segredo ligado ao seu custo: {cost}.",
+            "appearance": f"Um objeto {quality} do tipo {item_type}, marcado pelo uso.",
+            "story_hook": f"O efeito deste objeto pode expor um segredo ligado ao custo: {cost}.",
         }
-        summary = f"{name} é um item {quality} cujo efeito é que {effect}."
+        summary = f"{name} é um item {quality} que {effect}."
     else:
         raise ValueError("tipo deve ser npc, enemy ou item")
 
-    if combat_system is not None:
-        if kind == "item":
-            raise ValueError("itens não têm bloco de combate")
-        # RNG separado: o bloco de combate não altera o restante do conteúdo da seed.
-        details["combat_block"] = build_combat_block(combat_system, difficulty, actual_seed).model_dump(mode="json")
+    if combat_block is not None:
+        details["combat_block"] = combat_block.model_dump(mode="json")
 
     return GeneratedContent(
         kind=kind,
