@@ -8,6 +8,7 @@ import {
   type HunterChoice, type HunterRoll, type HunterState,
 } from "@/lib/game/table-rules";
 import { Btn, Panel } from "@/components/nexus/ui";
+import { StateFxIcon } from "@/components/nexus/StateFx";
 import { Check, DiceRow, Field, History, QueueBanner, StatusLine, inputClass, type HistoryItem } from "./TableUi";
 import type { TableApi } from "./useTableApi";
 
@@ -215,7 +216,7 @@ export function HunterTablePanel({ sheet, api }: { sheet: Sheet; api: TableApi }
       </Panel>}
 
       <Panel title="Desespero e Redenção">
-        <p className="text-sm text-ink">{despair ? "Em Aflição: sem dados adicionais de Desesperação." : "Fora da Aflição."} Ímpeto <b>{String(values.impulso ?? "—")}</b>.</p>
+        <p className="text-sm text-ink">{despair ? "Em Aflição: sem dados adicionais de Desesperação." : "Fora da Aflição."} Ímpeto <b>{String(values.impulso ?? "—")}</b>.{despair && <StateFxIcon id="desesperado" />}</p>
         {despair && !state?.pending_redemption && <div className="mt-3 space-y-2">
           <Field label="Como o Ímpeto foi cumprido" htmlFor={`${idp}-note`}>
             <textarea id={`${idp}-note`} className="field-input min-h-24 w-full" maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} />

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { buildSystemFields, coerceFieldValue, fieldsToRows, SYSTEM_FIELD_LIMITS } from "../lib/generation-fields.ts";
 
 test("buildSystemFields converts rows and coerces scalars", () => {
@@ -36,4 +37,10 @@ test("coerceFieldValue and fieldsToRows", () => {
     { key: "a", value: "1" }, { key: "b", value: "x" }, { key: "c", value: "{\"d\":1}" },
   ]);
   assert.deepEqual(fieldsToRows(null), []);
+});
+
+test("the generator offers the Shadowlords combat block and hides its empty initiative", () => {
+  const panel = readFileSync(new URL("../components/generation-panel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /\["shadowlords", "Shadowlords"\]/);
+  assert.match(panel, /block\.system !== "shadowlords" && <div><dt>Iniciativa/);
 });

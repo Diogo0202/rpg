@@ -16,11 +16,11 @@ Os percentuais são estimativas de conclusão do escopo descrito em cada item. E
 
 ## Resumo
 
-- **67,3% de conclusão do aplicativo**, pela média simples de 155 funcionalidades.
-- **10 implementadas:** 6,5% dos itens.
-- **133 em processo:** 85,8% dos itens; 117 delas estão em 75%.
+- **67,5% de conclusão do aplicativo**, pela média simples de 156 funcionalidades.
+- **10 implementadas:** 6,4% dos itens.
+- **134 em processo:** 85,9% dos itens; 119 delas estão em 75%.
 - **12 não implementadas:** 7,7% dos itens.
-- **Comparação com a versão anterior:** os mesmos 144 itens passaram de 56,9% para 67,4%. Os outros 11 itens cobrem sistemas e módulos que estavam fora da conta. O resumo antigo mostrava 142 itens e 52,6% porque não foi recalculado em novembro.
+- **Comparação com a versão anterior:** os mesmos 144 itens passaram de 56,9% para 67,4%. Os outros 12 itens cobrem sistemas e módulos que estavam fora da conta. O resumo antigo mostrava 142 itens e 52,6% porque não foi recalculado em novembro.
 - O número depende desta divisão de funcionalidades. Ele não mede o esforço necessário para lançar o produto, e o item em 75% ainda não foi validado com banco e contas reais.
 
 ## Aplicação web e acesso em diferentes dispositivos
@@ -66,9 +66,10 @@ Evidências: [criação de campanha](frontend/app/app/actions.ts), [login](front
 - **FIC-13 | 75% | Em processo:** controle de versão para evitar sobrescrever uma ficha alterada em outra sessão.
 - **FIC-14 | 75% | Em processo:** proteção de modelos aprovados que já tenham fichas, exigindo nova versão para mudar o schema. O trigger ainda precisa ser executado e testado no banco.
 - **FIC-15 | 75% | Em processo:** modelo V5 com 9 atributos e 27 habilidades, Fome, Humanidade, Manchas, campos dramáticos e coleções; calcula Saúde e Vontade máximas. Benefícios de criação e regras completas ainda faltam.
-- **FIC-16 | 75% | Em processo:** sete modelos iniciais (Vampiro V5, Vampiro V3, Caçador, O Um Anel, Shadow of the Demon Lord, Demônio: A Queda e Mutantes & Malfeitores), editáveis e sujeitos à aprovação do mestre. Parte dos números ainda precisa de conferência no livro.
+- **FIC-16 | 75% | Em processo:** oito modelos iniciais (Vampiro V5, Vampiro V3, Caçador, O Um Anel, Shadow of the Demon Lord, Demônio: A Queda, Mutantes & Malfeitores e Shadowlords), editáveis e sujeitos à aprovação do mestre. Parte dos números ainda precisa de conferência no livro.
 - **FIC-17 | 75% | Em processo:** importar/exportar JSON Nexus com modelo, valores, efeitos e inventário; restauração cria ficha nova com modelo idêntico aprovado. Compatibilidade direta Atlas e formato universal pendentes.
 - **FIC-18 | 75% | Em processo:** histórico das últimas 50 versões da ficha, com comparação e restauração. Falta validar no Supabase de destino com contas reais.
+- **FIC-19 | 75% | Em processo:** Shadowlords Mini System 3ª Edição: modelo, criação guiada com rolagens, testes, feitiços, PV e XP, com crédito CC BY-NC-SA 4.0 na ficha. Faltam rolagem com login real, migração no banco de destino e autorização dos autores; veja `docs/CHECKLIST_SHADOWLORDS.md`.
 
 Evidências: [editor de fichas](frontend/components/sheet-builder.tsx), [cálculos](backend/app/domain/sheet_calculations.py), [rotas de fichas](backend/app/adapters/inbound/http/sheets.py), [migration de fichas](supabase/migrations/20261014100000_modular_character_sheets.sql) e [testes](backend/tests/test_sheets.py).
 
@@ -118,7 +119,7 @@ Evidências: [gerador de mapas](backend/app/domain/tactical_maps.py), [editor](f
 - **GER-02 | 75% | Em processo:** geração de inimigos com descrição e dados genéricos para a cena.
 - **GER-03 | 75% | Em processo:** geração de itens com descrição e características.
 - **GER-04 | 75% | Em processo:** repetição do conteúdo gerado por seed e possibilidade de receber campos de sistema na API. Desde 11/11/2026 o painel tem editor chave/valor desses campos, enviado na geração e editável antes de salvar no mundo (`frontend/lib/generation-fields.ts`).
-- **GER-05 | 50% | Em processo:** blocos de combate para cinco sistemas e quatro dificuldades, com inserção no combate. Os números são originais e ainda não foram conferidos nos livros.
+- **GER-05 | 50% | Em processo:** blocos de combate para seis sistemas e quatro dificuldades, com inserção no combate. Os números são originais e ainda não foram conferidos nos livros.
 - **GER-06 | 75% | Em processo:** salvar geração de mapas e conteúdo original na campanha e editar entidades no painel Mundo. Inserção automática no combate e teste remoto pendentes.
 
 Evidências: [gerador de conteúdo](backend/app/domain/content_generator.py), [rotas de geração](backend/app/adapters/inbound/http/generators.py) e [painel](frontend/components/generation-panel.tsx).
@@ -191,6 +192,7 @@ Evidências: [painel do grupo](frontend/components/party-status-panel.tsx) e [mi
 - **MOD-05 | 75% | Em processo:** estado de personagem compartilhado com Zustand por campanha, ligado ao rolador, aos campos de rolagem da ficha e à previsão V5.
 - **MOD-06 | 75% | Em processo:** explicação dos bônus e penalidades na interface, com limites recalculados no servidor antes da rolagem.
 - **MOD-07 | 75% | Em processo:** trilhas visuais de dano superficial/agravado com ajustes persistidos e penalidades automáticas no contexto físico ou mental. Rolagem e previsão compartilham o cálculo. Conversão automática do excesso de dano e teste remoto pendentes.
+- **MOD-08 | 75% | Em processo:** 78 animações de estados em Canvas 2D (`shared/state-fx/`): 42 de partículas, com ideias de emissor do Effekseer e desenho próprio, e 36 folhas geradas por `scripts/condition-fx`. Aparecem nas etiquetas e no retrato da ficha, na web e no celular, e param com movimento reduzido. Galeria em `/dev/state-fx`. Falta ver o painel do grupo com login real.
 
 Evidências: [motor de modificadores](backend/app/domain/modifiers.py), [rotas](backend/app/adapters/inbound/http/modifiers.py), [painel](frontend/components/character-effects-panel.tsx), [estado da sessão](frontend/lib/character-session.tsx) e [migration de efeitos](supabase/migrations/20261014141000_character_effects.sql).
 
@@ -260,14 +262,13 @@ Evidências: [diário](frontend/components/campaign-journal-panel.tsx), [música
 - **SIS-01 | 75% | Em processo:** Mutantes & Malfeitores 3ª edição, ficha guiada com 166 campos, orçamento de pontos de poder, limites por Nível de Poder e calculadora de poderes, na web e no celular. Falta aplicar a migration `20261229100000_linear_limits.sql`.
 - **SIS-02 | 75% | Em processo:** Mutantes & Malfeitores, rolagens de teste, ataque e resistência com d20 3D, com uso sem conexão no celular. Falta testar com campanha e login reais.
 - **SIS-03 | 75% | Em processo:** Mutantes & Malfeitores, avanço conferido na API e nos editores. Uma gravação direta no banco não passa por essa conferência.
-- **SIS-04 | 50% | Em processo:** 43 animações de Estado, com movimento reduzido. Aparecem só na galeria `/dev/condition-fx`; faltam a ficha e a mesa.
-- **SIS-05 | 75% | Em processo:** Shadow of the Demon Lord, criação de nível 0, rolador d20 e avanço conferido na API. Faltam os benefícios numéricos de cada nível.
-- **SIS-06 | 50% | Em processo:** Demônio: A Queda, com criação guiada e evocação registrada pelo narrador. Faltam o catálogo de evocações, as formas apocalípticas, os rituais e os pactos.
-- **SIS-07 | 75% | Em processo:** O Um Anel v3, com construtor e Companhia compartilhada, na web e no celular. Falta a validação hospedada.
-- **SIS-08 | 50% | Em processo:** MÖRK BORG, com regras testadas e mesa de conferência em `/dev/mork-borg`. Falta ligar o sistema às campanhas.
-- **SIS-09 | 50% | Em processo:** objetos interativos de mapa e pedidos dos jogadores. A revisão de 16/11/2026 registrou defeitos em corredores e na cópia de pins; não há registro de aceite.
-- **SIS-10 | 75% | Em processo:** sala de voz no Discord criada pelo narrador. Falta configurar o bot e testar.
-- **SIS-11 | 75% | Em processo:** tutor matemático por IA, com orçamento mensal e desligado por padrão. Falta testar com o provedor real.
+- **SIS-04 | 75% | Em processo:** Shadow of the Demon Lord, criação de nível 0, rolador d20 e avanço conferido na API. Faltam os benefícios numéricos de cada nível.
+- **SIS-05 | 50% | Em processo:** Demônio: A Queda, com criação guiada e evocação registrada pelo narrador. Faltam o catálogo de evocações, as formas apocalípticas, os rituais e os pactos.
+- **SIS-06 | 75% | Em processo:** O Um Anel v3, com construtor e Companhia compartilhada, na web e no celular. Falta a validação hospedada.
+- **SIS-07 | 50% | Em processo:** MÖRK BORG, com regras testadas e mesa de conferência em `/dev/mork-borg`. Falta ligar o sistema às campanhas.
+- **SIS-08 | 50% | Em processo:** objetos interativos de mapa e pedidos dos jogadores. A revisão de 16/11/2026 registrou defeitos em corredores e na cópia de pins; não há registro de aceite.
+- **SIS-09 | 75% | Em processo:** sala de voz no Discord criada pelo narrador. Falta configurar o bot e testar.
+- **SIS-10 | 75% | Em processo:** tutor matemático por IA, com orçamento mensal e desligado por padrão. Falta testar com o provedor real.
 
 Evidências: [Mutantes & Malfeitores](docs/CHECKLIST_MM.md), [Shadow of the Demon Lord](docs/CHECKLIST_SOTDL.md), [Demônio](docs/DEMONIO_A_QUEDA_IMPLEMENTACAO.md), [O Um Anel](docs/UM_ANEL_V3_ENTREGA.md), [mapas interativos](docs/STATUS_MAPAS_INTERATIVOS_20261116.md) e [tutor de IA](docs/AI_ASSISTANCE.md).
 
@@ -275,20 +276,20 @@ Evidências: [Mutantes & Malfeitores](docs/CHECKLIST_MM.md), [Shadow of the Demo
 
 Resultados de 29/12/2026, salvo indicação:
 
-- **Web:** 840 testes de domínio aprovados.
-- **API:** 2.332 testes aprovados.
-- **Banco:** 62 arquivos pgTAP e 1.366 asserções sem falha, em banco local descartável.
+- **Web:** 920 testes de domínio aprovados.
+- **API:** 2.422 testes aprovados.
+- **Banco:** 64 arquivos pgTAP e 1.416 asserções sem falha, em banco local descartável.
 - **Mobile, regras:** 55 aprovados e 1 falha, em `v5-probability-parity`, que importa um módulo inexistente.
-- **Mobile, telas (28/12/2026):** 195 aprovados e 5 falhas, em mapas interativos e no painel do mundo. O build falhou por falta de `_shell.html`. Esses defeitos são anteriores a Mutantes & Malfeitores.
+- **Mobile, telas:** 212 aprovados e 5 falhas, em mapas interativos e no painel do mundo. Em 28/12/2026, o build falhou por falta de `_shell.html`. Esses defeitos são anteriores a Mutantes & Malfeitores.
 - **GitHub Actions:** a `main` está aprovada, com testes e build da web e testes da API. O workflow não cobre banco nem mobile.
-- Em 12/12/2026, as 82 migrations da época foram aplicadas em um Supabase local. A aplicação no projeto de destino não foi comprovada.
+- Em 12/12/2026, as 82 migrations da época foram aplicadas em um Supabase local. A aplicação no projeto de destino não foi comprovada. Em 29/12/2026, a verificação “Supabase Preview” falhou na `main`: o banco remoto registra versões de migration que não existem no repositório.
 - Não há registro de teste de ponta a ponta com mestre e jogador em contas reais, nem de instalação em aparelho físico.
 - A varredura de segurança HawkScan está pendente por falta de `HAWK_API_KEY`.
 
 ## Próximos passos para concluir os fluxos
 
-1. Aplicar as migrations em um Supabase de teste e percorrer login, campanha, modelo aprovado e ficha com dono, mestre, jogador e convidado. É o que mantém a maioria dos itens em 75%.
+1. Reconciliar o histórico de migrations do banco remoto com o repositório. Depois, aplicar as migrations em um Supabase de teste e percorrer login, campanha, modelo aprovado e ficha com dono, mestre, jogador e convidado. É o que mantém a maioria dos itens em 75%.
 2. Corrigir o build e as seis falhas do mobile, depois instalar o aplicativo em um celular.
-3. Exibir as animações de Estado na ficha e na mesa, e ligar MÖRK BORG às campanhas.
+3. Ligar MÖRK BORG às campanhas e obter a autorização dos autores de Shadowlords antes de publicar.
 4. Conferir nos livros os números ainda marcados para revisão.
 5. Preparar o envio e a leitura segura de PDFs autorizados, antes da busca semântica e das respostas por IA.

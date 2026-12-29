@@ -5,6 +5,8 @@ import { InventoryEditor } from "./InventoryEditor";
 const fixture = vi.hoisted(() => ({
   update: vi.fn(),
   hasTemplate: true,
+  systemKey: undefined as string | undefined,
+  create: vi.fn(),
   custom: { peso: 2, material: "Ferro" },
 }));
 
@@ -12,7 +14,8 @@ vi.mock("@/lib/nexus/store", () => ({
   useNexus: () => ({
     get: (type: string) => type === "character_sheets"
       ? { data: { template_id: "template" } }
-      : fixture.hasTemplate ? { data: { schema: { inventory_schema: [
+      : fixture.hasTemplate ? { data: { schema: { system_key: fixture.systemKey, inventory_schema: [
+        { id: "custo", label: "Custo em moedas", kind: "number" },
         { id: "peso", label: "Peso", kind: "number", min: 0, max: 10 },
         { id: "material", label: "Material", kind: "select", options: ["Ferro", "Madeira"] },
       ] } } } : undefined,
@@ -22,7 +25,7 @@ vi.mock("@/lib/nexus/store", () => ({
       equipped: false, sort_order: 0, custom_values: fixture.custom,
     } }],
     update: fixture.update,
-    create: vi.fn(),
+    create: fixture.create,
     remove: vi.fn(),
   }),
 }));
@@ -30,6 +33,8 @@ vi.mock("@/lib/nexus/store", () => ({
 describe("InventoryEditor custom fields", () => {
   beforeEach(() => {
     fixture.hasTemplate = true;
+    fixture.systemKey = undefined;
+    fixture.create.mockReset().mockResolvedValue(undefined);
     fixture.update.mockReset().mockResolvedValue(undefined);
   });
 
@@ -80,5 +85,23 @@ describe("InventoryEditor custom fields", () => {
         { path: ["damage_type"], value: "aggravated" },
       ]),
     ));
+  });
+
+  it("fills the form from the system catalog, keeping only declared attributes", async () => {
+    fixture.systemKey = "shadowlords";
+    render(<InventoryEditor sheetId="sheet" />);
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar item" }));
+    fireEvent.change(screen.getByLabelText("Adicionar do catálogo"), { target: { value: "Espada Curta" } });
+    expect(screen.getByLabelText("Nome do item")).toHaveValue("Espada Curta");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar item" }));
+    await waitFor(() => expect(fixture.create).toHaveBeenCalledWith(
+      "character_inventory", expect.objectContaining({ name: "Espada Curta", category: "weapon", custom_values: { custo: 15 } }), expect.anything(),
+    ));
+  });
+
+  it("shows no catalog picker for systems without presets", () => {
+    render(<InventoryEditor sheetId="sheet" />);
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar item" }));
+    expect(screen.queryByLabelText("Adicionar do catálogo")).toBeNull();
   });
 });

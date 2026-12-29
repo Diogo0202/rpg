@@ -7,6 +7,7 @@ import type { FieldValue, SheetField, SheetTemplate } from "../../../shared/rule
 import { creationGroups, creationStepLabel, identityFields, masterGrantedFieldIds, reconcileDependentValues, validateFields, characterNameField } from "../../../shared/rules/sheet-creation.ts";
 import { FieldInput } from "@/components/nexus/FieldInput";
 import { LinearBudget, linearBudgetProblems } from "@/components/nexus/mm/LinearBudget";
+import { creationRolls, cryptoRandom } from "../../../shared/rules/creation-rolls.ts";
 import { GrantPicker, GrantSummary, PowerPicker } from "@/components/nexus/CreationGrants";
 import { applyGrants, creationRuleViolations, grantChoiceFieldIds, grantedItems, grantedNumbers, grantProblems, grantRules, powerRules, ruleMessage, selectedCase, staleGrantChoices } from "../../../shared/rules/creation-grants.ts";
 import { Btn, LocalGate, PageHeader, Panel, Tag } from "@/components/nexus/ui";
@@ -24,9 +25,9 @@ export const Route = createFileRoute("/fichas/nova")({
   head: () => ({
     meta: [
       { title: "Nova ficha guiada â€” RPG-Atlas Mobile" },
-      { name: "description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
+      { name: "description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, Shadowlords, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
       { property: "og:title", content: "Nova ficha guiada â€” RPG-Atlas Mobile" },
-      { property: "og:description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
+      { property: "og:description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, Shadowlords, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
     ],
   }),
   component: NewSheet,
@@ -93,6 +94,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
   const [removed, setRemoved] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [distributionChoices, setDistributionChoices] = useState<Record<string, number>>({});
+  const [lastRoll, setLastRoll] = useState({ step: "", detail: "" });
   const nameField = characterNameField(template);
   const choiceFieldIds = useMemo(() => grantChoiceFieldIds(template), [template]);
   const idFields = identityFields(template).filter((field) => !choiceFieldIds.has(field.id));
@@ -116,9 +118,9 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
     .filter((rule) => rule.options.length > 1 && (distributionChoices[rule.id] ?? matchingDistribution(rule, values)) < 0)
     .flatMap((rule) => rule.fields));
 
-  const onChange = (id: string, v: FieldValue | undefined) => {
+  const onChangeMany = (patch: Record<string, FieldValue | undefined>) => {
     const next = { ...values };
-    if (v === undefined) delete next[id]; else next[id] = v;
+    for (const [id, v] of Object.entries(patch)) if (v === undefined) delete next[id]; else next[id] = v;
     const r = reconcileDependentValues(template, next);
     // Clan and predator packages land on the sheet at once; the picks they offer open in a picker.
     const granted = { ...r.values, ...applyGrants(template, values, r.values) };
@@ -127,11 +129,15 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
     setRemoved(r.removedIds.filter((rid) => values[rid] !== undefined && r.values[rid] === undefined));
     setValues(granted);
     // A paired field (ConvicÃ§Ã£o / Pedra de Toque) answers its partner's "fill both" error too.
-    setErrors((e) => { const n = { ...e }; delete n[id]; for (const f of template.fields) if (f.paired_with === id) delete n[f.id]; return n; });
+    setErrors((e) => { const n = { ...e }; for (const id in patch) delete n[id]; for (const f of template.fields) if (f.paired_with && f.paired_with in patch) delete n[f.id]; return n; });
     setProblems([]);
-    const opened = grantRules(template).find((rule) => rule.field === id && values[id] !== v && (selectedCase(rule, granted)?.choices?.length ?? 0) > 0);
+    const opened = grantRules(template).find((rule) => rule.field in patch && values[rule.field] !== patch[rule.field] && (selectedCase(rule, granted)?.choices?.length ?? 0) > 0);
     if (opened) setPicker(opened.id);
   };
+
+  const onChange = (id: string, v: FieldValue | undefined) => onChangeMany({ [id]: v });
+
+  const rolls = creationRolls(template.system_key, current.key);
 
   const focusProblems = () => requestAnimationFrame(() => document.getElementById("nova-regras")?.focus());
 
@@ -229,6 +235,18 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
       </ol>
       <Panel title={`${starter.label} Â· ${current.label}`} actions={identityKinds.map((k) => <Tag key={k} tone="gold">{k}</Tag>)}>
         {stepHelp(template.system_key, current.key) && <p className="mb-3 text-sm text-ink-muted">{stepHelp(template.system_key, current.key)}</p>}
+        {rolls.length > 0 && (
+          <div className="mb-3">
+            <div className="flex flex-wrap gap-2">
+              {rolls.map((roll) => <Btn key={roll.id} variant="outline" className="tap" disabled={saving} onClick={() => {
+                const result = roll.roll(cryptoRandom);
+                onChangeMany(Object.fromEntries(Object.entries(result.values).filter(([id]) => template.fields.some((f) => f.id === id))));
+                setLastRoll({ step: current.key, detail: result.detail });
+              }}>{roll.label}</Btn>)}
+            </div>
+            <p className="mt-2 text-sm text-ink-muted" role="status" aria-live="polite">{lastRoll.step === current.key ? lastRoll.detail : ""}</p>
+          </div>
+        )}
         {removed.length > 0 && (
           <p className="parchment-inset mb-3 p-3 text-sm text-ink" role="status">Algumas escolhas dependentes foram limpas por incompatibilidade: {removed.join(", ")}. Revise.</p>
         )}

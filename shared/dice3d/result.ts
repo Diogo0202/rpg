@@ -88,6 +88,37 @@ export function sotdlFateResult(die: number, outcome: "dying" | "stable" | "reco
   return build([{ label: "d6", value: die }], die, { verdict, tone: outcome === "recovers" ? "success" : outcome === "dying" ? "failure" : "warning" });
 }
 
+export type ShadowlordsResultInput = {
+  dice: readonly number[]; modifier: number; skillBonus: number; situational: number;
+  /** PV paid after a failed test, one for each +1. */
+  hitPoints?: number;
+  /** Total of the roll before any PV, as the API returns it. */
+  total: number;
+  target: number; success: boolean; verdict: string;
+};
+
+/**
+ * 3d6 + modifier + skill + situation, plus the PV paid. The returned `total` is the final one,
+ * `input.total + hitPoints`; pass the success and verdict that hold after the payment.
+ */
+export function shadowlordsResult(input: ShadowlordsResultInput): TrayResult {
+  const paid = input.hitPoints ?? 0;
+  const parts: TrayPart[] = [
+    { label: `${input.dice.length}d6`, value: input.dice.reduce((sum, value) => sum + value, 0) },
+    ...[
+      { label: "Modificador", value: input.modifier },
+      { label: "Habilidade", value: input.skillBonus },
+      { label: "Situação", value: input.situational },
+      { label: "PV gastos", value: paid },
+    ].filter((part) => part.value),
+  ];
+  return build(parts, input.total + paid, {
+    against: { label: "Dificuldade", value: input.target },
+    verdict: input.verdict,
+    tone: input.success ? "success" : "failure",
+  });
+}
+
 export type PoolResultInput = {
   /** Every d10 of the pool, shown in the tray or not. */
   dice: readonly number[]; criticalPairs: number; successes: number;

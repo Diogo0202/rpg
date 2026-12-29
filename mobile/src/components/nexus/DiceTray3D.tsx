@@ -6,10 +6,21 @@ import { hunterDice } from "@dice3d/hunter";
 import { attachThrowGesture } from "@dice3d/aim";
 import { v5Dice } from "@dice3d/v5";
 import { mmDice } from "@dice3d/mutantes-malfeitores";
+import { shadowlordsDamageDice, shadowlordsDice } from "@dice3d/shadowlords";
 import { diceStyleFor } from "@dice3d/styles";
 import { canUseWebGL, prefersReducedMotion } from "@dice3d/support";
 import { MAX_TRAY_DICE } from "@dice3d/simulate";
-import { equation, expressionResult, poolResult, resultText, signed, sotdlResult, type TrayResult, type TrayTone } from "@dice3d/result";
+import {
+  equation,
+  expressionResult,
+  poolResult,
+  resultText,
+  shadowlordsResult,
+  signed,
+  sotdlResult,
+  type TrayResult,
+  type TrayTone,
+} from "@dice3d/result";
 import type { DieLabel } from "@dice3d/tray";
 import type { Aim, DieKind, DieRequest } from "@dice3d/types";
 import { classifyV5 } from "@/lib/dice-roller";
@@ -41,6 +52,10 @@ export function trayRequests(roll: DiceRoll): DieRequest[] | null {
     try {
       return v5Dice(roll.terms[0]?.rolls ?? [], roll.pool.hungerDice.length);
     } catch { return null; }
+  }
+  if (roll.shadowlords) {
+    const damage = "damage_dice" in roll.shadowlords ? roll.shadowlords.damage_dice : [];
+    return [...shadowlordsDice(roll.terms[0]?.rolls ?? []), ...shadowlordsDamageDice(damage)];
   }
   if (!roll.sotdl) return expressionRequests(roll);
   const d20 = roll.terms[0]?.rolls[0];
@@ -88,6 +103,25 @@ export function trayResult(roll: DiceRoll): TrayResult {
       verdict: v5.messyCritical ? "Crítico sujo" : v5.critical ? "Sucesso crítico" : undefined, tone,
       note: v5.bestialRisk ? "Fome mostra 1" : undefined,
     });
+  }
+  if (roll.shadowlords) {
+    const outcome = roll.shadowlords;
+    if (!("success" in outcome)) return { parts: [], total: roll.total, verdict: outcome.verdict };
+    const result = shadowlordsResult({
+      dice: roll.terms[0]?.rolls ?? [],
+      modifier: outcome.modifier,
+      skillBonus: outcome.skill_bonus,
+      situational: outcome.situational,
+      total: roll.total,
+      target: outcome.target,
+      success: outcome.success,
+      verdict: outcome.success ? "Sucesso" : "Falha",
+    });
+    // The damage d6 are on the table too, outside the sum.
+    const damage = outcome.potential_damage;
+    return damage === null
+      ? result
+      : { ...result, note: `${outcome.success ? "Dano" : "Dano se gastar os PV"}: ${damage}` };
   }
   if (roll.sotdl) {
     const boons = roll.terms[2];
@@ -141,30 +175,55 @@ export function DiceTray3D({ roll, onDone }: { roll: DiceRoll; onDone: () => voi
         setLabels(tray.labels());
       });
     };
-    void import("@dice3d/tray").then(async ({ DiceTray }) => {
-      if (!active || !canvas.current) return;
-      const instance = new DiceTray(canvas.current, diceStyleFor(roll.mm ? "mutantes-malfeitores" : roll.hunter ? "hunter" : roll.pool ? "vampire-v5" : "shadow-demon-lord"));
-      tray = instance;
-      window.addEventListener("resize", onResize);
-      const seed = seedFrom(roll.id);
-      const play = async (aim?: Aim) => {
-        setPhase("rolling");
-        // Room for the result panel, which sits above the bottom navigation and the throw buttons.
-        await instance.roll(requests, seed, { reducedMotion: prefersReducedMotion(), aim, panelHeight: interactive ? 360 : 300 });
-        if (!active) return;
-        setLabels(instance.labels());
-        setPhase("settled");
-      };
-      if (!interactive) return play();
-      instance.prepare(requests, seed);
-      let thrown = false;
-      throwRef.current = (aim) => {
-        if (thrown) { doneRef.current(); return; }
-        thrown = true;
-        void play(aim ?? undefined);
-      };
-      if (overlay.current) detach = attachThrowGesture(overlay.current, (aim) => throwRef.current?.(aim));
-    }).catch(() => { if (active) doneRef.current(); });
+    void import("@dice3d/tray")
+      .then(async ({ DiceTray }) => {
+        if (!active || !canvas.current) return;
+        const instance = new DiceTray(
+          canvas.current,
+          diceStyleFor(
+            roll.mm
+              ? "mutantes-malfeitores"
+              : roll.shadowlords
+                ? "shadowlords"
+                : roll.hunter
+                  ? "hunter"
+                  : roll.pool
+                    ? "vampire-v5"
+                    : "shadow-demon-lord",
+          ),
+        );
+        tray = instance;
+        window.addEventListener("resize", onResize);
+        const seed = seedFrom(roll.id);
+        const play = async (aim?: Aim) => {
+          setPhase("rolling");
+          // Room for the result panel, which sits above the bottom navigation and the throw buttons.
+          await instance.roll(requests, seed, {
+            reducedMotion: prefersReducedMotion(),
+            aim,
+            panelHeight: interactive ? 360 : 300,
+          });
+          if (!active) return;
+          setLabels(instance.labels());
+          setPhase("settled");
+        };
+        if (!interactive) return play();
+        instance.prepare(requests, seed);
+        let thrown = false;
+        throwRef.current = (aim) => {
+          if (thrown) {
+            doneRef.current();
+            return;
+          }
+          thrown = true;
+          void play(aim ?? undefined);
+        };
+        if (overlay.current)
+          detach = attachThrowGesture(overlay.current, (aim) => throwRef.current?.(aim));
+      })
+      .catch(() => {
+        if (active) doneRef.current();
+      });
     return () => {
       active = false;
       window.cancelAnimationFrame(resizeFrame);

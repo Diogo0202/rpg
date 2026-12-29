@@ -8,11 +8,11 @@ import { HomebrewClanEditor } from "./homebrew-clan-editor";
 import { SheetCreationWizard } from "./sheet-creation-wizard";
 
 /**
- * Development-only harness: the creation wizard on a Vampire (V5 or V3), Shadow of the Demon Lord, Demônio: A Queda or Mutantes & Malfeitores
- * starter with in-memory values, so distribution modes, counters, priority points and ancestry grants
+ * Development-only harness: the creation wizard on a Vampire (V5 or V3), Shadow of the Demon Lord, Demônio: A Queda,
+ * Mutantes & Malfeitores or Shadowlords starter with in-memory values, so distribution modes, counters, priority points and ancestry grants
  * can be checked without Supabase. Served only by app/dev/sheet-wizard, which returns 404 outside `next dev`.
  */
-const STARTERS = SYSTEM_STARTERS.filter((item) => item.id === "vampire-v5" || item.id === "vampire-v3" || item.id === "shadow-demon-lord" || item.id === "demon-the-fallen" || item.id === "mutantes-malfeitores");
+const STARTERS = SYSTEM_STARTERS.filter((item) => item.id === "vampire-v5" || item.id === "vampire-v3" || item.id === "shadow-demon-lord" || item.id === "demon-the-fallen" || item.id === "mutantes-malfeitores" || item.id === "shadowlords");
 const TEMPLATE_ID = "00000000-0000-4000-8000-0000000000d1";
 
 export function SheetCreationWizardFixture() {

@@ -24,6 +24,7 @@ import {
   COMPENDIUM_TYPE_LABELS,
 } from "../lib/compendium-types";
 import { CompendiumImportEntry, CompendiumImportError, parseCompendiumImport } from "../lib/compendium-import";
+import { COMPENDIUM_PRESETS, presetBatches } from "../lib/compendium-presets";
 import { browserDb } from "../lib/data/browser";
 import { importCompendiumEntries, listCompendiumEntries, proposeCompendiumEntry, reviewCompendiumEntry } from "../lib/data/world";
 import styles from "./compendium-panel.module.css";
@@ -42,6 +43,8 @@ const typeLabel = (type: CompendiumEntry["type"]) => COMPENDIUM_TYPE_LABELS[type
 const TYPE_OPTIONS = COMPENDIUM_ENTRY_TYPES.map((value) => <option key={value} value={value}>{COMPENDIUM_TYPE_LABELS[value]}</option>);
 
 type ImportPreview = { entries: CompendiumImportEntry[]; errors: CompendiumImportError[] };
+
+const PRESETS = Object.entries(COMPENDIUM_PRESETS).map(([key, preset]) => ({ key, ...preset, batches: presetBatches(preset.build()) }));
 
 function ImportSection({ campaignId, onDone }: { campaignId: string; onDone: (message: string) => void }) {
   const id = useId();
@@ -82,8 +85,19 @@ function ImportSection({ campaignId, onDone }: { campaignId: string; onDone: (me
   }
 
   const errors = [...(preview?.errors ?? []), ...serverErrors];
+  function loadPreset(batch: CompendiumImportEntry[]) {
+    const content = JSON.stringify(batch, null, 1);
+    setFormat("json"); setText(content); analyze(content, "json");
+  }
+
   return (
     <div className={styles.form}>
+      {PRESETS.map((preset) => <div key={preset.key} className={`${styles.wide} ${styles.actions}`}>
+        {preset.batches.map((batch, index, all) => <button key={index} className={styles.detailButton} type="button" disabled={busy} onClick={() => loadPreset(batch)}>
+          {preset.label}{all.length > 1 ? ` (parte ${index + 1} de ${all.length})` : ""}
+        </button>)}
+        <p className={styles.notice}>{preset.notice}</p>
+      </div>)}
       <label htmlFor={`${id}-file`}>Arquivo (.json ou .csv)
         <input id={`${id}-file`} type="file" accept=".json,.csv,application/json,text/csv" onChange={(e) => void onFile(e.target.files?.[0])} />
       </label>

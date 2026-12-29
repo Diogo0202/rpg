@@ -4,6 +4,9 @@ import { chronicleActivityLabel } from "../../lib/chronicle-context";
 import { characterNameField, type SheetField } from "../../../shared/rules/sheet-template";
 import { fieldOptions, isFieldActive } from "../../../shared/rules/sheet-creation";
 import { CompendiumPanel, CompendiumReference } from "../compendium-panel";
+import { PortraitAvatar, usePortraitUrls } from "../portrait-picker";
+import { StateFxList, StateFxPortrait } from "../state-fx";
+import { statesOf } from "../../../shared/state-fx/match";
 import { COMPENDIUM_COLLECTIONS, linesToList, stringItems } from "./template-model";
 import type { RollResult, SheetBuilderState } from "./use-sheet-builder";
 
@@ -48,6 +51,18 @@ function PreviewField({ builder, field }: { builder: SheetBuilderState; field: S
   </label>;
 }
 
+/** Retrato e estados da ficha salva: segue o que foi gravado, para não mudar enquanto se digita. */
+function SheetStates({ builder }: { builder: SheetBuilderState }) {
+  const sheet = builder.sheets.find((item) => item.id === builder.sheetId);
+  const urls = usePortraitUrls([sheet?.portrait_path]);
+  const states = sheet ? statesOf(builder.template.system_key, sheet.values, sheet.effects) : [];
+  if (!sheet || !states.length) return null;
+  return <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+    <StateFxPortrait states={states} size={132}><PortraitAvatar url={sheet.portrait_path ? urls[sheet.portrait_path] : undefined} name={sheet.name} /></StateFxPortrait>
+    <StateFxList states={states} label={`Estados de ${sheet.name || "personagem"}`} />
+  </div>;
+}
+
 /** Prévia da ficha como a mesa vê, com cálculo, rolagens de teste e compêndio. */
 export function SheetPreview({ builder, campaignId, viewerId }: { builder: SheetBuilderState; campaignId: string; viewerId: string }) {
   const { template, values, busy, feedback } = builder;
@@ -57,6 +72,7 @@ export function SheetPreview({ builder, campaignId, viewerId }: { builder: Sheet
     <p className="eyebrow">PRÉVIA DA MESA</p>
     <h2>{template.name || "Ficha sem título"}</h2>
     <p className="sheet-preview-meta">Versão {template.version} <span>·</span> {template.fields.length} campos</p>
+    <SheetStates builder={builder} />
 
     <div className="sheet-preview-fields">
       {template.fields.filter((field) => isFieldActive(template, field, values) && field.id !== nameFieldId).map((field) => <PreviewField key={field.id} builder={builder} field={field} />)}
