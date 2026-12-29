@@ -42,7 +42,7 @@ export function SheetImport({ onImported }: { onImported: (id: string) => void }
       for (const { doc, sheet, photo } of prepared) {
         const sheetId = crypto.randomUUID();
         if (photo) { await storePortrait(scope, sheetId, photo); stored.push(sheetId); }
-        const id = await create("character_sheets", JSON.parse(JSON.stringify(sheet)) as Record<string, JsonValue>, { id: sheetId });
+        const id = await create("character_sheets", JSON.parse(JSON.stringify(sheet)) as Record<string, JsonValue>, { id: sheetId, restore: true });
         created.push(["character_sheets", id]); first ||= id;
         for (const item of doc.inventory ?? []) {
           const itemId = await create("character_inventory", { ...item, sheet_id: id }, { dependsOnEntities: [["character_sheets", id]] });

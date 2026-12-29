@@ -422,7 +422,7 @@ async function main() {
   }
 
   // Caminhos que inserem direto no banco, com as regras de criação ligadas -----
-  const gate = await world.createCampaign("portao", "dono", { mestre: "master" });
+  const gate = await world.createCampaign("portao", "dono", { mestre: "master", jogador: "player" });
   const plainField = (id, label, kind) => ({ id, label, kind, required: false, options: [], expression: null });
   // Sem min nem max: o sync do celular recusa modelo com essas chaves.
   const ruled = {
@@ -468,6 +468,40 @@ async function main() {
     assert.equal((await stored("fica-restaurada"))[0].values.forca, 5);
   });
 
+  // FIC-17: a importação marcada como restauração, pelo caminho do aplicativo (FastAPI).
+  const marked = (name, forca, restore) => ({
+    operation_id: randomUUID(), entity_type: "character_sheets", entity_id: randomUUID(), action: "create", base_version: 0, depends_on: [],
+    changes: Object.entries({ template_id: gated.id, name, values: { nome: name, forca }, ...(restore ? { restore: true } : {}) })
+      .map(([key, value]) => ({ path: [key], before: { exists: false }, after: { exists: true, value } })),
+  });
+  const device = randomUUID();
+  const sync = async (account, mutations) => {
+    const result = await api(account.token, `/api/v1/campaigns/${gate.id}/sync/push`, { method: "POST", body: { protocol_version: 1, device_id: device, mutations } });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    return result.body.results.map((item) => item.status);
+  };
+  await check("FIC-17 celular: só quem administra recebe a marca nas capacidades", async () => {
+    for (const [account, expected] of [[mestre, true], [dono, true], [jogador, false]]) {
+      const result = await api(account.token, `/api/v1/campaigns/${gate.id}/sync/capabilities`);
+      assert.equal(result.body.entity_fields.character_sheets.includes("restore"), expected, JSON.stringify(result.body));
+    }
+  });
+  await check("FIC-17 celular: o mestre importa a ficha evoluída; a operação seguinte sem a marca é recusada", async () => {
+    const restored = marked("fica-marcada", 5, true);
+    assert.deepEqual(await sync(mestre, [restored, marked("fica-sem-marca", 5, false)]), ["applied", "invalid"]);
+    assert.equal((await stored("fica-marcada"))[0].values.forca, 5);
+    assert.deepEqual(await stored("fica-sem-marca"), []);
+    assert.deepEqual(await sync(mestre, [restored]), ["duplicate"]);
+  });
+  await check("FIC-17 celular: jogador com a marca é recusado, sem gravar", async () => {
+    const result = await api(jogador.token, `/api/v1/campaigns/${gate.id}/sync/push`, {
+      method: "POST", body: { protocol_version: 1, device_id: device, mutations: [marked("fica-jogador", 5, true)] },
+    });
+    assert.deepEqual([result.body.results[0].status, result.body.results[0].message], ["invalid", "creation rules violated: forca"]);
+    assert.deepEqual(await stored("fica-jogador"), []);
+    assert.deepEqual(await sync(jogador, [marked("fica-jogador-valida", 2, true)]), ["applied"]);
+  });
+
   // Pedido de IA já gerado: a geração precisa de provedor pago, a aprovação não.
   const hash = execFileSync(process.env.FICHAS_PYTHON || "python3", ["-c",
     "import json,sys; from app.application.ai.service import template_hash; print(template_hash(json.load(sys.stdin)))"],
@@ -504,6 +538,46 @@ async function main() {
     assert.equal((await order.approve(2)).status, 200, "o mesmo pedido aceita a ficha corrigida");
     assert.equal((await order.state()).status, "approved");
   });
+
+  // FIC-10: criar ficha pelo celular conectado nos nove modelos base -------------
+  const phone = await world.createCampaign("celular", "dono", { jogador: "player" });
+  const set = (path, value) => ({ path: [path], before: { exists: false }, after: { exists: true, value } });
+  const push = async (token, campaignId, entity, data) => {
+    const result = await world.rest(token, "rpc/mobile_sync_push", {
+      method: "POST",
+      body: {
+        p_campaign_id: campaignId, p_device_id: randomUUID(),
+        p_mutations: [{ operation_id: randomUUID(), entity_type: entity, entity_id: randomUUID(), action: "create", base_version: 0, depends_on: [],
+          changes: Object.entries(data).map(([key, value]) => set(key, value)) }],
+      },
+    });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    return result.body.results[0];
+  };
+  const valid = JSON.parse(execFileSync(process.env.FICHAS_PYTHON || "python3", [join(root, "scripts", "lib", "valid-sheets.py")],
+    { cwd: join(root, "backend"), env: { ...process.env, PYTHONPATH: join(root, "backend") } }).toString());
+  valid["one-ring"] = ringCases()[0].expected.values;
+  for (const starter of SYSTEM_STARTERS) {
+    await check(`FIC-10 celular: jogador cria ${starter.id}; acima do limite é recusada`, async () => {
+      const [made] = await world.must(dono.token, "system_templates", {
+        method: "POST",
+        body: { campaign_id: phone.id, owner_id: dono.id, name: starter.template.name, version: starter.template.version,
+          status: "approved", approved_at: new Date().toISOString(), schema: starter.template },
+      });
+      const name = `fica-${starter.id}`;
+      const values = { ...valid[starter.id] };
+      const limited = starter.template.fields.find((field) => field.kind === "number" && typeof field.max === "number" && field.id in values);
+      assert.ok(limited, "nenhum campo numérico com máximo");
+      const above = await push(jogador.token, phone.id, "character_sheets", { template_id: made.id, name: `${name}-x`, values: { ...values, [limited.id]: limited.max + 1 } });
+      assert.equal(above.status, "invalid", JSON.stringify(above));
+      const result = await push(jogador.token, phone.id, "character_sheets", { template_id: made.id, name, values });
+      assert.equal(result.status, "applied", JSON.stringify(result));
+      const [sheet] = await world.must(jogador.token, `character_sheets?campaign_id=eq.${phone.id}&template_id=eq.${made.id}&select=name,values,owner_id`);
+      assert.equal(sheet.name, name);
+      assert.equal(sheet.owner_id, jogador.id);
+      assert.equal(sheet.values[limited.id], values[limited.id]);
+    });
+  }
 }
 
 let crashed = null;
