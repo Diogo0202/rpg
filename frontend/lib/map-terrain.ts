@@ -960,7 +960,7 @@ export function renderTerrainRgba(
   pixelWidth: number,
   pixelHeight: number,
   options: { ambientTint?: [number, number, number]; lightDir?: [number, number, number] } = {},
-): Uint8ClampedArray | null {
+): Uint8ClampedArray<ArrayBuffer> | null {
   const buffers = decodeTerrainBuffers(terrain);
   if (!buffers || pixelWidth < 4 || pixelHeight < 4) return null;
   const { cols, rows, heights, controls, wetness } = buffers;

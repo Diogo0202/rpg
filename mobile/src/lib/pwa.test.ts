@@ -8,6 +8,23 @@ import { basename, dirname, join, resolve } from "node:path";
 import { SHELL_ROUTES } from "./pwa";
 
 describe("offline SPA shell", () => {
+  it("keeps the shell already in the public folder when dist/client has none", async () => {
+    const root = await mkdtemp(join(tmpdir(), "rpg-atlas-shell-"));
+    try {
+      const publicDirectory = join(root, "public");
+      const clientDirectory = join(root, "client");
+      await mkdir(publicDirectory);
+      await mkdir(clientDirectory);
+      await expect(generatePwaWorker(publicDirectory, clientDirectory)).rejects.toThrow(/shell/);
+      await writeFile(join(publicDirectory, "_shell.html"), "<html>Atual</html>");
+      await generatePwaWorker(publicDirectory, clientDirectory);
+      expect(await readFile(join(publicDirectory, "_shell.html"), "utf8")).toBe("<html>Atual</html>");
+      expect(await readFile(join(publicDirectory, "sw.js"), "utf8")).toContain("_shell.html");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("changes the generated shell revision between releases and excludes private documents", async () => {
     const directory = await mkdtemp(join(tmpdir(), "atlas-pwa-release-"));
     try {

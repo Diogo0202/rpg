@@ -280,7 +280,7 @@ Resultados de 29/12/2026, salvo indicação:
 - **API:** 2.422 testes aprovados.
 - **Banco:** 64 arquivos pgTAP e 1.416 asserções sem falha, em banco local descartável.
 - **Mobile, regras:** 55 aprovados e 1 falha, em `v5-probability-parity`, que importa um módulo inexistente.
-- **Mobile, telas:** 212 aprovados e 5 falhas, em mapas interativos e no painel do mundo. Em 28/12/2026, o build falhou por falta de `_shell.html`. Esses defeitos são anteriores a Mutantes & Malfeitores.
+- **Mobile, telas:** 238 aprovados em 29/12/2026, sem falhas. O build padrão e o `build:local` geram `_shell.html` e `sw.js`.
 - **GitHub Actions:** a `main` está aprovada, com testes e build da web e testes da API. O workflow não cobre banco nem mobile.
 - Em 12/12/2026, as 82 migrations da época foram aplicadas em um Supabase local. A aplicação no projeto de destino não foi comprovada. Em 29/12/2026, a verificação “Supabase Preview” falhou na `main`: o banco remoto registra versões de migration que não existem no repositório.
 - Não há registro de teste de ponta a ponta com mestre e jogador em contas reais, nem de instalação em aparelho físico.

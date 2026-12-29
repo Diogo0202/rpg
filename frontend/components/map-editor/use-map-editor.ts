@@ -445,7 +445,8 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
     try {
       const size = vttImageSize(document);
       const image = await rasterizeMapSvg(svg, document.width, document.height, size.width, size.height, format);
-      const file = await build(image, document, size);
+      // Na prévia do jogador, os dados seguem a imagem: nada que só o Mestre vê sai no arquivo.
+      const file = await build(image, preview?.shown ?? document, size);
       downloadBlob(file.filename, file.blob);
       setMessage(file.done);
     } catch (problem) {

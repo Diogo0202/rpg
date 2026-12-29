@@ -164,6 +164,24 @@ test("Universal VTT export carries walls, portals and resolution in grid cells",
   assert.ok(vttImageSize({ width: 10000, height: 10000, grid: { size: 50 } }).width <= 8192, "large grids keep the image within 8192 px");
 });
 
+test("Universal VTT from a player preview leaves out what only the master sees", () => {
+  const document = room("closed");
+  document.structures.push(
+    { id: "secret", type: "wall", points: [[6000, 0], [6000, 4000]], material: "stone", thickness: 60, gm_only: true },
+    { id: "secret-door", type: "door", wall_id: "secret", at: 0.5, width: 400, style: "wooden", state: "closed" },
+  );
+  const anyone = { userId: null, ownSheetIds: new Set() };
+  assert.equal(buildUniversalVtt(document, "").portals.length, 2);
+  const shown = buildUniversalVtt(redactForViewer(document, anyone), "");
+  assert.equal(shown.portals.length, 1);
+  assert.ok(shown.line_of_sight.flat().every((point) => point.x === 8));
+
+  document.structures[1].gm_only = true;
+  const passage = buildUniversalVtt(redactForViewer(document, anyone), "");
+  assert.deepEqual(passage.portals, []);
+  assert.deepEqual(passage.line_of_sight, [[{ x: 8, y: 0 }, { x: 8, y: 16 }]], "a hidden door reads as solid wall");
+});
+
 test("map generation parameters follow the API limits and capacity", () => {
   assert.equal(roomCapacity(32, 24), 24);
   assert.deepEqual(buildMapGenerationRequest({ width: "40", height: "30", rooms: "12", seed: "77" }).request, { width: 40, height: 30, room_count: 12, seed: 77 });
