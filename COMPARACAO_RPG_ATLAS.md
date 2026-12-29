@@ -65,7 +65,8 @@ Falta:
 - O aplicativo mobile não importa arquivos do Atlas.
 - Uma ficha de O Um Anel vinda do Atlas não pode ser restaurada na campanha, porque o Atlas não guarda as escolhas de criação do modelo v3. A cópia fica no cofre.
 - A restauração de um Caçador na campanha exige dois Triunfos, escolhidos na importação.
-- O banco não aprova o modelo V5 atual (110 opções em Caitiff, limite de 100), o que impede a restauração de V5 até a correção do SQL.
+- O banco aprova o modelo V5 (até 128 opções por caso) e restaura cópias antigas, gravadas sem os limites de campo.
+- Um herói de O Um Anel que já mudou em jogo (esperança gasta, sombra ou experiência) é recusado na restauração, porque o banco confere de novo os valores de criação.
 - Não há exportação do Nexus para o Atlas nem leitura do link comprimido do Atlas.
 
 O limite Nexus é de 1 MiB por ficha e 50 documentos por cofre, sujeito à quota menor do navegador. O JSON exportado omite usuário, campanha e permissões. Restaurar exige um modelo aprovado com os mesmos campos na campanha de destino; o banco grava ficha, efeitos e inventário na mesma transação.

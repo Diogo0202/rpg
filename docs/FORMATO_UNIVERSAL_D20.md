@@ -54,7 +54,7 @@ O backup Nexus v1 não guarda `system_key`. Ao exportar uma ficha da campanha, o
 
 Em `data`, cada chave segue `^[a-z][a-z0-9_]{1,63}$` e cada valor é texto (até 10000), booleano, número entre -1000000 e 1000000 ou lista de até 200 textos de 500. A única exceção é `custom_values`, um objeto cujos valores seguem a mesma regra.
 
-Para os sistemas do Nexus, `data` leva `resource_cost`, `damage_bonus`, `damage_type`, `protection` e, quando existir, `custom_values`, com os limites atuais do backup. Neles continua valendo um equipado por categoria, só `weapon` ou `armor`, porque o banco e o ataque do V5 dependem disso.
+Para os sistemas do Nexus, `data` leva `resource_cost`, `damage_bonus`, `damage_type`, `protection` e, quando existir, `custom_values`, com os limites atuais do backup. Em oito deles continua valendo um equipado por categoria, só `weapon` ou `armor`, porque o banco e o ataque do V5 dependem disso. O Um Anel v3 é a exceção: o banco deixa equipar qualquer categoria, sem limite, e um herói usa armadura, elmo, escudo e itens úteis ao mesmo tempo. O leitor reconhece esse modelo pela versão 3 e pelos campos `anel_armadura`, `anel_escudo`, `anel_elmo` e `anel_recompensa_alvo`.
 
 Para `dnd5e`, as chaves reconhecidas em `data` são:
 
@@ -166,17 +166,19 @@ Os limites de validação são os de `validateBackup`: 1 a 200 campos, ids `^[a-
 
 Cada linha descreve o starter atual em `shared/rules/system-starters.ts`.
 
-| `system.id` | Modelo e versão | Campos | O que há em `values` e merece atenção |
+A versão de cada modelo é a do starter e vai em `block.template.version`.
+
+| `system.id` | Modelo | Campos | O que há em `values` e merece atenção |
 | --- | --- | --- | --- |
-| `vampire-v5` | Vampiro V5 essencial, 2 | 94 | atributos e habilidades em pontos, pontos por Disciplina (`disc_*`), `disciplinas` como lista de poderes, Fome, dano em Vitalidade e Vontade |
-| `vampire-v3` | Vampiro V3 essencial, 3 | 103 | atributos, habilidades, `disc_*`, antecedentes (`ant_*`), virtudes, pontos de sangue, três tipos de dano |
-| `hunter` | Caçador modular, 5 | 64 | credo, impulso, triunfos, distinções, dano. A Desesperação da célula pertence à campanha e não vai |
-| `one-ring` | O Um Anel 2ª edição v3, 3 | 94 | escolhas de criação (`anel_*`), atributos, perícias, recursos atuais; `custom_values` nos itens vai para `data` |
-| `shadow-demon-lord` | Shadow of the Demon Lord nível 0, 1 | 41 | atributos, ancestralidade, trilhas, talentos, magias |
-| `demon-the-fallen` | Demônio: A Queda básico, 1 | 107 | atributos, habilidades, antecedentes, doutrinas (`dou_*`), Fé e Tormento |
-| `shadowlords` | Shadowlords 3ª edição, 1 | 51 | seis atributos próprios, ocupação, origem, habilidades, moedas, pontos de vida |
-| `mutantes-malfeitores` | Mutantes & Malfeitores 3ª edição, 1 | 166 | graduações, defesas, perícias, poderes, condições |
-| `mork-borg` | MÖRK BORG, 1 | 29 | quatro habilidades, classe, armas, pergaminhos, presságios, prata |
+| `vampire-v5` | Vampiro V5 essencial | 94 | atributos e habilidades em pontos, pontos por Disciplina (`disc_*`), `disciplinas` como lista de poderes, Fome, dano em Vitalidade e Vontade |
+| `vampire-v3` | Vampiro V3 essencial | 103 | atributos, habilidades, `disc_*`, antecedentes (`ant_*`), virtudes, pontos de sangue, três tipos de dano |
+| `hunter` | Caçador modular | 64 | credo, impulso, triunfos, distinções, dano. A Desesperação da célula pertence à campanha e não vai |
+| `one-ring` | O Um Anel 2ª edição v3 | 94 | escolhas de criação (`anel_*`), atributos, perícias, recursos atuais; `custom_values` nos itens vai para `data` |
+| `shadow-demon-lord` | Shadow of the Demon Lord nível 0 | 41 | atributos, ancestralidade, trilhas, talentos, magias |
+| `demon-the-fallen` | Demônio: A Queda básico | 107 | atributos, habilidades, antecedentes, doutrinas (`dou_*`), Fé e Tormento |
+| `shadowlords` | Shadowlords 3ª edição | 51 | seis atributos próprios, ocupação, origem, habilidades, moedas, pontos de vida |
+| `mutantes-malfeitores` | Mutantes & Malfeitores 3ª edição | 166 | graduações, defesas, perícias, poderes, condições |
+| `mork-borg` | MÖRK BORG | 29 | quatro habilidades, classe, armas, pergaminhos, presságios, prata |
 
 Shadow of the Demon Lord e Shadowlords usam d20, mas não são a 5ª edição: vão no próprio bloco, como os outros.
 
@@ -211,7 +213,7 @@ Guardar intacto significa que uma nova exportação grava o mesmo `system`, o me
 
 Exportar os nove sistemas exige apenas o conversor de `SheetBackup` para este envelope e a volta.
 
-Importar um bloco no Nexus reconstrói o `SheetBackup`: `name`, `block.template`, `block.values`, `effects` e o inventário, com `data` de volta aos campos do item. A restauração na campanha continua exigindo modelo aprovado idêntico. As restrições atuais do banco permanecem e precisam aparecer na tela, por exemplo: um Caçador sem as escolhas de criação é recusado, e a restauração de O Um Anel v3 recria o inventário inicial além do que vem no arquivo.
+Importar um bloco no Nexus reconstrói o `SheetBackup`: `name`, `block.template`, `block.values`, `effects` e o inventário, com `data` de volta aos campos do item. A restauração na campanha continua exigindo modelo aprovado idêntico. As restrições atuais do banco permanecem e precisam aparecer na tela, por exemplo: um Caçador sem as escolhas de criação é recusado, e um herói de O Um Anel v3 que já mudou em jogo (esperança gasta, sombra, experiência) é recusado porque o banco confere de novo os valores de criação.
 
 Para `dnd5e` falta tudo no app, porque não há starter de D&D. Seriam necessários:
 
@@ -281,7 +283,7 @@ Os valores de classe, espécie, antecedente e proficiências ilustram o formato.
 
 ## 9. Exemplo de Vampiro V5
 
-Para caber aqui, `template.fields` traz cinco dos 94 campos do starter. Um arquivo exportado leva todos. Como está, o exemplo valida como modelo de cinco campos e não restaura sobre o starter.
+Para caber aqui, `template.fields` traz cinco dos 94 campos do starter. Um arquivo exportado leva todos. O `version` do exemplo é ilustrativo. Como está, o exemplo valida como modelo de cinco campos e não restaura sobre o starter.
 
 ```json
 {
