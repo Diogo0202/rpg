@@ -40,7 +40,9 @@ def test_harder_tiers_never_weaken_the_block(system: str, seed: int) -> None:
     blocks = [build_combat_block(system, tier, seed) for tier in COMBAT_TIERS]
     for lower, higher in zip(blocks, blocks[1:]):
         assert higher.health >= lower.health
-        assert higher.defense >= lower.defense
+        # Ficha de O Um Anel sem Bloqueio grava 0 como marcador, fora da escala.
+        if not (system == "one_ring" and higher.tier in ONE_RING_COPIED):
+            assert higher.defense >= lower.defense
         assert higher.initiative >= lower.initiative
     assert blocks[-1].health > blocks[0].health
 
@@ -142,6 +144,69 @@ def test_shadowlords_sheets_match_the_web_bestiary() -> None:
             assert set(re.findall(r"\d+d\d+", sheet.attack)) == dice == set(re.findall(r"\d+d\d+", sheet.damage))
 
 
+ONE_RING_COPIED = ("padrao", "chefe")
+_MINES = "As Velhas Minas Anãs, ficha "
+
+
+@pytest.mark.parametrize("tier, name, page, health, attack, damage, stats", [
+    ("padrao", "Aparição da Neve", 7, 16, ("Lâmina de Gelo 3",), ("Dano 4", "Ferimento 16", "Perfurar"),
+     {"nível_atributo": 4, "poder": 1, "ódio": 4, "armadura": 3}),
+    ("chefe", "Besta de Angmar", 6, 70, ("Mordida 2 (3)", "Garras 2 (3)", "devorar uma vítima"),
+     ("Dano 6", "Ferimento 14", "Perfurar", "Agarrar"),
+     {"nível_atributo": 9, "poder": 2, "ódio": "6 (9)", "armadura": 3}),
+])
+def test_one_ring_copies_the_sheet_from_the_unofficial_translation(
+    tier: str, name: str, page: int, health: int, attack: tuple, damage: tuple, stats: dict,
+) -> None:
+    blocks = [build_combat_block("one_ring", tier, seed) for seed in range(100)]
+    block = blocks[0]
+    assert all({**item.model_dump(), "seed": 0} == {**block.model_dump(), "seed": 0} for item in blocks)
+    assert (block.health, block.health_label) == (health, "Resistência")
+    assert (block.defense, block.defense_label) == (0, "Bloqueio")
+    assert all(text in block.attack for text in attack) and all(text in block.damage for text in damage)
+    effect = block.stats["efeito"]
+    assert {key: value for key, value in block.stats.items() if key != "efeito"} == stats
+    names = (("Imorredouro", "Desumano", "Congelar o Sangue") if tier == "padrao" else
+             ("parênteses", "Fome antinatural", "Feroz", "Força Horrível", "Resistência hedionda", "Causar Medo",
+              "Pele Grossa"))
+    assert all(word in effect for word in names)
+    for key in ("health", "defense", "attack", "damage", *(f"stats.{stat}" for stat in block.stats)):
+        item = block.provenance[key]
+        assert (item.status, item.page, item.unofficial) == ("conferido", page, True), key
+        assert item.source.startswith(_MINES + name), key
+    assert "sem valor" in block.provenance["defense"].source
+
+
+@pytest.mark.parametrize("tier", COMBAT_TIERS)
+def test_one_ring_heroes_act_first_in_every_tier(tier: str) -> None:
+    block = build_combat_block("one_ring", tier, 5)
+    assert block.defense_label == "Bloqueio" and block.initiative == 0
+    assert "heróis agem primeiro" in block.initiative_rule and "não escolhem postura" in block.initiative_rule
+    rule = block.provenance["initiative_rule"]
+    assert (rule.status, rule.source, rule.page, rule.unofficial) == (
+        "conferido", "O Um Anel, 2ª edição, beta 2.1", 97, True)
+    marker = block.provenance["initiative"]
+    assert marker.status == "pendente" and "marcador do projeto" in marker.reason
+    if tier not in ONE_RING_COPIED:
+        assert "Não há ficha" in block.provenance["health"].reason
+
+
+def test_only_one_ring_uses_unofficial_sources() -> None:
+    for system in COMBAT_SYSTEMS:
+        for tier in COMBAT_TIERS:
+            items = build_combat_block(system, tier, 3).provenance.values()
+            assert any(item.unofficial for item in items) is (system == "one_ring")
+
+
+def test_unofficial_needs_a_checked_source() -> None:
+    with pytest.raises(ValidationError):
+        FieldProvenance(status="pendente", reason="x", unofficial=True)
+    official = FieldProvenance(status="conferido", source="Livro", page=1)
+    # O campo só sai na resposta quando é verdadeiro: os outros sistemas não mudam.
+    assert official.unofficial is False and "unofficial" not in official.model_dump()
+    assert FieldProvenance(**official.model_dump(), unofficial=True).model_dump()["unofficial"] is True
+
+
 def _required(block: CombatBlock) -> set[str]:
     return {"initiative", "initiative_rule", "health", "defense", "attack", "damage"} | {f"stats.{key}" for key in block.stats}
 
@@ -156,7 +221,10 @@ def test_every_number_of_the_24_blocks_declares_a_status(system: str) -> None:
             assert block.needs_book_check is bool(pending)
             assert all(item.reason and item.page is None for item in pending)
             assert str(len(pending)) in block.review_note
-            if system != "shadowlords":
+            if system == "one_ring":
+                assert {key for key, item in block.provenance.items() if item.status == "conferido"} == (
+                    _required(block) - {"initiative"} if tier in ONE_RING_COPIED else {"initiative_rule"})
+            elif system != "shadowlords":
                 assert len(pending) == len(block.provenance)
 
 

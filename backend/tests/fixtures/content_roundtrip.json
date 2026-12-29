@@ -144,12 +144,6 @@
        "page": null,
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
-      "stats.parada_social": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
-      },
       "stats.força_de_vontade": {
        "status": "pendente",
        "source": null,
@@ -157,6 +151,12 @@
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
       "stats.parada_ataque": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "stats.parada_social": {
        "status": "pendente",
        "source": null,
        "page": null,
@@ -199,19 +199,20 @@
      "tier": "chefe",
      "tier_label": "Chefe",
      "seed": 9007199254740991,
-     "initiative": 7,
-     "initiative_rule": "O Um Anel usa posturas; o nível de atributo só ordena a cena.",
-     "health": 50,
+     "initiative": 0,
+     "initiative_rule": "Os heróis agem primeiro e os adversários depois. Adversários não escolhem postura.",
+     "health": 70,
      "health_label": "Resistência",
-     "defense": 4,
-     "defense_label": "Aparo",
-     "attack": "Nível de atributo 7 (d12 + dados de sucesso)",
-     "damage": "Dano 7; ferimento NA 18",
+     "defense": 0,
+     "defense_label": "Bloqueio",
+     "attack": "Mordida 2 (3); Garras 2 (3). Entre parênteses: só depois de devorar uma vítima",
+     "damage": "Mordida: Dano 6, Ferimento 14 (Perfurar); Garras: Dano 6, Ferimento 14 (Agarrar)",
      "stats": {
-      "nível_atributo": 7,
-      "poder": 3,
-      "ódio_ou_determinação": 9,
-      "armadura_dados": 4
+      "nível_atributo": 9,
+      "poder": 2,
+      "ódio": "6 (9)",
+      "armadura": 3,
+      "efeito": "Ódio, Mordida e Garras entre parênteses só valem depois que ela devora uma vítima. Fome antinatural: começa lenta; ao devorar, volta ao máximo de Resistência e Ódio, cura Ferimentos e ganha Feroz. Feroz: 1 de Ódio dá (1d) e ataque Favorecido. Força Horrível: num Golpe Perfurante, 1 de Ódio torna a Proteção do alvo Desfavorável. Resistência hedionda: o dano que a levaria a 0 vira Golpe Perfurante; se sobreviver, volta à Resistência total. Causar Medo: 1 de Ódio, heróis à vista ganham 2 de Sombra (Pavor); quem falha no teste fica assustado e não gasta Esperança até o fim da luta. Pele Grossa: 1 de Ódio dá (2d) na Proteção."
      },
      "abilities": [
       "Age duas vezes na primeira rodada.",
@@ -223,65 +224,81 @@
        "status": "pendente",
        "source": null,
        "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "reason": "A fonte não dá valor de iniciativa; o 0 é marcador do projeto, para o adversário agir por último."
       },
       "initiative_rule": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "O Um Anel, 2ª edição, beta 2.1",
+       "page": 97,
+       "reason": null,
+       "unofficial": true
       },
       "health": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
-      },
-      "defense": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
       "attack": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
       "damage": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
-      "stats.ódio_ou_determinação": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      "stats.armadura": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "stats.ódio": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
       "stats.poder": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
       "stats.nível_atributo": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
-      "stats.armadura_dados": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      "stats.efeito": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "defense": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar, Bloqueio sem valor",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       }
      },
      "needs_book_check": true,
-     "review_note": "10 item(ns) pendente(s): conferir no livro do sistema antes de usar."
+     "review_note": "1 item(ns) pendente(s): conferir no livro do sistema antes de usar."
     }
    },
    "seed": 9007199254740991,
@@ -537,12 +554,6 @@
        "page": null,
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
-      "stats.parada_social": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
-      },
       "stats.força_de_vontade": {
        "status": "pendente",
        "source": null,
@@ -550,6 +561,12 @@
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
       "stats.parada_ataque": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "stats.parada_social": {
        "status": "pendente",
        "source": null,
        "page": null,
@@ -592,19 +609,20 @@
      "tier": "chefe",
      "tier_label": "Chefe",
      "seed": 4503599627370497,
-     "initiative": 7,
-     "initiative_rule": "O Um Anel usa posturas; o nível de atributo só ordena a cena.",
-     "health": 48,
+     "initiative": 0,
+     "initiative_rule": "Os heróis agem primeiro e os adversários depois. Adversários não escolhem postura.",
+     "health": 70,
      "health_label": "Resistência",
-     "defense": 4,
-     "defense_label": "Aparo",
-     "attack": "Nível de atributo 7 (d12 + dados de sucesso)",
-     "damage": "Dano 8; ferimento NA 18",
+     "defense": 0,
+     "defense_label": "Bloqueio",
+     "attack": "Mordida 2 (3); Garras 2 (3). Entre parênteses: só depois de devorar uma vítima",
+     "damage": "Mordida: Dano 6, Ferimento 14 (Perfurar); Garras: Dano 6, Ferimento 14 (Agarrar)",
      "stats": {
-      "nível_atributo": 7,
-      "poder": 3,
-      "ódio_ou_determinação": 8,
-      "armadura_dados": 4
+      "nível_atributo": 9,
+      "poder": 2,
+      "ódio": "6 (9)",
+      "armadura": 3,
+      "efeito": "Ódio, Mordida e Garras entre parênteses só valem depois que ela devora uma vítima. Fome antinatural: começa lenta; ao devorar, volta ao máximo de Resistência e Ódio, cura Ferimentos e ganha Feroz. Feroz: 1 de Ódio dá (1d) e ataque Favorecido. Força Horrível: num Golpe Perfurante, 1 de Ódio torna a Proteção do alvo Desfavorável. Resistência hedionda: o dano que a levaria a 0 vira Golpe Perfurante; se sobreviver, volta à Resistência total. Causar Medo: 1 de Ódio, heróis à vista ganham 2 de Sombra (Pavor); quem falha no teste fica assustado e não gasta Esperança até o fim da luta. Pele Grossa: 1 de Ódio dá (2d) na Proteção."
      },
      "abilities": [
       "Age duas vezes na primeira rodada.",
@@ -616,65 +634,81 @@
        "status": "pendente",
        "source": null,
        "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "reason": "A fonte não dá valor de iniciativa; o 0 é marcador do projeto, para o adversário agir por último."
       },
       "initiative_rule": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "O Um Anel, 2ª edição, beta 2.1",
+       "page": 97,
+       "reason": null,
+       "unofficial": true
       },
       "health": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
-      },
-      "defense": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
       "attack": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
       "damage": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
-      "stats.ódio_ou_determinação": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      "stats.armadura": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "stats.ódio": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
       "stats.poder": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
       "stats.nível_atributo": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
-      "stats.armadura_dados": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      "stats.efeito": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "defense": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar, Bloqueio sem valor",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       }
      },
      "needs_book_check": true,
-     "review_note": "10 item(ns) pendente(s): conferir no livro do sistema antes de usar."
+     "review_note": "1 item(ns) pendente(s): conferir no livro do sistema antes de usar."
     }
    },
    "seed": 4503599627370497,
@@ -930,12 +964,6 @@
        "page": null,
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
-      "stats.parada_social": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
-      },
       "stats.força_de_vontade": {
        "status": "pendente",
        "source": null,
@@ -943,6 +971,12 @@
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
       "stats.parada_ataque": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
+      "stats.parada_social": {
        "status": "pendente",
        "source": null,
        "page": null,
@@ -985,19 +1019,20 @@
      "tier": "chefe",
      "tier_label": "Chefe",
      "seed": 99,
-     "initiative": 8,
-     "initiative_rule": "O Um Anel usa posturas; o nível de atributo só ordena a cena.",
-     "health": 48,
+     "initiative": 0,
+     "initiative_rule": "Os heróis agem primeiro e os adversários depois. Adversários não escolhem postura.",
+     "health": 70,
      "health_label": "Resistência",
-     "defense": 4,
-     "defense_label": "Aparo",
-     "attack": "Nível de atributo 8 (d12 + dados de sucesso)",
-     "damage": "Dano 8; ferimento NA 18",
+     "defense": 0,
+     "defense_label": "Bloqueio",
+     "attack": "Mordida 2 (3); Garras 2 (3). Entre parênteses: só depois de devorar uma vítima",
+     "damage": "Mordida: Dano 6, Ferimento 14 (Perfurar); Garras: Dano 6, Ferimento 14 (Agarrar)",
      "stats": {
-      "nível_atributo": 8,
-      "poder": 3,
-      "ódio_ou_determinação": 9,
-      "armadura_dados": 4
+      "nível_atributo": 9,
+      "poder": 2,
+      "ódio": "6 (9)",
+      "armadura": 3,
+      "efeito": "Ódio, Mordida e Garras entre parênteses só valem depois que ela devora uma vítima. Fome antinatural: começa lenta; ao devorar, volta ao máximo de Resistência e Ódio, cura Ferimentos e ganha Feroz. Feroz: 1 de Ódio dá (1d) e ataque Favorecido. Força Horrível: num Golpe Perfurante, 1 de Ódio torna a Proteção do alvo Desfavorável. Resistência hedionda: o dano que a levaria a 0 vira Golpe Perfurante; se sobreviver, volta à Resistência total. Causar Medo: 1 de Ódio, heróis à vista ganham 2 de Sombra (Pavor); quem falha no teste fica assustado e não gasta Esperança até o fim da luta. Pele Grossa: 1 de Ódio dá (2d) na Proteção."
      },
      "abilities": [
       "Age duas vezes na primeira rodada.",
@@ -1009,65 +1044,81 @@
        "status": "pendente",
        "source": null,
        "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "reason": "A fonte não dá valor de iniciativa; o 0 é marcador do projeto, para o adversário agir por último."
       },
       "initiative_rule": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "O Um Anel, 2ª edição, beta 2.1",
+       "page": 97,
+       "reason": null,
+       "unofficial": true
       },
       "health": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
-      },
-      "defense": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
       "attack": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
       "damage": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
-      "stats.ódio_ou_determinação": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      "stats.armadura": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "stats.ódio": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
       "stats.poder": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
       "stats.nível_atributo": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       },
-      "stats.armadura_dados": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial."
+      "stats.efeito": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "defense": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar, Bloqueio sem valor",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
       }
      },
      "needs_book_check": true,
-     "review_note": "10 item(ns) pendente(s): conferir no livro do sistema antes de usar."
+     "review_note": "1 item(ns) pendente(s): conferir no livro do sistema antes de usar."
     }
    },
    "seed": 99,
