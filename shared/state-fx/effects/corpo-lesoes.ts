@@ -35,7 +35,7 @@ const vein = (angle: number, length: number): FxNode =>
   stroke(0.4 + Math.cos(angle) * (0.16 + length / 2), 0.32 + Math.sin(angle) * (0.16 + length / 2), angle, length, 0.05, "#c22f45");
 const pustule = (x: number, y: number, size: number, delay: number): FxNode => ({
   life: 2.4, every: 2.4, delay, max: 1, spawn: { shape: "point", x, y }, draw: { as: "sprite", shape: "dot", size },
-  scale: [[0, 0.35], [0.7, 1], [0.92, 1.2], [1, 0.3]], alpha: [[0, 0.6], [0.2, 1], [0.92, 1], [1, 0]], color: [[0, "#e08a4a"], [0.6, "#d8d24a"]],
+  scale: [[0, 0.35], [0.7, 1], [0.92, 1.2], [1, 0.3]], alpha: [[0, 0], [0.2, 1], [0.92, 1], [1, 0]], color: [[0, "#e08a4a"], [0.6, "#d8d24a"]],
 });
 
 // Sobrecarregado: pressure arrows on both sides of the load.
@@ -51,9 +51,10 @@ const vision = (x: number, y: number, delay: number, color: string): FxNode => (
   draw: { as: "sprite", shape: "eye", size: 0.44 }, scale: [[0, 0.2], [0.25, 1], [0.8, 1], [1, 0.2]],
   alpha: [[0, 0], [0.2, 1], [0.8, 1], [1, 0]], color: solid(color),
 });
-const rainbow = (radius: number, spin: number, rotation: number, from: string, to: string): FxNode => ({
-  life: 4, every: 4, max: 1, layer: "back", spawn: { shape: "point" }, draw: { as: "ring", radius, width: 0.09, sweep: 4.4 },
-  rotation, spin, scale: [[0, 1], [0.25, 1.07], [0.5, 1], [0.75, 1.07], [1, 1]], color: [[0, from], [0.5, to], [1, from]],
+/** One full turn per life, so the respawn does not show. */
+const rainbow = (radius: number, turn: number, rotation: number, from: string, to: string): FxNode => ({
+  life: Math.abs(turn), every: Math.abs(turn), max: 1, layer: "back", spawn: { shape: "point" }, draw: { as: "ring", radius, width: 0.09, sweep: 4.4 },
+  rotation, spin: TAU / turn, scale: [[0, 1], [0.25, 1.07], [0.5, 1], [0.75, 1.07], [1, 1]], color: [[0, from], [0.5, to], [1, from]],
 });
 
 export const CORPO_LESOES_FX: StateFx[] = [
@@ -140,9 +141,9 @@ export const CORPO_LESOES_FX: StateFx[] = [
   {
     id: "alucinando", label: "Alucinando", group: "mente", tone: "#c23fb0", icon: "eye", loop: true, duration: 2.6,
     nodes: [
-      rainbow(0.62, 0.9, 0, "#e64a8b", "#f0a02c"),
-      rainbow(0.73, -0.7, 1.6, "#f0a02c", "#35b36b"),
-      rainbow(0.84, 0.5, 3.1, "#2f9be0", "#8a4be0"),
+      rainbow(0.62, 7, 0, "#e64a8b", "#f0a02c"),
+      rainbow(0.73, -9, 1.6, "#f0a02c", "#35b36b"),
+      rainbow(0.84, 12, 3.1, "#2f9be0", "#8a4be0"),
       vision(-0.66, -0.34, 0, "#f3e08a"), vision(0.64, -0.02, 0.8, "#8fe3c0"), vision(-0.3, 0.68, 1.6, "#f0a6d8"),
       {
         life: 1.6, every: 0.4, max: 4, spawn: { shape: "circle", radius: [0.2, 0.7] }, motion: { velocity: { y: -0.2 }, turbulence: { amount: 0.6, scale: 4, speed: 2 } },
@@ -189,7 +190,7 @@ export const CORPO_LESOES_FX: StateFx[] = [
       },
       // Queasy swirls over the head.
       ...[-1, 1].map((side): FxNode => ({
-        ...held, spawn: { shape: "point", x: side * 0.36, y: -0.68 }, draw: { as: "ring", radius: 0.13, width: 0.06, sweep: 4.6 }, spin: side * 3, color: solid("#7f9a24"),
+        ...held, spawn: { shape: "point", x: side * 0.36, y: -0.68 }, draw: { as: "ring", radius: 0.13, width: 0.06, sweep: 4.6 }, spin: side * Math.PI, color: solid("#7f9a24"),
       })),
     ],
   },

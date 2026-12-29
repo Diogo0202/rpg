@@ -34,7 +34,7 @@ const TERMS: Record<ParticleFxId, string> & Partial<Record<SheetFxId, string>> =
   alucinando: "alucinando|alucinad@|alucinacao|alucinacoes|hallucinating|hallucinations?",
   infeccionado: "infeccionad@|infectad@|infeccao|infeccoes|infected|infection",
   nauseado: "nausead@|nauseas?|enjoad@|enjoo|vomitando|vomitos?|nauseous|nauseated|nausea|vomiting",
-  sufocando: "sufocando|sufocad@|sufocamento|asfixiad@|asfixia|asfixiando|afogando|afogad@|engasgad@|sem ar|sem folego|suffocating|suffocated|choking|drowning",
+  sufocando: "sufocando|sufocad@|sufocamento|asfixiad@|asfixia|asfixiando|afogando|afogad@|engasgad@|sem ar(?! condicionad@)|sem folego|suffocating|suffocated|choking|drowning",
   atordoado: "atordoad@|atordoamento|desorientad@|stunned|stun",
   assustado: "assustad@|assustador|amedrontad@|aterrorizad@|apavorad@|medo|panico|terror|frightened|feared|fear|scared|afraid",
   confuso: "confus@|confusao|perplex@|confused|confusion",
