@@ -6,7 +6,7 @@ Decisões do Diogo registradas em 29/12/2026:
 - D&D não limita a uma arma equipada. O personagem equipa o que conseguir segurar.
 - Os dados de cada sistema vão num bloco próprio, sem converter números.
 
-A conferência das regras no PDF oficial do SRD continua sem responsável.
+O Diogo adiou a conferência com o SRD 5.2.1 oficial. Até lá, o bloco `dnd5e` fica sem validação completa contra o SRD.
 
 O arquivo leva o que é comum a todo personagem (nome, inventário, efeitos) e um bloco com os dados do sistema. Os números de um sistema nunca são convertidos para outro. Todos os modelos do Nexus exportam. Um programa de D&D 5ª edição aproveita as fichas com `system.id` igual a `dnd5e` e, nas demais, preserva o bloco e avisa.
 
@@ -205,7 +205,7 @@ Textos são exibidos como texto, sem HTML. Endereços dentro do arquivo não sã
 | `system.id` desconhecido | valida envelope e segurança, mostra nome, inventário e efeitos em leitura, guarda `block` e `data` intactos e avisa |
 | `block_version` maior que o suportado | igual à linha anterior, informando as duas versões |
 | `edition` diferente de `srd-5.2.1` em `dnd5e` | igual à linha de `system.id` desconhecido, informando a edição |
-| modelo ou versão de modelo diferentes dos aprovados | guarda no cofre e recusa a restauração, como hoje |
+| modelo com campos diferentes dos aprovados | guarda no cofre e recusa a restauração, como hoje. O número da versão não entra na comparação |
 
 Guardar intacto significa que uma nova exportação grava o mesmo `system`, o mesmo `block` e o mesmo `data` (igualdade de conteúdo JSON). Um leitor nunca descarta dado em silêncio. Quando não conseguir guardar o bloco, recusa o arquivo.
 
@@ -213,7 +213,9 @@ Guardar intacto significa que uma nova exportação grava o mesmo `system`, o me
 
 Exportar os nove sistemas exige apenas o conversor de `SheetBackup` para este envelope e a volta.
 
-Importar um bloco no Nexus reconstrói o `SheetBackup`: `name`, `block.template`, `block.values`, `effects` e o inventário, com `data` de volta aos campos do item. A restauração na campanha continua exigindo modelo aprovado idêntico. As restrições atuais do banco permanecem e precisam aparecer na tela, por exemplo: um Caçador sem as escolhas de criação é recusado, e um herói de O Um Anel v3 que já mudou em jogo (esperança gasta, sombra, experiência) é recusado porque o banco confere de novo os valores de criação.
+Importar um bloco no Nexus reconstrói o `SheetBackup`: `name`, `block.template`, `block.values`, `effects` e o inventário, com `data` de volta aos campos do item. A restauração na campanha exige um modelo aprovado com os mesmos campos. Cópias antigas, sem os limites de campo, são aceitas. As restrições do banco precisam aparecer na tela; um Caçador sem as escolhas de criação, por exemplo, é recusado.
+
+Em O Um Anel v3, quem mestra restaura um herói evoluído ou uma ficha sem as escolhas de criação, como as vindas do Atlas. O arquivo do jogador passa pelas regras de criação, e por isso um herói que mudou em jogo é recusado. Limites, tipos e opções valem para os dois.
 
 Para `dnd5e` falta tudo no app, porque não há starter de D&D. Seriam necessários:
 
@@ -300,7 +302,7 @@ Para caber aqui, `template.fields` traz cinco dos 94 campos do starter. Um arqui
   "block": {
     "template": {
       "name": "Vampiro V5 essencial",
-      "version": 2,
+      "version": 3,
       "fields": [
         { "id": "nome", "label": "Nome", "kind": "text", "required": true, "options": [], "expression": null },
         { "id": "forca", "label": "Força", "kind": "number", "required": true, "options": [], "expression": null, "min": 1, "max": 5 },
@@ -316,4 +318,4 @@ Para caber aqui, `template.fields` traz cinco dos 94 campos do starter. Um arqui
 
 ## 10. Pendência
 
-- Conferir as regras da seção 4 e da regra de mãos no PDF oficial do SRD 5.2.1. Sem responsável definido.
+- Conferir as regras da seção 4 e da regra de mãos no PDF oficial do SRD 5.2.1. Adiada pelo Diogo, sem responsável definido. O bloco `dnd5e` segue sem validação completa contra o SRD.

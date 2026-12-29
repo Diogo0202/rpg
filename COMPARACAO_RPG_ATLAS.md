@@ -63,10 +63,10 @@ O cofre web importa `rpg-nexus-sheet`, `rpg-nexus-vault` e três formatos do Atl
 Falta:
 
 - O aplicativo mobile não importa arquivos do Atlas.
-- Uma ficha de O Um Anel vinda do Atlas não pode ser restaurada na campanha, porque o Atlas não guarda as escolhas de criação do modelo v3. A cópia fica no cofre.
+- Uma ficha de O Um Anel vinda do Atlas só é restaurada por quem mestra, e volta sem as escolhas de criação do modelo v3, que o Atlas não guarda.
 - A restauração de um Caçador na campanha exige dois Triunfos, escolhidos na importação.
 - O banco aprova o modelo V5 (até 128 opções por caso) e restaura cópias antigas, gravadas sem os limites de campo.
-- Um herói de O Um Anel que já mudou em jogo (esperança gasta, sombra ou experiência) é recusado na restauração, porque o banco confere de novo os valores de criação.
+- Um herói de O Um Anel que mudou em jogo (esperança gasta, sombra ou experiência) é restaurado por quem mestra. O arquivo do jogador passa pelas regras de criação e é recusado.
 - Não há exportação do Nexus para o Atlas nem leitura do link comprimido do Atlas.
 
 O limite Nexus é de 1 MiB por ficha e 50 documentos por cofre, sujeito à quota menor do navegador. O JSON exportado omite usuário, campanha e permissões. Restaurar exige um modelo aprovado com os mesmos campos na campanha de destino; o banco grava ficha, efeitos e inventário na mesma transação.
@@ -77,7 +77,7 @@ Os 65 registros do arsenal são dados editoriais do Atlas, com origem indicada n
 
 1. Executar as migrations em banco de teste e conferir cada papel com duas campanhas. Exercitar conflito de versão, equipamento exclusivo e rollback da restauração.
 2. Concluir os motores e interfaces próprios de Caçador/O Um Anel, bem como criação guiada com escolhas de regras revisadas.
-3. Completar o adaptador Atlas, que já existe no cofre web: importação no mobile, restauração de O Um Anel na campanha e exportação do Nexus para o Atlas. Faltam também as exportações PDF específicas.
+3. Completar o adaptador Atlas, que já existe no cofre web: importação no mobile, exportação do Nexus para o Atlas. Faltam também as exportações PDF específicas.
 4. Entregar favoritos, listas de compras, companheiros estruturados e arma equipada no cálculo de ataque.
 5. Construir mapas narrativos e células de Caçador com suas relações, preservando o isolamento da campanha.
 6. Concluir biblioteca documental, PDF validado/quarentenado e recuperação semântica antes de respostas de IA com páginas.
