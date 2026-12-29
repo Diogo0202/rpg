@@ -16,7 +16,6 @@ from app.adapters.outbound.supabase.content_applications import SupabaseContentA
 from app.adapters.outbound.supabase.rest_client import SupabaseRest
 from app.application.generators import ContentApplyOrder, GeneratorService, campaign_content, tactical_map
 from app.domain.combat_blocks import CombatSystem, CombatTier
-from app.domain.system_fields import validate_system_fields
 
 router = APIRouter(
     prefix="/api/v1", tags=["generation"], route_class=DomainErrorRoute, dependencies=[Depends(require_signed_in_user)],
@@ -80,12 +79,7 @@ class ContentApplyRequest(BaseModel):
     combat_id: UUID | None = None
     idempotency_key: UUID
     system: str | None = Field(default=None, max_length=120)
-    system_fields: dict[str, Any] | None = None
-
-    @field_validator("system_fields")
-    @classmethod
-    def valid_system_fields(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
-        return None if value is None else validate_system_fields(value)
+    system_fields: dict[str, Any] | None = None  # limites no serviço, para o erro sair em texto
 
     @model_validator(mode="after")
     def coherent_target(self) -> ContentApplyRequest:

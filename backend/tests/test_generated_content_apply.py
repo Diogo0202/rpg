@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import uuid
 
 import pytest
@@ -11,6 +12,7 @@ from app.adapters.inbound.http import generators, modifiers, second_inquisition
 from app.domain.errors import Conflict, Forbidden, ServiceUnavailable
 from app.adapters.inbound.http.errors import http_status
 from app.domain.errors import DomainError
+from app.domain.system_fields import validate_system_fields
 from tests.support.fake_supabase import stub_supabase
 from app.adapters.inbound.http.auth import require_signed_in_user
 from app.adapters.outbound.supabase import campaign_rpc as supabase_rpc
@@ -247,12 +249,22 @@ def test_apply_body_has_the_shape_saved_by_the_panel(rpc_calls) -> None:
     assert set(body["generated"]) == {"kind", "name", "summary", "details", "seed", "system"}
 
 
-def test_apply_refuses_system_fields_outside_the_limits(rpc_calls) -> None:
+@pytest.mark.parametrize("fields", ['{"a": NaN}', '{"a": Infinity}', '{"a": -Infinity}', '{"a{b}": 1}', '{"a": "%s"}' % ("x" * 501)])
+def test_apply_refuses_system_fields_with_the_cause_as_text(rpc_calls, fields: str) -> None:
+    with pytest.raises(ValueError) as expected:
+        validate_system_fields(json.loads(fields))
+    # Corpo cru: NaN e Infinity chegam assim e o cliente de teste não os serializa.
+    body = f'{{"kind": "npc", "seed": 4, "idempotency_key": "{uuid.uuid4()}", "system_fields": {fields}}}'
+    response = client.post(f"/api/v1/campaigns/{CAMPAIGN_ID}/content/apply",
+                           headers={**HEADERS, "Content-Type": "application/json"}, content=body)
+    assert response.status_code == 422
+    assert response.json() == {"detail": str(expected.value)}
+    assert rpc_calls == []
+
+
+def test_apply_refuses_system_of_the_wrong_shape(rpc_calls) -> None:
     url = f"/api/v1/campaigns/{CAMPAIGN_ID}/content/apply"
     base = {"kind": "npc", "seed": 4, "idempotency_key": str(uuid.uuid4())}
-    for extra in ({"system_fields": {"a{b}": 1}}, {"system_fields": {"a": "x" * 501}}, {"system": "s" * 121}, {"system_fields": [1]}):
-        response = client.post(url, headers=HEADERS, json={**base, **extra})
-        assert response.status_code == 422, extra
-    message = client.post(url, headers=HEADERS, json={**base, "system_fields": {"a{b}": 1}}).text
-    assert "nome" in message and "campo" in message
+    for extra in ({"system": "s" * 121}, {"system_fields": [1]}):
+        assert client.post(url, headers=HEADERS, json={**base, **extra}).status_code == 422, extra
     assert rpc_calls == []
