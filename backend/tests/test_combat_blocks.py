@@ -1,13 +1,23 @@
 from __future__ import annotations
 
+import json
+import re
+from pathlib import Path
+from uuid import uuid4
+
 import pytest
 from pydantic import ValidationError
 
+from app.application.generated_content import ContentApplication
+from app.application.generators import ContentApplyOrder, GeneratorService
 from app.domain.combat_blocks import (
     COMBAT_SYSTEMS,
     COMBAT_TIERS,
+    SHADOWLORDS_SHEETS,
     CombatBlock,
+    FieldProvenance,
     build_combat_block,
+    review_note_for,
     second_inquisition_block,
     second_inquisition_tier,
 )
@@ -58,16 +68,101 @@ def test_block_validation_refuses_removing_book_check_and_out_of_range_values() 
         CombatBlock(**{**data, "extra": 1})
 
 
-def test_shadowlords_blocks_follow_the_bestiary_ranges() -> None:
-    for seed in range(40):
-        blocks = [build_combat_block("shadowlords", tier, seed) for tier in COMBAT_TIERS]
-        for block in blocks:
+def test_shadowlords_blocks_copy_one_bestiary_sheet() -> None:
+    for seed in range(200):
+        for tier in COMBAT_TIERS:
+            block = build_combat_block("shadowlords", tier, seed)
             assert block.system_label == "Shadowlords" and block.defense_label == "Defesa"
             assert block.health_label == "Pontos de Vida" and block.initiative == 0 and "Prontidão" in block.initiative_rule
-            assert 11 <= block.defense <= 16 and 6 <= block.health <= 78
-            assert f"+{block.stats['modificador_ataque']}" in block.attack
-        assert [block.damage.split()[0] for block in blocks] == ["1d6", "2d6", "2d6", "3d6"]
-        assert [block.stats["ataques"] for block in blocks] == [1, 1, 2, 2]
+            sheet = next(item for item in SHADOWLORDS_SHEETS[tier] if block.provenance["health"].source.endswith(item.name))
+            assert (block.defense, block.health, block.attack, block.damage) == (sheet.defense, sheet.health, sheet.attack, sheet.damage)
+            assert block.stats == {}
+            for key in ("defense", "health", "attack", "damage"):
+                item = block.provenance[key]
+                assert (item.status, item.page) == ("conferido", sheet.page)
+                assert item.source == f"Shadowlords Mini System, 3ª edição, ficha {sheet.name}"
+            assert block.provenance["initiative_rule"].status == "conferido" and block.provenance["initiative_rule"].page == 51
+            assert [key for key, item in block.provenance.items() if item.status == "pendente"] == ["initiative"]
+
+
+def test_shadowlords_every_sheet_is_reachable_and_tiers_never_overlap_downwards() -> None:
+    for tier in COMBAT_TIERS:
+        names = {build_combat_block("shadowlords", tier, seed).provenance["health"].source for seed in range(600)}
+        assert len(names) == len(SHADOWLORDS_SHEETS[tier]) > 1
+    for lower, higher in zip(COMBAT_TIERS, COMBAT_TIERS[1:]):
+        assert max(s.health for s in SHADOWLORDS_SHEETS[lower]) <= min(s.health for s in SHADOWLORDS_SHEETS[higher])
+        assert max(s.defense for s in SHADOWLORDS_SHEETS[lower]) <= min(s.defense for s in SHADOWLORDS_SHEETS[higher])
+
+
+def test_shadowlords_sheets_match_the_web_bestiary() -> None:
+    source = (Path(__file__).parents[2] / "shared/rules/shadowlords-bestiary.ts").read_text(encoding="utf-8")
+    web = {
+        name: (int(page), int(defense), int(health), re.findall(r'hit\("[^"]+", "([^"]+)"', attacks))
+        for page, name, defense, health, attacks in re.findall(
+            r'creature\("[^"]+", (\d+), "([^"]+)", (\d+), (\d+), \[(.*?)\]', source
+        )
+    }
+    for sheets in SHADOWLORDS_SHEETS.values():
+        for sheet in sheets:
+            page, defense, health, damages = web[sheet.name]
+            assert (sheet.page, sheet.defense, sheet.health) == (page, defense, health)
+            dice = {value for value in damages if value != "Especial"}
+            assert set(re.findall(r"\d+d\d+", sheet.attack)) == dice == set(re.findall(r"\d+d\d+", sheet.damage))
+
+
+def _required(block: CombatBlock) -> set[str]:
+    return {"initiative", "initiative_rule", "health", "defense", "attack", "damage"} | {f"stats.{key}" for key in block.stats}
+
+
+@pytest.mark.parametrize("system", COMBAT_SYSTEMS)
+def test_every_number_of_the_24_blocks_declares_a_status(system: str) -> None:
+    for tier in COMBAT_TIERS:
+        for seed in (0, 1, 7, 2**53 - 1, 2**64 - 1):
+            block = build_combat_block(system, tier, seed)
+            assert set(block.provenance) == _required(block)
+            pending = [item for item in block.provenance.values() if item.status == "pendente"]
+            assert block.needs_book_check is bool(pending)
+            assert all(item.reason and item.page is None for item in pending)
+            assert str(len(pending)) in block.review_note
+            if system != "shadowlords":
+                assert len(pending) == len(block.provenance)
+
+
+def test_provenance_validation() -> None:
+    with pytest.raises(ValidationError):
+        FieldProvenance(status="conferido", source="Livro")
+    with pytest.raises(ValidationError):
+        FieldProvenance(status="conferido", page=3)
+    with pytest.raises(ValidationError):
+        FieldProvenance(status="pendente")
+    with pytest.raises(ValidationError):
+        FieldProvenance(status="pendente", reason="x", page=3)
+    data = build_combat_block("v5", "padrao", 1).model_dump()
+    for broken in (
+        {key: value for key, value in data["provenance"].items() if key != "health"},
+        {key: value for key, value in data["provenance"].items() if key != "stats.parada_ataque"},
+        {**data["provenance"], "stats.inexistente": data["provenance"]["health"]},
+    ):
+        with pytest.raises(ValidationError):
+            CombatBlock(**{**data, "provenance": broken})
+
+
+def test_review_flag_follows_the_pending_items() -> None:
+    data = build_combat_block("v5", "padrao", 1).model_dump()
+    done = {key: {"status": "conferido", "source": "Livro", "page": 1} for key in data["provenance"]}
+    clean = {**data, "provenance": done, "needs_book_check": False, "review_note": review_note_for(0)}
+    assert CombatBlock(**clean).needs_book_check is False
+    with pytest.raises(ValidationError):
+        CombatBlock(**{**clean, "needs_book_check": True})
+
+
+@pytest.mark.parametrize("system", COMBAT_SYSTEMS)
+def test_blocks_fit_the_database_limit_with_room(system: str) -> None:
+    for tier in COMBAT_TIERS:
+        for seed in range(100):
+            # jsonb::text separa com ", " e ": ", como o padrão do json.dumps.
+            text = json.dumps(build_combat_block(system, tier, seed).model_dump(mode="json"), ensure_ascii=False)
+            assert len(text.encode()) <= 16384 // 3
 
 
 def test_generator_attaches_block_without_changing_seeded_content() -> None:
@@ -86,5 +181,35 @@ def test_second_inquisition_block_uses_panel_stats() -> None:
     block = second_inquisition_block({"team_size": 5, "combat_pool": 8, "health": 7, "armor": 3, "coordination": 3}, 3, 11)
     assert block.health == 7 and block.defense == 3 and block.tier == "perigoso"
     assert block.stats["agentes"] == 5 and "Parada 8" in block.attack
+    assert all(item.status == "pendente" for item in block.provenance.values())
+    assert set(block.provenance) == _required(block)
+    assert block.needs_book_check is True and str(len(block.provenance)) in block.review_note
+    for key in ("health", "defense", "attack", "stats.parada_ataque", "stats.agentes"):
+        assert "painel da Segunda Inquisição" in block.provenance[key].reason
+    assert len(json.dumps(block.model_dump(mode="json"), ensure_ascii=False).encode()) <= 16384 // 3
     with pytest.raises(ValueError):
         second_inquisition_block({"combat_pool": "x"}, 2, 1)
+
+
+class _Recorder:
+    def __init__(self) -> None:
+        self.sent: list[ContentApplication] = []
+
+    async def apply(self, application: ContentApplication) -> dict:
+        self.sent.append(application)
+        return {}
+
+
+@pytest.mark.anyio
+async def test_generator_apply_keeps_source_ref_and_block_within_limits() -> None:
+    recorder = _Recorder()
+    for system in COMBAT_SYSTEMS:
+        for tier in COMBAT_TIERS:
+            await GeneratorService(recorder).apply(uuid4(), ContentApplyOrder(
+                kind="enemy", seed=2**64 - 1, combat_system=system, difficulty=tier,
+                save_entity=True, combat_id=uuid4(), idempotency_key=uuid4(),
+            ))
+    assert len(recorder.sent) == 24
+    for sent in recorder.sent:
+        assert len(json.dumps(sent.source_ref, ensure_ascii=False).encode()) <= 8192 // 4
+        assert len(json.dumps(sent.combat_block, ensure_ascii=False).encode()) <= 16384 // 3
