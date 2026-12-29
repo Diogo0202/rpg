@@ -17,10 +17,12 @@ A [comparação com o inventário do RPG Atlas](COMPARACAO_RPG_ATLAS.md) registr
 - Geração procedural de mapas táticos e conteúdo original para personagens, inimigos e itens.
 - Painel da Segunda Inquisição com eventos confirmados pelo narrador, alerta reconstruído e respostas por nível. O diagnóstico da crônica lê fichas aprovadas e atividade estruturada, com acesso reservado ao narrador.
 - Editor de fichas modulares com base V5, fórmulas automáticas, modelos aprovados e fichas gravadas por campanha com controle de versão. A criação guiada acrescenta etapas, identidades em destaque, revisão e seleção do personagem após salvar.
-- Modelos iniciais editáveis de Vampiro V5, Caçador, O Um Anel e Shadow of the Demon Lord. O V5 reúne 9 atributos e 27 habilidades; os demais seguem os recortes de campos do Atlas. O Shadow of the Demon Lord cria personagens de nível 0 por ancestralidade e traz as regras da campanha Trench Crusade (Fervor, fé, Último Alento); veja `docs/SOTDL_CRIACAO_GUIADA.md`.
+- Modelos iniciais editáveis de Vampiro V5, Caçador, O Um Anel, Shadow of the Demon Lord e Mutantes & Malfeitores. O V5 reúne 9 atributos e 27 habilidades; os demais seguem os recortes de campos do Atlas. O Shadow of the Demon Lord cria personagens de nível 0 por ancestralidade e traz as regras da campanha Trench Crusade (Fervor, fé, Último Alento); veja `docs/SOTDL_CRIACAO_GUIADA.md`.
 - Construtor de O Um Anel v3 em uma página, com catálogo de seis culturas e seis Chamados, cálculos e inventário transacional. Companhia compartilhada com Sociedade, Focos e comandos offline na web e no mobile. Validação hospedada pendente; veja [a entrega e seus testes](docs/UM_ANEL_V3_ENTREGA.md).
 - Rolador d20 de Shadow of the Demon Lord com dádivas e perdições e teste de destino, na web e no rolador local do mobile.
-- Mutantes & Malfeitores 3ª edição: criação guiada com orçamento de pontos de poder e limites por Nível de Poder, calculadora de poderes, rolagens de teste, ataque e resistência, e avanço. O custo interno de cada poder fica com o mestre; veja `docs/MM_CRIACAO_GUIADA.md`.
+- Mutantes & Malfeitores 3ª edição, na web e no celular: criação guiada com o saldo de pontos de poder sempre visível e limites por Nível de Poder. A calculadora de poderes reúne 60 efeitos, 40 extras e 21 falhas; vantagens (74) e condições (28) saem de catálogos. No avanço, a API e os editores conferem os pontos gastos. O custo interno de cada poder fica com o mestre; veja [o guia](docs/MM_CRIACAO_GUIADA.md) e [a checklist](docs/CHECKLIST_MM.md).
+- Rolador de Mutantes & Malfeitores para teste, ataque e resistência, com graus de sucesso, crítico, capanga, ponto heroico e d20 3D próprio. O celular rola sem conexão. Na web, a rolagem pode entrar na crônica da campanha.
+- Pacote de 43 animações de Estado em pixel art, 23 delas novas, com um desenho para cada condição de Mutantes & Malfeitores. Cada uma tem um quadro parado para quem prefere menos movimento. Por enquanto aparecem só na galeria `/dev/condition-fx`, disponível em desenvolvimento; as telas de ficha e de mesa ainda não as exibem.
 - Rolador de Caçador com Desespero adicional opcional, dificuldade e resultados separados. O Um Anel tem um rolador inicial de d12/d6 e cansaço, ainda em revisão; Miserável, Sombra e eventos de jornada não são automatizados. Esses modelos e roladores não cobrem todas as regras dos sistemas.
 - Rolador V5 com atributos e habilidades, dados individuais de Fome e classificação do resultado. Trilhas de dano superficial e agravado aplicam penalidades ao contexto físico ou mental, também na previsão de risco.
 - Cofre local por conta, com cópias, busca, renomeação e duplicação. Importa e exporta JSON de backup validado, inclui inventário e efeitos, oferece impressão pelo navegador e restaura uma nova ficha usando modelo idêntico já aprovado.
@@ -43,7 +45,7 @@ A [comparação com o inventário do RPG Atlas](COMPARACAO_RPG_ATLAS.md) registr
 
 O estado atual é um protótipo em desenvolvimento. Os fluxos de gravação têm código e migrations locais; as migrations desta entrega ainda não foram aplicadas ao Supabase de destino. A persistência e o isolamento precisam de testes com contas reais. Os links do Spotify abrem playlists; não há OAuth, controle de reprodução nem sincronização do player. A busca de regras ainda não gera resposta por IA e não há fluxo público de envio de PDFs.
 
-Os efeitos dependem da migration `20261014141000_character_effects.sql`; o painel do grupo depende da publicação Realtime definida em `20261014140000_party_realtime.sql`. Aplique a sequência completa de migrations em um banco de teste antes de conferir os painéis novos. A compatibilidade dos backups com os metadados do assistente depende de `20261017100000_sheet_creation_backup_metadata.sql`, ainda sem execução em banco. O compêndio contém quatro exemplos originais, sem poderes oficiais V5. As regras completas de criação aguardam material autorizado; o rastreador específico de Vínculo de Sangue também segue pendente. Ressonância pode ser registrada como efeito configurável, com origem e duração definidas pela mesa. JSON do projeto Atlas de referência ainda exige um adaptador; o cofre aceita o contrato de backup atual, sem importar permissões.
+Os efeitos dependem da migration `20261014141000_character_effects.sql`; o painel do grupo depende da publicação Realtime definida em `20261014140000_party_realtime.sql`. Aplique a sequência completa de migrations em um banco de teste antes de conferir os painéis novos. A compatibilidade dos backups com os metadados do assistente depende de `20261017100000_sheet_creation_backup_metadata.sql`, ainda sem execução em banco. Mutantes & Malfeitores depende de `20261229100000_linear_limits.sql`, que passou nos testes locais e ainda precisa ser aplicada ao Supabase. O compêndio contém quatro exemplos originais, sem poderes oficiais V5. As regras completas de criação aguardam material autorizado; o rastreador específico de Vínculo de Sangue também segue pendente. Ressonância pode ser registrada como efeito configurável, com origem e duração definidas pela mesa. JSON do projeto Atlas de referência ainda exige um adaptador; o cofre aceita o contrato de backup atual, sem importar permissões.
 
 ## Tecnologias
 
@@ -110,7 +112,10 @@ A interface abre em `http://localhost:3000`. A API e sua documentação ficam em
 npm run lint       # Verifica os tipos TypeScript
 npm run build      # Gera a versão de produção da interface
 npm run test:api   # Executa os testes da API
-npm run test:web   # Valida backup, modelos iniciais e cálculo de XP
+npm run test:web   # Valida backup, modelos iniciais, regras dos sistemas e cálculo de XP
+npm run test:db    # Aplica as migrations em um banco local e roda os testes pgTAP
+npm run test:mobile      # Testa sincronização e regras do celular
+npm run test:mobile:ui   # Testa as telas do celular
 ```
 
 Também é possível iniciar cada parte diretamente:
@@ -118,6 +123,12 @@ Também é possível iniciar cada parte diretamente:
 ```powershell
 npm --prefix frontend run dev
 backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
+```
+
+As animações de Estado são geradas por código, um arquivo por efeito em `scripts/condition-fx/effects/`. O comando abaixo confere todas e atualiza as imagens da web e do celular, com o catálogo em `shared/condition-fx/`:
+
+```powershell
+node scripts/condition-fx/build.mjs
 ```
 
 ## Assistente de IA
@@ -166,4 +177,5 @@ O Dockerfile em `frontend/` cria a versão de produção da interface. O Compose
 2. Conferir criação de modelo, ficha, inventário, restauração de backup, mapas e cenas no banco de teste.
 3. Concluir mecânicas específicas de Caçador e O Um Anel e regras de criação a partir de material autorizado, com revisão do narrador.
 4. Preparar a ingestão segura de PDFs autorizados e testar a busca com fontes reais. Adicionar resposta por IA apenas com referências verificáveis.
-5. Solicitar acesso à API do Spotify se a mesa precisar de controle de reprodução, respeitando as condições atuais da plataforma.
+5. Exibir as animações de Estado na ficha e na mesa, e testar as rolagens de Mutantes & Malfeitores com login e campanha reais.
+6. Solicitar acesso à API do Spotify se a mesa precisar de controle de reprodução, respeitando as condições atuais da plataforma.
