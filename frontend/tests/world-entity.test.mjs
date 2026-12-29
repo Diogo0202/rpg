@@ -56,3 +56,20 @@ test("registro escrito à mão não ganha conteúdo gerado, e escolha retirada s
   const created = buildWorldPatch(null, { ...emptyWorldForm(), name: "Bar", hook: "Porta dos fundos" });
   assert.deepEqual(created.patch, { name: "Bar", kind: "npc", body: { hook: "Porta dos fundos" } });
 });
+
+test("valores aninhados vindos da API continuam como estavam ao editar outra linha", () => {
+  const fields = { mapa: { x: 1, y: [2, 3] }, marcas: ["a", "b"], codigo: "007", vazio: "", longo: ["x".repeat(400), "y".repeat(400)], nivel: 1 };
+  const stored = { ...generated, body: { ...generated.body, generated: { ...generated.body.generated, system: { name: "Casa", fields } } } };
+  const form = worldFormOf(stored);
+  const rows = form.rows.map((row) => row.key === "nivel" ? { ...row, value: "2" } : row);
+  const edited = buildWorldPatch(stored, { ...form, rows });
+  assert.equal(edited.error, null);
+  assert.deepEqual(edited.patch.body.generated.system.fields, { ...fields, nivel: 2 });
+  const added = buildWorldPatch(stored, { ...form, rows: [...form.rows, { key: "nova", value: "true" }] });
+  assert.deepEqual(added.patch.body.generated.system.fields, { ...fields, nova: true });
+  const removed = buildWorldPatch(stored, { ...form, rows: form.rows.filter((row) => row.key !== "nivel") });
+  const { nivel: _nivel, ...rest } = fields;
+  assert.deepEqual(removed.patch.body.generated.system.fields, rest);
+  assert.match(buildWorldPatch(stored, { ...form, rows: [...form.rows, { key: "mapa", value: "1" }] }).error, /repetido/);
+  assert.match(buildWorldPatch(stored, { ...form, rows: [...form.rows, { key: "a{b}", value: "1" }] }).error, /Campo 7: use só letras/);
+});
