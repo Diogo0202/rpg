@@ -41,6 +41,8 @@ export function MapSettingsCard({ editor, document, onDelete }: Props & { onDele
     </div>
     <div className={styles.row}>
       <button type="button" className={styles.tool} disabled={map.exporting} onClick={() => void map.exportPng()} title="Imagem do mapa como está desenhado agora (com a prévia de jogador, se ativa)">Exportar PNG</button>
+      <button type="button" className={styles.tool} disabled={map.exporting} onClick={() => void map.exportWebp()} title="A mesma imagem do PNG em WebP, um arquivo menor">Exportar WebP</button>
+      <button type="button" className={styles.tool} disabled={map.exporting} onClick={() => void map.exportPdf()} title="Uma página A4 com o mapa inteiro, pronta para imprimir">Exportar PDF</button>
       <button type="button" className={styles.tool} disabled={map.exporting} onClick={() => void map.exportVtt()} title="Arquivo .dd2vtt com imagem, muros (linha de visão) e portas">Exportar Universal VTT</button>
     </div>
   </section>;

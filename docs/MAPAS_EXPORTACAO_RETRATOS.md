@@ -8,7 +8,7 @@ Os dois itens saem de 75% somente quando cada linha abaixo tiver teste local. O 
 - O arquivo WebP contém bytes WebP de verdade. Se o navegador devolver outro formato, a exportação falha com mensagem e nada é baixado.
 - O PDF abre em leitores comuns, tem uma página A4 orientada pelo mapa, preserva a proporção e centraliza a imagem dentro da margem.
 - PNG e Universal VTT continuam com o comportamento anterior.
-- A prévia de jogador vale para todos os formatos: conteúdo oculto na tela não entra no arquivo.
+- A prévia de jogador vale para a imagem de todos os formatos: conteúdo oculto na tela não aparece nela. O Universal VTT ainda leva muros e portas completos nos dados de linha de visão, como já fazia.
 - Nenhuma dependência nova.
 
 ## MAP-11: retratos

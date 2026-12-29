@@ -11,7 +11,8 @@ import { kitForSystem } from "../../lib/map-kits";
 import { fogCellRect, redactForViewer, viewerMasks } from "../../lib/map-visibility";
 import { buildUniversalVtt, vttImageSize } from "../../lib/map-transfer";
 import { connectRooms, duplicateSelection, findRoom, moveSelection } from "../../lib/map-editing";
-import { blobToBase64, downloadBlob, rasterizeMapSvg } from "../../lib/map-raster";
+import { blobToBase64, downloadBlob, rasterizeMapSvg, type RasterFormat } from "../../lib/map-raster";
+import { buildMapPdf } from "../../lib/map-pdf";
 import { applyTerrainBrush, type TerrainBrushMode } from "../../lib/map-terrain";
 import {
   applyWorldToDocument,
@@ -437,14 +438,14 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
   }
 
   /** Rasteriza o SVG do palco no tamanho do VTT e entrega o arquivo montado por `build`. */
-  async function exportFile(fallback: string, build: (png: Blob, document: MapDocumentV2) => Promise<{ filename: string; blob: Blob; done: string }>) {
+  async function exportFile(fallback: string, build: (image: Blob, document: MapDocumentV2, size: { width: number; height: number }) => Promise<{ filename: string; blob: Blob; done: string }>, format: RasterFormat = "png") {
     const svg = stageRef.current?.querySelector("svg");
     if (!svg || !document || exporting) return;
     setExporting(true);
     try {
       const size = vttImageSize(document);
-      const png = await rasterizeMapSvg(svg, document.width, document.height, size.width, size.height);
-      const file = await build(png, document);
+      const image = await rasterizeMapSvg(svg, document.width, document.height, size.width, size.height, format);
+      const file = await build(image, document, size);
       downloadBlob(file.filename, file.blob);
       setMessage(file.done);
     } catch (problem) {
@@ -453,6 +454,13 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
   }
 
   const exportPng = () => exportFile("Não foi possível exportar o PNG.", async (png) => ({ filename: `${mapFilePart(name)}.png`, blob: png, done: "PNG do mapa salvo." }));
+
+  const exportWebp = () => exportFile("Não foi possível exportar o WebP.", async (webp) => ({ filename: `${mapFilePart(name)}.webp`, blob: webp, done: "WebP do mapa salvo." }), "webp");
+
+  const exportPdf = () => exportFile("Não foi possível exportar o PDF.", async (jpeg, _current, size) => {
+    const pdf = buildMapPdf({ jpeg: new Uint8Array(await jpeg.arrayBuffer()), imageWidth: size.width, imageHeight: size.height, title: name.trim() || "Mapa" });
+    return { filename: `${mapFilePart(name)}.pdf`, blob: new Blob([pdf], { type: "application/pdf" }), done: "PDF do mapa salvo." };
+  }, "jpeg");
 
   const exportVtt = () => exportFile("Não foi possível exportar o Universal VTT.", async (png, current) => {
     const vtt = buildUniversalVtt(current, await blobToBase64(png));
@@ -512,7 +520,7 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
     map: {
       name, setName: (value: string) => { setName(value); history.setDirty(true); },
       shared, setShared: (value: boolean) => { setShared(value); history.setDirty(true); },
-      saving, save, exporting, exportPng, exportVtt,
+      saving, save, exporting, exportPng, exportWebp, exportPdf, exportVtt,
     },
     tool, changeTool, houseShape, setHouseShape, draftPoints, setDraftPoints, finishPolyline, onPointer,
     selection: {
