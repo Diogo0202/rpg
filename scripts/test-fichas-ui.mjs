@@ -325,6 +325,14 @@ async function main() {
     await master.getByText("Ficha fica-descarte excluída.").waitFor();
     assert.equal(await reread(doomed.id), undefined);
   });
+  const dropped = await withPortrait("jogador", "fica-do-dono");
+  await check("FIC-11 o dono exclui pelo editor", async () => {
+    await openSheet(owner, campaign.id, dropped.id);
+    await owner.getByRole("button", { name: "Excluir ficha" }).click();
+    await owner.getByRole("button", { name: "Confirmar exclusão" }).click();
+    await owner.getByText("Ficha fica-do-dono excluída.").waitFor();
+    assert.equal(await reread(dropped.id), undefined);
+  });
   const stale = await withPortrait("jogador", "fica-atrasada");
   await check("FIC-11 o dono com versão desatualizada não exclui", async () => {
     await openSheet(owner, campaign.id, stale.id);
