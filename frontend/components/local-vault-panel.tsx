@@ -2,6 +2,8 @@
 
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 
+import { convertAtlasText, type AtlasRecord } from "../lib/atlas-import";
+import { AtlasImportReport } from "./atlas-import-report";
 import { browserDb } from "../lib/data/browser";
 import { listBackupItems } from "../lib/data/inventory";
 import { listApprovedTemplates, listBackupSheets, restoreSheetBackup, updateSheetPortrait } from "../lib/data/sheets";
@@ -87,6 +89,13 @@ function makeRemoteBackup(sheet: RemoteSheet, template: RemoteTemplate, inventor
   });
 }
 
+/** Retrato do Atlas (data URL já validado pelo adaptador) como arquivo para o envio na restauração. */
+function portraitFile(dataUrl: string): File {
+  const [head, body] = dataUrl.split(",");
+  const type = head.slice(5, head.indexOf(";"));
+  return new File([Uint8Array.from(atob(body), (char) => char.charCodeAt(0))], `retrato-atlas.${type.split("/")[1]}`, { type });
+}
+
 function makeStoredCopy(backup: SheetBackup, name = backup.name): StoredCopy {
   const now = new Date().toISOString();
   return {
@@ -116,6 +125,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
   const [notice, setNotice] = useState("");
   const [importText, setImportText] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [atlasSource, setAtlasSource] = useState("");
   // Fotos escolhidas por cópia; só existem em memória e não entram no cofre nem no backup.
   const [photos, setPhotos] = useState<Record<string, File>>({});
   const mayCopy = canEditSheets || canManageTemplates;
@@ -130,6 +140,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     setTagDrafts({});
     setRenameDrafts({});
     setPhotos({});
+    setAtlasSource("");
     setCopies([]);
     copiesRef.current=[];
     try {
@@ -330,8 +341,36 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     finally{if(current())setBusy(false);}
   }
 
+  function importAtlas(records: AtlasRecord[]) {
+    if (copiesRef.current.length + records.length > MAX_VAULT_DOCUMENTS) { setNotice("O cofre não tem espaço para todas as fichas do arquivo. Nada foi importado."); return; }
+    try {
+      const chosen: Record<string, File> = {};
+      const rows = records.map((record) => {
+        const row = { ...makeStoredCopy(record.backup!), metadata: record.metadata };
+        if (record.portrait) {
+          const file = portraitFile(record.portrait);
+          if (!validatePortraitFile(file)) chosen[row.id] = file;
+        }
+        return row;
+      });
+      if (commit([...copiesRef.current, ...rows], `${rows.length} ficha(s) do Atlas importada(s) para o cofre local.`)) {
+        setPhotos((current) => ({ ...current, ...chosen }));
+        setAtlasSource("");
+        setImportText("");
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "O arquivo do Atlas não pôde ser importado.");
+    }
+  }
+
   function importCopies() {
     try {
+      // Arquivo do Atlas: primeiro o relatório; só o botão dele grava no cofre.
+      if (convertAtlasText(importText)) {
+        setAtlasSource(importText);
+        setNotice("Arquivo do RPG Atlas reconhecido. Confira o relatório antes de importar.");
+        return;
+      }
       const backups = parseBackupText(importText);
       if (backups.length === 0) throw new Error("O arquivo não contém fichas.");
       if (copies.length + backups.length > MAX_VAULT_DOCUMENTS) throw new Error("A importação ultrapassa o limite de 50 fichas.");
@@ -347,7 +386,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     event.target.value = "";
     if (!file) return;
     if (file.size > 50 * 1_048_576) { setNotice("O arquivo ultrapassa o limite de 50 MB."); return; }
-    try { setImportText(await file.text()); setNotice("Arquivo carregado. Revise e importe para o cofre local."); }
+    try { setImportText(await file.text()); setAtlasSource(""); setNotice("Arquivo carregado. Revise e importe para o cofre local."); }
     catch { setNotice("Não foi possível ler o arquivo selecionado."); }
   }
 
@@ -420,8 +459,10 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
         catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o backup."); }
       }}>Exportar cofre completo</button></div>
       <label className={styles.fileInput}>Selecionar arquivo JSON<input disabled={busy} type="file" accept="application/json,.json" onChange={(event) => void readImportFile(event)} /></label>
-      <label className={styles.importLabel}>Ou cole o conteúdo JSON<textarea disabled={busy} value={importText} onChange={(event) => setImportText(event.target.value)} rows={6} maxLength={50 * 1_048_576} placeholder="Backup de uma ficha ou do cofre completo" /></label>
+      <label className={styles.importLabel}>Ou cole o conteúdo JSON<textarea disabled={busy} value={importText} onChange={(event) => { setImportText(event.target.value); setAtlasSource(""); }} rows={6} maxLength={50 * 1_048_576} placeholder="Backup de uma ficha ou do cofre completo" /></label>
       <div className={styles.actions}><button type="button" onClick={importCopies} disabled={busy || !loaded || !importText.trim() || copies.length >= MAX_VAULT_DOCUMENTS}>Validar e importar para cofre local</button></div>
+      {atlasSource && <AtlasImportReport key={atlasSource} source={atlasSource} busy={busy || !loaded} onImport={importAtlas} onCancel={() => { setAtlasSource(""); setNotice("Importação do Atlas cancelada. Nada foi salvo."); }} />}
+      <p className={styles.muted}>Aceita backups do RPG Nexus e arquivos JSON do RPG Atlas (Vampiro V5, Caçador e O Um Anel).</p>
       <p className={styles.muted}>O arquivo individual aceita até 1 MB. O backup completo aceita até 50 fichas e 50 MB. Expressões de fórmula e rolagem são texto, nunca executado durante a importação.</p>
     </section>
   </section>;
