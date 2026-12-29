@@ -3,7 +3,7 @@
  * every campaign member, so these keys never reach the saved body. The hooks
  * repeat the secret or the weakness in their text, so they go too.
  */
-export const NARRATOR_ONLY_DETAILS = ["secret", "story_hook", "weakness", "encounter_hook", "combat_block"] as const;
+export const NARRATOR_ONLY_DETAILS = ["secret", "story_hook", "weakness", "encounter_hook", "hook", "combat_block"] as const;
 
 /** GER-05: bloco de combate genérico devolvido pela API (números a conferir no livro). */
 export type CombatBlock = {

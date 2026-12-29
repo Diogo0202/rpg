@@ -9,7 +9,7 @@ import * as world from "../lib/data/world.ts";
 import * as maps from "../lib/data/maps.ts";
 
 const block = { system: "v5", tier: "perigoso", initiative: 7, health: 8 };
-const entry = { kind: "enemy", name: "Vigia do Cais", summary: "Resumo.", seed: 8, system: null, details: { role: "guardião", weakness: "luz", combat_block: block } };
+const entry = { kind: "enemy", name: "Vigia do Cais", summary: "Resumo.", seed: 8, system: null, details: { role: "guardião", weakness: "luz", hook: "porta", combat_block: block } };
 const target = { combatId: "c-1", saveEntity: true };
 const ids = () => { let next = 0; return () => `id-${++next}`; };
 
@@ -55,6 +55,18 @@ test("sem linhas, o sistema já existente fica com campos vazios; sem sistema, f
   assert.equal(withSystemFields(entry, []).entry.system, null);
   assert.deepEqual(withSystemFields({ ...entry, system: { name: "Casa", fields: { a: 1 } } }, []).entry.system, { name: "Casa", fields: {} });
   assert.deepEqual(withSystemFields(entry, fieldsToRows({ a: 1 })).entry.system, { name: "Personalizado", fields: { a: 1 } });
+});
+
+test("o nome do sistema vem do conteúdo gerado e, na falta dele, do campo do formulário", () => {
+  const rows = fieldsToRows({ a: 1 });
+  const named = { ...entry, system: { name: "Casa", fields: {} } };
+  const fallback = { ...entry, system: { name: "Personalizado", fields: {} } };
+  assert.equal(withSystemFields(named, rows, "Outro").entry.system.name, "Casa");
+  assert.equal(withSystemFields(entry, rows, " Meu sistema ").entry.system.name, "Meu sistema");
+  assert.equal(withSystemFields(fallback, rows, "Meu sistema").entry.system.name, "Meu sistema");
+  assert.equal(withSystemFields(entry, rows, "  ").entry.system.name, "Personalizado");
+  assert.deepEqual(withSystemFields(entry, [], "Meu sistema").entry.system, { name: "Meu sistema", fields: {} });
+  assert.equal(applyRequest(entry, rows, target, "Meu sistema").request.system, "Meu sistema");
 });
 
 test("o corpo salvo pelo botão tem o formato da RPC e não leva dados do narrador", () => {

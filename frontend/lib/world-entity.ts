@@ -1,4 +1,5 @@
 /** Formulário do painel Mundo: só grava o que o narrador escreveu ou escolheu. */
+import { publicGeneratedEntry } from "./generated-content.ts";
 import { buildSystemFields, fieldsToRows, type SystemFieldRow } from "./generation-fields.ts";
 
 export type WorldEntity = { id: string; kind: string; name: string; body: Record<string, unknown>; version: number };
@@ -44,6 +45,9 @@ export function buildWorldPatch(entity: WorldEntity | null, form: WorldForm) {
   const generated = generatedOf(entity);
   if (generated) {
     const next: Record<string, unknown> = { ...generated, name, summary: form.description };
+    // Registros antigos podem trazer detalhe do narrador; ele não volta para a biblioteca.
+    const details = record(generated.details);
+    if (details) next.details = publicGeneratedEntry({ details }).details;
     // Linhas intactas não passam pela conversão de tipo ("007" continua texto).
     if (JSON.stringify(form.rows) !== JSON.stringify(storedRows(entity))) {
       const built = buildSystemFields(form.rows);

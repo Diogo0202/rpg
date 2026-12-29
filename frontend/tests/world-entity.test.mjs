@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { NARRATOR_ONLY_DETAILS } from "../lib/generated-content.ts";
 import { buildWorldPatch, emptyWorldForm, worldFormOf } from "../lib/world-entity.ts";
 
 const generated = {
@@ -28,6 +29,14 @@ test("nome e descrição atualizam o conteúdo gerado e preservam a origem", () 
   assert.deepEqual(patch.body.origin, generated.body.origin);
   assert.deepEqual(patch.body.generated, { ...generated.body.generated, name: "Vigia Velho", summary: "Novo resumo." });
   assert.equal(patch.body.source, "Gerador original RPG-Atlas");
+});
+
+test("editar não deixa detalhe do narrador no corpo", () => {
+  const leaked = { ...generated, body: { ...generated.body, generated: { ...generated.body.generated,
+    details: { role: "guardião", secret: "s", story_hook: "g", weakness: "f", encounter_hook: "e", hook: "h", combat_block: {} } } } };
+  const { patch } = buildWorldPatch(leaked, { ...worldFormOf(leaked), description: "Novo." });
+  assert.deepEqual(patch.body.generated.details, { role: "guardião" });
+  for (const key of NARRATOR_ONLY_DETAILS) assert.equal(key in patch.body, false, key);
 });
 
 test("campos de sistema seguem os limites do gerador", () => {

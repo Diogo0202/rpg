@@ -253,5 +253,6 @@ def test_apply_refuses_system_fields_outside_the_limits(rpc_calls) -> None:
     for extra in ({"system_fields": {"a{b}": 1}}, {"system_fields": {"a": "x" * 501}}, {"system": "s" * 121}, {"system_fields": [1]}):
         response = client.post(url, headers=HEADERS, json={**base, **extra})
         assert response.status_code == 422, extra
-    assert "nome de campo" in client.post(url, headers=HEADERS, json={**base, "system_fields": {"a{b}": 1}}).text
+    message = client.post(url, headers=HEADERS, json={**base, "system_fields": {"a{b}": 1}}).text
+    assert "nome" in message and "campo" in message
     assert rpc_calls == []

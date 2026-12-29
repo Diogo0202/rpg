@@ -13,7 +13,7 @@ from app.domain.tactical_maps import generate_tactical_map
 
 Row = dict[str, Any]
 # world_entities é lido por todos os membros: estes detalhes ficam só com o narrador.
-NARRATOR_ONLY_DETAILS = frozenset({"secret", "story_hook", "weakness", "encounter_hook", "combat_block"})
+NARRATOR_ONLY_DETAILS = frozenset({"secret", "story_hook", "weakness", "encounter_hook", "hook", "combat_block"})
 GENERATOR_SOURCE = "Gerador original RPG-Atlas"
 
 

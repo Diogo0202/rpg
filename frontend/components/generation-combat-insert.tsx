@@ -14,10 +14,14 @@ import {
 // Fora do componente: a chave de uma ordem sem confirmação sobrevive à troca de aba.
 const orderKeys = createOrderKeys();
 
-type Options = { campaignId: string; canManage: boolean; setMessage: (message: string) => void; setLoading: (loading: boolean) => void };
+type Options = {
+  campaignId: string; canManage: boolean; setMessage: (message: string) => void; setLoading: (loading: boolean) => void;
+  /** Nome digitado no formulário; só vale quando o conteúdo gerado não trouxe um. */
+  systemName?: string;
+};
 
 /** GER-06: combates ativos, inserção manual e inserção automática do conteúdo gerado. */
-export function useCombatInsert({ campaignId, canManage, setMessage, setLoading }: Options) {
+export function useCombatInsert({ campaignId, canManage, setMessage, setLoading, systemName }: Options) {
   const [combats, setCombats] = useState<ActiveCombat[]>([]);
   const [combatId, setCombatId] = useState("");
   const [saveEntity, setSaveEntity] = useState(true);
@@ -25,11 +29,14 @@ export function useCombatInsert({ campaignId, canManage, setMessage, setLoading 
   /** Conteúdos já gravados no mundo nesta tela. */
   const savedContent = useRef(new Set<string>());
   const inFlight = useRef(new Set<string>());
+  // Leitura atrasada de outra campanha não pode preencher a lista.
+  const campaignRef = useRef(campaignId);
+  campaignRef.current = campaignId;
 
   /** `null` quando a leitura falha; a lista anterior fica como estava. */
   const refresh = useCallback(async () => {
     const { data, error } = await listActiveCombats(browserDb(), campaignId);
-    if (error) return null;
+    if (error || campaignRef.current !== campaignId) return null;
     const rows = (data ?? []) as ActiveCombat[];
     setCombats(rows);
     setCombatId((current) => rows.some((row) => row.id === current) ? current : rows[0]?.id ?? "");
@@ -43,7 +50,7 @@ export function useCombatInsert({ campaignId, canManage, setMessage, setLoading 
   /** A API regenera o conteúdo pela seed e insere o bloco no combate ativo. */
   async function insert(entry: GeneratedEntry, rows: readonly SystemFieldRow[]) {
     if (!canManage || entry.ai || entry.kind === "item" || !combatBlockOf(entry.details) || !combatId) return;
-    const { request, error } = applyRequest(entry, rows, { combatId, saveEntity });
+    const { request, error } = applyRequest(entry, rows, { combatId, saveEntity }, systemName);
     if (error) { setMessage(error); return; }
     const signature = orderSignature(campaignId, request);
     if (inFlight.current.has(signature)) return;

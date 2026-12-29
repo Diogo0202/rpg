@@ -42,20 +42,28 @@ export function savedSignature(campaignId: string, entry: GeneratedEntry): strin
   return stable([campaignId, entry.kind, entry.seed, entry.name, entry.summary, Boolean(entry.ai)]);
 }
 
-/** Entrada com os campos que o narrador editou, no formato que a entidade guarda. */
-export function withSystemFields(entry: GeneratedEntry, rows: readonly SystemFieldRow[]): { entry: GeneratedEntry; error: string | null } {
+const DEFAULT_SYSTEM = "Personalizado";
+
+/**
+ * Entrada com os campos que o narrador editou, no formato que a entidade guarda.
+ * Vale o nome de sistema gerado; na falta dele (ou só o padrão), o do formulário.
+ */
+export function withSystemFields(entry: GeneratedEntry, rows: readonly SystemFieldRow[], systemName = ""): { entry: GeneratedEntry; error: string | null } {
   const built = buildSystemFields(rows);
   if (built.errors.length) return { entry, error: built.errors[0] };
-  const changed = Object.keys(built.fields).length > 0 || Boolean(entry.system);
-  return { entry: changed ? { ...entry, system: { name: entry.system?.name ?? "Personalizado", fields: built.fields } } : entry, error: null };
+  const typed = systemName.trim();
+  const generated = entry.system?.name;
+  const name = generated && generated !== DEFAULT_SYSTEM ? generated : typed || DEFAULT_SYSTEM;
+  const changed = Object.keys(built.fields).length > 0 || Boolean(entry.system) || Boolean(typed);
+  return { entry: changed ? { ...entry, system: { name, fields: built.fields } } : entry, error: null };
 }
 
 /** Pedido de `/content/apply`: o servidor regenera pela seed, sem receber estatísticas. */
 export function applyRequest(
-  entry: GeneratedEntry, rows: readonly SystemFieldRow[], target: { combatId: string; saveEntity: boolean },
+  entry: GeneratedEntry, rows: readonly SystemFieldRow[], target: { combatId: string; saveEntity: boolean }, systemName = "",
 ): { request: ApplyRequest; error: string | null } {
   const block = combatBlockOf(entry.details);
-  const edited = withSystemFields(entry, rows);
+  const edited = withSystemFields(entry, rows, systemName);
   const system = edited.entry.system;
   return {
     error: edited.error,
