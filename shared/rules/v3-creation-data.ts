@@ -153,13 +153,13 @@ export const V3_FLAWS: Array<{ name: string; costs: number[] }> = [
 export const V3_FLAW_FREEBIE_CAP = 7;
 
 /**
- * Blood pool and blood per turn by generation (conferir): 13th..8th through the Generation
+ * Blood pool and blood per turn by generation (3rd edition Storyteller screen, generation table): 13th..8th through the Generation
  * background (0..5 dots). The starter's formulas give the same numbers:
  * sangue_max = 10 + ant_geracao; sangue_por_turno = 1 + (ant_geracao // 4) * (ant_geracao - 3).
  */
 export const V3_BLOOD_BY_GENERATION: Record<number, { max: number; perTurn: number }> = {
   13: { max: 10, perTurn: 1 }, 12: { max: 11, perTurn: 1 }, 11: { max: 12, perTurn: 1 }, 10: { max: 13, perTurn: 1 },
-  9: { max: 14, perTurn: 2 }, 8: { max: 15, perTurn: 3 }, 7: { max: 20, perTurn: 4 }, 6: { max: 30, perTurn: 6 },
+  9: { max: 14, perTurn: 2 }, 8: { max: 15, perTurn: 3 }, 7: { max: 20, perTurn: 5 }, 6: { max: 30, perTurn: 6 },
   5: { max: 40, perTurn: 8 }, 4: { max: 50, perTurn: 10 },
 };
 
