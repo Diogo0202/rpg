@@ -2,6 +2,7 @@
 import { oneRingStates } from "../rules/one-ring-rules.ts";
 import { MM_CONDITIONS } from "../rules/mm-conditions.ts";
 import { MM_LABEL, MM_SYSTEM_KEY } from "../rules/mm-types.ts";
+import { MORK_BORG_KEY, MORK_BORG_LABEL, sheetHealth } from "../rules/mork-borg/sheet.ts";
 import { shadowlordsDerived } from "../rules/shadowlords-derived.ts";
 import type { FieldValue } from "../rules/sheet-template.ts";
 import { v3HealthPenalty } from "../rules/v3-rules.ts";
@@ -119,6 +120,7 @@ const SYSTEM_LABELS: Record<string, string> = {
   "Vampiro V5": "vampire-v5", "Vampiro V3": "vampire-v3", "Caçador: A Revanche": "hunter", "O Um Anel": "one-ring",
   "Shadow of the Demon Lord": "shadow-demon-lord", "Demônio: A Queda": "demon-the-fallen", "Shadowlords": "shadowlords",
   [MM_LABEL]: MM_SYSTEM_KEY,
+  [MORK_BORG_LABEL]: MORK_BORG_KEY,
 };
 
 const plain = (label: string) => label.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
@@ -184,6 +186,14 @@ function sheetStates(system: string | undefined, values: Record<string, unknown>
     if (Object.entries(values).some(([field, value]) => field.startsWith("maldicao_") && number(value) < 0)) {
       found.push(["amaldicoado", "Amaldiçoado"]);
     }
+  }
+  if (system === MORK_BORG_KEY && typeof values.pv_atual === "number") {
+    const health = sheetHealth(values);
+    if (health === "morto") found.push(["morto", "Morto"]);
+    else if (health === "caido") found.push(["caido", "Caído"]);
+    flag("infeccionado", "doente", "Infeccionado");
+    flag("zonzo", "atordoado", "Zonzo");
+    if (number(values.dias_fome) > 0) found.push(["faminto", "Sem comer"]);
   }
   return found;
 }

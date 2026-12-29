@@ -25,9 +25,9 @@ export const Route = createFileRoute("/fichas/nova")({
   head: () => ({
     meta: [
       { title: "Nova ficha guiada â€” RPG-Atlas Mobile" },
-      { name: "description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, Shadowlords, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
+      { name: "description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, Shadowlords, MÖRK BORG, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
       { property: "og:title", content: "Nova ficha guiada â€” RPG-Atlas Mobile" },
-      { property: "og:description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, Shadowlords, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
+      { property: "og:description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, Shadowlords, MÖRK BORG, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
     ],
   }),
   component: NewSheet,
@@ -239,7 +239,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
           <div className="mb-3">
             <div className="flex flex-wrap gap-2">
               {rolls.map((roll) => <Btn key={roll.id} variant="outline" className="tap" disabled={saving} onClick={() => {
-                const result = roll.roll(cryptoRandom);
+                const result = roll.roll(cryptoRandom, values);
                 onChangeMany(Object.fromEntries(Object.entries(result.values).filter(([id]) => template.fields.some((f) => f.id === id))));
                 setLastRoll({ step: current.key, detail: result.detail });
               }}>{roll.label}</Btn>)}

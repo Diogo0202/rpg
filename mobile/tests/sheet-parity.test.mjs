@@ -15,8 +15,13 @@ const starter = (id) => SYSTEM_STARTERS.find((item) => item.id === id);
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const violated = (template, values) => creationRuleViolations(template, values).map((rule) => rule.id).sort();
 
-test("todos os modelos-base têm XP", () => {
+test("todos os modelos-base têm XP, menos MÖRK BORG, que evolui sem pontos", () => {
   for (const item of SYSTEM_STARTERS) {
+    if (item.id === "mork-borg") {
+      assert.equal(item.template.experience_field, null);
+      assert.ok(!item.template.fields.some((field) => field.id === "experiencia"));
+      continue;
+    }
     assert.equal(item.template.experience_field, "experiencia", item.id);
     assert.ok(item.template.fields.some((field) => field.id === "experiencia"), item.id);
   }

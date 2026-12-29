@@ -19,6 +19,28 @@ export function fixedDice(values: readonly number[]): Dice {
   };
 }
 
+/** Faces sorteadas pelo servidor, uma fila por tipo de dado; cada ação consome só o que pede. */
+export type DiceStreams = Readonly<Record<string, readonly number[]>>;
+
+/** Sem `streams`, a primeira rolagem lança `DiceNeeded`: a ação precisa de dados e ainda não os tem. */
+export class DiceNeeded extends Error {}
+
+export function streamDice(streams: DiceStreams | null): Dice {
+  const log: DieRoll[] = [];
+  const used = new Map<number, number>();
+  return {
+    log,
+    roll(sides, label) {
+      if (!streams) throw new DiceNeeded("a ação precisa de dados");
+      const next = used.get(sides) ?? 0;
+      const value = streams[String(sides)]?.[next];
+      if (value === undefined) throw new Error(`o servidor não mandou d${sides} suficientes (${label})`);
+      used.set(sides, next + 1);
+      return record(log, sides, value, label);
+    },
+  };
+}
+
 function record(log: DieRoll[], sides: number, value: number, label: string): number {
   if (!Number.isInteger(value) || value < 1 || value > sides) throw new Error(`${value} não é face de d${sides} (${label})`);
   log.push({ sides, value, label });

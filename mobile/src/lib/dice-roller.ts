@@ -92,7 +92,7 @@ export type DieGroup = {
 export type RollTone = "neutral" | "success" | "fail" | "crit" | "messy" | "bestial";
 export type RollSummary = { tone: RollTone; headline: string; detail: string; announce: string };
 export type RollContext = {
-  mode: "expression" | "v5" | "sotdl" | "hunter" | "mm" | "shadowlords";
+  mode: "expression" | "v5" | "sotdl" | "hunter" | "mm" | "shadowlords" | "mork-borg";
   hunger?: number;
   difficulty?: number;
 };
@@ -128,6 +128,9 @@ export function buildDiceViews(roll: DiceRoll, ctx: RollContext): DieView[] {
         if (value === 10) tone = "crit";
         else if (value === 1 && hunger) tone = "bestial";
         else if (value >= 6) tone = "success";
+      } else if (ctx.mode === "mork-borg") {
+        if (faces === 20 && value === 20) tone = "crit";
+        else if (faces === 20 && value === 1) tone = "fail";
       } else if (faces >= 2 && ctx.mode !== "shadowlords") {
         if (value === faces) tone = "crit";
         else if (value === 1) tone = "fail";
@@ -220,6 +223,13 @@ export function summarizeRoll(roll: DiceRoll, ctx: RollContext): RollSummary {
       detail,
       announce: `${name}${headline}. ${detail}`,
     };
+  }
+  if (ctx.mode === "mork-borg" && roll.morkBorg) {
+    const { message, check } = roll.morkBorg;
+    if (!check) return { tone: "neutral", headline: roll.label ?? "MÖRK BORG", detail: message, announce: `${name}${message}` };
+    const headline = check.crit ? "Crítico" : check.fumble ? "Vexame" : check.success ? "Sucesso" : "Falha";
+    const tone: RollTone = check.crit ? "crit" : check.success ? "success" : "fail";
+    return { tone, headline, detail: message, announce: `${name}${message}` };
   }
   if (ctx.mode === "hunter" && roll.hunter) {
     const { success, critical, difficulty, desperationOnes, desperationConsequence } = roll.hunter;

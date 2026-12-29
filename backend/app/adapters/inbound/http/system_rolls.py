@@ -1,4 +1,4 @@
-"""Adaptador HTTP das rolagens de Caçador, O Um Anel, Shadow of the Demon Lord, Shadowlords, Vampiro V3 e Mutantes & Malfeitores."""
+"""Adaptador HTTP das rolagens de Caçador, O Um Anel, Shadow of the Demon Lord, Shadowlords, MÖRK BORG, Vampiro V3 e Mutantes & Malfeitores."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from app.adapters.outbound.supabase.rest_client import SupabaseRest
 from app.adapters.outbound.supabase.v3_sheets import SupabaseV3Sheets
 from app.application.roll_activity import RollActivityRecorder
 from app.application.system_rolls import RollOutcome, SystemRollService, V3SheetAction
+from app.domain.mork_borg import MorkBorgDiceRequest, MorkBorgDiceResponse, roll_mork_borg_dice
 from app.domain.system_rolls import (
     HunterRollRequest,
     HunterRollResponse,
@@ -153,6 +154,11 @@ async def roll_shadowlords_spell_action(payload: ShadowlordsTestRequest, respons
 @router.post("/shadowlords/oracle", response_model=ShadowlordsOracleResponse)
 def roll_shadowlords_oracle_action(payload: ShadowlordsOracleRequest) -> ShadowlordsOracleResponse:
     return roll_shadowlords_oracle(payload)
+
+
+@router.post("/mork-borg", response_model=MorkBorgDiceResponse)
+async def roll_mork_borg_action(payload: MorkBorgDiceRequest, response: Response, service: SystemRollService = Rolls) -> MorkBorgDiceResponse:
+    return _answer(await service.with_chronicle(roll_mork_borg_dice(), payload.chronicle), response)
 
 
 # Vampiro V3 (frente F3): regras em app/services/v3_vampire.py; mudanças da ficha nas RPCs v3_*.

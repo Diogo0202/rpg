@@ -2,60 +2,88 @@
 
 import { useState } from "react";
 
-import { ABILITY_IDS, ABILITY_LABELS } from "../../shared/rules/mork-borg/abilities.ts";
-import { DECOCTIONS, specialtyById } from "../../shared/rules/mork-borg/classes.ts";
-import { dropArmor, repairArmor, rollBroken } from "../../shared/rules/mork-borg/combat.ts";
-import type { BrokenResult, CalendarDie, Character, MiseryCalendar, RestKind } from "../../shared/rules/mork-borg/contracts.ts";
-import { rollMorale, rollReaction } from "../../shared/rules/mork-borg/encounter.ts";
-import { dawn, MISERY_LIMIT } from "../../shared/rules/mork-borg/miseries.ts";
-import { advance, rerollScumSpecialties } from "../../shared/rules/mork-borg/progression.ts";
-import { brewDecoctions, clearDaze, passDay, rest, startDay } from "../../shared/rules/mork-borg/resources.ts";
-import { scrollById } from "../../shared/rules/mork-borg/scrolls.ts";
-import type { Run } from "./mork-borg-fixture";
-import { count, signed } from "./mork-borg-sheet";
-import styles from "./mork-borg-fixture.module.css";
+import {
+  adjustAction, advanceAction, brewAction, brokenAction, buyAction, calendarAction, clearDazeAction, consumeAction, dawnAction, dayAction,
+  dropArmorAction, infectionAction, initiativeAction, moraleAction, reactionAction, repairAction, restAction, scumAction, SHOP_ENTRIES, standUpAction, type Run,
+} from "../../shared/rules/mork-borg/actions.ts";
+import { specialtyById } from "../../shared/rules/mork-borg/classes.ts";
+import { repairArmor } from "../../shared/rules/mork-borg/combat.ts";
+import type { CalendarDie, Character, MiseryCalendar, RestKind } from "../../shared/rules/mork-borg/contracts.ts";
+import { MISERY_LIMIT } from "../../shared/rules/mork-borg/miseries.ts";
+import type { readBroken } from "../../shared/rules/mork-borg/sheet.ts";
+import styles from "./mork-borg.module.css";
 
-function brokenText(result: BrokenResult): string {
-  if (result.kind === "inconsciente") return `1: inconsciente por ${count(result.turns, "turno", "turnos")}; volta com ${result.hpBack} PV.`;
-  if (result.kind === "membro" || result.kind === "olho") return `2: perde um ${result.kind}; fora por ${count(result.turns, "turno", "turnos")}, volta com ${result.hpBack} PV.`;
-  if (result.kind === "hemorragia") return `3: hemorragia, morre em ${count(result.hours, "hora", "horas")} sem tratamento; CD ${result.firstHourDc} na primeira hora, ${result.lastHourDc} na última.`;
-  return "4: morte.";
-}
-
-export function BrokenPanel({ character, broken, run }: { character: Character; broken: BrokenResult | null; run: Run }) {
+export function BrokenPanel({ character, broken, run }: { character: Character; broken: ReturnType<typeof readBroken>; run: Run }) {
+  const hpBack = broken?.hpBack ?? null;
   return <section className={`${styles.card} ${styles.alert}`} aria-labelledby="mb-caido">
     <h2 id="mb-caido">⚠ Caído: 0 PV</h2>
-    {!broken ? <button type="button" onClick={() => run("Caído", (dice) => {
-      const result = rollBroken(dice);
-      return { broken: result, message: brokenText(result) };
-    })}>Rolar a tabela de Caído (d4)</button> : <>
-      <p>{brokenText(broken)}</p>
-      {"hpBack" in broken && <button type="button" onClick={() => run("Recuperação", () => (
-        { character: { ...character, hp: broken.hpBack }, message: `Voltou com ${broken.hpBack} PV.` }
-      ))}>Levantar com {broken.hpBack} PV</button>}
+    {!broken ? <button type="button" onClick={() => run("Caído", brokenAction)}>Rolar a tabela de Caído (d4)</button> : <>
+      <p>{broken.text}</p>
+      {hpBack !== null && <button type="button" onClick={() => run("Recuperação", () => standUpAction(character, hpBack))}>Levantar com {hpBack} PV</button>}
     </>}
+  </section>;
+}
+
+type Adjustable = Parameters<typeof adjustAction>[1];
+
+/** Dano sem defesa, cura, compra e consumo: o que a mesa decide sem rolar. Fica ativo até na morte, para corrigir erro. */
+export function AdjustPanel({ character, run }: { character: Character; run: Run }) {
+  const [field, setField] = useState<Adjustable>("hp");
+  const [amount, setAmount] = useState("1");
+  const value = Math.abs(Math.trunc(Number(amount)));
+  const change = (sign: 1 | -1) => run("Ajuste", () => adjustAction(character, field, sign * value));
+  return <section className={styles.card} aria-labelledby="mb-ajuste">
+    <h2 id="mb-ajuste">Ajustes da mesa</h2>
+    <div className={styles.form}>
+      <label>Recurso
+        <select value={field} onChange={(event) => setField(event.target.value as Adjustable)}>
+          <option value="hp">PV (dano ou cura)</option><option value="silver">Prata</option><option value="omens">Presságios</option><option value="foodDays">Dias de comida</option>
+        </select>
+      </label>
+      <label>Quantidade
+        <input type="number" inputMode="numeric" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} />
+      </label>
+    </div>
+    <div className={styles.buttons}>
+      <button type="button" disabled={!value} onClick={() => change(-1)}>Tirar</button>
+      <button type="button" disabled={!value} onClick={() => change(1)}>Somar</button>
+    </div>
+    {character.items.some((item) => item.uses !== undefined) && <div className={styles.buttons}>
+      {character.items.map((item, index) => item.uses !== undefined && <button key={index} type="button" disabled={item.uses === 0} onClick={() => run("Uso", () => consumeAction(character, index))}>
+        Gastar 1 de {item.name} ({item.uses})
+      </button>)}
+    </div>}
+  </section>;
+}
+
+export function ShopPanel({ character, run }: { character: Character; run: Run }) {
+  const [id, setId] = useState(SHOP_ENTRIES[0].id);
+  const chosen = SHOP_ENTRIES.find((entry) => entry.id === id) ?? SHOP_ENTRIES[0];
+  return <section className={styles.card} aria-labelledby="mb-loja">
+    <h2 id="mb-loja">Comprar</h2>
+    <p>Prata: {character.silver}. Preços da p. 25.</p>
+    <label>Item
+      <select value={id} onChange={(event) => setId(event.target.value)}>
+        {["Armas", "Proteção", "Equipamento"].map((group) => <optgroup key={group} label={group}>
+          {SHOP_ENTRIES.filter((entry) => entry.group === group).map((entry) => <option key={entry.id} value={entry.id}>{entry.name} ({entry.price})</option>)}
+        </optgroup>)}
+      </select>
+    </label>
+    {chosen.id.startsWith("armadura-") && character.armorOriginal > 0 && <p className={styles.hint}>A armadura nova ocupa o lugar da atual.</p>}
+    <button type="button" disabled={chosen.price > character.silver} onClick={() => run("Compra", (dice) => buyAction(dice, character, id))}>Comprar por {chosen.price}</button>
   </section>;
 }
 
 export function ResourcePanel({ character, run }: { character: Character; run: Run }) {
   const [hours, setHours] = useState("");
   const repair = repairArmor(character);
-  const doRest = (title: string, kind: RestKind) => run(title, (dice) => {
-    const result = rest(dice, character, kind, hours === "" ? undefined : { hours: Number(hours) });
-    return { character: result.character, message: `curou ${result.healed} PV, perdeu ${result.lost} PV, recuperou ${count(result.omensRestored, "presságio", "presságios")}.` };
-  });
-  const day = (fed: boolean) => run(fed ? "Dia com comida" : "Dia sem comida", (dice) => {
-    const result = passDay(dice, character, fed);
-    return { character: result.character, message: `perdeu ${result.lost} PV; comida para ${count(result.character.foodDays, "dia", "dias")}, ${count(result.character.hungryDays, "dia", "dias")} sem comer.` };
-  });
+  const doRest = (title: string, kind: RestKind) => run(title, (dice) => restAction(dice, character, kind, hours === "" ? undefined : Number(hours)));
+  const day = (fed: boolean) => run(fed ? "Dia com comida" : "Dia sem comida", (dice) => dayAction(dice, character, fed));
   return <>
     <section className={styles.card} aria-labelledby="mb-tempo">
       <h2 id="mb-tempo">Descanso e dias</h2>
       <div className={styles.buttons}>
-        <button type="button" onClick={() => run("Amanhecer", (dice) => {
-          const next = startDay(dice, character);
-          return { character: next, message: `${count(next.powersLeft, "uso", "usos")} de Poder hoje.` };
-        })}>Amanhecer (refaz Poderes)</button>
+        <button type="button" onClick={() => run("Amanhecer", (dice) => dawnAction(dice, character))}>Amanhecer (refaz Poderes)</button>
       </div>
       <label>Horas da noite (vazio = 8; presságios pedem 6)
         <input type="number" inputMode="numeric" min={0} value={hours} onChange={(event) => setHours(event.target.value)} />
@@ -65,21 +93,17 @@ export function ResourcePanel({ character, run }: { character: Character; run: R
         <button type="button" onClick={() => doRest("Noite", "noite")}>Dormir uma noite</button>
         <button type="button" onClick={() => day(true)}>Passar um dia com comida</button>
         <button type="button" onClick={() => day(false)}>Passar um dia sem comida</button>
-        <button type="button" disabled={!character.dazed} onClick={() => run("Uma hora", () => ({ character: clearDaze(character), message: "não está mais zonzo." }))}>Passar a hora do zonzo</button>
+        <button type="button" disabled={!character.dazed} onClick={() => run("Uma hora", () => clearDazeAction(character))}>Passar a hora do zonzo</button>
       </div>
       <label className={styles.check}>
         <input type="checkbox" checked={character.infected} onChange={(event) => {
           const infected = event.target.checked;
-          run("Infecção", () => ({ character: { ...character, infected }, message: infected ? "infeccionado." : "curado da infecção." }));
+          run("Infecção", () => infectionAction(character, infected));
         }} />
         Infeccionado
       </label>
       {character.classId === "herbalista" && <div className={styles.buttons}>
-        <button type="button" onClick={() => run("Decocções", (dice) => {
-          const brew = brewDecoctions(dice);
-          const names = brew.numbers.map((number) => DECOCTIONS.find((item) => item.number === number)?.name ?? number);
-          return { message: `${names.join(" e ")}, ${count(brew.doses, "dose", "doses")} no total.` };
-        })}>Preparar decocções</button>
+        <button type="button" onClick={() => run("Decocções", brewAction)}>Preparar decocções</button>
       </div>}
     </section>
 
@@ -87,17 +111,9 @@ export function ResourcePanel({ character, run }: { character: Character; run: R
       <h2 id="mb-armadura">Armadura e melhoria</h2>
       <p>{repair ? `O reparo de um grau custa ${repair.cost} de prata.` : "Sem reparo disponível."}</p>
       <div className={styles.buttons}>
-        <button type="button" disabled={!repair} onClick={() => run("Reparo", () => (
-          repair ? { character: repair.character, message: `um grau reparado por ${repair.cost} de prata.` } : { message: "sem reparo disponível." }
-        ))}>Reparar armadura</button>
-        <button type="button" disabled={character.armorCurrent === 0} onClick={() => run("Avaria", () => ({ character: dropArmor(character), message: "a armadura caiu um grau." }))}>Avariar um grau</button>
-        <button type="button" onClick={() => run("Melhoria", (dice) => {
-          const { hp, loot, abilities, character: next } = advance(dice, character);
-          const found = loot.kind === "nada" ? "nada" : loot.kind === "prata" ? `${loot.silver} de prata`
-            : `pergaminho ${loot.kind} ${loot.scrollId ? scrollById(loot.scrollId)?.name ?? loot.scrollId : ""}`;
-          const changes = ABILITY_IDS.map((id) => `${ABILITY_LABELS[id]} ${signed(abilities[id].before)} → ${signed(abilities[id].after)}`).join(", ");
-          return { character: next, message: `PV máximo +${hp.increased} (6d10 = ${hp.rolled}). Achados: ${found}. ${changes}.` };
-        })}>Melhorar (liberado pelo mestre)</button>
+        <button type="button" disabled={!repair} onClick={() => run("Reparo", () => repairAction(character))}>Reparar armadura</button>
+        <button type="button" disabled={character.armorCurrent === 0} onClick={() => run("Avaria", () => dropArmorAction(character))}>Avariar um grau</button>
+        <button type="button" onClick={() => run("Melhoria", (dice) => advanceAction(dice, character))}>Melhorar (liberado pelo mestre)</button>
       </div>
       {character.classId === "escoria" && <ScumPanel character={character} run={run} />}
     </section>
@@ -116,11 +132,7 @@ function ScumPanel({ character, run }: { character: Character; run: Run }) {
         <option value="todas">As duas</option>
       </select>
     </label>}
-    <button type="button" onClick={() => run("Especialidade da Escória", (dice) => {
-      const choice = first ? "primeira" : { replace: which === "todas" ? character.specialties : [character.specialties[Number(which)]] };
-      const next = rerollScumSpecialties(dice, character, choice);
-      return { character: next, message: next.specialties.map(name).join(" e ") + "." };
-    })}>{first ? "Sortear a segunda especialidade (primeira melhoria)" : "Sortear de novo"}</button>
+    <button type="button" onClick={() => run("Especialidade da Escória", (dice) => scumAction(dice, character, which))}>{first ? "Sortear a segunda especialidade (primeira melhoria)" : "Sortear de novo"}</button>
   </div>;
 }
 
@@ -150,33 +162,40 @@ export function CalendarPanel({ calendar, pendingEnd, run, onDie, onConfirm, onC
           <button type="button" onClick={onCancel}>Cancelar</button>
         </div>
       </div>
-      : <button type="button" onClick={() => run("Amanhecer do calendário", (dice) => {
-        const result = dawn(dice, calendar);
-        if (result.calendar.ended) return { pendingEnd: result.calendar, message: `saiu ${result.roll}: sétima Miséria, aguarda o mestre.` };
-        return { calendar: result.calendar, message: `saiu ${result.roll}: ${result.misery ? `Miséria ${result.misery}` : "nada acontece"}.` };
-      })}>Amanhecer no calendário</button>}
+      : <button type="button" onClick={() => run("Amanhecer do calendário", (dice) => calendarAction(dice, calendar))}>Amanhecer no calendário</button>}
   </section>;
 }
 
-export function EncounterPanel({ run }: { run: Run }) {
+export function EncounterPanel({ character, run }: { character: Character | null; run: Run }) {
   const [morale, setMorale] = useState("7");
   return <section className={styles.card} aria-labelledby="mb-encontro">
-    <h2 id="mb-encontro">Reação e moral</h2>
-    <button type="button" onClick={() => run("Reação", (dice) => {
-      const reaction = rollReaction(dice);
-      return { message: `${reaction.total}: ${reaction.kind.replace("-", " ")}.` };
-    })}>Rolar reação</button>
-    <form className={styles.form} onSubmit={(event) => {
-      event.preventDefault();
-      run("Moral", (dice) => {
-        const result = rollMorale(dice, Number(morale));
-        return { message: `${result.total} contra moral ${morale}: ${result.broken ? `quebrou${result.outcome ? `, ${result.outcome}` : ""}` : "mantém a posição"}.` };
-      });
-    }}>
+    <h2 id="mb-encontro">Encontro</h2>
+    <div className={styles.buttons}>
+      <button type="button" onClick={() => run("Iniciativa do grupo", (dice) => initiativeAction(dice, null))}>Iniciativa do grupo</button>
+      {character && <button type="button" onClick={() => run("Iniciativa própria", (dice) => initiativeAction(dice, character))}>Iniciativa própria</button>}
+      <button type="button" onClick={() => run("Reação", reactionAction)}>Rolar reação</button>
+    </div>
+    <form className={styles.form} onSubmit={(event) => { event.preventDefault(); run("Moral", (dice) => moraleAction(dice, Number(morale))); }}>
       <label>Moral do inimigo
         <input type="number" inputMode="numeric" required value={morale} onChange={(event) => setMorale(event.target.value)} />
       </label>
       <button type="submit">Testar moral</button>
     </form>
+  </section>;
+}
+
+export type Entry = { id: number; title: string; message: string; note?: string; dice: readonly { sides: number; value: number; label: string }[] };
+
+export function HistoryPanel({ entries }: { entries: readonly Entry[] }) {
+  return <section className={styles.card} aria-labelledby="mb-historico">
+    <h2 id="mb-historico">Histórico</h2>
+    {entries.length === 0 ? <p>Nenhuma ação ainda.</p> : <ol className={styles.history} reversed>
+      {entries.map((entry) => <li key={entry.id}>
+        <strong>{entry.title}</strong>{entry.note && ` (${entry.note})`}: {entry.message}
+        {entry.dice.length > 0 && <ul className={styles.dice}>
+          {entry.dice.map((die, index) => <li key={index}>{die.label}: d{die.sides} = <b>{die.value}</b></li>)}
+        </ul>}
+      </li>)}
+    </ol>}
   </section>;
 }

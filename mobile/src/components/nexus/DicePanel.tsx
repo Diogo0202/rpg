@@ -26,6 +26,7 @@ import {
   ShadowlordsFields,
   isShadowlordsSheet,
 } from "./dice/shadowlords-views";
+import { MorkBorgPanel } from "./dice/MorkBorgPanel";
 import { useRollHistory } from "./dice/use-roll-history";
 import { useSheetProbability } from "./dice/use-sheet-probability";
 
@@ -119,6 +120,15 @@ export function DicePanel() {
     }
   };
 
+  /** MÖRK BORG já chega resolvido e gravado na ficha; aqui só aparece e entra no histórico. */
+  const showMorkBorg = (result: DiceRoll | null) => {
+    history.setError("");
+    history.setStatus("");
+    setLastRoll(result && { roll: result, context: { mode: "mork-borg" } });
+    setTrayRoll(canShowTray(result) ? result : null);
+    if (result) void history.save(result);
+  };
+
   const attack = mode === "mm" && lastRoll?.roll.mm?.kind === "attack" && lastRoll.roll.mm.hit ? lastRoll.roll.mm : null;
   // O salvamento recebe a graduação e o crítico, nunca a CD pronta, para o +5 entrar uma vez só.
   // O alvo é outro personagem: nada do salvamento anterior sobra.
@@ -144,7 +154,7 @@ export function DicePanel() {
           ))}
         </div>
 
-        <form className="space-y-3" onSubmit={roll}>
+        {mode === "mork-borg" ? <MorkBorgPanel onRoll={showMorkBorg} /> : <form className="space-y-3" onSubmit={roll}>
           {mode === "expression" && <ExpressionFields inputs={inputs} set={set} />}
           {mode === "sotdl" && <SotdlFields inputs={inputs} set={set} />}
           {mode === "hunter" && <HunterFields inputs={inputs} set={set} />}
@@ -176,7 +186,7 @@ export function DicePanel() {
               A rolagem local usa a parada informada acima. Ela não aplica as condições calculadas pelo servidor nem registra uma ação na campanha.
             </p>
           )}
-        </form>
+        </form>}
         {lastRoll && (
           <DiceRollStage
             roll={lastRoll.roll}

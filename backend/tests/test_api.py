@@ -63,6 +63,7 @@ def test_private_narrator_routes_are_mounted_and_require_a_session(monkeypatch) 
         ("shadowlords", {"modifier": 0}),
         ("shadowlords/spell", {"modifier": 0}),
         ("shadowlords/oracle", {"kind": "yes_no"}),
+        ("mork-borg", {}),
     ):
         assert client.post(f"/api/v1/system-rolls/{system}", json=payload).status_code == 401
 

@@ -1,0 +1,385 @@
+{
+ "name": "MÖRK BORG",
+ "version": 1,
+ "fields": [
+  {
+   "id": "sistema",
+   "label": "Sistema",
+   "kind": "text",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "creation_step": "other"
+  },
+  {
+   "id": "ativo_na_sessao",
+   "label": "Ativo na sessão",
+   "kind": "checkbox",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "creation_step": "other"
+  },
+  {
+   "id": "nome",
+   "label": "Nome",
+   "kind": "text",
+   "options": [],
+   "expression": null,
+   "required": true,
+   "creation_step": "identity",
+   "character_name": true
+  },
+  {
+   "id": "classe",
+   "label": "Classe",
+   "kind": "select",
+   "options": [
+    "Sem classe",
+    "Desertor Feroz",
+    "Escória da Sarjeta",
+    "Eremita Esotérico",
+    "Realeza Arruinada",
+    "Sacerdote Herege",
+    "Herbalista Obscuro"
+   ],
+   "expression": null,
+   "required": true,
+   "creation_step": "identity",
+   "identity_kind": "archetype"
+  },
+  {
+   "id": "origem",
+   "label": "Origem (número na tabela da classe)",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "min": 0,
+   "max": 8,
+   "creation_step": "identity"
+  },
+  {
+   "id": "habilidades_4d6",
+   "label": "Habilidades com 4d6 sem o menor",
+   "kind": "select",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "depends_on": {
+    "field_id": "classe",
+    "cases": [
+     {
+      "equals": "Sem classe",
+      "options": [
+       "Agilidade e Presença",
+       "Agilidade e Força",
+       "Agilidade e Resistência",
+       "Presença e Força",
+       "Presença e Resistência",
+       "Força e Resistência"
+      ]
+     }
+    ]
+   },
+   "creation_step": "attributes"
+  },
+  {
+   "id": "agilidade",
+   "label": "Agilidade",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": true,
+   "min": -3,
+   "max": 6,
+   "creation_step": "attributes"
+  },
+  {
+   "id": "presenca",
+   "label": "Presença",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": true,
+   "min": -3,
+   "max": 6,
+   "creation_step": "attributes"
+  },
+  {
+   "id": "forca",
+   "label": "Força",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": true,
+   "min": -3,
+   "max": 6,
+   "creation_step": "attributes"
+  },
+  {
+   "id": "resistencia",
+   "label": "Resistência",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": true,
+   "min": -3,
+   "max": 6,
+   "creation_step": "attributes"
+  },
+  {
+   "id": "especialidades",
+   "label": "Especialidades",
+   "kind": "collection",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "item_options": [
+    "Máscara de Monstro Amassada",
+    "A Cimitarra Marrom de Galgenbeck",
+    "Dentes Feiticeiros",
+    "Funda do velho Sigûrd",
+    "Velho Cão-Carnagem",
+    "A Ferradura do Cavalo da Morte",
+    "Golpe Covarde",
+    "Dedos Imundos",
+    "Abominável Cuspidor de Gosma",
+    "Escapando da Sina",
+    "Furtividade Fecal",
+    "Evitando a Morte",
+    "Mestre do Destino",
+    "Um Livro de Sangue Fervente",
+    "Orador das Verdades",
+    "Iniciado do Colégio Invisível",
+    "Bardo dos Imortais",
+    "Falcão como Arma",
+    "A Lâmina de Seus Ancestrais",
+    "Poltroon, o Bobo da Corte",
+    "Barbarister, o Cavalo Incrível",
+    "Hamfund, o Escudeiro",
+    "O Presente na Pele de Cobra",
+    "Berrante dos Senhores de Celesvik",
+    "Sacro Cajado do Pastor",
+    "Mitra Roubada",
+    "Lista de Pecados",
+    "A Blasfema Bíblia de Nechrubel",
+    "Pedras do Templo Perdido de Thel-Emas"
+   ],
+   "creation_step": "traits"
+  },
+  {
+   "id": "armas",
+   "label": "Armas",
+   "kind": "collection",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "creation_step": "traits"
+  },
+  {
+   "id": "equipamento",
+   "label": "Equipamento",
+   "kind": "collection",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "creation_step": "traits"
+  },
+  {
+   "id": "pergaminhos",
+   "label": "Pergaminhos",
+   "kind": "collection",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "creation_step": "traits"
+  },
+  {
+   "id": "armadura_original",
+   "label": "Armadura: grau original (0 a 3)",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "min": 0,
+   "max": 3,
+   "creation_step": "traits"
+  },
+  {
+   "id": "armadura_atual",
+   "label": "Armadura: grau atual (0 a 3)",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "min": 0,
+   "max": 3,
+   "creation_step": "traits"
+  },
+  {
+   "id": "escudo",
+   "label": "Escudo",
+   "kind": "checkbox",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "creation_step": "traits"
+  },
+  {
+   "id": "dias_comida",
+   "label": "Dias de comida",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "min": 0,
+   "max": 999999,
+   "creation_step": "traits"
+  },
+  {
+   "id": "pv_max",
+   "label": "PV máximo",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": true,
+   "min": 1,
+   "max": 999,
+   "creation_step": "resources"
+  },
+  {
+   "id": "pv_atual",
+   "label": "PV atual",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": true,
+   "min": -200,
+   "max": 999,
+   "creation_step": "resources"
+  },
+  {
+   "id": "prata",
+   "label": "Prata",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "min": 0,
+   "max": 999999,
+   "creation_step": "resources"
+  },
+  {
+   "id": "pressagios",
+   "label": "Presságios",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "min": 0,
+   "max": 999999,
+   "creation_step": "resources"
+  },
+  {
+   "id": "poderes_restantes",
+   "label": "Poderes restantes hoje",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "min": 0,
+   "max": 10,
+   "creation_step": "resources"
+  },
+  {
+   "id": "infeccionado",
+   "label": "Infeccionado",
+   "kind": "checkbox",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "creation_step": "resources"
+  },
+  {
+   "id": "zonzo",
+   "label": "Zonzo",
+   "kind": "checkbox",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "creation_step": "resources"
+  },
+  {
+   "id": "dias_fome",
+   "label": "Dias sem comer",
+   "kind": "number",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "min": 0,
+   "max": 999,
+   "creation_step": "resources"
+  },
+  {
+   "id": "caido",
+   "label": "Resultado de Caído",
+   "kind": "text",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "creation_step": "resources"
+  },
+  {
+   "id": "historia",
+   "label": "História",
+   "kind": "text",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "creation_step": "story"
+  },
+  {
+   "id": "notas",
+   "label": "Notas",
+   "kind": "text",
+   "options": [],
+   "expression": null,
+   "required": false,
+   "creation_step": "story"
+  }
+ ],
+ "experience_field": null,
+ "meta_currencies": [],
+ "creation_rules": [
+  {
+   "type": "select_ranges",
+   "id": "habilidades_iniciais",
+   "label": "Habilidades iniciais",
+   "field": "classe",
+   "fields": [],
+   "cases": [],
+   "default": {
+    "ranges": {
+     "agilidade": {
+      "min": -3,
+      "max": 3
+     },
+     "presenca": {
+      "min": -3,
+      "max": 3
+     },
+     "forca": {
+      "min": -3,
+      "max": 3
+     },
+     "resistencia": {
+      "min": -3,
+      "max": 3
+     }
+    }
+   }
+  }
+ ],
+ "system_key": "mork-borg"
+}

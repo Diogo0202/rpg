@@ -4,6 +4,8 @@ Atualizado em **15/10/2026**, com base no código de `D:\rpg-github`, na [compar
 
 **Nota de 28/12/2026:** Mutantes & Malfeitores 3ª edição entrou no projeto. O escopo e o que falta conferir estão no [checklist do sistema](docs/CHECKLIST_MM.md) e no [guia de criação](docs/MM_CRIACAO_GUIADA.md). Os percentuais abaixo não incluem esse sistema.
 
+**Nota de 29/12/2026:** MÖRK BORG ficou jogável na web e no celular. O que foi conferido e os limites estão no [checklist do sistema](docs/CHECKLIST_MORK_BORG.md). Os percentuais abaixo não incluem o sistema.
+
 **Nota de 27/10/2026:** os itens abaixo estão desatualizados para Vampiro V5, Vampiro V3 e Caçador. O estado atual e os limites ficam no [checklist final](CHECKLIST_IMPLEMENTACAO_FINAL.md). Têm código completo e testes locais, faltando conferência no livro e validação no ambiente real:
 - FIC-15 e FIC-16, nos trechos de V5, V3 e Caçador.
 - GUI-02.

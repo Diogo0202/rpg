@@ -4,6 +4,7 @@
  */
 
 import { SHADOWLORDS_ATTRIBUTES, SHADOWLORDS_NAMES, SHADOWLORDS_OCCUPATIONS, SHADOWLORDS_ORIGINS } from "./shadowlords-creation-data.ts";
+import { MORK_BORG_ROLLS } from "./mork-borg/creation-rolls.ts";
 import type { CreationStep, FieldValue } from "./sheet-template.ts";
 
 export type CreationRoll = {
@@ -11,7 +12,8 @@ export type CreationRoll = {
   label: string;
   step: CreationStep;
   fields: string[];
-  roll(random: () => number): { values: Record<string, FieldValue>; detail: string };
+  /** `values` é o rascunho da ficha: alguns sistemas rolam conforme a classe já escolhida. */
+  roll(random: () => number, values?: Record<string, unknown>): { values: Record<string, FieldValue>; detail: string };
 };
 
 /** [0, 1) a partir do gerador criptográfico do navegador. */
@@ -76,6 +78,7 @@ const SHADOWLORDS_ROLLS: CreationRoll[] = [
 
 export const CREATION_ROLLS_BY_SYSTEM: Record<string, CreationRoll[]> = {
   shadowlords: SHADOWLORDS_ROLLS,
+  "mork-borg": MORK_BORG_ROLLS,
 };
 
 export function creationRolls(systemKey: string | null | undefined, step: string): CreationRoll[] {

@@ -12,6 +12,9 @@ import { SHADOWLORDS_INVENTORY_SCHEMA } from "./shadowlords-catalog.ts";
 import { DEMON_ABILITY_GROUPS, DEMON_ATTRIBUTE_GROUPS, DEMON_BACKGROUNDS, DEMON_HOUSES, DEMON_LORES, DEMON_PRIMARY_LORE_CASES, DEMON_PRIORITY_RULE, DEMON_TORMENT_CASES, DEMON_VIRTUES } from "./demon-fallen-creation-data.ts";
 import { MM_CREATION_RULES, MM_EXPERIENCE_LABEL, MM_FIELDS, MM_META_CURRENCIES, MM_STEPS, MM_TEMPLATE_NAME } from "./mm-creation-data.ts";
 import { MM_LABEL, MM_SYSTEM_KEY } from "./mm-types.ts";
+import { ABILITY_IDS as MB_ABILITIES, ABILITY_LABELS as MB_ABILITY_LABELS } from "./mork-borg/abilities.ts";
+import { BEST_PAIRS as MB_BEST_PAIRS } from "./mork-borg/creation-rolls.ts";
+import { CLASS_NAMES as MB_CLASS_NAMES, MORK_BORG_KEY, MORK_BORG_LABEL, NO_CLASS as MB_NO_CLASS, SPECIALTY_NAMES as MB_SPECIALTIES } from "./mork-borg/sheet.ts";
 
 /**
  * Proveniência: contratos estruturados no RPG Atlas, checkout local
@@ -30,7 +33,7 @@ import { MM_LABEL, MM_SYSTEM_KEY } from "./mm-types.ts";
 export type StarterValue = string | number | boolean | string[];
 export type StarterField = SheetField;
 export type SystemStarter = {
-  id: "vampire-v5" | "vampire-v3" | "hunter" | "one-ring" | "shadow-demon-lord" | "demon-the-fallen" | "shadowlords" | "mutantes-malfeitores";
+  id: "vampire-v5" | "vampire-v3" | "hunter" | "one-ring" | "shadow-demon-lord" | "demon-the-fallen" | "shadowlords" | "mutantes-malfeitores" | "mork-borg";
   label: string;
   template: SheetTemplate;
   values: Record<string, StarterValue>;
@@ -447,7 +450,39 @@ shadowlords.template.creation_rules = [
   slExtraPick(1, 12), slExtraPick(2, 15),
 ];
 
-export const SYSTEM_STARTERS: SystemStarter[] = [vampire, vampireV3, hunter, oneRing, sotdl, demon, shadowlords, mm];
+/** MÖRK BORG não tem XP: a melhoria é uma rolagem que o mestre libera (p. 33). */
+const morkBorg = makeStarter(MORK_BORG_KEY, MORK_BORG_LABEL, "MÖRK BORG", [
+  text("nome", "Nome", "", true),
+  { ...select("classe", "Classe", [...MB_CLASS_NAMES]), initial: MB_NO_CLASS, required: true },
+  number("origem", "Origem (número na tabela da classe)"),
+  { ...field("habilidades_4d6", "Habilidades com 4d6 sem o menor", "select"),
+    depends_on: { field_id: "classe", cases: [{ equals: MB_NO_CLASS, options: MB_BEST_PAIRS.map((item) => item.label) }] } },
+  ...MB_ABILITIES.map((id) => number(id, MB_ABILITY_LABELS[id], 0, true)),
+  { ...collection("especialidades", "Especialidades"), item_options: [...MB_SPECIALTIES] },
+  collection("armas", "Armas"), collection("equipamento", "Equipamento"), collection("pergaminhos", "Pergaminhos"),
+  number("armadura_original", "Armadura: grau original (0 a 3)"), number("armadura_atual", "Armadura: grau atual (0 a 3)"),
+  field("escudo", "Escudo", "checkbox", false), number("dias_comida", "Dias de comida"),
+  number("pv_max", "PV máximo", 1, true), number("pv_atual", "PV atual", 1, true),
+  number("prata", "Prata"), number("pressagios", "Presságios"), number("poderes_restantes", "Poderes restantes hoje"),
+  field("infeccionado", "Infeccionado", "checkbox", false), field("zonzo", "Zonzo", "checkbox", false),
+  number("dias_fome", "Dias sem comer"), text("caido", "Resultado de Caído"),
+  text("historia", "História"), text("notas", "Notas"),
+]);
+const morkBorgLimits: Record<string, [number, number]> = {
+  ...Object.fromEntries(MB_ABILITIES.map((id) => [id, [-3, 6] as [number, number]])),
+  origem: [0, 8], armadura_original: [0, 3], armadura_atual: [0, 3], dias_comida: [0, 999_999], pv_max: [1, 999], pv_atual: [-200, 999],
+  prata: [0, 999_999], pressagios: [0, 999_999], poderes_restantes: [0, 10], dias_fome: [0, 999],
+};
+morkBorg.template.fields = morkBorg.template.fields.filter((item) => item.id !== "experiencia").map((item) => morkBorgLimits[item.id]
+  ? { ...item, min: morkBorgLimits[item.id][0], max: morkBorgLimits[item.id][1] } : item);
+morkBorg.template.experience_field = null;
+delete morkBorg.values.experiencia;
+morkBorg.template.creation_rules = [
+  { type: "select_ranges", id: "habilidades_iniciais", label: "Habilidades iniciais", field: "classe", fields: [], cases: [],
+    default: { ranges: Object.fromEntries(MB_ABILITIES.map((id) => [id, { min: -3, max: 3 }])) } },
+];
+
+export const SYSTEM_STARTERS: SystemStarter[] = [vampire, vampireV3, hunter, oneRing, sotdl, demon, shadowlords, mm, morkBorg];
 
 type StarterMetadata = {
   identity: string[];
@@ -509,6 +544,15 @@ const starterMetadata: Record<SystemStarter["id"], StarterMetadata> = {
     identities: { casa: "clan" },
   },
   "mutantes-malfeitores": { ...MM_STEPS, identities: {} },
+  "mork-borg": {
+    identity: ["nome", "classe", "origem"],
+    attributes: ["habilidades_4d6", ...MB_ABILITIES],
+    skills: [],
+    traits: ["especialidades", "armas", "equipamento", "pergaminhos", "armadura_original", "armadura_atual", "escudo", "dias_comida"],
+    resources: ["pv_max", "pv_atual", "prata", "pressagios", "poderes_restantes", "infeccionado", "zonzo", "dias_fome", "caido"],
+    story: ["historia", "notas"],
+    identities: { classe: "archetype" },
+  },
   shadowlords: {
     identity: ["nome", "conceito"],
     attributes: [...SHADOWLORDS_ATTRIBUTES.map(([id]) => id), ...SHADOWLORDS_ATTRIBUTES.map(([id]) => `mod_${id}`)],
