@@ -41,7 +41,8 @@ export type NexusContextValue = {
   create: (
     type: string,
     data: Record<string, JsonValue>,
-    opts?: { dependsOnEntities?: [string, string][]; id?: string },
+    /** `restore` pede a criação como restauração de arquivo; o servidor só atende ao mestre. */
+    opts?: { dependsOnEntities?: [string, string][]; id?: string; restore?: boolean },
   ) => Promise<string>;
   update: (type: string, id: string, sets: PathSet[]) => Promise<boolean>;
   remove: (type: string, id: string) => Promise<void>;

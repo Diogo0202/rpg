@@ -185,6 +185,8 @@ describe("retrato na importação", () => {
     fireEvent.click(button);
     await waitFor(() => expect(onImported).toHaveBeenCalled());
     expect(env.store).toHaveBeenCalledTimes(2);
+    for (const [type, , options] of env.create.mock.calls)
+      if (type === "character_sheets") expect(options).toMatchObject({ restore: true });
     expect(env.store.mock.invocationCallOrder[0]!).toBeLessThan(
       env.create.mock.invocationCallOrder[0]!,
     );

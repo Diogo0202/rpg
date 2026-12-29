@@ -422,7 +422,7 @@ async function main() {
   }
 
   // Caminhos que inserem direto no banco, com as regras de criação ligadas -----
-  const gate = await world.createCampaign("portao", "dono", { mestre: "master" });
+  const gate = await world.createCampaign("portao", "dono", { mestre: "master", jogador: "player" });
   const plainField = (id, label, kind) => ({ id, label, kind, required: false, options: [], expression: null });
   // Sem min nem max: o sync do celular recusa modelo com essas chaves.
   const ruled = {
@@ -466,6 +466,37 @@ async function main() {
     });
     assert.equal(result.status, 200, JSON.stringify(result.body));
     assert.equal((await stored("fica-restaurada"))[0].values.forca, 5);
+  });
+
+  // FIC-17: a importação marcada como restauração, pelo caminho do aplicativo (FastAPI).
+  const marked = (name, forca, restore) => ({
+    operation_id: randomUUID(), entity_type: "character_sheets", entity_id: randomUUID(), action: "create", base_version: 0, depends_on: [],
+    changes: Object.entries({ template_id: gated.id, name, values: { nome: name, forca }, ...(restore ? { restore: true } : {}) })
+      .map(([key, value]) => ({ path: [key], before: { exists: false }, after: { exists: true, value } })),
+  });
+  const device = randomUUID();
+  const sync = async (account, mutations) => {
+    const result = await api(account.token, `/api/v1/campaigns/${gate.id}/sync/push`, { method: "POST", body: { protocol_version: 1, device_id: device, mutations } });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    return result.body.results.map((item) => item.status);
+  };
+  await check("FIC-17 celular: só quem administra recebe a marca nas capacidades", async () => {
+    for (const [account, expected] of [[mestre, true], [dono, true], [jogador, false]]) {
+      const result = await api(account.token, `/api/v1/campaigns/${gate.id}/sync/capabilities`);
+      assert.equal(result.body.entity_fields.character_sheets.includes("restore"), expected, JSON.stringify(result.body));
+    }
+  });
+  await check("FIC-17 celular: o mestre importa a ficha evoluída; a operação seguinte sem a marca é recusada", async () => {
+    const restored = marked("fica-marcada", 5, true);
+    assert.deepEqual(await sync(mestre, [restored, marked("fica-sem-marca", 5, false)]), ["applied", "invalid"]);
+    assert.equal((await stored("fica-marcada"))[0].values.forca, 5);
+    assert.deepEqual(await stored("fica-sem-marca"), []);
+    assert.deepEqual(await sync(mestre, [restored]), ["duplicate"]);
+  });
+  await check("FIC-17 celular: jogador com a marca é recusado, sem gravar", async () => {
+    assert.deepEqual(await sync(jogador, [marked("fica-jogador", 5, true)]), ["invalid"]);
+    assert.deepEqual(await stored("fica-jogador"), []);
+    assert.deepEqual(await sync(jogador, [marked("fica-jogador-valida", 2, true)]), ["applied"]);
   });
 
   // Pedido de IA já gerado: a geração precisa de provedor pago, a aprovação não.

@@ -1,7 +1,7 @@
 -- Starters aprováveis, restauração sem inventário duplicado e arquivos v1 antigos.
 -- test_fixtures.system_starters vem de shared/rules/system-starters.ts (scripts/test-db.mjs).
 begin;
-select plan((select count(*)::integer from test_fixtures.system_starters) + 23);
+select plan((select count(*)::integer from test_fixtures.system_starters) + 24);
 
 insert into auth.users (id) values
   ('1f000000-0000-4000-8000-000000000001'), ('1f000000-0000-4000-8000-000000000002');
@@ -99,10 +99,13 @@ select lives_ok($$select public.create_one_ring_sheet('2f000000-0000-4000-8000-0
 select is((select count(*) from public.character_inventory), 6::bigint, 'a segunda criação recebe o inventário inicial');
 reset role;
 
--- Só restore_character_backup liga a marca, e nenhuma função exposta deixa o cliente escolher a variável.
-select is((select string_agg(p.proname::text, ',') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+-- Duas funções ligam a marca, cada uma com valor fixo, e nenhuma função exposta deixa o cliente
+-- escolher a variável. A segunda é o sync do celular (FIC-17), que confere o papel antes.
+select is((select string_agg(p.proname::text, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('public','private') and p.prosrc ~ 'set_config\s*\(\s*''rpg\.restoring_backup'''),
-  'restore_character_backup', 'uma única função liga a restauração');
+  'mobile_sync_apply_one,restore_character_backup', 'só as duas restaurações ligam a marca');
+select ok((select prosrc ~ 'can_manage_campaign\(p_campaign\) then perform set_config\(''rpg\.restoring_backup'',''on''' from pg_proc where oid = 'private.mobile_sync_apply_one(uuid,uuid,jsonb)'::regprocedure),
+  'o sync só liga a marca para quem administra a campanha');
 select is((select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('public','graphql_public') and p.prosrc ~ 'set_config\s*\(\s*[^''\s]'), 0,
   'nenhuma função exposta passa um nome de variável dinâmico');
