@@ -1,3 +1,4 @@
+import type { SheetTemplate } from "../../shared/rules/sheet-template";
 import type { FieldValue } from "../../shared/rules/sheet-template";
 import { apiJson, type ApiMessages, type ApiRequest } from "./api/http.ts";
 
@@ -61,6 +62,13 @@ function display(value: unknown): string {
   if (Array.isArray(value)) return value.length ? value.map((item) => typeof item === "string" ? item : JSON.stringify(item)).join(", ") : "vazio";
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
+}
+
+/** Campos preenchidos de uma ficha lida pela mesa: sem private, rolagens e vazios. */
+export function readableFields(template: SheetTemplate, values: Record<string, unknown>): Array<{ id: string; label: string; value: string }> {
+  return template.fields
+    .filter((field) => !field.private && field.kind !== "roll" && values[field.id] !== undefined && values[field.id] !== null && values[field.id] !== "")
+    .map((field) => ({ id: field.id, label: field.label, value: display(values[field.id]) }));
 }
 
 /** Field-by-field differences between two snapshots, labelled by the template. */

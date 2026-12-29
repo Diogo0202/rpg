@@ -105,6 +105,12 @@ export function listPartySheets(db: Db, campaignId: string) {
     .eq("campaign_id", campaignId).order("name", { ascending: true });
 }
 
+/** Fichas que a mesa pode ler, sem campos private (a view decide quais). */
+export function listPublicSheets(db: Db, campaignId: string) {
+  return db.from("party_status_public").select("id,name,owner_id,template_id,values,portrait_path")
+    .eq("campaign_id", campaignId).order("name");
+}
+
 export function listApprovedTemplateSchemas(db: Db, campaignId: string) {
   return db.from("system_templates").select("id, schema").eq("campaign_id", campaignId).eq("status", "approved");
 }

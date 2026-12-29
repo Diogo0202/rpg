@@ -315,3 +315,18 @@ def test_changed_approved_template_conflicts_before_approval(app, actor, store):
     response = TestClient(app).post(f"/api/v1/campaigns/{C}/ai/proposals/{P}/approve", json={"expected_version": 1, "result": SHEET})
     assert response.status_code == 409
     assert not any(call[1] == "rpc/ai_approve_proposal" for call in store["calls"])
+
+
+def test_refused_approval_names_the_creation_rule(app, actor, store, settings, monkeypatch):
+    actor.manager = True
+    store["request"] = row()
+    ruled = {**TEMPLATE, "schema": {**TEMPLATE["schema"], "creation_rules": [
+        {"type": "points_budget", "id": "forca", "label": "Orçamento de Força", "fields": ["forca"],
+         "costs": {"1": 1, "2": 2, "3": 3}, "budget": 2}]}}
+    monkeypatch.setitem(globals(), "TEMPLATE", ruled)
+    store["content"] = {"context": {"template_hash": template_hash(ruled)}}
+    response = TestClient(app).post(f"/api/v1/campaigns/{C}/ai/proposals/{P}/approve",
+                                    json={"expected_version": 1, "result": SHEET})
+    assert response.status_code == 422
+    assert "Orçamento de Força" in response.json()["detail"]
+    assert not [call for call in store["calls"] if call[1] == "rpc/ai_approve_proposal"]
