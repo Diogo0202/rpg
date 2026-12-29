@@ -221,3 +221,37 @@ async def test_rpc_helper_translates_sqlstate(monkeypatch: pytest.MonkeyPatch) -
     with pytest.raises(DomainError) as missing:
         await supabase_rpc.call_rpc("rpg_apply_generated_content", "", {})
     assert http_status(missing.value) == 401
+
+
+def test_apply_saves_edited_system_fields_without_changing_the_block(rpc_calls) -> None:
+    base = {"kind": "enemy", "seed": 8, "combat_system": "v5", "combat_id": COMBAT_ID, "save_entity": True}
+    url = f"/api/v1/campaigns/{CAMPAIGN_ID}/content/apply"
+    assert client.post(url, headers=HEADERS, json={**base, "idempotency_key": str(uuid.uuid4())}).status_code == 201
+    response = client.post(url, headers=HEADERS, json={
+        **base, "idempotency_key": str(uuid.uuid4()), "system": "Casa", "system_fields": {"Nível": 3, "Traço": "frio"},
+    })
+    assert response.status_code == 201
+    plain, edited = rpc_calls[0][1], rpc_calls[1][1]
+    assert edited["p_entity_body"]["generated"]["system"] == {"name": "Casa", "fields": {"Nível": 3, "Traço": "frio"}}
+    assert plain["p_entity_body"]["generated"]["system"] is None
+    assert edited["p_combat_block"] == plain["p_combat_block"] and edited["p_name"] == plain["p_name"]
+    assert edited["p_source_ref"]["kind"] == "enemy"
+
+
+def test_apply_body_has_the_shape_saved_by_the_panel(rpc_calls) -> None:
+    client.post(f"/api/v1/campaigns/{CAMPAIGN_ID}/content/apply", headers=HEADERS, json={
+        "kind": "npc", "seed": 4, "idempotency_key": str(uuid.uuid4()),
+    })
+    body = rpc_calls[0][1]["p_entity_body"]
+    assert set(body) == {"description", "generated", "role", "source"}
+    assert set(body["generated"]) == {"kind", "name", "summary", "details", "seed", "system"}
+
+
+def test_apply_refuses_system_fields_outside_the_limits(rpc_calls) -> None:
+    url = f"/api/v1/campaigns/{CAMPAIGN_ID}/content/apply"
+    base = {"kind": "npc", "seed": 4, "idempotency_key": str(uuid.uuid4())}
+    for extra in ({"system_fields": {"a{b}": 1}}, {"system_fields": {"a": "x" * 501}}, {"system": "s" * 121}, {"system_fields": [1]}):
+        response = client.post(url, headers=HEADERS, json={**base, **extra})
+        assert response.status_code == 422, extra
+    assert "nome de campo" in client.post(url, headers=HEADERS, json={**base, "system_fields": {"a{b}": 1}}).text
+    assert rpc_calls == []
