@@ -19,7 +19,9 @@
     "dev:mobile": "npm --prefix mobile run dev",
     "build:mobile": "npm --prefix mobile run build",
     "test:mobile:ui": "npm --prefix mobile test",
-    "test:mobile:integration": "node --experimental-strip-types scripts/test-mobile-integration.mjs"
+    "test:mobile:integration": "node --experimental-strip-types scripts/test-mobile-integration.mjs",
+    "test:fichas:api": "node scripts/test-fichas-api.mjs",
+    "test:fichas:ui": "node scripts/test-fichas-ui.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10",
