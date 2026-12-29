@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SYSTEM_STARTERS } from "../../../../shared/rules/system-starters.ts";
-import { parseBackupText, toBackupFields } from "../sheet-backup.ts";
+import { createSheetBackup, parseBackupText, toBackupFields } from "../sheet-backup.ts";
 import type { SheetField, SheetTemplate } from "../../../../shared/rules/sheet-template.ts";
 import { templateFor, computeFormulas, exportSheet, prepareSheetValues, sheetFromBackup, wizardTransition, backupMatchesFields } from "./sheets";
 
@@ -69,5 +69,19 @@ describe("backup v1 field limits", () => {
     expect(backupMatchesFields(doc(fields) as never, template.fields)).toBe(true);
     expect(backupMatchesFields(doc(old) as never, template.fields)).toBe(true);
     expect(backupMatchesFields(doc(old.slice(1)) as never, template.fields)).toBe(false);
+  });
+});
+
+describe("One Ring loadout", () => {
+  const worn = ["Camisa de couro", "Elmo"].map((name, index) => ({ name, category: "armor" as const, quantity: 1, resource_cost: 0, damage_bonus: 0, protection: 1, notes: "", acquired: true, equipped: true, sort_order: index }));
+  const backup = (id: string) => {
+    const { template } = SYSTEM_STARTERS.find((item) => item.id === id)!;
+    const fields = toBackupFields(template.fields).map((entry) => ({ ...entry, required: false }));
+    return createSheetBackup({ name: "Herói", template: { name: template.name, version: template.version, fields }, values: {}, effects: [], inventory: worn });
+  };
+
+  it("exports armour and helmet together only for One Ring", () => {
+    expect(backup("one-ring").inventory).toHaveLength(2);
+    expect(() => backup("vampire-v5")).toThrow(/único por categoria/);
   });
 });

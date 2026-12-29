@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { convertAtlasText } from "../frontend/lib/atlas-import.ts";
 import { createSheetBackup, toBackupFields } from "../frontend/lib/sheet-backup.ts";
 import { envelope, hunterSheet, oneRingSheet, v5Sheet } from "../frontend/tests/atlas-fixtures.mjs";
+import { ringInput } from "../frontend/tests/one-ring-fixture.mjs";
+import { evaluateOneRing } from "../shared/one-ring/creation.ts";
 import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
 import { createTestDatabase } from "./test-db.mjs";
 
@@ -14,10 +16,6 @@ let cases = 0;
 
 try {
   const starters = SYSTEM_STARTERS.filter((item) => ["vampire-v5", "vampire-v3", "mork-borg", "hunter", "one-ring"].includes(item.id));
-  // O SQL aceita até 100 opções por caso; o starter de V5 tem 110 em Caitiff e hoje não é aprovado.
-  // Corte aplicado ao modelo E ao backup deste teste.
-  for (const item of starters) for (const field of item.template.fields) for (const branch of field.depends_on?.cases ?? []) branch.options.splice(100);
-
   await db.query("insert into auth.users(id) values($1)", [owner]);
   await db.query("insert into public.campaigns(id,owner_id,name) values($1,$2,'Importação de fichas')", [camp, owner]);
   const templates = {};
@@ -30,13 +28,16 @@ try {
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [owner]);
 
   const restore = async (id, backup) => (await db.query("select * from public.restore_character_backup($1,$2,$3::jsonb)", [camp, templates[id], JSON.stringify(backup)])).rows[0];
-  const inventoryOf = async (sheet) => (await db.query("select name,category,quantity,resource_cost,damage_bonus,damage_type,protection,notes,acquired,equipped,sort_order from public.character_inventory where sheet_id=$1 order by sort_order", [sheet])).rows;
+  const inventoryOf = async (sheet) => (await db.query("select name,category,quantity,resource_cost,damage_bonus,damage_type,protection,notes,acquired,equipped,sort_order,custom_values from public.character_inventory where sheet_id=$1 order by sort_order", [sheet])).rows;
+  const limitKeys = ["min", "max", "max_length", "min_items", "max_items", "item_options", "paired_with", "private"];
+  /** O formato que o cofre gravava antes, sem limites de campo. */
+  const stripped = (backup) => ({ ...backup, template: { ...backup.template, fields: backup.template.fields.map((field) => Object.fromEntries(Object.entries(field).filter(([key]) => !limitKeys.includes(key)))) } });
 
   async function roundTrip(id, backup) {
     const row = await restore(id, backup);
     assert.deepEqual(row.values, backup.values, `${id}: valores`);
     assert.deepEqual(row.effects, backup.effects, `${id}: efeitos`);
-    const expected = (backup.inventory ?? []).map((item) => ({ ...item, damage_type: item.damage_type ?? "superficial" }));
+    const expected = (backup.inventory ?? []).map((item) => ({ ...item, damage_type: item.damage_type ?? "superficial", custom_values: item.custom_values ?? {} }));
     assert.deepEqual(await inventoryOf(row.id), expected, `${id}: inventário`);
     cases += 1;
   }
@@ -55,12 +56,26 @@ try {
       inventory: [{ name: "Estaca", category: "weapon", quantity: 2, resource_cost: 1, damage_bonus: 2, damage_type: "aggravated", protection: 0, notes: "n", acquired: true, equipped: true, sort_order: 0 }],
     });
     await roundTrip(id, backup);
+    await roundTrip(id, stripped(backup));
 
-    // O formato que o cofre gravava antes, sem limites de campo, o banco recusa.
-    const stripped = structuredClone(backup);
-    for (const field of stripped.template.fields) for (const key of ["min", "max", "max_length", "min_items", "max_items", "item_options", "paired_with", "private"]) delete field[key];
-    await assert.rejects(restore(id, stripped), /identical approved campaign template/, id);
+    const divergent = structuredClone(backup);
+    const limited = divergent.template.fields.find((field) => typeof field.max === "number" || typeof field.max_length === "number");
+    if (typeof limited.max === "number") limited.max += 1; else limited.max_length += 1;
+    await assert.rejects(restore(id, divergent), /identical approved campaign template/, `${id}: limite divergente`);
     cases += 1;
+  }
+
+  // O Um Anel: herói criado pelo banco, exportado como o cofre faz e restaurado.
+  const ring = starters.find((item) => item.id === "one-ring").template;
+  for (const [index, extra] of [{ anel_elmo: true, anel_escudo: "buckler", anel_itens_uteis: ["awe:Amuleto de família"] }, { anel_elmo: false }].entries()) {
+    const created = (await db.query("select * from public.create_one_ring_sheet($1,$2,$3,$4::jsonb)",
+      [camp, templates["one-ring"], `Herói ${index}`, JSON.stringify(evaluateOneRing({ ...ringInput(), nome: `Herói ${index}`, ...extra }).values)])).rows[0];
+    const inventory = await inventoryOf(created.id);
+    const worn = inventory.filter((item) => item.equipped && item.category === "armor").length;
+    assert.equal(worn, extra.anel_elmo ? 2 : 1, "armadura e elmo entram os dois como armadura equipada");
+    const backup = createSheetBackup({ name: created.name, template: { name: ring.name, version: ring.version, fields: toBackupFields(ring.fields) }, values: created.values, effects: created.effects, inventory });
+    await roundTrip("one-ring", backup);
+    await roundTrip("one-ring", stripped(backup));
   }
 
   // Fichas convertidas do Atlas.

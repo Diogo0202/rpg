@@ -272,7 +272,18 @@ export function validateItemBasics(item: Record<string, unknown>, label: string)
   };
 }
 
-function validateInventory(value: unknown): BackupInventoryItem[] {
+const ONE_RING_LOADOUT_FIELDS = ["anel_armadura", "anel_escudo", "anel_elmo", "anel_recompensa_alvo"];
+
+/**
+ * O banco deixa O Um Anel v3 equipar qualquer categoria, sem limite (armadura e elmo juntos).
+ * O backup não guarda system_key: o modelo é reconhecido pelos campos de criação.
+ */
+export function isOneRingLoadout(template: { version?: unknown; fields?: unknown }): boolean {
+  const fields = Array.isArray(template.fields) ? template.fields as { id?: unknown }[] : [];
+  return template.version === 3 && ONE_RING_LOADOUT_FIELDS.every((id) => fields.some((field) => field?.id === id));
+}
+
+export function validateInventory(value: unknown, oneRingLoadout = false): BackupInventoryItem[] {
   if (!Array.isArray(value) || value.length > 500) throw new Error("A lista de equipamento excede 500 itens.");
   const equippedCategories=new Set<string>();
   return value.map((item, index) => {
@@ -284,7 +295,7 @@ function validateInventory(value: unknown): BackupInventoryItem[] {
       if (!Number.isInteger(item[field]) || (item[field] as number) < 0 || (item[field] as number) > 10) throw new Error(`${label}: ${field} deve ficar entre 0 e 10.`);
     }
     if (item.damage_type !== undefined && !damageTypes.has(item.damage_type as string)) throw new Error(`${label}: tipo de dano deve ser superficial ou agravado.`);
-    if (item.equipped) {
+    if (item.equipped && !oneRingLoadout) {
       if (!["weapon","armor"].includes(String(item.category)) || equippedCategories.has(String(item.category))) throw new Error(`${label}: equipamento deve estar adquirido, ser arma ou armadura e ser único por categoria.`);
       equippedCategories.add(String(item.category));
     }
@@ -371,7 +382,7 @@ function validateSheetBackup(input: unknown): SheetBackup {
     template: { name: boundedString(input.template.name, "Nome do template", 120, 1), version: input.template.version as number, fields },
     values: effectiveValues,
     effects: validateEffects(input.effects),
-    ...(input.inventory === undefined ? {} : { inventory: validateInventory(input.inventory) }),
+    ...(input.inventory === undefined ? {} : { inventory: validateInventory(input.inventory, isOneRingLoadout(input.template)) }),
   };
 }
 
