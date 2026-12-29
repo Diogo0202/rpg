@@ -6,6 +6,7 @@ import { SYSTEM_STARTERS, type SystemStarter } from "../../../shared/rules/syste
 import type { FieldValue, SheetField, SheetTemplate } from "../../../shared/rules/sheet-template.ts";
 import { creationGroups, creationStepLabel, identityFields, masterGrantedFieldIds, reconcileDependentValues, validateFields, characterNameField } from "../../../shared/rules/sheet-creation.ts";
 import { FieldInput } from "@/components/nexus/FieldInput";
+import { LinearBudget, linearBudgetProblems } from "@/components/nexus/mm/LinearBudget";
 import { GrantPicker, GrantSummary, PowerPicker } from "@/components/nexus/CreationGrants";
 import { applyGrants, creationRuleViolations, grantChoiceFieldIds, grantedItems, grantedNumbers, grantProblems, grantRules, powerRules, ruleMessage, selectedCase, staleGrantChoices } from "../../../shared/rules/creation-grants.ts";
 import { Btn, LocalGate, PageHeader, Panel, Tag } from "@/components/nexus/ui";
@@ -23,9 +24,9 @@ export const Route = createFileRoute("/fichas/nova")({
   head: () => ({
     meta: [
       { title: "Nova ficha guiada â€” RPG-Atlas Mobile" },
-      { name: "description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord e DemÃ´nio: A Queda." },
+      { name: "description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
       { property: "og:title", content: "Nova ficha guiada â€” RPG-Atlas Mobile" },
-      { property: "og:description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord e DemÃ´nio: A Queda." },
+      { property: "og:description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
     ],
   }),
   component: NewSheet,
@@ -155,7 +156,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
       ...distributionProblems(template, values, ids, distributionChoices),
       ...grantProblems(template, values, ids, labels),
       ...creationRuleViolations(template, values)
-        .filter((rule) => rule.type !== "select_grants" && rule.type !== "power_picks" && rule.type !== "priority_points" && rule.type !== "collection_points" && rule.fields.some((fieldId) => ids.has(fieldId)))
+        .filter((rule) => rule.type !== "select_grants" && rule.type !== "power_picks" && rule.type !== "priority_points" && rule.type !== "collection_points" && rule.type !== "linear_limits" && rule.fields.some((fieldId) => ids.has(fieldId)))
         .map(ruleMessage),
     ];
   };
@@ -186,9 +187,12 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
     // The database refuses a sheet that breaks a creation rule; say why before it syncs.
     const violations = creationRuleViolations(template, prepared.values);
     const hunterProblems = hunterTemplateCreationProblems(template, prepared.values);
-    if (violations.length || hunterProblems.length) {
-      setProblems([...violations.map(ruleMessage), ...hunterProblems]);
-      const invalidStep = steps.findIndex((s) => s.fields.some((f) => violations.some((rule) => rule.fields.includes(f.id) || ("field" in rule && rule.field === f.id) || ("collection" in rule && rule.collection === f.id))));
+    // Budgets and power level limits are told check by check, and fixed with the summary in the review.
+    const stepRules = violations.filter((rule) => rule.type !== "linear_limits");
+    const linearProblems = linearBudgetProblems(template, prepared.values);
+    if (violations.length || linearProblems.length || hunterProblems.length) {
+      setProblems([...stepRules.map(ruleMessage), ...linearProblems, ...hunterProblems]);
+      const invalidStep = steps.findIndex((s) => s.fields.some((f) => stepRules.some((rule) => rule.fields.includes(f.id) || ("field" in rule && rule.field === f.id) || ("collection" in rule && rule.collection === f.id))));
       if (invalidStep >= 0) setStep(invalidStep);
       focusProblems(); toast.error("A ficha nÃ£o segue as regras de criaÃ§Ã£o."); return;
     }
@@ -252,6 +256,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
             {pools.map((pool) => <p key={pool.pool.id}>{pool.pool.label}: {pool.groups.map((group) => `${group.label} ${group.spent}/${group.free}`).join("; ")}</p>)}
           </div> : null;
         })}
+        <LinearBudget template={template} values={values} fieldIds={current.key === "review" ? undefined : currentIds} />
         {current.key === "review" ? <Review starter={starter} values={values} formulas={formulas} /> : (
           <div className="grid gap-3 sm:grid-cols-2">
             {current.fields.map((f) => {

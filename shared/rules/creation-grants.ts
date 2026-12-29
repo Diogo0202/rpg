@@ -324,6 +324,7 @@ export function ruleMessage(rule: CreationRule): string {
   if (rule.type === "collection_points") return `${rule.label}: gaste ${(rule.exact ?? true) ? "exatamente" : "até"} ${rule.points} pontos, marcados com • ou (2)${rule.catalog?.length ? ", com nomes e pontos do catálogo do modelo" : ""}.`;
   if (rule.type === "select_ranges") return `${rule.label}: a escolha pede outros valores (confira a geração e o tipo de predador).`;
   if (rule.type === "specialty_picks") return `${rule.label}: uma em ${rule.required.length ? "cada habilidade obrigatória com pontos" : "nenhuma obrigatória"} mais ${rule.free} livre, no formato Habilidade (especialização).`;
+  if (rule.type === "linear_limits") return `${rule.label}: a conta de pontos ou um limite não fecha.`;
   return `${rule.label}: escolha um poder da lista por ponto, até o nível permitido.`;
 }
 

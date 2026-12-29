@@ -14,7 +14,7 @@
 .target { max-width: 240px; margin-top: 14px; }
 .checks { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 13px; }
 .checks label { display: flex; align-items: center; gap: 7px; }
-.checks input { accent-color: #a35134; }
+.checks input { flex: 0 0 auto; width: 16px; height: 16px; margin: 0; accent-color: #a35134; }
 .note { margin: 12px 0; color: #70766a; font: 12px/1.5 Arial, sans-serif; }
 .rollButton { min-height: 40px; padding: 8px 14px; border: 1px solid #31463b; background: #31463b; color: white; font: 12px Arial, sans-serif; }
 .rollButton:disabled { cursor: wait; opacity: .55; }

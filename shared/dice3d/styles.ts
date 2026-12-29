@@ -50,6 +50,22 @@ export const DICE_STYLES: Record<string, DiceStyle> = {
     rims: { main: "#0b0a06", boon: "#0b0a06", bane: "#0b0a06", fate: "#0b0a06", hunger: "#0b0a06", desperation: "#0b0a06" },
     spikes: 0,
   },
+  // Conjunto próprio para Mutantes & Malfeitores: esmalte azul com números amarelos e aro vermelho.
+  "mutantes-malfeitores": {
+    id: "mutantes-malfeitores",
+    label: "Azul heroico",
+    metal: "#1f4fbf",
+    metalness: 0.25,
+    roughness: 0.3,
+    shade: ["#3b72e0", "#10296b"],
+    medallion: "#132f7a",
+    numeralScale: 1.2,
+    numeral: "#ffd23f",
+    splatter: "#c92a2a",
+    splatterAmount: 0,
+    rims: { main: "#c92a2a", boon: "#ffd23f", bane: "#c92a2a", fate: "#ffd23f", hunger: "#c92a2a", desperation: "#c92a2a" },
+    spikes: 0,
+  },
   hunter: {
     id: "hunter",
     label: "Caçador: laranja e Desespero preto",

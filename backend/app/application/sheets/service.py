@@ -9,6 +9,7 @@ from app.application.sheets.ports import CurrentUser, EvocationRegistration, New
 from app.domain.errors import Conflict, Forbidden, InvalidInput, NotFound
 from app.domain.models import TemplateDraft
 from app.domain.hunter_traits import template_creation_problems
+from app.domain.mm_progression import validate_mm_advance
 from app.domain.one_ring_creation import evaluate_creation as evaluate_one_ring_creation
 from app.domain.one_ring_creation import is_one_ring_v3
 from app.domain.sheet_calculations import calculate_sheet
@@ -17,6 +18,7 @@ from app.domain.sheet_values import validate_sheet_values
 from app.domain.sotdl_progression import validate_sotdl_advance
 
 SHADOW_OF_THE_DEMON_LORD = "shadow-demon-lord"
+MUTANTS_AND_MASTERMINDS = "mutantes-malfeitores"
 NOT_ALLOWED = "operação não permitida nesta campanha"
 
 
@@ -205,11 +207,14 @@ class SheetService:
         current = await self.get_sheet(sheet_id)
         template = await self._approved_template(UUID(current["campaign_id"]), UUID(current["template_id"]))
         validate_values(new_values, template_fields(template))
-        if template.get("schema", {}).get("system_key") == SHADOW_OF_THE_DEMON_LORD:
-            try:
+        system_key = template.get("schema", {}).get("system_key")
+        try:
+            if system_key == SHADOW_OF_THE_DEMON_LORD:
                 validate_sotdl_advance(current["values"], new_values)
-            except ValueError as error:
-                raise InvalidInput(str(error)) from error
+            elif system_key == MUTANTS_AND_MASTERMINDS:
+                validate_mm_advance(template_draft(template).creation_rules, current["values"], new_values)
+        except ValueError as error:
+            raise InvalidInput(str(error)) from error
 
 
 def _hunter_problems(draft: TemplateDraft, values: dict[str, Any]) -> list[str]:

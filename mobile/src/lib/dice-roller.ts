@@ -91,7 +91,7 @@ export type DieGroup = {
 };
 export type RollTone = "neutral" | "success" | "fail" | "crit" | "messy" | "bestial";
 export type RollSummary = { tone: RollTone; headline: string; detail: string; announce: string };
-export type RollContext = { mode: "expression" | "v5" | "sotdl" | "hunter"; hunger?: number; difficulty?: number };
+export type RollContext = { mode: "expression" | "v5" | "sotdl" | "hunter" | "mm"; hunger?: number; difficulty?: number };
 
 function facesFromLabel(label: string): number | null {
   const match = /^-?\d+d(\d+)$/.exec(label);
@@ -180,6 +180,15 @@ export function summarizeRoll(roll: DiceRoll, ctx: RollContext): RollSummary {
     const headline = critical ? "Crítico" : success ? "Sucesso" : "Falha";
     const detail = `Total ${roll.total} contra ${target}.`;
     return { tone, headline, detail, announce: `${name}${headline}. ${detail}` };
+  }
+  if (ctx.mode === "mm" && roll.mm) {
+    const result = roll.mm;
+    const good = result.kind === "attack" ? result.hit : result.success;
+    const critical = result.kind === "attack" ? result.critical : result.success && result.natural_20;
+    const tone: RollTone = critical ? "crit" : good ? "success" : "fail";
+    const dc = result.kind === "attack" && result.resistance_dc !== null ? ` Salvamento do alvo: CD ${result.resistance_dc}.` : "";
+    const detail = `Total ${roll.total} contra ${result.kind === "attack" ? `defesa ${result.defense}` : `CD ${result.dc}`}.${dc}`;
+    return { tone, headline: result.verdict, detail, announce: `${name}${result.verdict}. ${detail}` };
   }
   if (ctx.mode === "hunter" && roll.hunter) {
     const { success, critical, difficulty, desperationOnes, desperationConsequence } = roll.hunter;

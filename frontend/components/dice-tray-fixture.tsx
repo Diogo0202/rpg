@@ -6,7 +6,10 @@ import { sotdlDice, sotdlFateDice } from "@dice3d/sotdl";
 import { hunterDice } from "@dice3d/hunter";
 import { v5Dice } from "@dice3d/v5";
 import { morkBorgDice } from "@dice3d/mork-borg";
-import { expressionResult, poolResult, sotdlFateResult, sotdlResult } from "@dice3d/result";
+import { mmDice } from "@dice3d/mutantes-malfeitores";
+import { expressionResult, mmResult, poolResult, sotdlFateResult, sotdlResult } from "@dice3d/result";
+import { resolveAttack, resolveCheck, resolveResistance } from "../../shared/rules/mm-rolls";
+import type { MmRollResult } from "../../shared/rules/mm-types";
 import { DiceTrayOverlay, type TrayRoll } from "./dice-tray";
 
 /**
@@ -33,6 +36,10 @@ const morkBorg = (label: string, pairs: Array<[number, number]>, systemKey = "mo
   };
 };
 
+const mm = (label: string, result: MmRollResult) => ({
+  label, requests: mmDice(result), systemKey: "mutantes-malfeitores", summary: `${result.verdict} · d20 ${result.d20}`, result: mmResult(result),
+});
+
 const CASES: Array<{ label: string; requests: TrayRoll["requests"]; summary: string; systemKey?: string; result?: TrayRoll["result"] }> = [
   { label: "1d20", requests: sotdlDice({ d20: 17, boonDice: [], netBoons: 0 }), summary: "d20 17", result: sotdl(17, 0, 0, 0) },
   { label: "1d20 + 2 dádivas", requests: sotdlDice({ d20: 9, boonDice: [2, 5], netBoons: 2 }), summary: "d20 9 · dádivas 2 e 5 (vale 5)", result: sotdl(9, 2, 5, 2, 14) },
@@ -50,6 +57,9 @@ const CASES: Array<{ label: string; requests: TrayRoll["requests"]; summary: str
   morkBorg("MÖRK BORG 12d12", [[12, 1], [12, 2], [12, 3], [12, 4], [12, 5], [12, 6], [12, 7], [12, 8], [12, 9], [12, 10], [12, 11], [12, 12]]),
   morkBorg("MÖRK BORG todos", [[4, 4], [6, 5], [8, 8], [10, 7], [12, 12], [20, 19]]),
   morkBorg("Ferro: d4 · d8 · d12", [[4, 2], [8, 5], [12, 6]], "shadow-demon-lord"),
+  mm("M&M teste com ponto heroico", resolveCheck({ bonus: 8, dc: 20, circumstance: 2, hero_point: true }, 4)),
+  mm("M&M ataque crítico", resolveAttack({ bonus: 10, defense: 22, rank: 8, effect: "damage" }, 20)),
+  mm("M&M resistência falha", resolveResistance({ bonus: 6, rank: 10, effect: "damage", penalty: 2 }, 7)),
 ];
 
 export function DiceTrayFixture() {

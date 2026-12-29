@@ -1,0 +1,5 @@
+.modes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.modes button { min-height: 40px; padding: 8px 14px; border: 1px solid #c9c4b5; background: #f6f1e3; color: #31463b; font: 12px Arial, sans-serif; }
+.modes button[aria-pressed="true"] { border-color: #31463b; background: #31463b; color: white; }
+.advice { display: grid; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
+.advice li { padding: 8px 10px; border-left: 3px solid #a35134; background: #f8eee8; color: #743d2c; font: 12px/1.45 Arial, sans-serif; }

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { DICE_LIMITS, parseDice, randomInt, rollExpression, rollHunter, rollPool, rollSotdl, type DiceTerm } from "./dice";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DICE_LIMITS, parseDice, randomInt, rollExpression, rollHunter, rollMm, rollPool, rollSotdl, type DiceTerm } from "./dice";
 
 describe("parseDice", () => {
   it("returns the real dice/constant union for valid terms", () => {
@@ -101,5 +101,35 @@ describe("rollHunter", () => {
     expect(rollHunter(5, 3, false, 4).terms[1]!.rolls).toHaveLength(0);
     expect(() => rollHunter(31, 0, false, 1)).toThrow();
     expect(() => rollHunter(1, 6, true, 1)).toThrow();
+  });
+});
+
+describe("rollMm", () => {
+  const fix = (face: number) => vi.spyOn(crypto, "getRandomValues").mockImplementation((array) => {
+    (array as Uint32Array)[0] = face - 1;
+    return array;
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("aplica as regras ao d20 sorteado e guarda as parcelas que somam o total", () => {
+    fix(8);
+    const roll = rollMm({ kind: "check", request: { bonus: 5, dc: 15, circumstance: -2, hero_point: true } });
+    expect(roll.mm).toMatchObject({ d20: 8, total: 21, success: true, degrees: 2 });
+    expect(roll.terms[0]!.rolls).toEqual([8]);
+    expect(roll.terms.reduce((sum, term) => sum + term.subtotal, 0)).toBe(21);
+  });
+
+  it("na rotina vale 10, sem dado", () => {
+    fix(20);
+    const roll = rollMm({ kind: "attack", request: { bonus: 7, defense: 17, rank: 6, effect: "damage", routine: true } });
+    expect(roll.mm).toMatchObject({ total: 17, hit: true, critical: false, resistance_dc: 21 });
+    expect(roll.terms.flatMap((term) => term.rolls)).toEqual([]);
+  });
+
+  it("desconta a penalidade no salvamento contra Dano", () => {
+    fix(10);
+    const roll = rollMm({ kind: "resistance", request: { bonus: 4, rank: 5, effect: "damage", penalty: 3 } });
+    expect(roll.mm).toMatchObject({ total: 11, dc: 20, conditions: ["tonto"] });
+    expect(roll.terms.reduce((sum, term) => sum + term.subtotal, 0)).toBe(11);
   });
 });

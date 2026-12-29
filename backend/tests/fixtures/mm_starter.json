@@ -1,0 +1,2947 @@
+{
+  "name": "Mutantes & Malfeitores 3ª edição",
+  "version": 1,
+  "fields": [
+    {
+      "id": "sistema",
+      "label": "Sistema",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "other"
+    },
+    {
+      "id": "ativo_na_sessao",
+      "label": "Ativo na sessão",
+      "kind": "checkbox",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "other"
+    },
+    {
+      "id": "nome",
+      "label": "Nome",
+      "kind": "text",
+      "required": true,
+      "options": [],
+      "expression": null,
+      "creation_step": "identity",
+      "character_name": true
+    },
+    {
+      "id": "identidade",
+      "label": "Identidade",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "identity"
+    },
+    {
+      "id": "grupo",
+      "label": "Grupo",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "identity"
+    },
+    {
+      "id": "base_operacoes",
+      "label": "Base de operações",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "identity"
+    },
+    {
+      "id": "np_inicial",
+      "label": "Nível de poder inicial",
+      "kind": "number",
+      "required": true,
+      "options": [],
+      "expression": null,
+      "min": 1,
+      "max": 20,
+      "creation_step": "identity"
+    },
+    {
+      "id": "nivel_poder",
+      "label": "Nível de poder",
+      "kind": "number",
+      "required": true,
+      "options": [],
+      "expression": null,
+      "min": 1,
+      "max": 30,
+      "creation_step": "identity"
+    },
+    {
+      "id": "forca",
+      "label": "Força",
+      "kind": "number",
+      "required": true,
+      "options": [],
+      "expression": null,
+      "min": -5,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "aum_forca",
+      "label": "Força (aumento por poder)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "total_forca",
+      "label": "Força total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "forca + aum_forca",
+      "creation_step": "attributes"
+    },
+    {
+      "id": "vigor",
+      "label": "Vigor",
+      "kind": "number",
+      "required": true,
+      "options": [],
+      "expression": null,
+      "min": -5,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "aum_vigor",
+      "label": "Vigor (aumento por poder)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "total_vigor",
+      "label": "Vigor total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "vigor + aum_vigor",
+      "creation_step": "attributes"
+    },
+    {
+      "id": "agilidade",
+      "label": "Agilidade",
+      "kind": "number",
+      "required": true,
+      "options": [],
+      "expression": null,
+      "min": -5,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "aum_agilidade",
+      "label": "Agilidade (aumento por poder)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "total_agilidade",
+      "label": "Agilidade total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "agilidade + aum_agilidade",
+      "creation_step": "attributes"
+    },
+    {
+      "id": "destreza",
+      "label": "Destreza",
+      "kind": "number",
+      "required": true,
+      "options": [],
+      "expression": null,
+      "min": -5,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "aum_destreza",
+      "label": "Destreza (aumento por poder)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "total_destreza",
+      "label": "Destreza total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "destreza + aum_destreza",
+      "creation_step": "attributes"
+    },
+    {
+      "id": "luta",
+      "label": "Luta",
+      "kind": "number",
+      "required": true,
+      "options": [],
+      "expression": null,
+      "min": -5,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "aum_luta",
+      "label": "Luta (aumento por poder)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "total_luta",
+      "label": "Luta total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "luta + aum_luta",
+      "creation_step": "attributes"
+    },
+    {
+      "id": "intelecto",
+      "label": "Intelecto",
+      "kind": "number",
+      "required": true,
+      "options": [],
+      "expression": null,
+      "min": -5,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "aum_intelecto",
+      "label": "Intelecto (aumento por poder)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "total_intelecto",
+      "label": "Intelecto total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "intelecto + aum_intelecto",
+      "creation_step": "attributes"
+    },
+    {
+      "id": "prontidao",
+      "label": "Prontidão",
+      "kind": "number",
+      "required": true,
+      "options": [],
+      "expression": null,
+      "min": -5,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "aum_prontidao",
+      "label": "Prontidão (aumento por poder)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "total_prontidao",
+      "label": "Prontidão total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "prontidao + aum_prontidao",
+      "creation_step": "attributes"
+    },
+    {
+      "id": "presenca",
+      "label": "Presença",
+      "kind": "number",
+      "required": true,
+      "options": [],
+      "expression": null,
+      "min": -5,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "aum_presenca",
+      "label": "Presença (aumento por poder)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "total_presenca",
+      "label": "Presença total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "presenca + aum_presenca",
+      "creation_step": "attributes"
+    },
+    {
+      "id": "esquiva",
+      "label": "Esquiva",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "outros_esquiva",
+      "label": "Esquiva (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "total_esquiva",
+      "label": "Esquiva total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_agilidade + esquiva + outros_esquiva",
+      "creation_step": "resources"
+    },
+    {
+      "id": "aparar",
+      "label": "Aparar",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "outros_aparar",
+      "label": "Aparar (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "total_aparar",
+      "label": "Aparar total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_luta + aparar + outros_aparar",
+      "creation_step": "resources"
+    },
+    {
+      "id": "fortitude",
+      "label": "Fortitude",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "outros_fortitude",
+      "label": "Fortitude (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "total_fortitude",
+      "label": "Fortitude total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_vigor + fortitude + outros_fortitude",
+      "creation_step": "resources"
+    },
+    {
+      "id": "vontade",
+      "label": "Vontade",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "outros_vontade",
+      "label": "Vontade (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "total_vontade",
+      "label": "Vontade total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_prontidao + vontade + outros_vontade",
+      "creation_step": "resources"
+    },
+    {
+      "id": "outros_resistencia",
+      "label": "Resistência (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "total_resistencia",
+      "label": "Resistência total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_vigor + outros_resistencia",
+      "creation_step": "resources"
+    },
+    {
+      "id": "outros_iniciativa",
+      "label": "Iniciativa (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 60,
+      "creation_step": "resources"
+    },
+    {
+      "id": "total_iniciativa",
+      "label": "Iniciativa total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_agilidade + outros_iniciativa",
+      "creation_step": "resources"
+    },
+    {
+      "id": "per_acrobacia",
+      "label": "Acrobacia",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_acrobacia",
+      "label": "Acrobacia (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_acrobacia",
+      "label": "Acrobacia total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_agilidade + per_acrobacia + outros_per_acrobacia",
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_atletismo",
+      "label": "Atletismo",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_atletismo",
+      "label": "Atletismo (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_atletismo",
+      "label": "Atletismo total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_forca + per_atletismo + outros_per_atletismo",
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_enganacao",
+      "label": "Enganação",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_enganacao",
+      "label": "Enganação (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_enganacao",
+      "label": "Enganação total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_presenca + per_enganacao + outros_per_enganacao",
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_furtividade",
+      "label": "Furtividade",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_furtividade",
+      "label": "Furtividade (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_furtividade",
+      "label": "Furtividade total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_agilidade + per_furtividade + outros_per_furtividade",
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_intimidacao",
+      "label": "Intimidação",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_intimidacao",
+      "label": "Intimidação (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_intimidacao",
+      "label": "Intimidação total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_presenca + per_intimidacao + outros_per_intimidacao",
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_intuicao",
+      "label": "Intuição",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_intuicao",
+      "label": "Intuição (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_intuicao",
+      "label": "Intuição total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_prontidao + per_intuicao + outros_per_intuicao",
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_investigacao",
+      "label": "Investigação",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_investigacao",
+      "label": "Investigação (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_investigacao",
+      "label": "Investigação total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_intelecto + per_investigacao + outros_per_investigacao",
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_percepcao",
+      "label": "Percepção",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_percepcao",
+      "label": "Percepção (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_percepcao",
+      "label": "Percepção total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_prontidao + per_percepcao + outros_per_percepcao",
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_persuasao",
+      "label": "Persuasão",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_persuasao",
+      "label": "Persuasão (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_persuasao",
+      "label": "Persuasão total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_presenca + per_persuasao + outros_per_persuasao",
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_prestidigitacao",
+      "label": "Prestidigitação",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_prestidigitacao",
+      "label": "Prestidigitação (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_prestidigitacao",
+      "label": "Prestidigitação total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_destreza + per_prestidigitacao + outros_per_prestidigitacao",
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_tecnologia",
+      "label": "Tecnologia",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_tecnologia",
+      "label": "Tecnologia (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_tecnologia",
+      "label": "Tecnologia total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_intelecto + per_tecnologia + outros_per_tecnologia",
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_tratamento",
+      "label": "Tratamento",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_tratamento",
+      "label": "Tratamento (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_tratamento",
+      "label": "Tratamento total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_intelecto + per_tratamento + outros_per_tratamento",
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_veiculos",
+      "label": "Veículos",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_veiculos",
+      "label": "Veículos (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_veiculos",
+      "label": "Veículos total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_destreza + per_veiculos + outros_per_veiculos",
+      "creation_step": "skills"
+    },
+    {
+      "id": "nome_corpo_1",
+      "label": "Combate corpo a corpo 1: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_corpo_1",
+      "label": "Combate corpo a corpo 1",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_corpo_1",
+      "label": "Combate corpo a corpo 1 (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_corpo_1",
+      "label": "Combate corpo a corpo 1 total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_luta + per_corpo_1 + outros_per_corpo_1",
+      "creation_step": "skills"
+    },
+    {
+      "id": "nome_corpo_2",
+      "label": "Combate corpo a corpo 2: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_corpo_2",
+      "label": "Combate corpo a corpo 2",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_corpo_2",
+      "label": "Combate corpo a corpo 2 (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_corpo_2",
+      "label": "Combate corpo a corpo 2 total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_luta + per_corpo_2 + outros_per_corpo_2",
+      "creation_step": "skills"
+    },
+    {
+      "id": "nome_corpo_3",
+      "label": "Combate corpo a corpo 3: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_corpo_3",
+      "label": "Combate corpo a corpo 3",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_corpo_3",
+      "label": "Combate corpo a corpo 3 (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_corpo_3",
+      "label": "Combate corpo a corpo 3 total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_luta + per_corpo_3 + outros_per_corpo_3",
+      "creation_step": "skills"
+    },
+    {
+      "id": "nome_distancia_1",
+      "label": "Combate à distância 1: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_distancia_1",
+      "label": "Combate à distância 1",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_distancia_1",
+      "label": "Combate à distância 1 (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_distancia_1",
+      "label": "Combate à distância 1 total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_destreza + per_distancia_1 + outros_per_distancia_1",
+      "creation_step": "skills"
+    },
+    {
+      "id": "nome_distancia_2",
+      "label": "Combate à distância 2: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_distancia_2",
+      "label": "Combate à distância 2",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_distancia_2",
+      "label": "Combate à distância 2 (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_distancia_2",
+      "label": "Combate à distância 2 total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_destreza + per_distancia_2 + outros_per_distancia_2",
+      "creation_step": "skills"
+    },
+    {
+      "id": "nome_distancia_3",
+      "label": "Combate à distância 3: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_distancia_3",
+      "label": "Combate à distância 3",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_distancia_3",
+      "label": "Combate à distância 3 (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_distancia_3",
+      "label": "Combate à distância 3 total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_destreza + per_distancia_3 + outros_per_distancia_3",
+      "creation_step": "skills"
+    },
+    {
+      "id": "nome_distancia_4",
+      "label": "Combate à distância 4: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_distancia_4",
+      "label": "Combate à distância 4",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_distancia_4",
+      "label": "Combate à distância 4 (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_distancia_4",
+      "label": "Combate à distância 4 total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_destreza + per_distancia_4 + outros_per_distancia_4",
+      "creation_step": "skills"
+    },
+    {
+      "id": "nome_especialidade_1",
+      "label": "Especialidade 1: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_especialidade_1",
+      "label": "Especialidade 1",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_especialidade_1",
+      "label": "Especialidade 1 (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_especialidade_1",
+      "label": "Especialidade 1 total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_intelecto + per_especialidade_1 + outros_per_especialidade_1",
+      "creation_step": "skills"
+    },
+    {
+      "id": "nome_especialidade_2",
+      "label": "Especialidade 2: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_especialidade_2",
+      "label": "Especialidade 2",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_especialidade_2",
+      "label": "Especialidade 2 (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_especialidade_2",
+      "label": "Especialidade 2 total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_intelecto + per_especialidade_2 + outros_per_especialidade_2",
+      "creation_step": "skills"
+    },
+    {
+      "id": "nome_especialidade_3",
+      "label": "Especialidade 3: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_especialidade_3",
+      "label": "Especialidade 3",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_especialidade_3",
+      "label": "Especialidade 3 (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_especialidade_3",
+      "label": "Especialidade 3 total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_intelecto + per_especialidade_3 + outros_per_especialidade_3",
+      "creation_step": "skills"
+    },
+    {
+      "id": "nome_especialidade_4",
+      "label": "Especialidade 4: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "skills"
+    },
+    {
+      "id": "per_especialidade_4",
+      "label": "Especialidade 4",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "skills"
+    },
+    {
+      "id": "outros_per_especialidade_4",
+      "label": "Especialidade 4 (outros)",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 40,
+      "creation_step": "skills"
+    },
+    {
+      "id": "total_per_especialidade_4",
+      "label": "Especialidade 4 total",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "total_intelecto + per_especialidade_4 + outros_per_especialidade_4",
+      "creation_step": "skills"
+    },
+    {
+      "id": "ataque_1_nome",
+      "label": "Ataque 1: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "resources"
+    },
+    {
+      "id": "ataque_1_bonus",
+      "label": "Ataque 1: bônus",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 60,
+      "creation_step": "resources"
+    },
+    {
+      "id": "ataque_1_efeito",
+      "label": "Ataque 1: efeito",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "ataque_2_nome",
+      "label": "Ataque 2: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "resources"
+    },
+    {
+      "id": "ataque_2_bonus",
+      "label": "Ataque 2: bônus",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 60,
+      "creation_step": "resources"
+    },
+    {
+      "id": "ataque_2_efeito",
+      "label": "Ataque 2: efeito",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "ataque_3_nome",
+      "label": "Ataque 3: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "resources"
+    },
+    {
+      "id": "ataque_3_bonus",
+      "label": "Ataque 3: bônus",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 60,
+      "creation_step": "resources"
+    },
+    {
+      "id": "ataque_3_efeito",
+      "label": "Ataque 3: efeito",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "ataque_4_nome",
+      "label": "Ataque 4: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "resources"
+    },
+    {
+      "id": "ataque_4_bonus",
+      "label": "Ataque 4: bônus",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": -20,
+      "max": 60,
+      "creation_step": "resources"
+    },
+    {
+      "id": "ataque_4_efeito",
+      "label": "Ataque 4: efeito",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "efeito_1_nome",
+      "label": "Efeito sem teste 1: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "resources"
+    },
+    {
+      "id": "efeito_1_graduacao",
+      "label": "Efeito sem teste 1: graduação",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "efeito_2_nome",
+      "label": "Efeito sem teste 2: nome",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "resources"
+    },
+    {
+      "id": "efeito_2_graduacao",
+      "label": "Efeito sem teste 2: graduação",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 40,
+      "creation_step": "resources"
+    },
+    {
+      "id": "vantagens",
+      "label": "Vantagens",
+      "kind": "collection",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "max_length": 300,
+      "creation_step": "traits"
+    },
+    {
+      "id": "poderes",
+      "label": "Poderes",
+      "kind": "collection",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "max_length": 300,
+      "creation_step": "traits"
+    },
+    {
+      "id": "equipamento",
+      "label": "Equipamento",
+      "kind": "collection",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "traits"
+    },
+    {
+      "id": "complicacoes",
+      "label": "Complicações",
+      "kind": "collection",
+      "required": true,
+      "options": [],
+      "expression": null,
+      "creation_step": "story"
+    },
+    {
+      "id": "condicoes",
+      "label": "Condições",
+      "kind": "collection",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "resources"
+    },
+    {
+      "id": "dano_penalidade",
+      "label": "Penalidade de dano",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 50,
+      "creation_step": "resources"
+    },
+    {
+      "id": "pontos_heroicos",
+      "label": "Pontos heroicos",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 99,
+      "creation_step": "resources"
+    },
+    {
+      "id": "motivacao",
+      "label": "Motivação",
+      "kind": "text",
+      "required": true,
+      "options": [],
+      "expression": null,
+      "creation_step": "story"
+    },
+    {
+      "id": "aparencia",
+      "label": "Aparência",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "story"
+    },
+    {
+      "id": "historia",
+      "label": "História",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "story"
+    },
+    {
+      "id": "notas",
+      "label": "Notas",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "creation_step": "story"
+    },
+    {
+      "id": "pp_habilidades",
+      "label": "Pontos de poder em habilidades",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "2 * (forca + vigor + agilidade + destreza + luta + intelecto + prontidao + presenca)",
+      "creation_step": "attributes"
+    },
+    {
+      "id": "pp_defesas",
+      "label": "Pontos de poder em defesas",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "esquiva + aparar + fortitude + vontade",
+      "creation_step": "resources"
+    },
+    {
+      "id": "pp_pericias_a",
+      "label": "Graduações de perícia (parcial 1)",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "per_acrobacia + per_atletismo + per_enganacao + per_furtividade + per_intimidacao + per_intuicao + per_investigacao",
+      "creation_step": "skills"
+    },
+    {
+      "id": "pp_pericias_b",
+      "label": "Graduações de perícia (parcial 2)",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "per_percepcao + per_persuasao + per_prestidigitacao + per_tecnologia + per_tratamento + per_veiculos + per_corpo_1",
+      "creation_step": "skills"
+    },
+    {
+      "id": "pp_pericias_c",
+      "label": "Graduações de perícia (parcial 3)",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "per_corpo_2 + per_corpo_3 + per_distancia_1 + per_distancia_2 + per_distancia_3 + per_distancia_4 + per_especialidade_1",
+      "creation_step": "skills"
+    },
+    {
+      "id": "pp_pericias_d",
+      "label": "Graduações de perícia (parcial 4)",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "per_especialidade_2 + per_especialidade_3 + per_especialidade_4",
+      "creation_step": "skills"
+    },
+    {
+      "id": "pp_pericias",
+      "label": "Pontos de poder em perícias",
+      "kind": "formula",
+      "required": false,
+      "options": [],
+      "expression": "(pp_pericias_a + pp_pericias_b + pp_pericias_c + pp_pericias_d) / 2",
+      "creation_step": "skills"
+    },
+    {
+      "id": "experiencia",
+      "label": "Pontos de poder ganhos",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 9999,
+      "creation_step": "resources"
+    }
+  ],
+  "experience_field": "experiencia",
+  "meta_currencies": [
+    {
+      "id": "pontos_heroicos",
+      "label": "Pontos heroicos",
+      "field": "pontos_heroicos",
+      "mode": "pool"
+    }
+  ],
+  "creation_rules": [
+    {
+      "type": "linear_limits",
+      "id": "pp_orcamento",
+      "label": "Orçamento de pontos de poder",
+      "fields": [
+        "forca",
+        "vigor",
+        "agilidade",
+        "destreza",
+        "luta",
+        "intelecto",
+        "prontidao",
+        "presenca",
+        "per_acrobacia",
+        "per_atletismo",
+        "per_enganacao",
+        "per_furtividade",
+        "per_intimidacao",
+        "per_intuicao",
+        "per_investigacao",
+        "per_percepcao",
+        "per_persuasao",
+        "per_prestidigitacao",
+        "per_tecnologia",
+        "per_tratamento",
+        "per_veiculos",
+        "per_corpo_1",
+        "per_corpo_2",
+        "per_corpo_3",
+        "per_distancia_1",
+        "per_distancia_2",
+        "per_distancia_3",
+        "per_distancia_4",
+        "per_especialidade_1",
+        "per_especialidade_2",
+        "per_especialidade_3",
+        "per_especialidade_4",
+        "esquiva",
+        "aparar",
+        "fortitude",
+        "vontade",
+        "np_inicial",
+        "nivel_poder"
+      ],
+      "checks": [
+        {
+          "id": "total",
+          "label": "Total de pontos de poder (contado em meios pontos)",
+          "relation": "equal",
+          "constant": 0,
+          "terms": [
+            {
+              "weight": 4,
+              "field": "forca"
+            },
+            {
+              "weight": 4,
+              "field": "vigor"
+            },
+            {
+              "weight": 4,
+              "field": "agilidade"
+            },
+            {
+              "weight": 4,
+              "field": "destreza"
+            },
+            {
+              "weight": 4,
+              "field": "luta"
+            },
+            {
+              "weight": 4,
+              "field": "intelecto"
+            },
+            {
+              "weight": 4,
+              "field": "prontidao"
+            },
+            {
+              "weight": 4,
+              "field": "presenca"
+            },
+            {
+              "weight": 1,
+              "field": "per_acrobacia"
+            },
+            {
+              "weight": 1,
+              "field": "per_atletismo"
+            },
+            {
+              "weight": 1,
+              "field": "per_enganacao"
+            },
+            {
+              "weight": 1,
+              "field": "per_furtividade"
+            },
+            {
+              "weight": 1,
+              "field": "per_intimidacao"
+            },
+            {
+              "weight": 1,
+              "field": "per_intuicao"
+            },
+            {
+              "weight": 1,
+              "field": "per_investigacao"
+            },
+            {
+              "weight": 1,
+              "field": "per_percepcao"
+            },
+            {
+              "weight": 1,
+              "field": "per_persuasao"
+            },
+            {
+              "weight": 1,
+              "field": "per_prestidigitacao"
+            },
+            {
+              "weight": 1,
+              "field": "per_tecnologia"
+            },
+            {
+              "weight": 1,
+              "field": "per_tratamento"
+            },
+            {
+              "weight": 1,
+              "field": "per_veiculos"
+            },
+            {
+              "weight": 1,
+              "field": "per_corpo_1"
+            },
+            {
+              "weight": 1,
+              "field": "per_corpo_2"
+            },
+            {
+              "weight": 1,
+              "field": "per_corpo_3"
+            },
+            {
+              "weight": 1,
+              "field": "per_distancia_1"
+            },
+            {
+              "weight": 1,
+              "field": "per_distancia_2"
+            },
+            {
+              "weight": 1,
+              "field": "per_distancia_3"
+            },
+            {
+              "weight": 1,
+              "field": "per_distancia_4"
+            },
+            {
+              "weight": 1,
+              "field": "per_especialidade_1"
+            },
+            {
+              "weight": 1,
+              "field": "per_especialidade_2"
+            },
+            {
+              "weight": 1,
+              "field": "per_especialidade_3"
+            },
+            {
+              "weight": 1,
+              "field": "per_especialidade_4"
+            },
+            {
+              "weight": 2,
+              "field": "esquiva"
+            },
+            {
+              "weight": 2,
+              "field": "aparar"
+            },
+            {
+              "weight": 2,
+              "field": "fortitude"
+            },
+            {
+              "weight": 2,
+              "field": "vontade"
+            },
+            {
+              "weight": 2,
+              "collection": "vantagens"
+            },
+            {
+              "weight": 2,
+              "collection": "poderes"
+            },
+            {
+              "weight": -30,
+              "field": "np_inicial"
+            }
+          ]
+        },
+        {
+          "id": "np",
+          "label": "Nível de poder igual ao inicial",
+          "relation": "equal",
+          "constant": 0,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "nivel_poder"
+            },
+            {
+              "weight": -1,
+              "field": "np_inicial"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "linear_limits",
+      "id": "np_pericias",
+      "label": "Limite de perícia",
+      "fields": [
+        "agilidade",
+        "aum_agilidade",
+        "per_acrobacia",
+        "outros_per_acrobacia",
+        "nivel_poder",
+        "forca",
+        "aum_forca",
+        "per_atletismo",
+        "outros_per_atletismo",
+        "presenca",
+        "aum_presenca",
+        "per_enganacao",
+        "outros_per_enganacao",
+        "per_furtividade",
+        "outros_per_furtividade",
+        "per_intimidacao",
+        "outros_per_intimidacao",
+        "prontidao",
+        "aum_prontidao",
+        "per_intuicao",
+        "outros_per_intuicao",
+        "intelecto",
+        "aum_intelecto",
+        "per_investigacao",
+        "outros_per_investigacao",
+        "per_percepcao",
+        "outros_per_percepcao",
+        "per_persuasao",
+        "outros_per_persuasao",
+        "destreza",
+        "aum_destreza",
+        "per_prestidigitacao",
+        "outros_per_prestidigitacao",
+        "per_tecnologia",
+        "outros_per_tecnologia",
+        "per_tratamento",
+        "outros_per_tratamento",
+        "per_veiculos",
+        "outros_per_veiculos",
+        "luta",
+        "aum_luta",
+        "per_corpo_1",
+        "outros_per_corpo_1",
+        "per_corpo_2",
+        "outros_per_corpo_2",
+        "per_corpo_3",
+        "outros_per_corpo_3",
+        "per_distancia_1",
+        "outros_per_distancia_1",
+        "per_distancia_2",
+        "outros_per_distancia_2",
+        "per_distancia_3",
+        "outros_per_distancia_3",
+        "per_distancia_4",
+        "outros_per_distancia_4",
+        "per_especialidade_1",
+        "outros_per_especialidade_1",
+        "per_especialidade_2",
+        "outros_per_especialidade_2",
+        "per_especialidade_3",
+        "outros_per_especialidade_3",
+        "per_especialidade_4",
+        "outros_per_especialidade_4"
+      ],
+      "checks": [
+        {
+          "id": "acrobacia",
+          "label": "Acrobacia",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "agilidade"
+            },
+            {
+              "weight": 1,
+              "field": "aum_agilidade"
+            },
+            {
+              "weight": 1,
+              "field": "per_acrobacia"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_acrobacia"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "atletismo",
+          "label": "Atletismo",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "forca"
+            },
+            {
+              "weight": 1,
+              "field": "aum_forca"
+            },
+            {
+              "weight": 1,
+              "field": "per_atletismo"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_atletismo"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "enganacao",
+          "label": "Enganação",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "presenca"
+            },
+            {
+              "weight": 1,
+              "field": "aum_presenca"
+            },
+            {
+              "weight": 1,
+              "field": "per_enganacao"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_enganacao"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "furtividade",
+          "label": "Furtividade",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "agilidade"
+            },
+            {
+              "weight": 1,
+              "field": "aum_agilidade"
+            },
+            {
+              "weight": 1,
+              "field": "per_furtividade"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_furtividade"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "intimidacao",
+          "label": "Intimidação",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "presenca"
+            },
+            {
+              "weight": 1,
+              "field": "aum_presenca"
+            },
+            {
+              "weight": 1,
+              "field": "per_intimidacao"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_intimidacao"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "intuicao",
+          "label": "Intuição",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "prontidao"
+            },
+            {
+              "weight": 1,
+              "field": "aum_prontidao"
+            },
+            {
+              "weight": 1,
+              "field": "per_intuicao"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_intuicao"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "investigacao",
+          "label": "Investigação",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "aum_intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "per_investigacao"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_investigacao"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "percepcao",
+          "label": "Percepção",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "prontidao"
+            },
+            {
+              "weight": 1,
+              "field": "aum_prontidao"
+            },
+            {
+              "weight": 1,
+              "field": "per_percepcao"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_percepcao"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "persuasao",
+          "label": "Persuasão",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "presenca"
+            },
+            {
+              "weight": 1,
+              "field": "aum_presenca"
+            },
+            {
+              "weight": 1,
+              "field": "per_persuasao"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_persuasao"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "prestidigitacao",
+          "label": "Prestidigitação",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "destreza"
+            },
+            {
+              "weight": 1,
+              "field": "aum_destreza"
+            },
+            {
+              "weight": 1,
+              "field": "per_prestidigitacao"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_prestidigitacao"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "tecnologia",
+          "label": "Tecnologia",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "aum_intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "per_tecnologia"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_tecnologia"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "tratamento",
+          "label": "Tratamento",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "aum_intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "per_tratamento"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_tratamento"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "veiculos",
+          "label": "Veículos",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "destreza"
+            },
+            {
+              "weight": 1,
+              "field": "aum_destreza"
+            },
+            {
+              "weight": 1,
+              "field": "per_veiculos"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_veiculos"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "corpo_1",
+          "label": "Combate corpo a corpo 1",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "luta"
+            },
+            {
+              "weight": 1,
+              "field": "aum_luta"
+            },
+            {
+              "weight": 1,
+              "field": "per_corpo_1"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_corpo_1"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "corpo_2",
+          "label": "Combate corpo a corpo 2",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "luta"
+            },
+            {
+              "weight": 1,
+              "field": "aum_luta"
+            },
+            {
+              "weight": 1,
+              "field": "per_corpo_2"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_corpo_2"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "corpo_3",
+          "label": "Combate corpo a corpo 3",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "luta"
+            },
+            {
+              "weight": 1,
+              "field": "aum_luta"
+            },
+            {
+              "weight": 1,
+              "field": "per_corpo_3"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_corpo_3"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "distancia_1",
+          "label": "Combate à distância 1",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "destreza"
+            },
+            {
+              "weight": 1,
+              "field": "aum_destreza"
+            },
+            {
+              "weight": 1,
+              "field": "per_distancia_1"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_distancia_1"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "distancia_2",
+          "label": "Combate à distância 2",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "destreza"
+            },
+            {
+              "weight": 1,
+              "field": "aum_destreza"
+            },
+            {
+              "weight": 1,
+              "field": "per_distancia_2"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_distancia_2"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "distancia_3",
+          "label": "Combate à distância 3",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "destreza"
+            },
+            {
+              "weight": 1,
+              "field": "aum_destreza"
+            },
+            {
+              "weight": 1,
+              "field": "per_distancia_3"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_distancia_3"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "distancia_4",
+          "label": "Combate à distância 4",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "destreza"
+            },
+            {
+              "weight": 1,
+              "field": "aum_destreza"
+            },
+            {
+              "weight": 1,
+              "field": "per_distancia_4"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_distancia_4"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "especialidade_1",
+          "label": "Especialidade 1",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "aum_intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "per_especialidade_1"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_especialidade_1"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "especialidade_2",
+          "label": "Especialidade 2",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "aum_intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "per_especialidade_2"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_especialidade_2"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "especialidade_3",
+          "label": "Especialidade 3",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "aum_intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "per_especialidade_3"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_especialidade_3"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "especialidade_4",
+          "label": "Especialidade 4",
+          "relation": "max",
+          "constant": 10,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "aum_intelecto"
+            },
+            {
+              "weight": 1,
+              "field": "per_especialidade_4"
+            },
+            {
+              "weight": 1,
+              "field": "outros_per_especialidade_4"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "linear_limits",
+      "id": "np_defesas",
+      "label": "Limites de defesa",
+      "fields": [
+        "agilidade",
+        "aum_agilidade",
+        "esquiva",
+        "outros_esquiva",
+        "vigor",
+        "aum_vigor",
+        "outros_resistencia",
+        "nivel_poder",
+        "luta",
+        "aum_luta",
+        "aparar",
+        "outros_aparar",
+        "fortitude",
+        "outros_fortitude",
+        "prontidao",
+        "aum_prontidao",
+        "vontade",
+        "outros_vontade"
+      ],
+      "checks": [
+        {
+          "id": "esquiva_resistencia",
+          "label": "Esquiva + Resistência",
+          "relation": "max",
+          "constant": 0,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "agilidade"
+            },
+            {
+              "weight": 1,
+              "field": "aum_agilidade"
+            },
+            {
+              "weight": 1,
+              "field": "esquiva"
+            },
+            {
+              "weight": 1,
+              "field": "outros_esquiva"
+            },
+            {
+              "weight": 1,
+              "field": "vigor"
+            },
+            {
+              "weight": 1,
+              "field": "aum_vigor"
+            },
+            {
+              "weight": 1,
+              "field": "outros_resistencia"
+            },
+            {
+              "weight": -2,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "aparar_resistencia",
+          "label": "Aparar + Resistência",
+          "relation": "max",
+          "constant": 0,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "luta"
+            },
+            {
+              "weight": 1,
+              "field": "aum_luta"
+            },
+            {
+              "weight": 1,
+              "field": "aparar"
+            },
+            {
+              "weight": 1,
+              "field": "outros_aparar"
+            },
+            {
+              "weight": 1,
+              "field": "vigor"
+            },
+            {
+              "weight": 1,
+              "field": "aum_vigor"
+            },
+            {
+              "weight": 1,
+              "field": "outros_resistencia"
+            },
+            {
+              "weight": -2,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "fortitude_vontade",
+          "label": "Fortitude + Vontade",
+          "relation": "max",
+          "constant": 0,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "vigor"
+            },
+            {
+              "weight": 1,
+              "field": "aum_vigor"
+            },
+            {
+              "weight": 1,
+              "field": "fortitude"
+            },
+            {
+              "weight": 1,
+              "field": "outros_fortitude"
+            },
+            {
+              "weight": 1,
+              "field": "prontidao"
+            },
+            {
+              "weight": 1,
+              "field": "aum_prontidao"
+            },
+            {
+              "weight": 1,
+              "field": "vontade"
+            },
+            {
+              "weight": 1,
+              "field": "outros_vontade"
+            },
+            {
+              "weight": -2,
+              "field": "nivel_poder"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "linear_limits",
+      "id": "np_ataques",
+      "label": "Limites de ataque e efeito",
+      "fields": [
+        "ataque_1_bonus",
+        "ataque_1_efeito",
+        "nivel_poder",
+        "ataque_2_bonus",
+        "ataque_2_efeito",
+        "ataque_3_bonus",
+        "ataque_3_efeito",
+        "ataque_4_bonus",
+        "ataque_4_efeito",
+        "efeito_1_graduacao",
+        "efeito_2_graduacao"
+      ],
+      "checks": [
+        {
+          "id": "ataque_1",
+          "label": "Ataque 1",
+          "relation": "max",
+          "constant": 0,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "ataque_1_bonus"
+            },
+            {
+              "weight": 1,
+              "field": "ataque_1_efeito"
+            },
+            {
+              "weight": -2,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "ataque_2",
+          "label": "Ataque 2",
+          "relation": "max",
+          "constant": 0,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "ataque_2_bonus"
+            },
+            {
+              "weight": 1,
+              "field": "ataque_2_efeito"
+            },
+            {
+              "weight": -2,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "ataque_3",
+          "label": "Ataque 3",
+          "relation": "max",
+          "constant": 0,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "ataque_3_bonus"
+            },
+            {
+              "weight": 1,
+              "field": "ataque_3_efeito"
+            },
+            {
+              "weight": -2,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "ataque_4",
+          "label": "Ataque 4",
+          "relation": "max",
+          "constant": 0,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "ataque_4_bonus"
+            },
+            {
+              "weight": 1,
+              "field": "ataque_4_efeito"
+            },
+            {
+              "weight": -2,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "efeito_1",
+          "label": "Efeito sem teste 1",
+          "relation": "max",
+          "constant": 0,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "efeito_1_graduacao"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        },
+        {
+          "id": "efeito_2",
+          "label": "Efeito sem teste 2",
+          "relation": "max",
+          "constant": 0,
+          "terms": [
+            {
+              "weight": 1,
+              "field": "efeito_2_graduacao"
+            },
+            {
+              "weight": -1,
+              "field": "nivel_poder"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "system_key": "mutantes-malfeitores"
+}

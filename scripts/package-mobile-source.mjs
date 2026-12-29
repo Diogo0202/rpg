@@ -11,7 +11,7 @@ const sources = [
   ...["types", "merge", "store", "engine", "transport", "index"].map((name) => `mobile/src/lib/mobile-sync/${name}.ts`),
   // system-starters imports the per-system creation data files, so they travel with it.
   // Web and mobile import the same rules from shared/rules.
-  ...["sheet-template", "sheet-creation", "system-starters", "hunter-creation-data", "v3-creation-data", "v5-creation-data", "sotdl-creation-data", "step-help"].map((name) => `shared/rules/${name}.ts`),
+  ...["sheet-template", "sheet-creation", "system-starters", "hunter-creation-data", "v3-creation-data", "v5-creation-data", "sotdl-creation-data", "step-help", "mm-creation-data", "mm-types", "mm-advance", "mm-rolls", "linear-limits", "collection-editors", "mm-power-data", "mm-powers", "mm-advantages-data", "mm-conditions", "creation-grants", "creation-checks", "priority-points"].map((name) => `shared/rules/${name}.ts`),
   "frontend/lib/sheet-backup.ts",
 ];
 const manifest = [];

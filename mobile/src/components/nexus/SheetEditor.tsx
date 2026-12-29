@@ -4,6 +4,8 @@ import { Download, Save } from "lucide-react";
 import { toast } from "sonner";
 import { computeFormulas, downloadJson, exportSheet, focusSheetError, prepareSheetValues, slug, templateFor, type InventoryData, type SheetData } from "@/lib/nexus/sheets";
 import { characterNameField, reconcileDependentValues } from "../../../../shared/rules/sheet-creation.ts";
+import { mmAdvanceProblem } from "../../../../shared/rules/mm-advance.ts";
+import { MM_SYSTEM_KEY } from "../../../../shared/rules/mm-types.ts";
 import type { FieldValue } from "../../../../shared/rules/sheet-template.ts";
 import { useNexus, type Entity } from "@/lib/nexus/store";
 import { FieldInput } from "./FieldInput";
@@ -37,6 +39,8 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
         else delete result.values[XP_FIELD];
       }
       try {
+        const refusal = template.system_key === MM_SYSTEM_KEY ? mmAdvanceProblem(template, sheet.data.values, result.values) : null;
+        if (refusal) throw new Error(refusal);
         await update("character_sheets", sheet.id, [{ path: ["name"], value: result.name }, { path: ["values"], value: result.values }]);
         setValues(result.values); setName(result.name); toast.success("Ficha salva neste aparelho.");
       } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível salvar."); }
