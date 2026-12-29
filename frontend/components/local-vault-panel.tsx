@@ -14,6 +14,7 @@ import {
   mechanicallyEquivalentFields,
   MAX_VAULT_DOCUMENTS,
   parseBackupText,
+  toBackupFields,
   validateBackup,
   type SheetBackup,
 } from "../lib/sheet-backup";
@@ -60,11 +61,9 @@ function downloadJson(name: string, value: unknown): void {
 
 function makeRemoteBackup(sheet: RemoteSheet, template: RemoteTemplate, inventory: RemoteInventory[]): SheetBackup {
   const rawTemplate = template.schema as { fields?: unknown } | null;
-  const fields = Array.isArray(rawTemplate?.fields) ? rawTemplate.fields.map((field) => {
-    if (!field || typeof field !== "object") return field;
-    const row = field as Record<string, unknown>;
-    return { id: row.id, label: row.label, kind: row.kind, required: row.required, options: row.options ?? [], expression: row.expression ?? null, ...(row.depends_on ? { depends_on: row.depends_on } : {}) };
-  }) : rawTemplate?.fields;
+  const fields = Array.isArray(rawTemplate?.fields)
+    ? rawTemplate.fields.map((field) => field && typeof field === "object" ? toBackupFields([field])[0] : field)
+    : rawTemplate?.fields;
   const effects = Array.isArray(sheet.effects) ? sheet.effects.map((effect) => {
     if (!effect || typeof effect !== "object") return effect;
     const row = effect as Record<string, unknown>;

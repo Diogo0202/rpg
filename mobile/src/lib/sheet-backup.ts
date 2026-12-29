@@ -15,7 +15,49 @@ export type BackupField = {
   options: string[];
   expression: string | null;
   depends_on?: SelectDependency;
+} & BackupFieldLimits;
+
+/** Field constraints of the approved template. Restoring compares them, so the backup carries them. */
+type BackupFieldLimits = {
+  min?: number | null;
+  max?: number | null;
+  max_length?: number | null;
+  min_items?: number | null;
+  max_items?: number | null;
+  item_options?: string[] | null;
+  paired_with?: string | null;
+  private?: boolean;
 };
+
+const numericLimitKeys = ["min", "max", "max_length", "min_items", "max_items"] as const;
+export const backupLimitKeys = [...numericLimitKeys, "item_options", "paired_with", "private"] as const;
+
+/** Project template fields onto the keys a v1 backup may carry. */
+export function toBackupFields(fields: readonly object[]): BackupField[] {
+  return (fields as readonly Record<string, unknown>[]).map((field) => ({
+    id: field.id, label: field.label, kind: field.kind, required: field.required,
+    options: field.options ?? [], expression: field.expression ?? null,
+    ...(field.depends_on ? { depends_on: field.depends_on } : {}),
+    ...Object.fromEntries(backupLimitKeys.filter((key) => field[key] !== undefined).map((key) => [key, field[key]])),
+  }) as BackupField);
+}
+
+function validateLimits(value: Record<string, unknown>, label: string): BackupFieldLimits {
+  const limits: Record<string, unknown> = {};
+  for (const key of numericLimitKeys) {
+    const limit = value[key];
+    if (limit === undefined) continue;
+    if (limit !== null && (typeof limit !== "number" || !Number.isFinite(limit) || Math.abs(limit) > 1_000_000_000)) throw new Error(`${label}: limite ${key} inválido.`);
+    limits[key] = limit;
+  }
+  if (value.item_options !== undefined) limits.item_options = value.item_options === null ? null : stringArray(value.item_options, `${label}: opções de item`, 500, 160);
+  if (value.paired_with !== undefined) limits.paired_with = value.paired_with === null ? null : boundedString(value.paired_with, `${label}: campo pareado`, 64, 2);
+  if (value.private !== undefined) {
+    if (typeof value.private !== "boolean") throw new Error(`${label}: private deve ser booleano.`);
+    limits.private = value.private;
+  }
+  return limits as BackupFieldLimits;
+}
 
 const presentationOnlyFieldKeys = new Set(["creation_step", "identity_kind", "character_name"]);
 
@@ -94,7 +136,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null;
 }
 
-function assertSafeObjectTree(value: unknown, depth = 0): void {
+export function assertSafeObjectTree(value: unknown, depth = 0): void {
   if (depth > 20) throw new Error("O backup excede a profundidade permitida.");
   if (Array.isArray(value)) {
     if (value.length > 10_000) throw new Error("O backup contém listas grandes demais.");
@@ -128,7 +170,7 @@ function stringArray(value: unknown, label: string, maxItems: number, maxLength:
 function validateField(value: unknown, index: number): BackupField {
   const label = `Campo ${index + 1}`;
   if (!isPlainObject(value)) throw new Error(`${label} deve ser um objeto.`);
-  exactKeys(value, ["id", "label", "kind", "required", "options", "expression", "depends_on"], label);
+  exactKeys(value, ["id", "label", "kind", "required", "options", "expression", "depends_on", ...backupLimitKeys], label);
   const id = boundedString(value.id, `${label}: id`, 64, 2);
   if (!/^[a-z][a-z0-9_]{1,63}$/.test(id)) throw new Error(`${label} tem id inválido.`);
   if (!fieldKinds.has(value.kind as BackupField["kind"])) throw new Error(`${label} tem tipo desconhecido.`);
@@ -147,6 +189,7 @@ function validateField(value: unknown, index: number): BackupField {
     options,
     expression,
     ...(dependency ? { depends_on: dependency } : {}),
+    ...validateLimits(value, label),
   };
 }
 
