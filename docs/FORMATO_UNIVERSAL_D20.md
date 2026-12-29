@@ -1,6 +1,12 @@
 # Formato universal de ficha
 
-Especificação para aceite, versão de rascunho de 29/12/2026. Nada aqui está implementado.
+Decisões do Diogo registradas em 29/12/2026:
+
+- D&D segue só a edição mais recente, o SRD 5.2.1.
+- D&D não limita a uma arma equipada. O personagem equipa o que conseguir segurar.
+- Os dados de cada sistema vão num bloco próprio, sem converter números.
+
+A conferência das regras no PDF oficial do SRD continua sem responsável.
 
 O arquivo leva o que é comum a todo personagem (nome, inventário, efeitos) e um bloco com os dados do sistema. Os números de um sistema nunca são convertidos para outro. Todos os modelos do Nexus exportam. Um programa de D&D 5ª edição aproveita as fichas com `system.id` igual a `dnd5e` e, nas demais, preserva o bloco e avisa.
 
@@ -48,9 +54,32 @@ O backup Nexus v1 não guarda `system_key`. Ao exportar uma ficha da campanha, o
 
 Em `data`, cada chave segue `^[a-z][a-z0-9_]{1,63}$` e cada valor é texto (até 10000), booleano, número entre -1000000 e 1000000 ou lista de até 200 textos de 500.
 
-Para os sistemas do Nexus, `data` leva `resource_cost`, `damage_bonus`, `damage_type`, `protection` e, quando existir, `custom_values`, com os limites atuais do backup. Para `dnd5e`, as chaves reconhecidas são `weight`, `cost_cp`, `damage_dice` (texto como `1d8`), `damage_type` e `armor_class`. Faixas dessas cinco chaves: [falta detalhe real], porque não li a tabela de equipamento do SRD.
+Para os sistemas do Nexus, `data` leva `resource_cost`, `damage_bonus`, `damage_type`, `protection` e, quando existir, `custom_values`, com os limites atuais do backup. Neles continua valendo um equipado por categoria, só `weapon` ou `armor`, porque o banco e o ataque do V5 dependem disso.
 
-A regra atual de "um equipado por categoria" é do Nexus. Uma ficha de D&D com duas armas em uso não cabe nela: ponto para decidir no aceite.
+Para `dnd5e`, as chaves reconhecidas em `data` são:
+
+| Chave | Tipo | Regra |
+| --- | --- | --- |
+| `weight`, `cost_gp` | número | 0 a 1000000 (teto: formato). Peso e custo dos itens do pacote 5.2 |
+| `damage_dice`, `versatile_damage_dice` | texto | como `1d8`; campos `damage` e `versatileDamage` das armas |
+| `damage_type` | texto | `acid`, `bludgeoning`, `cold`, `fire`, `force`, `lightning`, `necrotic`, `piercing`, `poison`, `psychic`, `radiant`, `slashing`, `thunder` ou outro texto |
+| `armor_kind` | texto | `light`, `medium`, `heavy` ou `shield` |
+| `base_ac` | inteiro | 0 a 100 (teto: formato) |
+| `hands_used` | inteiro | 0 a 20 (teto: formato). Mãos ocupadas agora pela linha inteira |
+
+### Mãos e armadura em D&D
+
+`equipped` vale para qualquer item adquirido de `dnd5e`, inclusive uma tocha em `equipment`, sem limite por categoria. Cada item equipado declara `data.hands_used`. O bloco declara `hands`, inteiro de 0 a 20, padrão 2.
+
+- A soma de `hands_used` dos equipados não passa de `hands`.
+- Duas adagas na mesma linha ocupam 2. A quantidade não multiplica o valor.
+- Escudo ocupa mão. Armadura vestida ocupa 0. Arma guardada na bainha fica com `equipped` falso.
+- Arma versátil leva o número de mãos em uso no momento. O pacote 5.2 diz que ela é usada com uma ou duas mãos (`tags.versatile.description`).
+- Arma de duas mãos exige as duas ao atacar (`tags.two-handed.description`). Segurá-la sem atacar pode ocupar 1, por isso o leitor não impõe 2.
+- No máximo uma armadura corporal (`armor_kind` `light`, `medium` ou `heavy`) equipada. O escudo (`shield`) é contado pelas mãos. Este limite é regra do formato; no pacote 5.2 não achei a regra: [falta detalhe real].
+- Limite de escudos por criatura: [falta detalhe real].
+
+Problemas viram aviso, e os dados ficam como estão. Item equipado sem `hands_used` válido é importado, com aviso, e não entra na soma. Item `armor` equipado sem `armor_kind` recebe aviso. Soma acima de `hands` recebe aviso, sem desequipar nada. `hands` fora da faixa recebe aviso e a soma não é conferida.
 
 ## 3. Efeitos comuns
 
@@ -70,18 +99,11 @@ A regra atual de "um equipado por categoria" é do Nexus. Uma ficha de D&D com d
 
 ### Fonte lida
 
-Não li o SRD original. O host `www.dndbeyond.com` está fora da rede desta sessão e não achei o SRD no Drive. Li transcrições de terceiros publicadas no npm, no formato Open Character Format:
+Não li o SRD original. O host `www.dndbeyond.com` está fora da rede desta sessão e não achei o SRD no Drive. Li uma transcrição de terceiros publicada no npm, no formato Open Character Format: `@opencharacter/5e-srd-5.2@0.4.1`, edição declarada SRD 5.2.1, arquivos `dist/release.json`, `dist/i18n/en.json`, `pack.yaml` e `README.md`.
 
-| Pacote | Edição declarada | Arquivo lido |
-| --- | --- | --- |
-| `@opencharacter/5e-srd-5.1@0.4.1` | SRD 5.1 (regras de 2014) | `dist/release.json` |
-| `@opencharacter/5e-srd-5.2@0.4.1` | SRD 5.2.1 (regras de 2024) | `dist/release.json`, `pack.yaml`, `README.md` |
+Abaixo, "campo `x`" significa `rules.fields.x` de `dist/release.json`. O número da seção e da página no SRD está pendente em todas as linhas: [falta detalhe real]. A validação estrita desta seção só entra no código depois que alguém conferir as regras no PDF oficial.
 
-Na tabela abaixo, "campo `x`" significa `rules.fields.x` desses arquivos. O número da seção e da página no SRD está pendente em todas as linhas: [falta detalhe real]. Antes do código, alguém precisa conferir as regras no PDF oficial.
-
-Licença declarada pelos dois pacotes: CC BY 4.0 (`https://creativecommons.org/licenses/by/4.0/legalcode`). Créditos a reproduzir se o conteúdo entrar no app:
-
-> This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+Licença declarada pelo pacote: CC BY 4.0 (`https://creativecommons.org/licenses/by/4.0/legalcode`). Crédito a reproduzir se o conteúdo entrar no app:
 
 > This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
@@ -91,9 +113,10 @@ Limites marcados com "formato" são escolha desta especificação para barrar ar
 
 | Id | Tipo | Faixa | Fonte |
 | --- | --- | --- | --- |
-| `edition` | texto | `srd-5.1` ou `srd-5.2.1` | os dois pacotes |
+| `edition` | texto | só `srd-5.2.1` | edição declarada no pacote |
+| `hands` | inteiro | 0 a 20, padrão 2 | regra do formato (seção 2) |
 | `classes` | lista de `{name, level, subclass}` | 1 a 20 itens; `level` 1 a 20; soma até 20 | campos `level.total` e `xp.nextLevel` (tabela até 20) |
-| `species` | texto | até 120 (formato). Em 5.1 é a raça | conteúdo `species` (5.2) e pasta `races` (5.1) |
+| `species` | texto | até 120 (formato) | conteúdo `species` |
 | `background` | texto | até 120 (formato) | conteúdo `background` |
 | `alignment` | texto | `lawful-good`, `neutral-good`, `chaotic-good`, `lawful-neutral`, `neutral`, `chaotic-neutral`, `lawful-evil`, `neutral-evil`, `chaotic-evil`, `unaligned` | campo `creature.alignment` |
 | `size` | texto | `tiny`, `small`, `medium`, `large`, `huge`, `gargantuan` | campo `creature.size` |
@@ -108,7 +131,7 @@ Limites marcados com "formato" são escolha desta especificação para barrar ar
 | `speed` | inteiro | 0 a 1000 (teto: formato) | campo `combat.speed` |
 | `exhaustion` | inteiro | 0 a 6 | campo `conditions.exhaustion` |
 | `conditions` | lista | `blinded`, `charmed`, `deafened`, `frightened`, `grappled`, `incapacitated`, `invisible`, `paralyzed`, `petrified`, `poisoned`, `prone`, `restrained`, `stunned`, `unconscious` | conteúdo do tipo `condition` |
-| `heroic_inspiration` | booleano | só em 5.2.1 | campo `heroicInspiration`; equivalente em 5.1: [falta detalhe real] |
+| `heroic_inspiration` | booleano | | campo `heroicInspiration` |
 | `spell_slots_used` | lista de 9 inteiros | 0 a 9 cada (teto: formato) | campos `spellSlots.level1..9.used` |
 | `pact_slots_used` | inteiro | 0 a 9 (teto: formato) | campo `pactSlots.used` |
 | `concentrating` | booleano | | campo `concentration.active` |
@@ -168,7 +191,7 @@ O arquivo é entrada não confiável. A ordem de checagem é:
 1. Tamanho do texto antes de interpretar: 1 MiB por documento, 50 MiB por cofre.
 2. JSON válido; profundidade até 20; listas até 10000; chaves `__proto__`, `constructor` e `prototype` recusadas em qualquer nível.
 3. Envelope, itens e efeitos com chaves exatas. Chave desconhecida neles recusa o documento, com o nome da chave na mensagem.
-4. Bloco conhecido: validação estrita da seção 4 ou 5. Valor fora da faixa recusa o campo com aviso; nada é cortado para caber.
+4. Bloco dos sistemas do Nexus: validação estrita do backup (seção 5). Bloco `dnd5e`: nesta etapa, só segurança; a validação estrita da seção 4 espera a conferência do PDF. Nada é cortado para caber.
 
 Textos são exibidos como texto, sem HTML. Endereços dentro do arquivo não são abertos. Identificadores do arquivo (campanha, dono, ficha) não concedem permissão: a gravação segue as regras de acesso da conta que importa.
 
@@ -179,6 +202,7 @@ Textos são exibidos como texto, sem HTML. Endereços dentro do arquivo não sã
 | `format_version` desconhecido | não interpreta, mantém o arquivo original e informa a versão encontrada |
 | `system.id` desconhecido | valida envelope e segurança, mostra nome, inventário e efeitos em leitura, guarda `block` e `data` intactos e avisa |
 | `block_version` maior que o suportado | igual à linha anterior, informando as duas versões |
+| `edition` diferente de `srd-5.2.1` em `dnd5e` | igual à linha de `system.id` desconhecido, informando a edição |
 | modelo ou versão de modelo diferentes dos aprovados | guarda no cofre e recusa a restauração, como hoje |
 
 Guardar intacto significa que uma nova exportação grava o mesmo `system`, o mesmo `block` e o mesmo `data` (igualdade de conteúdo JSON). Um leitor nunca descarta dado em silêncio. Quando não conseguir guardar o bloco, recusa o arquivo.
@@ -205,14 +229,17 @@ Para `dnd5e` falta tudo no app, porque não há starter de D&D. Seriam necessár
   "name": "Brenna Hale",
   "system": { "id": "dnd5e", "block_version": 1 },
   "inventory": [
-    { "name": "Espada longa", "category": "weapon", "quantity": 1, "notes": "", "acquired": true, "equipped": true, "sort_order": 0, "data": { "damage_dice": "1d8", "damage_type": "slashing", "weight": 3 } },
-    { "name": "Corda", "category": "equipment", "quantity": 1, "notes": "15 metros", "acquired": true, "equipped": false, "sort_order": 1, "data": {} }
+    { "name": "Espada longa", "category": "weapon", "quantity": 1, "notes": "", "acquired": true, "equipped": true, "sort_order": 0, "data": { "damage_dice": "1d8", "versatile_damage_dice": "1d10", "damage_type": "slashing", "weight": 3, "hands_used": 1 } },
+    { "name": "Escudo", "category": "armor", "quantity": 1, "notes": "", "acquired": true, "equipped": true, "sort_order": 1, "data": { "armor_kind": "shield", "base_ac": 2, "weight": 6, "hands_used": 1 } },
+    { "name": "Cota de malha", "category": "armor", "quantity": 1, "notes": "", "acquired": true, "equipped": true, "sort_order": 2, "data": { "armor_kind": "heavy", "hands_used": 0 } },
+    { "name": "Corda", "category": "equipment", "quantity": 1, "notes": "15 metros", "acquired": true, "equipped": false, "sort_order": 3, "data": {} }
   ],
   "effects": [
     { "id": "bencao", "label": "Bênção", "delta": 2, "enabled": true, "applies_to_tags": ["salvaguarda"], "exempt_tags": [], "remaining_scenes": 1, "source_note": null }
   ],
   "block": {
     "edition": "srd-5.2.1",
+    "hands": 2,
     "classes": [{ "name": "fighter", "level": 3, "subclass": "champion" }],
     "species": "human",
     "background": "soldier",
@@ -226,7 +253,7 @@ Para `dnd5e` falta tudo no app, porque não há starter de D&D. Seriam necessár
     "hp": { "max": 28, "current": 20, "temporary": 0 },
     "hit_dice_spent": 1,
     "death_saves": { "successes": 0, "failures": 0 },
-    "armor_class": 16,
+    "armor_class": 18,
     "speed": 30,
     "exhaustion": 0,
     "conditions": [],
@@ -285,8 +312,6 @@ Para caber aqui, `template.fields` traz cinco dos 94 campos do starter. Um arqui
 }
 ```
 
-## 10. Para decidir no aceite
+## 10. Pendência
 
-- A regra de um equipado por categoria vale para `dnd5e`?
-- O bloco `dnd5e` aceita as duas edições, como proposto, ou só uma?
-- Quem confere as regras no PDF oficial do SRD antes do código?
+- Conferir as regras da seção 4 e da regra de mãos no PDF oficial do SRD 5.2.1. Sem responsável definido.
