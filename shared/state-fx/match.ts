@@ -75,7 +75,7 @@ const TERMS: Record<ParticleFxId, string> & Partial<Record<SheetFxId, string>> =
 /** Longer phrases that name no state and hide the shorter word inside them. */
 const NOT_A_STATE = "mort@ viv@|mort@s viv@s|(?:ver|detectar|enxergar) (?:o )?(?:invisivel|invisibilidade)";
 /** After one of these, in the same clause, a condition is being denied, resisted or removed. */
-const GUARDS = /(?<![a-z0-9])(?:sem|nao|nunca|imunes?|imunidade|resistentes?|resistencia|resiste|contra|anti|cura|curar|curad[oa]s?|remove|remover|fim|livre|prova|vulneravel|vulnerabilidade|immune|immunity|resistance|resistant|not|cure)(?![a-z0-9])/;
+const GUARDS = /(?<![a-z0-9])(?:sem(?! ar condicionad)|nao|nunca|imunes?|imunidade|resistentes?|resistencia|resiste|contra|anti|cura|curar|curad[oa]s?|remove|remover|fim|livre|prova|vulneravel|vulnerabilidade|immune|immunity|resistance|resistant|not|cure)(?![a-z0-9])/;
 
 const compile = (source: string) => new RegExp(`(?<![a-z0-9])(?:${source.replace(/@/g, "(?:o|a|os|as)")})(?![a-z0-9])`, "g");
 const PATTERNS: ReadonlyArray<readonly [StateFxId | null, RegExp]> = [

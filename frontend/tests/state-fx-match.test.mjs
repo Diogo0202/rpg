@@ -32,7 +32,7 @@ test("reconhece nomes de condições digitados pelo jogador", () => {
     alucinando: ["Alucinando", "Alucinações", "Alucinação", "Hallucinating"],
     infeccionado: ["Infeccionado", "Ferida infeccionada", "Infecção", "Infectada", "Infected"],
     nauseado: ["Vomitando", "Náusea", "Enjoada", "Vômito", "Nauseous"],
-    sufocando: ["Sufocando", "Asfixiada", "Sufocada", "Sem ar", "Afogando", "Suffocating"],
+    sufocando: ["Sufocando", "Asfixiada", "Sufocada", "Sem ar", "Sem ar condicionado e sufocando", "Afogando", "Suffocating"],
     atordoado: ["Atordoada", "Stunned"],
     assustado: ["Assustado", "Medo de fogo", "Pânico", "Frightened"],
     confuso: ["Confusão", "Confused"],
