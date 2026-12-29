@@ -21,7 +21,7 @@ CLIENT_ID = "0123456789abcdef0123456789abcdef"
 CLIENT_SECRET = "spotify-client-secret-value"
 SERVICE_KEY = "service-role-secret"
 SUPABASE = "https://example.supabase.co"
-REDIRECT = "http://localhost:3000/app/spotify/callback"
+REDIRECT = "http://127.0.0.1:3000/app/spotify/callback"
 CAMPAIGN_PATH = "/app/campaign/2e000000-0000-4000-8000-000000000001"
 PLAYLIST = "37i9dQZF1DXcBWIGoYBM5M"
 DEVICE = "a1b2c3d4e5f60718293a4b5c6d7e8f9001122334"
@@ -57,6 +57,7 @@ def _connection(**overrides) -> dict:
         "user_id": USER, "spotify_user_id": "mesa.user", "display_name": "Mesa", "product": "premium",
         "scopes": " ".join(spotify.SCOPES), "access_token": "old-access", "refresh_token": "the-refresh",
         "expires_at": _iso(timedelta(hours=1)), "created_at": _iso(timedelta(days=-1)),
+        "updated_at": "2026-12-01T00:00:00+00:00",
     }
     row.update(overrides)
     return row
@@ -163,6 +164,12 @@ def test_redirect_uri_must_be_https_callback(monkeypatch, configured, uri) -> No
     assert spotify.spotify_enabled() is expected
 
 
+def test_redirect_uri_refuses_localhost(monkeypatch, configured) -> None:
+    # O painel do Spotify não aceita "localhost"; só o IP de loopback com porta.
+    monkeypatch.setenv("SPOTIFY_REDIRECT_URI", "http://localhost:3000/app/spotify/callback")
+    assert spotify.spotify_enabled() is False
+
+
 def test_authorize_stores_only_the_state_hash(monkeypatch, configured) -> None:
     backend = FakeBackend()
     backend.install(monkeypatch)
@@ -249,6 +256,23 @@ def test_callback_refused_code_asks_to_reconnect(monkeypatch, configured) -> Non
     assert backend.writes("spotify_connections", "POST") == []
 
 
+def test_callback_without_product_leaves_premium_unknown(monkeypatch, configured) -> None:
+    # Apps no nível Personal não recebem "product" em GET /me.
+    backend = FakeBackend(state_row=_state_row(STATE), api=lambda request: httpx.Response(200, json={"id": "mesa.user", "display_name": "Mesa"}))
+    backend.install(monkeypatch)
+    response = _client().post("/api/v1/spotify/callback", headers=_headers(), json={"code": "the-code", "state": STATE})
+    assert response.status_code == 200
+    assert response.json()["product"] is None and response.json()["premium"] is None
+
+
+def test_callback_account_outside_the_app_list_is_explained(monkeypatch, configured) -> None:
+    backend = FakeBackend(state_row=_state_row(STATE), api=lambda request: httpx.Response(403, text="User not registered in the Developer Dashboard"))
+    backend.install(monkeypatch)
+    response = _client().post("/api/v1/spotify/callback", headers=_headers(), json={"code": "the-code", "state": STATE})
+    assert response.status_code == 403 and "User Management" in response.json()["detail"]
+    assert backend.writes("spotify_connections", "POST") == []
+
+
 def test_connection_status_hides_tokens(monkeypatch, configured) -> None:
     backend = FakeBackend(connection=_connection(product="free"))
     backend.install(monkeypatch)
@@ -303,6 +327,38 @@ def test_revoked_refresh_token_drops_connection(monkeypatch, configured) -> None
     response = _client().get("/api/v1/spotify/player", headers=_headers())
     assert response.status_code == 409 and "Conecte a conta de novo" in response.json()["detail"]
     assert backend.connection is None and backend.api_calls == []
+
+
+def test_wrong_app_credentials_keep_the_connection(monkeypatch, configured) -> None:
+    backend = FakeBackend(connection=_connection(expires_at=_iso(timedelta(seconds=-5))),
+                          token=lambda request: httpx.Response(400, json={"error": "invalid_client"}))
+    backend.install(monkeypatch)
+    response = _client().get("/api/v1/spotify/player", headers=_headers())
+    assert response.status_code == 503
+    assert backend.connection is not None
+
+
+def test_refresh_lost_to_a_parallel_request_uses_the_saved_token(monkeypatch, configured) -> None:
+    backend = FakeBackend(connection=_connection(expires_at=_iso(timedelta(seconds=-5))))
+
+    def rotated(request: httpx.Request) -> httpx.Response:
+        # Outro pedido renovou primeiro: o refresh token usado aqui já foi trocado.
+        backend.connection = _connection(access_token="parallel-access", refresh_token="parallel-refresh", updated_at=_iso(timedelta()))
+        return httpx.Response(400, json={"error": "invalid_grant"})
+
+    backend.token = rotated
+    backend.install(monkeypatch)
+    assert _client().get("/api/v1/spotify/player", headers=_headers()).status_code == 200
+    assert backend.api_calls[0].headers["authorization"] == "Bearer parallel-access"
+    assert backend.connection is not None
+
+
+def test_refresh_without_new_refresh_token_keeps_the_old_one(monkeypatch, configured) -> None:
+    backend = FakeBackend(connection=_connection(expires_at=_iso(timedelta(seconds=-5))),
+                          token=lambda request: httpx.Response(200, json={"access_token": "new-access", "expires_in": 3600}))
+    backend.install(monkeypatch)
+    assert _client().get("/api/v1/spotify/player", headers=_headers()).status_code == 200
+    assert "refresh_token" not in backend.writes("spotify_connections", "PATCH")[0]
 
 
 def test_play_playlist_on_device(monkeypatch, configured) -> None:
@@ -460,7 +516,7 @@ def test_search_tracks(monkeypatch, configured) -> None:
     assert call.url.path == "/v1/search" and dict(call.url.params) == {"q": "noite", "type": "track", "limit": "5"}
 
 
-@pytest.mark.parametrize("params", [{"q": ""}, {"q": "x" * 201}, {"q": "a", "limit": 0}, {"q": "a", "limit": 21}, {}])
+@pytest.mark.parametrize("params", [{"q": ""}, {"q": "x" * 201}, {"q": "a", "limit": 0}, {"q": "a", "limit": 11}, {}])
 def test_search_validation(monkeypatch, configured, params) -> None:
     backend = FakeBackend(connection=_connection())
     backend.install(monkeypatch)

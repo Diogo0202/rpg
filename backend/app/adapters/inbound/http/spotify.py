@@ -241,7 +241,7 @@ async def queue_track(payload: QueueRequest, service: SpotifyService = Spotify) 
 
 @router.get("/search")
 async def search(
-    q: str = Query(min_length=1, max_length=200), limit: int = Query(default=10, ge=1, le=20), service: SpotifyService = Spotify,
+    q: str = Query(min_length=1, max_length=200), limit: int = Query(default=10, ge=1, le=10), service: SpotifyService = Spotify,
 ) -> dict[str, Any]:
     return await service.search(q, limit)
 
