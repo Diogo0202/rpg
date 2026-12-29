@@ -55,6 +55,10 @@ export const createClient = () => ({ from, auth: { getSession: async () => ({ da
 const BLOCK = { system: 'v5', system_label: 'Vampiro V5', tier: 'padrao', tier_label: 'Padrão', seed: 1, initiative: 6, initiative_rule: 'Regra.', health: 7, health_label: 'Vitalidade', defense: 3, defense_label: 'Defesa', attack: '5 dados', damage: '2', stats: {}, abilities: ['Habilidade de exemplo com um nome comprido para quebrar a linha'], needs_book_check: true, review_note: 'Conferir os números pendentes.',
   provenance: { health: { status: 'conferido', source: 'Livro de exemplo, edição de teste', page: 12 }, initiative: { status: 'pendente', reason: 'Página não lida.' } } };
 
+// Bloco real da API: O Um Anel, Chefe, com o efeito longo da Besta de Angmar.
+const BEAST = require('../backend/tests/fixtures/content_roundtrip.json')
+  .find(({ request }) => request.combat_system === 'one_ring' && request.difficulty === 'chefe').response.details.combat_block;
+
 async function main() {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'rpg-generation-ui-'));
   const out = path.join(scratch, 'bundle');
@@ -97,7 +101,7 @@ async function main() {
   const contentOf = (body) => {
     const actual = body.seed ?? ++seed;
     const details = body.kind === 'item' ? { item_type: 'ferramenta' } : { role: 'guardião', weakness: 'luz intensa' };
-    if (body.combat_system) details.combat_block = BLOCK;
+    if (body.combat_system) details.combat_block = body.combat_system === 'one_ring' && body.difficulty === 'chefe' ? BEAST : BLOCK;
     return { kind: body.kind, name: `${body.kind} ${actual}`, summary: `Resumo ${actual}.`, seed: actual, details,
       system: body.system || body.system_fields ? { name: body.system ?? 'Personalizado', fields: body.system_fields ?? {} } : null };
   };
@@ -430,6 +434,24 @@ async function main() {
     await page.getByRole('button', { name: 'Trocar área' }).click();
     await page.getByRole('button', { name: /^Editar / }).first().click();
     await page.getByRole('button', { name: 'Adicionar campo' }).click();
+    assert.deepEqual(await overflow(), [390]); scenarios++;
+
+    // O Um Anel Chefe em 390 px: tradução não oficial, "—", ordem de ação, sem iniciativa nem habilidades.
+    await page.getByRole('button', { name: 'Trocar área' }).click();
+    await autoBox.uncheck();
+    await page.locator('#content-kind').selectOption('enemy');
+    await page.locator('#combat-system').selectOption('one_ring');
+    await page.locator('#combat-tier').selectOption('chefe');
+    await generateSeed(701);
+    await card.getByText('conferido em tradução não oficial, As Velhas Minas Anãs, ficha Besta de Angmar p. 6').first().waitFor();
+    const terms = await card.locator('dt').allTextContents();
+    assert.equal(terms.includes('Iniciativa'), false);
+    assert.match(await card.locator('dt', { hasText: 'Bloqueio' }).locator('+ dd').textContent(), /^— \(conferido em tradução não oficial/);
+    await card.getByText(BEAST.initiative_rule).waitFor();
+    await card.getByText('O Um Anel, 2ª edição, beta 2.1 p. 97').waitFor();
+    await card.getByText(BEAST.stats.efeito).waitFor();
+    assert.equal(await card.getByText('Habilidades').count(), 0);
+    assert.equal(await card.locator('ul, li').count(), 0);
     assert.deepEqual(await overflow(), [390]); scenarios++;
 
     assert.deepEqual(errors, []);
