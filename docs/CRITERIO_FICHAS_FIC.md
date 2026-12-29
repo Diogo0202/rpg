@@ -46,7 +46,7 @@ O livro consultado precisa ser a edição do modelo. Nenhum trecho, PDF ou image
 | --- | --- |
 | FIC-17, Atlas | A especificação é `client/src/lib/sheetJson.ts` do repositório `Diogo0202/rpg-atlas`, commit `fb34a5b`. A interface importa `rpg-atlas-character-v1`, `rpg-atlas-vault-v1` e o legado `rpg-atlas-hunter-character-v1`. Antes de gravar, um relatório lista o que foi convertido, o que mudou de forma e o que não tem destino. Nenhum dado some em silêncio. Conversão ambígua é recusada ou pede escolha. As amostras de teste seguem os tipos reais do Atlas. |
 | FIC-17, Nexus | Exportar e importar de volta preserva modelo, valores, efeitos e inventário. Arquivos v1 antigos continuam aceitos. |
-| FIC-17, universal | Bloqueado: não há especificação de "formato universal" para fichas no repositório nem no Atlas. Depende de definição do Diogo. |
+| FIC-17, universal | Definição do Diogo em 29/12/2026: o formato segue o d20, com D&D 5ª edição. Primeira etapa: especificação em `docs/FORMATO_UNIVERSAL_D20.md`, com campos, tipos, limites, versão, fonte de cada regra da 5ª edição e o que acontece com sistemas que não são d20. O código só começa depois do aceite dessa especificação. |
 
 ## Revisão
 
