@@ -12,6 +12,16 @@ import { fogCellRect, redactForViewer, viewerMasks } from "../../lib/map-visibil
 import { buildUniversalVtt, vttImageSize } from "../../lib/map-transfer";
 import { connectRooms, duplicateSelection, findRoom, moveSelection } from "../../lib/map-editing";
 import { blobToBase64, downloadBlob, rasterizeMapSvg } from "../../lib/map-raster";
+import { applyTerrainBrush, type TerrainBrushMode } from "../../lib/map-terrain";
+import {
+  applyWorldToDocument,
+  effectiveTerrainRecipe,
+  generateWorldDocument,
+  generateWorldTerrain,
+  getBiomeOrDefault,
+  worldProfileForSystem,
+  type WorldGenerationOptions,
+} from "../../lib/map-world";
 import { usePortraitUrls } from "../portrait-picker";
 import { ALL_LAYERS, type CanvasDraft, type CanvasPointer, type LayerVisibility } from "./map-canvas";
 import type { EditableMap, MapEditorData } from "./map-editor-data";
@@ -115,6 +125,15 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
   const [shadowGmOnly, setShadowGmOnly] = useState(false);
   const [fogMode, setFogMode] = useState<"reveal" | "hide">("reveal");
   const [fogTarget, setFogTarget] = useState<string>("all");
+  const [brushMode, setBrushMode] = useState<TerrainBrushMode>("raise");
+  const [brushRadius, setBrushRadius] = useState(900);
+  const [brushStrength, setBrushStrength] = useState(0.55);
+  const [textureId, setTextureId] = useState(1);
+  const [uvAngle, setUvAngle] = useState(0);
+  const [uvScale, setUvScale] = useState(2);
+  const [show3d, setShow3d] = useState(false);
+  const [brushCursor, setBrushCursor] = useState<Point | null>(null);
+  const terrainStroke = useRef<{ base: MapDocumentV2; live: MapDocumentV2 } | null>(null);
 
   useEffect(() => {
     history.reset(initial.document); setName(map.name); setShared(map.shared_with_players);
@@ -226,6 +245,20 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
         setSelectedId(prop.id);
         return;
       }
+      case "terrain": {
+        const profile = worldProfileForSystem(document.system_key);
+        const existingTerrain = document.terrain ?? generateWorldTerrain({ systemKey: profile.systemKey, seed: `${map.id.slice(0, 8)}` }, document.width, document.height);
+        const biome = getBiomeOrDefault(profile, existingTerrain.biome);
+        const { recipe } = effectiveTerrainRecipe(profile, biome, existingTerrain.intensity, existingTerrain.variation_value);
+        const nextTerrain = applyTerrainBrush(existingTerrain, point, document.width, document.height, {
+          mode: brushMode, radius: brushRadius, strength: brushStrength, textureId, angle: uvAngle, scale: uvScale, recipe,
+        });
+        const nextDoc = { ...document, terrain: nextTerrain };
+        terrainStroke.current = { base: document, live: nextDoc };
+        setBrushCursor(point);
+        history.preview(nextDoc);
+        return;
+      }
       case "fog":
         setRect({ from: point, to: point });
         return;
@@ -243,6 +276,22 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
 
   function pointerMove(document: MapDocumentV2, event: CanvasPointer) {
     const point = event.point;
+    if (tool === "terrain") {
+      setBrushCursor(point);
+      if (terrainStroke.current?.live.terrain) {
+        const active = terrainStroke.current.live;
+        const profile = worldProfileForSystem(active.system_key);
+        const biome = getBiomeOrDefault(profile, active.terrain!.biome);
+        const { recipe } = effectiveTerrainRecipe(profile, biome, active.terrain!.intensity, active.terrain!.variation_value);
+        const nextTerrain = applyTerrainBrush(active.terrain!, point, active.width, active.height, {
+          mode: brushMode, radius: brushRadius, strength: brushStrength, textureId, angle: uvAngle, scale: uvScale, recipe,
+        });
+        const nextDoc = { ...active, terrain: nextTerrain };
+        terrainStroke.current.live = nextDoc;
+        history.preview(nextDoc);
+      }
+      return;
+    }
     if (drag.current) {
       const current = drag.current;
       const dx = Math.round(point[0] - current.from[0]);
@@ -257,6 +306,11 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
   }
 
   function pointerUp(document: MapDocumentV2, point: Point) {
+    if (terrainStroke.current) {
+      history.settle(terrainStroke.current.base);
+      terrainStroke.current = null;
+      return;
+    }
     if (drag.current) {
       if (drag.current.moved) history.settle(drag.current.base);
       drag.current = null;
@@ -308,7 +362,7 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
 
   function changeTool(next: Tool) {
     setTool(next);
-    setDraftPoints([]); setCursor(null); setRect(null);
+    setDraftPoints([]); setCursor(null); setRect(null); setBrushCursor(null); terrainStroke.current = null;
     if (next !== "select") { setSelectedId(null); setSelectedIds([]); }
     setMessage("");
   }
@@ -433,8 +487,25 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
     } finally { setSaving(false); }
   }
 
+  function toggleContours() {
+    if (!document?.terrain) return;
+    commit({ ...document, terrain: { ...document.terrain, show_contours: !document.terrain.show_contours } });
+  }
+
+  function generateWorld(options: WorldGenerationOptions) {
+    if (!document) return;
+    const next = options.includeStarterStructures
+      ? { ...generateWorldDocument(options), pins: document.pins, ...(document.fog ? { fog: document.fog } : {}) }
+      : applyWorldToDocument(document, options);
+    commit(next);
+    setSelectedId(null);
+    setSelectedIds([]);
+    setMessage(options.includeStarterStructures ? "Mundo e estruturas iniciais gerados." : "Terreno atualizado mantendo salas e pins.");
+  }
+
   const draft: CanvasDraft = rect ? { type: "rect", from: rect.from, to: rect.to }
-    : draftPoints.length ? { type: "polyline", points: draftPoints, cursor, closed: tool !== "wall" } : null;
+    : tool === "terrain" && brushCursor ? { type: "brush", center: brushCursor, radius: brushRadius }
+      : draftPoints.length ? { type: "polyline", points: draftPoints, cursor, closed: tool !== "wall" } : null;
 
   return {
     initialError: initial.error, document, kit, history, commit, undo, redo: history.redo, stageRef, message, draft,
@@ -453,6 +524,11 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
       propKind, setPropKind, shadowOpacity, setShadowOpacity, shadowGmOnly, setShadowGmOnly,
     },
     fog: { mode: fogMode, setMode: setFogMode, target: fogTarget, setTarget: setFogTarget, update: updateFog, clearTarget: clearTargetRegions, fillTarget },
+    terrain: {
+      brushMode, setBrushMode, brushRadius, setBrushRadius, brushStrength, setBrushStrength,
+      textureId, setTextureId, uvAngle, setUvAngle, uvScale, setUvScale,
+      show3d, setShow3d, toggleContours, generateWorld,
+    },
     view: { layers, setLayers, snapGrid, setSnapGrid, previewPlayers, setPreviewPlayers, previewViewer, setPreviewViewer, preview },
     pins: { pinDraft, setPinDraft, submitPin, createEntity, sheets, entities, portraitUrls, portraitPaths },
     players,
