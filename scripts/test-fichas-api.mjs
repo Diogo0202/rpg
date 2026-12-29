@@ -1,10 +1,12 @@
 // Fichas modulares (frente A) contra o Supabase local: Auth, PostgREST e API reais.
 // Uso: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY e SUPABASE_SERVICE_ROLE_KEY no ambiente.
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { join } from "node:path";
 
 import {
-  ROLES, apiClient, createSheet, createTemplate, createWorld, environment, portraitPath, startApi, templateSchema,
+  ROLES, apiClient, createSheet, createTemplate, createWorld, environment, portraitPath, root, startApi, templateSchema,
 } from "./lib/fichas-local.mjs";
 import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
 import { ringCases } from "../frontend/tests/one-ring-parity.mjs";
@@ -418,6 +420,90 @@ async function main() {
       assert.ok(result.body.every((row) => !("segredo" in row.values)), JSON.stringify(result.body));
     });
   }
+
+  // Caminhos que inserem direto no banco, com as regras de criação ligadas -----
+  const gate = await world.createCampaign("portao", "dono", { mestre: "master" });
+  const plainField = (id, label, kind) => ({ id, label, kind, required: false, options: [], expression: null });
+  // Sem min nem max: o sync do celular recusa modelo com essas chaves.
+  const ruled = {
+    name: "fica-regra", version: 1, system_key: null,
+    fields: [{ ...plainField("nome", "Nome", "text"), character_name: true }, plainField("forca", "Força", "number")],
+    creation_rules: [{ type: "points_budget", id: "forca", label: "Orçamento de Força", fields: ["forca"], costs: { 0: 0, 1: 1, 2: 2, 5: 5 }, budget: 2 }],
+  };
+  const [gated] = await world.must(dono.token, "system_templates", {
+    method: "POST",
+    body: { campaign_id: gate.id, owner_id: dono.id, name: ruled.name, version: 1, status: "approved", approved_at: new Date().toISOString(), schema: ruled },
+  });
+  const stored = (name) => world.must(dono.token, `character_sheets?campaign_id=eq.${gate.id}&name=eq.${name}&select=values`);
+
+  // A mesma chamada da importação do celular (fila de sync, ação create).
+  const mobileImport = async (name, forca) => {
+    const set = (path, value) => ({ path: [path], before: { exists: false }, after: { exists: true, value } });
+    const result = await world.rest(mestre.token, "rpc/mobile_sync_push", {
+      method: "POST",
+      body: {
+        p_campaign_id: gate.id, p_device_id: randomUUID(),
+        p_mutations: [{ operation_id: randomUUID(), entity_type: "character_sheets", entity_id: randomUUID(), action: "create", base_version: 0, depends_on: [],
+          changes: [set("template_id", gated.id), set("name", name), set("values", { nome: name, forca })] }],
+      },
+    });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    return result.body.results[0].status;
+  };
+  await check("celular: o mestre importa ficha válida pelo sync", async () => {
+    assert.equal(await mobileImport("fica-valida", 2), "applied");
+  });
+  await check("celular: o sync recusa ficha evoluída, sem gravar", async () => {
+    assert.equal(await mobileImport("fica-evoluida", 5), "invalid");
+    assert.deepEqual(await stored("fica-evoluida"), []);
+  });
+  await check("a restauração pelo mestre aceita a mesma ficha evoluída", async () => {
+    const result = await world.rest(mestre.token, "rpc/restore_character_backup", {
+      method: "POST",
+      body: { p_campaign_id: gate.id, p_template_id: gated.id, p_backup: {
+        format: "rpg-nexus-sheet", format_version: "1", name: "fica-restaurada", values: { nome: "fica-restaurada", forca: 5 }, effects: [], template: ruled,
+      } },
+    });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.equal((await stored("fica-restaurada"))[0].values.forca, 5);
+  });
+
+  // Pedido de IA já gerado: a geração precisa de provedor pago, a aprovação não.
+  const hash = execFileSync(process.env.FICHAS_PYTHON || "python3", ["-c",
+    "import json,sys; from app.application.ai.service import template_hash; print(template_hash(json.load(sys.stdin)))"],
+  { cwd: join(root, "backend"), input: JSON.stringify({ id: gated.id, name: gated.name, version: gated.version, schema: gated.schema }) }).toString().trim();
+  const snapshot = { id: gated.id, name: gated.name, version: gated.version, schema: gated.schema };
+  const proposal = async (name) => {
+    const id = randomUUID();
+    await world.must("service", "ai_requests", { method: "POST", body: {
+      id, campaign_id: gate.id, author_id: dono.id, kind: "sheet", status: "pending", version: 1, template_id: gated.id,
+      brief: "fica", idempotency_key: randomUUID(), request_hash: randomUUID(),
+    } });
+    await world.must("service", "ai_proposal_contents", { method: "POST", body: {
+      request_id: id, campaign_id: gate.id, context: { template_hash: hash }, result: {}, template_snapshot: snapshot,
+    } });
+    const approve = (forca) => api(mestre.token, `/api/v1/campaigns/${gate.id}/ai/proposals/${id}/approve`, {
+      method: "POST", body: { expected_version: 1, result: { name, values: { nome: name, forca }, narrative: "", questions: [] } },
+    });
+    const state = async () => (await world.must(dono.token, `ai_requests?id=eq.${id}&select=status,version`))[0];
+    return { approve, state };
+  };
+  await check("IA: proposta válida aprovada vira ficha", async () => {
+    const order = await proposal("fica-ia-valida");
+    const result = await order.approve(2);
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.equal((await stored("fica-ia-valida"))[0].values.forca, 2);
+  });
+  await check("IA: proposta que viola a regra diz qual e continua pendente", async () => {
+    const order = await proposal("fica-ia-evoluida");
+    const refused = await order.approve(5);
+    assert.equal(refused.status, 422, JSON.stringify(refused.body));
+    assert.match(refused.body.detail, /Orçamento de Força/);
+    assert.deepEqual(await order.state(), { status: "pending", version: 1 });
+    assert.deepEqual(await stored("fica-ia-evoluida"), []);
+    assert.equal((await order.approve(2)).status, 200, "o mesmo pedido aceita a ficha corrigida");
+    assert.equal((await order.state()).status, "approved");
+  });
 }
 
 let crashed = null;

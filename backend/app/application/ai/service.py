@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid4, uuid5
 
+from pydantic import ValidationError
+
 from app.application.ai.paid_generation import PaidGeneration
 from app.application.ai.ports import (
     AIProviderError,
@@ -298,7 +300,13 @@ class AiAssistanceService:
         try:
             checked = self._provider.validate(row["kind"], bounded(result), template)
             if row["kind"] == "sheet":
-                _, name, values = prepare_sheet_creation(template, checked["name"], checked["values"])
+                try:
+                    _, name, values = prepare_sheet_creation(template, checked["name"], checked["values"])
+                except ValidationError:
+                    raise
+                except ValueError as error:
+                    # A mensagem diz ao mestre qual campo ou regra recusou a ficha.
+                    raise InvalidInput(f"Revise a proposta. {error}") from error
                 checked.update(name=name, values=values)
             elif row["kind"] == "npc":
                 await self._validate_relationships(campaign_id, checked.get("relationships", []))
