@@ -3,7 +3,8 @@
 import { SYSTEM_STARTERS } from "../../../shared/rules/system-starters";
 import { creationSteps, fieldKinds, identityKinds, type FieldKind, type SheetField, type SheetTemplate } from "../../../shared/rules/sheet-template";
 import { HomebrewClanEditor } from "../homebrew-clan-editor";
-import { createsDependencyCycle, IDENTITY_LABELS, linesToList, possibleTemplateOptions, STEP_LABELS } from "./template-model";
+import { FieldIdInput, LinesTextarea } from "./draft-inputs";
+import { createsDependencyCycle, IDENTITY_LABELS, possibleTemplateOptions, STEP_LABELS } from "./template-model";
 import type { SheetBuilderState } from "./use-sheet-builder";
 
 type FieldsApi = SheetBuilderState["fields"];
@@ -16,7 +17,7 @@ function DependencyCases({ template, field, fields }: { template: SheetTemplate;
   return <div className="sheet-wide sheet-dependency-cases">
     <p>Casos de opções</p>
     <small>Quando o valor controlador corresponder, estas opções substituem as opções fixas. Caso sem correspondência deixa o campo oculto.</small>
-    {field.depends_on.cases.map((item, caseIndex) => <fieldset className="sheet-dependency-case" key={`${field.id}-case-${caseIndex}`}>
+    {field.depends_on.cases.map((item, caseIndex) => <fieldset className="sheet-dependency-case" key={caseIndex}>
       <legend>Caso {caseIndex + 1}</legend>
       <label>Valor do campo controlador
         <select value={item.equals} onChange={(event) => dependency.updateCase(field.id, caseIndex, { equals: event.target.value })}>
@@ -26,7 +27,7 @@ function DependencyCases({ template, field, fields }: { template: SheetTemplate;
         </select>
       </label>
       <label>Opções disponíveis, uma por linha
-        <textarea rows={3} value={item.options.join("\n")} onChange={(event) => dependency.updateCase(field.id, caseIndex, { options: linesToList(event.target.value) })} />
+        <LinesTextarea rows={3} items={item.options} onItems={(options) => dependency.updateCase(field.id, caseIndex, { options })} />
       </label>
       <button className="sheet-remove" type="button" onClick={() => dependency.removeCase(field.id, caseIndex)}>Remover caso</button>
     </fieldset>)}
@@ -40,7 +41,7 @@ function FieldCard({ template, field, index, fields }: { template: SheetTemplate
     <legend>Campo {String(index + 1).padStart(2, "0")}</legend>
     <div className="sheet-field-grid">
       <label>ID do campo
-        <input value={field.id} maxLength={64} pattern="[a-z][a-z0-9_]{1,63}" onChange={(event) => fields.renameField(field.id, event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} />
+        <FieldIdInput id={field.id} onRename={(next) => fields.renameField(field.id, next)} />
       </label>
       <label>Rótulo
         <input value={field.label} maxLength={120} onChange={(event) => updateField(field.id, { label: event.target.value })} />
@@ -72,7 +73,7 @@ function FieldCard({ template, field, index, fields }: { template: SheetTemplate
           <small>O campo aparece quando a escolha controladora tiver um caso configurado.</small>
         </label>
         {!field.depends_on && <label className="sheet-wide">Opções, uma por linha
-          <textarea rows={3} value={field.options.join("\n")} onChange={(event) => updateField(field.id, { options: linesToList(event.target.value) })} />
+          <LinesTextarea rows={3} items={field.options} onItems={(options) => updateField(field.id, { options })} />
         </label>}
         <DependencyCases template={template} field={field} fields={fields} />
       </>}
@@ -110,7 +111,8 @@ export function TemplateEditor({ builder }: { builder: SheetBuilderState }) {
     </div>
 
     <div className="sheet-field-list">
-      {template.fields.map((field, index) => <FieldCard key={`${field.id}-${index}`} template={template} field={field} index={index} fields={fields} />)}
+      {/* Chave pela posição: trocar o ID não pode remontar o cartão e tirar o foco. */}
+      {template.fields.map((field, index) => <FieldCard key={index} template={template} field={field} index={index} fields={fields} />)}
     </div>
     <button className="primary" type="button" onClick={builder.saveTemplate} disabled={busy || Boolean(templateId)}>{templateId ? "Modelo salvo" : "Salvar modelo na campanha"}</button>
   </article>;

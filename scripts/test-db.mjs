@@ -58,6 +58,20 @@ export async function createTestDatabase({ through } = {}) {
   return { db, migrations: files };
 }
 
+/** Modelos base do produto, lidos do próprio código para o pgTAP não guardar uma cópia. */
+async function loadSystemStarters(db) {
+  const { SYSTEM_STARTERS } = await import("../shared/rules/system-starters.ts");
+  await db.exec(`
+    create schema test_fixtures;
+    create table test_fixtures.system_starters (id text primary key, template jsonb not null);
+    grant usage on schema test_fixtures to authenticated;
+    grant select on test_fixtures.system_starters to authenticated;
+  `);
+  for (const starter of SYSTEM_STARTERS) {
+    await db.query("insert into test_fixtures.system_starters (id, template) values ($1, $2::jsonb)", [starter.id, JSON.stringify(starter.template)]);
+  }
+}
+
 export async function runDatabaseTests({ through, testName, excludeTest } = {}) {
   const { db, migrations } = await createTestDatabase({ through });
   let assertions = 0;
@@ -65,6 +79,7 @@ export async function runDatabaseTests({ through, testName, excludeTest } = {}) 
   const files = (await readdir(path.join(root, "supabase/tests")))
     .filter((name) => name.endsWith(".test.sql") && (!testName || name.includes(testName)) && (!excludeTest || !name.includes(excludeTest))).sort();
   try {
+    await loadSystemStarters(db);
     for (const file of files) {
       try {
         const results = await db.exec((await readFile(path.join(root, "supabase/tests", file), "utf8")).replace(/^\uFEFF/, ""));
