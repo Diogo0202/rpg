@@ -43,9 +43,9 @@ _NUMBER_FIELDS = ("initiative", "initiative_rule", "health", "defense", "attack"
 
 _PENDING_REASONS: dict[str, str] = {
     "v5": "Número do projeto. Não há livro básico de V5 legível como fonte.",
-    "v3": "Número do projeto. As fontes de V3 lidas não trazem ficha de antagonista com este valor.",
+    "v3": "Número do projeto. O material de V3 sobre antagonistas e combate que foi lido não é edição oficial.",
     "hunter": "Número do projeto. O livro básico de Caçador: A Revanche disponível não devolve texto.",
-    "one_ring": "Número do projeto. Falta o trecho da edição oficial com as fichas de adversários.",
+    "one_ring": "Número do projeto. As fichas de adversário lidas são de tradução de fã; falta a edição oficial.",
     "sotdl": "Número do projeto. Não há fonte aceita de Shadow of the Demon Lord.",
 }
 _SI_REASON = "Número do projeto, calculado pelo painel da Segunda Inquisição; não vem de livro."
