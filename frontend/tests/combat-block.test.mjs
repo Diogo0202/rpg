@@ -30,3 +30,10 @@ test("a block saved before provenance shows everything as pending", () => {
   assert.ok(rows.every((row) => row.status === "pendente" && row.reason));
   assert.equal(rows.at(-1).label, "parada ataque");
 });
+
+test("the bestiary effect shows as its own row with the sheet page", () => {
+  const rows = combatBlockRows({ ...base, stats: { efeito: "Só armas mágicas ou feitiços ferem." }, provenance: { "stats.efeito": checked } });
+  assert.deepEqual(rows.at(-1), {
+    key: "stats.efeito", label: "efeito", value: "Só armas mágicas ou feitiços ferem.", status: provenanceText(checked), reason: "",
+  });
+});

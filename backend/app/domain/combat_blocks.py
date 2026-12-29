@@ -1,6 +1,6 @@
 """Blocos de combate por sistema, escalados por dificuldade (GER-05).
 
-Cada número do bloco traz sua procedência: ``conferido`` (livro, edição e página
+Cada número e cada estatística do bloco traz sua procedência: ``conferido`` (livro, edição e página
 impressa lidos) ou ``pendente`` (motivo). Só Shadowlords tem itens conferidos: a
 seed escolhe uma ficha do bestiário e copia os números dela. Nos outros sistemas
 os números são do projeto. Ver docs/REGRAS_BLOCOS_COMBATE_CONFERENCIA_20261229.md.
@@ -77,7 +77,7 @@ def review_note_for(pending: int) -> str:
 
 
 class SheetCopy(NamedTuple):
-    """Números de uma ficha do bestiário de Shadowlords (CC BY-NC-SA 4.0)."""
+    """Números e efeito de uma ficha do bestiário de Shadowlords (CC BY-NC-SA 4.0)."""
 
     name: str
     page: int
@@ -85,6 +85,7 @@ class SheetCopy(NamedTuple):
     health: int
     attack: str
     damage: str
+    effect: str = ""
 
 
 # A correspondência entre dificuldade e criatura é escolha do projeto; o manual
@@ -92,49 +93,65 @@ class SheetCopy(NamedTuple):
 # escrito, em faixas de Defesa e Pontos de Vida que não se cruzam para baixo.
 SHADOWLORDS_SHEETS: dict[str, tuple[SheetCopy, ...]] = {
     "fraco": (
-        SheetCopy("Cão Selvagem", 65, 12, 6, "1 Mordida (1d6 + Doença)", "1d6 + Doença"),
-        SheetCopy("Dorode", 65, 12, 6, "1 Chifre (1d6)", "1d6"),
+        SheetCopy("Cão Selvagem", 65, 12, 6, "1 Mordida (1d6 + Doença)", "1d6 + Doença",
+                  effect="Doença: morte em 2d6 dias."),
+        SheetCopy("Dorode", 65, 12, 6, "1 Chifre (1d6)", "1d6",
+                  effect="Fere demônios e sombras como arma mágica. Alguns curam ferimentos (1 em 1d6)."),
         SheetCopy("Lobo", 65, 12, 6, "1 Mordida (2d6)", "2d6"),
-        SheetCopy("Cadáver Congelado", 72, 12, 6, "1 Toque Congelante (1d6 + Congelação)", "1d6 + Congelação"),
-        SheetCopy("Quinute Zelador", 73, 12, 6, "1 Mordida (1d6)", "1d6"),
+        SheetCopy("Cadáver Congelado", 72, 12, 6, "1 Toque Congelante (1d6 + Congelação)", "1d6 + Congelação",
+                  effect="Congelação. Paralisia: 1 a 3 em 1d6."),
+        SheetCopy("Quinute Zelador", 73, 12, 6, "1 Mordida (1d6)", "1d6",
+                  effect="Não luta. Voa para longe do perigo."),
     ),
     "padrao": (
-        SheetCopy("Corpo Seco", 72, 12, 12, "1 Toque Necrótico (1d6 + Doença)", "1d6 + Doença"),
-        SheetCopy("Aranha Gigante", 65, 13, 12, "1 Mordida (2d6 + Veneno)", "2d6 + Veneno"),
+        SheetCopy("Corpo Seco", 72, 12, 12, "1 Toque Necrótico (1d6 + Doença)", "1d6 + Doença",
+                  effect="Doença: morte em 2d6 dias."),
+        SheetCopy("Aranha Gigante", 65, 13, 12, "1 Mordida (2d6 + Veneno)", "2d6 + Veneno",
+                  effect="Veneno. Paralisia: 1 a 3 em 1d6."),
         SheetCopy("Abutre Gigante", 65, 12, 18, "1 Bico (3d6)", "3d6"),
         SheetCopy("Urso", 65, 12, 18, "1 Mordida (3d6)", "3d6"),
-        SheetCopy("Criatura Simiesca", 70, 13, 18, "2 Garras (1d6 cada) ou 1 Mordida (2d6)", "Garras 1d6; Mordida 2d6"),
+        SheetCopy("Criatura Simiesca", 70, 13, 18, "2 Garras (1d6 cada) ou 1 Mordida (2d6)", "Garras 1d6; Mordida 2d6",
+                  effect="Escala superfícies íngremes."),
     ),
     "perigoso": (
-        SheetCopy("Aberração Aracnoide", 64, 13, 24, "2 Garras (1d6 cada) ou 1 Mordida (2d6)", "Garras 1d6; Mordida 2d6"),
-        SheetCopy("Serpente Gigante", 65, 13, 24, "1 Mordida (3d6 + Veneno)", "3d6 + Veneno"),
+        SheetCopy("Aberração Aracnoide", 64, 13, 24, "2 Garras (1d6 cada) ou 1 Mordida (2d6)", "Garras 1d6; Mordida 2d6",
+                  effect=("Sob fome ou medo pode mudar de forma (1 ou 2 em 1d6: mudança imediata). A saliva exposta "
+                          "ao sol vira lâminas que ferem demônios e sombras, frágeis (quebram com 1 a 4 em 1d6 após "
+                          "um golpe certeiro).")),
+        SheetCopy("Serpente Gigante", 65, 13, 24, "1 Mordida (3d6 + Veneno)", "3d6 + Veneno",
+                  effect="Veneno: morte em 1d6 horas."),
         SheetCopy("Aroque", 66, 13, 24, "2 Garras (2d6 cada) ou 1 Mordida (3d6)", "Garras 2d6; Mordida 3d6"),
         SheetCopy("Chossora", 66, 14, 24, "2 Pinças (2d6 cada)", "2d6"),
-        SheetCopy("Vortrax", 66, 14, 36, "1 Mordida (2d6) ou Baforada de Fogo (3d6)", "Mordida 2d6; Baforada 3d6"),
+        SheetCopy("Vortrax", 66, 14, 36, "1 Mordida (2d6) ou Baforada de Fogo (3d6)", "Mordida 2d6; Baforada 3d6",
+                  effect=("O hálito causa náusea e pode tirar a consciência (1 ou 2 em 1d6). Só armas mágicas ou "
+                          "feitiços ferem.")),
     ),
     "chefe": (
         SheetCopy("Lagarto Gigante", 65, 14, 48, "1 Mordida (3d6)", "3d6"),
         SheetCopy("Arthax", 71, 15, 54, "2 Garras (1d6 cada), 1 Mordida (2d6) ou 1 Chifre (3d6)",
-                  "Garras 1d6; Mordida 2d6; Chifre 3d6"),
+                  "Garras 1d6; Mordida 2d6; Chifre 3d6",
+                  effect="Lagarto alado: 1 a 4 em 1d6 para receber metade do dano de fogo."),
         SheetCopy("Druggur", 71, 15, 60, "1 Feitiço, 1 Mordida (2d6) ou Baforada de Fogo (3d6)",
-                  "Mordida 2d6; Baforada 3d6"),
-        SheetCopy("Gelruth", 71, 15, 72, "2 Garras (2d6 cada) ou 1 Mordida (3d6)", "Garras 2d6; Mordida 3d6"),
+                  "Mordida 2d6; Baforada 3d6",
+                  effect=("Lagarto alado: 1 a 4 em 1d6 para receber metade do dano de fogo. Telepatia e olhar "
+                          "enfeitiçante.")),
+        SheetCopy("Gelruth", 71, 15, 72, "2 Garras (2d6 cada) ou 1 Mordida (3d6)", "Garras 2d6; Mordida 3d6",
+                  effect="Lagarto alado: 1 a 4 em 1d6 para receber metade do dano de fogo."),
         SheetCopy("Zozar", 71, 15, 78, "2 Garras (2d6 cada), 1 Mordida (3d6) ou Baforada de Fogo (3d6)",
-                  "Garras 2d6; Mordida 3d6; Baforada 3d6"),
+                  "Garras 2d6; Mordida 3d6; Baforada 3d6",
+                  effect="Lagarto alado: 1 a 4 em 1d6 para receber metade do dano de fogo."),
     ),
 }
 
 
-def _numeric_keys(stats: dict[str, Any]) -> set[str]:
-    return {
-        f"stats.{key}" for key, value in stats.items()
-        if not isinstance(value, bool) and (isinstance(value, int) or any(char.isdigit() for char in value))
-    }
+def _stat_keys(stats: dict[str, Any]) -> set[str]:
+    """Toda estatística exibida pede procedência, inclusive efeito escrito sem dígito."""
+    return {f"stats.{key}" for key in stats}
 
 
 def _pending(reason: str, stats: dict[str, Any]) -> dict[str, FieldProvenance]:
     item = FieldProvenance(status="pendente", reason=reason)
-    return {key: item for key in (*_NUMBER_FIELDS, *_numeric_keys(stats))}
+    return {key: item for key in (*_NUMBER_FIELDS, *_stat_keys(stats))}
 
 
 class CombatBlock(BaseModel):
@@ -163,7 +180,7 @@ class CombatBlock(BaseModel):
 
     @model_validator(mode="after")
     def keep_provenance_complete(self) -> "CombatBlock":
-        required = {*_NUMBER_FIELDS, *_numeric_keys(self.stats)}
+        required = {*_NUMBER_FIELDS, *_stat_keys(self.stats)}
         if set(self.provenance) != required:
             raise ValueError("cada número do bloco precisa de exatamente um item de procedência")
         pending = sum(item.status == "pendente" for item in self.provenance.values())
@@ -185,9 +202,9 @@ def _shadowlords(tier: str, rng: Random) -> tuple[dict[str, Any], dict[str, Fiel
         "initiative_rule": "Sem valor de iniciativa: quem tem a habilidade Prontidão age primeiro.",
         "health": sheet.health, "health_label": "Pontos de Vida",
         "defense": sheet.defense, "defense_label": "Defesa",
-        "attack": sheet.attack, "damage": sheet.damage, "stats": {},
+        "attack": sheet.attack, "damage": sheet.damage, "stats": {"efeito": sheet.effect} if sheet.effect else {},
     }
-    provenance = {key: copied for key in ("health", "defense", "attack", "damage")}
+    provenance = {key: copied for key in ("health", "defense", "attack", "damage", *_stat_keys(data["stats"]))}
     provenance["initiative"] = FieldProvenance(
         status="pendente", reason="O manual não define valor de iniciativa; o 0 é marcador do projeto.")
     provenance["initiative_rule"] = FieldProvenance(status="conferido", source=SHADOWLORDS_SOURCE, page=51)

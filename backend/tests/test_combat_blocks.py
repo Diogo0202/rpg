@@ -76,13 +76,45 @@ def test_shadowlords_blocks_copy_one_bestiary_sheet() -> None:
             assert block.health_label == "Pontos de Vida" and block.initiative == 0 and "Prontidão" in block.initiative_rule
             sheet = next(item for item in SHADOWLORDS_SHEETS[tier] if block.provenance["health"].source.endswith(item.name))
             assert (block.defense, block.health, block.attack, block.damage) == (sheet.defense, sheet.health, sheet.attack, sheet.damage)
-            assert block.stats == {}
-            for key in ("defense", "health", "attack", "damage"):
+            assert block.stats == ({"efeito": sheet.effect} if sheet.effect else {})
+            for key in ("defense", "health", "attack", "damage", *(f"stats.{name}" for name in block.stats)):
                 item = block.provenance[key]
                 assert (item.status, item.page) == ("conferido", sheet.page)
                 assert item.source == f"Shadowlords Mini System, 3ª edição, ficha {sheet.name}"
             assert block.provenance["initiative_rule"].status == "conferido" and block.provenance["initiative_rule"].page == 51
             assert [key for key, item in block.provenance.items() if item.status == "pendente"] == ["initiative"]
+
+
+def _web_specials() -> dict[str, str]:
+    source = (Path(__file__).parents[2] / "shared/rules/shadowlords-bestiary.ts").read_text(encoding="utf-8")
+    magic_only = re.search(r'const MAGIC_ONLY = "([^"]+)";', source).group(1)
+    specials = {}
+    for chunk in source.split('creature("')[1:]:
+        name = re.match(r'[^"]+", \d+, "([^"]+)"', chunk).group(1)
+        tail = chunk[chunk.rindex("]") + 1:].split("),\n")[0]
+        text = re.search(r'["`](.*)["`]', tail)
+        if text:
+            specials[name] = text.group(1).replace("${MAGIC_ONLY}", magic_only)
+        elif "MAGIC_ONLY" in tail:
+            specials[name] = magic_only
+        else:
+            specials[name] = ""
+    return specials
+
+
+def test_shadowlords_sheet_effects_match_the_web_bestiary() -> None:
+    specials = _web_specials()
+    assert specials["Lobo"] == "" and "feitiços ferem" in specials["Vortrax"]
+    for sheets in SHADOWLORDS_SHEETS.values():
+        for sheet in sheets:
+            assert sheet.effect == specials[sheet.name], sheet.name
+
+
+def test_effect_without_digits_still_needs_provenance() -> None:
+    data = build_combat_block("v5", "padrao", 1).model_dump()
+    data["stats"]["efeito"] = "Só armas mágicas ferem."
+    with pytest.raises(ValidationError):
+        CombatBlock(**data)
 
 
 def test_shadowlords_every_sheet_is_reachable_and_tiers_never_overlap_downwards() -> None:
