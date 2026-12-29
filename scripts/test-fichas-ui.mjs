@@ -123,6 +123,7 @@ async function main() {
   const { dono, mestre, jogador, convidado } = accounts;
   const campaign = await world.createCampaign("tela", "dono", { mestre: "master", jogador: "player", convidado: "guest" });
   const template = await createTemplate(world, campaign.id, { name: "fica-tela" });
+  await createTemplate(world, campaign.id, { name: "fica-rascunho", status: "needs_review" });
   const rows = (path) => world.must(dono.token, path);
   const reread = async (id) => (await rows(`character_sheets?id=eq.${id}&select=*`))[0];
   const seed = (owner, name, values = {}) => createSheet(world, campaign.id, template.id, { role: "dono", owner, name, values: { forca: 3, ...values } });
@@ -194,6 +195,10 @@ async function main() {
   await check("FIC-10 o jogador cria pela interface e a ficha fica no banco", async () => {
     const page = player;
     await openSheets(page, campaign.id);
+    // FIC-09: a seleção oferece os aprovados e esconde o pendente.
+    const offered = await picker(page, "Modelo").locator("option").allTextContents();
+    assert.ok(offered.some((item) => item.startsWith("fica-tela ")));
+    assert.ok(!offered.some((item) => item.startsWith("fica-rascunho")), `modelo pendente na lista: ${offered}`);
     await picker(page, "Modelo").selectOption(template.id);
     await sheetName(page).fill("Lia Prado");
     await page.locator('input[type="file"]').setInputFiles({ name: "retrato.png", mimeType: "image/png", buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 64, height: 64 } }) });
