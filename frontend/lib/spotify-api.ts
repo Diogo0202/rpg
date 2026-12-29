@@ -6,7 +6,8 @@ export type SpotifyConnection = {
   connected: boolean;
   display_name: string | null;
   product: string | null;
-  premium: boolean;
+  /** null: o Spotify não informou o plano (apps no nível Personal). */
+  premium: boolean | null;
   connected_at: string | null;
   scopes?: string[];
   needs_reconnect?: boolean;
@@ -39,6 +40,11 @@ export class SpotifyApiError extends ApiError {
 
   get reconnect() {
     return this.status === 409 && /Conecte/.test(this.message);
+  }
+
+  /** O Spotify respondeu PREMIUM_REQUIRED: a conta é Free. */
+  get premiumRequired() {
+    return this.status === 403 && /com uma conta Premium/.test(this.message);
   }
 }
 

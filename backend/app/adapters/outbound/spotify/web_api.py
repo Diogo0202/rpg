@@ -50,6 +50,11 @@ _PRODUCT = re.compile(r"^[a-z_]{1,32}$")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 RECONNECT = "A conexão com o Spotify expirou ou foi revogada. Conecte a conta de novo."
+APP_REFUSED = "O Spotify recusou as credenciais do app. Quem administra o servidor precisa conferir a configuração."
+ACCOUNT_NOT_ALLOWED = (
+    "O Spotify não liberou esta conta para o app. Quem administra o app precisa incluir o e-mail dela em "
+    "User Management, e o dono do app precisa ter Premium."
+)
 NOT_CONNECTED = "Conecte sua conta Spotify para controlar a reprodução."
 
 
@@ -88,7 +93,8 @@ def spotify_settings() -> SpotifySettings:
         raise SpotifyNotConfigured()
     if not re.fullmatch(r"[0-9a-fA-F]{32}", client_id) or _CONTROL.search(client_secret):
         raise SpotifyNotConfigured()
-    local = redirect_uri.startswith(("http://127.0.0.1:", "http://localhost:", "http://[::1]:"))
+    # O Spotify recusa "localhost"; em máquina local vale só o IP de loopback com porta.
+    local = redirect_uri.startswith(("http://127.0.0.1:", "http://[::1]:"))
     if not (redirect_uri.startswith("https://") or local) or not redirect_uri.endswith("/app/spotify/callback"):
         raise SpotifyNotConfigured()
     return SpotifySettings(
@@ -170,14 +176,17 @@ async def load_connection(client: httpx.AsyncClient, settings: SpotifySettings, 
     return rows[0] if isinstance(rows, list) and rows and isinstance(rows[0], dict) else None
 
 
-async def delete_connection(client: httpx.AsyncClient, settings: SpotifySettings, user_id: str) -> None:
-    await _rest(client, settings, "DELETE", "spotify_connections", params={"user_id": f"eq.{user_id}"}, prefer="return=minimal")
+async def delete_connection(client: httpx.AsyncClient, settings: SpotifySettings, user_id: str, *, updated_at: str | None = None) -> None:
+    params = {"user_id": f"eq.{user_id}"}
+    if updated_at:
+        params["updated_at"] = f"eq.{updated_at}"
+    await _rest(client, settings, "DELETE", "spotify_connections", params=params, prefer="return=minimal")
 
 
 def public_connection(row: dict[str, Any] | None) -> dict[str, Any]:
     """O que a interface pode saber da conexão: nunca os tokens."""
     if not row:
-        return {"connected": False, "display_name": None, "product": None, "premium": False, "connected_at": None,
+        return {"connected": False, "display_name": None, "product": None, "premium": None, "connected_at": None,
                 "scopes": [], "needs_reconnect": False}
     product = row.get("product") if isinstance(row.get("product"), str) else None
     raw_scopes = row.get("scopes") if isinstance(row.get("scopes"), str) else ""
@@ -186,7 +195,8 @@ def public_connection(row: dict[str, Any] | None) -> dict[str, Any]:
         "connected": True,
         "display_name": _text(row.get("display_name"), 120),
         "product": product,
-        "premium": product == "premium",
+        # Apps no nível Personal não recebem o plano: sem "product", o Premium é desconhecido (None).
+        "premium": product == "premium" if product else None,
         "connected_at": row.get("created_at"),
         "scopes": scopes,
         "needs_reconnect": not set(SCOPES).issubset(scopes),
@@ -219,6 +229,14 @@ async def start_authorization(settings: SpotifySettings, user_id: str, return_to
     return f"{ACCOUNTS}/authorize?{query}"
 
 
+def _oauth_error(response: httpx.Response) -> str | None:
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    return body.get("error") if isinstance(body, dict) else None
+
+
 async def _token_request(client: httpx.AsyncClient, settings: SpotifySettings, data: dict[str, str]) -> dict[str, Any]:
     try:
         response = await client.post(
@@ -227,6 +245,10 @@ async def _token_request(client: httpx.AsyncClient, settings: SpotifySettings, d
         )
     except httpx.HTTPError as error:
         raise SpotifyError(503, "O Spotify não respondeu; tente de novo em instantes.") from error
+    if response.status_code in (400, 401) and _oauth_error(response) != "invalid_grant":
+        # Client ID ou secret errado é problema do servidor: os tokens guardados continuam valendo.
+        logger.warning("spotify token request refused status=%s", response.status_code)
+        raise SpotifyError(503, APP_REFUSED)
     if response.status_code in (400, 401):
         raise SpotifyError(400, "O Spotify recusou a autorização. Conecte a conta de novo.", reconnect=True)
     if response.status_code >= 400:
@@ -267,7 +289,7 @@ async def finish_authorization(settings: SpotifySettings, user_id: str, code: st
         })
         if not tokens["refresh_token"]:
             raise SpotifyError(503, "O Spotify não devolveu um token válido.")
-        profile = await spotify_request(client, tokens["access_token"], "GET", "/me")
+        profile = await spotify_request(client, tokens["access_token"], "GET", "/me", forbidden=ACCOUNT_NOT_ALLOWED)
         spotify_id = profile.get("id") if isinstance(profile, dict) else None
         if not isinstance(spotify_id, str) or not _SPOTIFY_USER.fullmatch(spotify_id):
             raise SpotifyError(503, "O Spotify não devolveu o perfil da conta.")
@@ -303,8 +325,12 @@ async def fresh_access_token(client: httpx.AsyncClient, settings: SpotifySetting
         tokens = await _token_request(client, settings, {"grant_type": "refresh_token", "refresh_token": refresh})
     except SpotifyError as error:
         if error.reconnect:
-            # Refresh token revogado: a conexão não serve mais.
-            await delete_connection(client, settings, user_id)
+            # Outro pedido pode ter renovado primeiro e trocado o refresh token.
+            current = await load_connection(client, settings, user_id)
+            if current and current.get("refresh_token") != refresh and isinstance(current.get("access_token"), str):
+                return current["access_token"]
+            # Refresh token revogado: a conexão não serve mais. Só apaga a versão que falhou.
+            await delete_connection(client, settings, user_id, updated_at=row.get("updated_at"))
             raise SpotifyError(409, RECONNECT, reconnect=True) from error
         raise
     values: dict[str, Any] = {

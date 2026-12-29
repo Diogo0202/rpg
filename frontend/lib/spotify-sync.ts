@@ -31,6 +31,17 @@ export function parseSpotifyUri(value: string): ParsedSpotifyUri | null {
   }
 }
 
+/** Link de playlist, inclusive o copiado do app do Spotify (`?si=...`, `/intl-pt/`). */
+export function parsePlaylistLink(value: string): { id: string; url: string } | null {
+  const parsed = parseSpotifyUri(value);
+  return parsed?.kind === "playlist" ? { id: parsed.id, url: `https://open.spotify.com/playlist/${parsed.id}` } : null;
+}
+
+/** `premium` nulo: o Spotify não informou o plano. Só uma conta Free confirmada perde os controles. */
+export function canControlPlayback(connection: { connected: boolean; premium: boolean | null } | null): boolean {
+  return Boolean(connection?.connected) && connection?.premium !== false;
+}
+
 export function isValidSpotifyUri(uri: string, kinds: readonly SpotifyUriKind[] = ["playlist", "album", "track"]): boolean {
   const match = uri.match(URI);
   return Boolean(match && kinds.includes(match[1] as SpotifyUriKind));

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { spotifyApi, SpotifyApiError, type SpotifyConnection, type SpotifyDevice, type SpotifyPlayBody, type SpotifyPlayer } from "../lib/spotify-api";
+import { canControlPlayback } from "../lib/spotify-sync";
 import styles from "./spotify-playlist-panel.module.css";
 
 const POLL_MS = 15_000;
@@ -40,6 +41,9 @@ export function useSpotifyAccount(options: { onPlayerAction?: (player: SpotifyPl
     const error = reason instanceof SpotifyApiError ? reason : null;
     if (error?.reconnect) {
       patch({ connection: { enabled: true, connected: false, display_name: null, product: null, premium: false, connected_at: null }, player: null, devices: [] });
+    }
+    if (error?.premiumRequired && mounted.current) {
+      setState((current) => ({ ...current, connection: current.connection && { ...current.connection, premium: false } }));
     }
     patch({ message: error?.message ?? fallback, error: true });
   }, [patch]);
@@ -106,7 +110,7 @@ export function useSpotifyAccount(options: { onPlayerAction?: (player: SpotifyPl
 
   return {
     ...state,
-    canControl: connected && Boolean(state.connection?.premium),
+    canControl: canControlPlayback(state.connection),
     reload: loadConnection,
     refreshPlayer,
     connect: async (returnTo: string) => {
@@ -160,7 +164,7 @@ export function SpotifyAccountCard({ account, returnTo }: { account: SpotifyAcco
   const shownVolume = volume ?? player?.device?.volume_percent ?? null;
   const activeDeviceId = player?.device?.id ?? "";
 
-  const pill = loading ? "Consultando" : !connection?.enabled ? "Indisponível" : !connection.connected ? "Não conectada" : connection.premium ? "Premium" : "Free";
+  const pill = loading ? "Consultando" : !connection?.enabled ? "Indisponível" : !connection.connected ? "Não conectada" : connection.premium === null ? "Conectada" : connection.premium ? "Premium" : "Free";
 
   return (
     <aside className={styles.account} aria-labelledby={titleId} aria-busy={loading || busy}>
