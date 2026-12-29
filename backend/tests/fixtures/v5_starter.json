@@ -1,7 +1,7 @@
 {
  "template": {
   "name": "Vampiro V5 essencial",
-  "version": 2,
+  "version": 3,
   "fields": [
    {
     "id": "sistema",
@@ -3285,7 +3285,8 @@
        "min": 10,
        "max": 11,
        "add": {
-        "potencia_sangue": 2
+        "potencia_sangue": 2,
+        "humanidade": -1
        }
       }
      ]

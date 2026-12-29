@@ -111,10 +111,14 @@ export const V5_PREDATOR_CASES: GrantCase[] = PREDATORS.map((predator) => ({
   ],
 }));
 
-/** Starting Blood Potency by generation: 14th-16th (thin-blooded) 0, 12th-13th 1, 10th-11th 2; it joins the predator's adds. */
+/**
+ * Starting Blood Potency by generation: 14th-16th (thin-blooded) 0, 12th-13th 1, 10th-11th 2.
+ * 10th-11th is the ancilla band, which also starts with 1 less Humanity. Both join the predator's adds.
+ * Source: V5 Companion (pt-BR, Galápagos 2021), "Sumário da Criação de Personagem", p. 66.
+ */
 export const V5_POTENCY_BY_GENERATION: GrantBaseBy = {
   field: "geracao",
-  bands: [{ min: 14, max: 16, add: { potencia_sangue: 0 } }, { min: 12, max: 13, add: { potencia_sangue: 1 } }, { min: 10, max: 11, add: { potencia_sangue: 2 } }],
+  bands: [{ min: 14, max: 16, add: { potencia_sangue: 0 } }, { min: 12, max: 13, add: { potencia_sangue: 1 } }, { min: 10, max: 11, add: { potencia_sangue: 2, humanidade: -1 } }],
 };
 
 const upTo = (max: number) => Array.from({ length: max }, (_, index) => index + 1);
@@ -176,7 +180,7 @@ export function v5SpecialtyRule(skills: Array<[id: string, label: string]>): Spe
 /** Choices the table should confirm against its books. */
 export const V5_REVIEW_RULES = [
   "Sangue-Ralo com predador Sanguessuga é recusado (Potência de Sangue dos Sangue-Ralo fica em 0).",
-  "Gerações iniciais dos demais clãs: 10ª a 13ª (neófito ou ancilla); o narrador pode restringir no modelo.",
+  "Ancilla (10ª e 11ª geração) ganha 2 pontos de Vantagens e 2 de Defeitos (Companion, p. 66); o modelo ainda exige 7 e 2.",
   "Méritos e defeitos de Sangue-Ralo contam nos 7 e 2 pontos como os demais.",
 ];
 

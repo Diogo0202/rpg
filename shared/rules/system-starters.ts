@@ -158,8 +158,9 @@ const vampire = makeStarter("vampire-v5", "Vampiro V5", "Vampiro V5 essencial", 
   // F1: Torpor is written by the v5_set_torpor RPC (Blood panel).
   field("torpor", "Em Torpor", "checkbox", false),
 ], [willpower]);
-// Version 2 uses the source-checked two-discipline starting pair. Existing v1 profiles remain unchanged.
-vampire.template.version = 2;
+// Version 3 lowers Humanity for the ancilla generations (Companion p. 66); version 2 brought the
+// two-discipline starting pair. Templates already saved keep their own rules.
+vampire.template.version = 3;
 
 const hunterCreeds = ["Empreendedor", "Devoto", "Inquisitivo", "Marcial", "Clandestino"];
 const hunterArchetypes = [
