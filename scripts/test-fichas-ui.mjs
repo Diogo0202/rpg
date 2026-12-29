@@ -295,11 +295,36 @@ async function main() {
     if (shots) await page.screenshot({ path: join(shots, "fic07-rolagem.png"), fullPage: true });
   });
   const guest = await login(convidado);
-  await check("FIC-07/12 o convidado não alcança a ficha do jogador pela interface", async () => {
+  await check("FIC-07/12 o editor do convidado não lista a ficha do jogador para gravar", async () => {
     await openSheets(guest, campaign.id);
     const listed = await picker(guest, "Ficha existente").locator("option").allTextContents();
     assert.deepEqual(listed, ["Nova ficha"]);
   });
+
+  // FIC-12: quem joga abre a ficha de outro jogador só para leitura.
+  const colleague = await withPortrait("convidado", "fica-colega");
+  const npc = await withPortrait("mestre", "fica-npc");
+  const mate = await withPortrait("jogador", "fica-mesa");
+  for (const [who, account] of [["jogador", jogador], ["convidado", convidado]]) {
+    await check(`FIC-12 o ${who} lê a ficha de outro jogador, sem controles de escrita`, async () => {
+      const page = await login(account);
+      await openSheets(page, campaign.id);
+      const table = page.getByRole("article", { name: "Fichas da mesa" });
+      const select = table.locator("select");
+      await select.waitFor();
+      const listed = await select.locator("option").allTextContents();
+      const other = who === "jogador" ? colleague : mate;
+      assert.ok(listed.includes(other.name), listed.join(","));
+      assert.ok(!listed.includes(npc.name), "ficha do mestre na lista");
+      await select.selectOption(other.id);
+      await table.getByRole("heading", { name: other.name }).waitFor();
+      await table.getByText("Força", { exact: true }).waitFor();
+      assert.equal(await table.locator("input, textarea, button").count(), 0);
+      assert.ok(!(await picker(page, "Ficha existente").locator("option").allTextContents()).includes(other.name));
+      if (shots) await page.screenshot({ path: join(shots, `fic12-leitura-${who}.png`), fullPage: true });
+      await page.context().close();
+    });
+  }
 
   // FIC-13 --------------------------------------------------------------------
   const disputed = await withPortrait("jogador", "fica-disputa");
