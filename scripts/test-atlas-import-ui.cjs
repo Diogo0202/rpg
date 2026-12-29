@@ -49,7 +49,7 @@ async function main() {
   const errors = [], screenshots = [];
   try {
     for (const width of [1440, 390]) {
-      const context = await browser.newContext({ viewport: { width, height: 960 } });
+      const context = await browser.newContext({ viewport: { width, height: 960 }, acceptDownloads: true });
       const page = await context.newPage();
       page.on("pageerror", (error) => errors.push(error.message));
       await page.route("**/*", (route) => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
@@ -91,6 +91,48 @@ async function main() {
       assert.deepEqual([await restore("Lívia").isEnabled(), await restore("João").isEnabled(), await restore("Eldar").isEnabled()], [true, false, false]);
       assert.equal(await page.evaluate(() => window.pwned), undefined);
       await shot("importado");
+
+      // Formato universal: exporta o cofre, soma fichas guardadas e reimporta.
+      const download = async (click) => {
+        const [file] = await Promise.all([page.waitForEvent("download"), click()]);
+        return JSON.parse(fs.readFileSync(await file.path(), "utf8"));
+      };
+      const paste = async (value) => {
+        await page.getByLabel("Ou cole o conteúdo JSON").fill(JSON.stringify(value));
+        await page.getByRole("button", { name: "Validar e importar para cofre local" }).click();
+      };
+      const exportAll = () => download(() => page.getByRole("button", { name: "Exportar cofre no formato universal" }).click());
+      const vaultFile = await exportAll();
+      assert.deepEqual(vaultFile.documents.map((document) => document.system.id).sort(), ["hunter", "one-ring", "vampire-v5"]);
+      const dagger = (name, order, extra = {}) => ({ name, category: "weapon", quantity: 1, notes: "", acquired: true, equipped: true, sort_order: order, data: { hands_used: 1 }, ...extra });
+      const dnd = (name, items) => ({ format: "rpg-nexus-universal", format_version: 1, name, system: { id: "dnd5e", block_version: 1 }, inventory: items, effects: [], block: { edition: "srd-5.2.1", futuro: { a: [1, null] } } });
+      const two = dnd("Duas armas", [dagger("Adaga", 0), dagger("Espada", 1)]);
+      const three = dnd("Três mãos", [dagger("Adaga", 0), dagger("Espada", 1), dagger("Machado", 2)]);
+      const other = { ...dnd("Estranho", []), system: { id: "outro-jogo", block_version: 4 } };
+      await paste({ format: "rpg-nexus-universal-vault", format_version: 1, documents: [two, three, other] });
+      const status = page.getByRole("status").filter({ hasText: "3 guardada(s) sem alteração" });
+      await status.waitFor();
+      assert.match(await status.textContent(), /Três mãos: Os itens equipados ocupam 3 mãos/);
+      assert.doesNotMatch(await status.textContent(), /Duas armas:/);
+      const kept = (name) => page.getByRole("article", { name: `Ficha guardada ${name}` });
+      assert.equal(await kept("Três mãos").getByText(/ocupam 3 mãos/).count(), 1);
+      assert.equal(await kept("Duas armas").getByText(/mãos/).count(), 0);
+      assert.deepEqual(await download(() => kept("Estranho").getByRole("button", { name: "Exportar ficha guardada" }).click()), other);
+      await shot("universal");
+      await page.reload();
+      await kept("Estranho").waitFor();
+      const mixed = await exportAll();
+      assert.deepEqual(mixed.documents.slice(-3), [two, three, other]);
+      await page.evaluate(() => localStorage.clear());
+      await page.reload();
+      await page.getByRole("heading", { name: "Minhas cópias" }).or(page.getByText("O cofre ainda não tem cópias.")).first().waitFor();
+      await paste(mixed);
+      await page.getByRole("status").filter({ hasText: "3 ficha(s) aberta(s) e 3 guardada(s)" }).waitFor();
+      assert.deepEqual(await exportAll(), mixed);
+      await paste({ ...two, format_version: 2 });
+      await page.getByRole("status").filter({ hasText: "Versão 2 do formato universal não é conhecida" }).waitFor();
+      await kept("Estranho").getByRole("button", { name: "Excluir ficha guardada" }).click();
+      assert.equal(await kept("Estranho").count(), 0);
       await context.close();
     }
     assert.deepEqual(errors, []);
