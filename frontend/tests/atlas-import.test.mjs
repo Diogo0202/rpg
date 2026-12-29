@@ -103,7 +103,7 @@ test("O Um Anel: atributos, recursos atuais e ritos", () => {
   assert.match(values.notas, /Ritos de Veyr \(Atlas\): Nome Verdadeiro, Selo de Bronze/);
   assert.match(values.notas, /Ritos favoritos \(Atlas\): Selo de Bronze/);
   assert.deepEqual(effects[0].applies_to_tags, ["atributos"]);
-  assert.ok(record.warnings.some((warning) => /não aceita restaurar/.test(warning)));
+  assert.ok(record.warnings.some((warning) => /Só quem mestra restaura/.test(warning)));
   const [unknown] = convert(envelope("o-um-anel", { ...oneRingSheet(), culture: "Ents", magicIds: ["inventado"] }));
   assert.ok(!("linhagem" in unknown.backup.values));
   assert.match(unknown.backup.values.notas, /Cultura de origem: Ents|Cultura: Ents|: Ents/);

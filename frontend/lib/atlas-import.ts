@@ -480,7 +480,7 @@ function convertOneRing(c: Conversion, sheet: Json): void {
   }
   modifiers(c, sheet.temporaryModifiers);
   leftovers(c, "sheet.", sheet, read, "Dado sem campo no modelo do Nexus.");
-  c.warnings.push("A campanha não aceita restaurar esta cópia: o modelo O Um Anel v3 exige as escolhas de criação, que o Atlas não guarda. A cópia serve para consulta, exportação e impressão.");
+  c.warnings.push("Só quem mestra restaura esta cópia na campanha: o Atlas não guarda as escolhas de criação do modelo O Um Anel v3. Para jogadores, ela serve para consulta, exportação e impressão.");
 }
 
 // ---------------------------------------------------------------- envelope
