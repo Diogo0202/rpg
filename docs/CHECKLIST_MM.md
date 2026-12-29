@@ -24,7 +24,7 @@ Marque `[x]` só depois de verificado (teste passando ou conferência no app).
 - [x] `frontend/tests/mm-catalogs.test.mjs` passando (6 testes)
 - [x] `mm-catalogs.test.mjs` registrado em `test:domain`
 - [x] Calculadora e editores na web e no mobile
-- [x] Animação para cada uma das 28 condições (22 novas), conferida em `/dev/condition-fx`
+- [x] Animação para cada uma das 28 condições, conferida em `/dev/state-fx`
 - [ ] Animações exibidas nas telas de ficha e de mesa
 
 ## 4. Rolagens

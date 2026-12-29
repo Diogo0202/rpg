@@ -84,8 +84,8 @@ test("efeito sem repetição para de gerar e termina", () => {
   assert.equal(fxDone(instance), true);
 });
 
-test("o aquecimento entrega um quadro já povoado em todo efeito do catálogo", () => {
-  for (const fx of STATE_FX_LIST) {
+test("o aquecimento entrega um quadro já povoado em todo efeito de partículas", () => {
+  for (const fx of STATE_FX_LIST.filter((item) => !item.sheet)) {
     const instance = warmupFx(createFx(fx, 1));
     assert.ok(snapshot(instance).filter((item) => item[5] > 0.2).length >= 3, `${fx.id} quase vazio no quadro parado`);
   }
@@ -95,6 +95,7 @@ test("ids são únicos, a chave bate com o id e as cores são #rrggbb", () => {
   assert.equal(new Set(STATE_FX_LIST.map((fx) => fx.id)).size, STATE_FX_LIST.length);
   const nodes = (list) => list.flatMap((item) => [item, ...nodes(item.children ?? [])]);
   for (const fx of STATE_FX_LIST) {
+    assert.equal(fx.nodes.length === 0, Boolean(fx.sheet), fx.id);
     assert.equal(STATE_FX[fx.id], fx);
     assert.match(fx.tone, /^#[0-9a-f]{6}$/i, fx.id);
     assert.ok(fx.duration > 0 && fx.label, fx.id);

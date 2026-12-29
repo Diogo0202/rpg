@@ -39,7 +39,7 @@ A calculadora de poderes (`shared/rules/mm-powers.ts`) trata custo fracionado ab
 
 O catálogo de vantagens (`shared/rules/mm-advantages-data.ts`) tem 74 entradas, das tabelas das páginas 79 e 80: 33 de Combate, 20 de Perícia, 6 de Sorte e 15 Gerais. Quatro têm graduação máxima fixa: Ataque Preciso (4), Atraente (2), Evasão (2) e Tontear (2).
 
-O catálogo de condições (`shared/rules/mm-conditions.ts`) tem 15 básicas e 13 combinadas (p. 18 a 20). Cada uma tem animação em `shared/condition-fx/catalog.ts`; Atordoado usa o id `reeling`, porque `stunned` pertence ao pacote anterior. As telas de ficha e de mesa ainda não exibem as animações: a conferência fica em `/dev/condition-fx`.
+O catálogo de condições (`shared/rules/mm-conditions.ts`) tem 15 básicas e 13 combinadas (p. 18 a 20). Cada uma tem animação em `shared/state-fx/catalog.ts`: Atordoado usa `reeling`, Cego usa `cego` e Paralisado usa `paralisado`; nas outras o id é o da condição. As condições marcadas em `condicoes` aparecem animadas na ficha, na web e no celular. O painel do grupo só mostra os campos que publica, então elas não aparecem ali. Galeria em `/dev/state-fx`.
 
 ## O que o servidor confere
 

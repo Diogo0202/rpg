@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { MM_CONDITIONS } from "../../shared/rules/mm-conditions.ts";
 import { SYSTEM_STARTERS } from "../../shared/rules/system-starters.ts";
-import { stateFxForLabel, statesOf } from "../../shared/state-fx/match.ts";
+import { SEVERITY, stateFxForLabel, statesOf } from "../../shared/state-fx/match.ts";
 
 const IDS = ("sangrando envenenado doente ferido debilitado cansado lento caido morrendo morto curado "
   + "atordoado assustado confuso enfeiticado enfurecido insano adormecido cego silenciado desesperado "
@@ -11,7 +12,7 @@ const IDS = ("sangrando envenenado doente ferido debilitado cansado lento caido 
 
 test("reconhece nomes de condições digitados pelo jogador", () => {
   const table = {
-    sangrando: ["Sangrando", "SANGRAMENTO leve", "Hemorragia", "Bleeding"],
+    sangrando: ["Sangrando", "SANGRAMENTO leve", "Bleeding"],
     envenenado: ["envenenada", "Envenenados", "Veneno de cobra", "Poisoned"],
     doente: ["Doente", "Febre alta", "Diseased"],
     ferido: ["Ferida", "Ferimentos graves", "Wounded"],
@@ -55,6 +56,13 @@ test("reconhece nomes de condições digitados pelo jogador", () => {
     ultimo_alento: ["Último Alento", "Last stand"],
   };
   assert.deepEqual(Object.keys(table).sort(), [...IDS].sort());
+  Object.assign(table, {
+    "broken-armor": ["Armadura avariada"], "broken-limb": ["Membro quebrado", "Braço quebrado", "Fratura exposta"],
+    dazed: ["Zonzo", "Tonta"], deafened: ["Surdo", "Surdez"], encumbered: ["Sobrecarregada"],
+    hallucinating: ["Alucinando", "Alucinações"], hemorrhage: ["Hemorragia"], infected: ["Infeccionado"],
+    "lost-eye": ["Olho perdido"], nauseous: ["Vomitando", "Náusea"], prone: ["Derrubado"], restrained: ["Restrito"],
+    suffocating: ["Sufocando", "Asfixiada"],
+  });
   for (const [id, labels] of Object.entries(table)) {
     for (const label of labels) assert.equal(stateFxForLabel(label), id, label);
   }
@@ -63,7 +71,7 @@ test("reconhece nomes de condições digitados pelo jogador", () => {
 test("não confunde negação, resistência nem pedaços de palavra", () => {
   for (const label of [
     "", "Vantagem em Briga", "Sem medo", "Imune a veneno", "Imunidade a doenças", "Resistência a fogo",
-    "Resistente ao gelo", "À prova de fogo", "Não está morto", "Livre de maldição", "Curandeiro", "Morto-vivo",
+    "Resistente ao gelo", "Absurdo", "Pronto", "Sem náusea", "À prova de fogo", "Não está morto", "Livre de maldição", "Curandeiro", "Morto-vivo",
     "Ver o invisível", "Cegonha", "Sonoro", "Fogueira", "Lentilha", "Medonho",
   ]) assert.equal(stateFxForLabel(label), null, label);
   assert.equal(stateFxForLabel("sem medo, envenenado"), "envenenado");
@@ -124,6 +132,13 @@ test("Shadowlords: PV até zero é morte e ajuste negativo é Maldição", () =>
   assert.deepEqual(statesOf("shadowlords", { pv_atual: -2 }).map((state) => state.id), ["morto"]);
 });
 
+test("Mutantes & Malfeitores: cada condição do livro mostra a própria animação", () => {
+  for (const { name, fx } of MM_CONDITIONS) assert.deepEqual(read("mutantes-malfeitores", { condicoes: [name] }), [fx], name);
+  assert.deepEqual(read("mutantes-malfeitores", { condicoes: ["impedido", "Moribundo", "Em chamas"] }), ["dying", "em_chamas", "hindered"]);
+  assert.equal(statesOf(null, { sistema: "Mutantes & Malfeitores", condicoes: ["Vulnerável"] })[0].id, "vulnerable");
+  assert.deepEqual(statesOf("vampire-v5", { condicoes: ["Vulnerável"] }), []);
+});
+
 test("usa o campo sistema quando falta a chave e ignora ficha vazia", () => {
   assert.equal(statesOf(null, { sistema: "Vampiro V5", fome: 5 })[0].id, "faminto");
   assert.deepEqual(statesOf(undefined, undefined, null), []);
@@ -143,9 +158,11 @@ test("junta efeitos e ficha, sem repetir, do mais grave ao mais leve", () => {
   ]);
 });
 
-test("o catálogo tem os 42 estados, e cada nome volta ao próprio id", async () => {
+test("o catálogo tem 42 estados de partículas e 36 de folha, todos com gravidade, e cada nome volta ao próprio id", async () => {
   const { STATE_FX, STATE_FX_LIST } = await import("../../shared/state-fx/catalog.ts");
-  assert.deepEqual(STATE_FX_LIST.map((fx) => fx.id).sort(), [...IDS].sort());
+  assert.deepEqual(STATE_FX_LIST.filter((fx) => !fx.sheet).map((fx) => fx.id).sort(), [...IDS].sort());
+  assert.equal(STATE_FX_LIST.length, 78);
+  assert.deepEqual([...SEVERITY].sort(), STATE_FX_LIST.map((fx) => fx.id).sort());
   for (const id of IDS) {
     const fx = STATE_FX[id];
     assert.ok(fx.group && fx.label && fx.icon, id);

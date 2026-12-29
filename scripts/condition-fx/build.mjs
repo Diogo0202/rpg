@@ -107,7 +107,7 @@ if (!only) {
   }
   const rows = catalog.map((entry) => `  { id: ${JSON.stringify(entry.id)}, label: ${JSON.stringify(entry.label)}, src: "/condition-fx/${entry.id}.webp", frameW: ${FRAME.width}, frameH: ${FRAME.height}, frames: ${entry.frames}, fps: ${FRAME.fps}, pivot: [${FRAME.pivot.join(", ")}], still: ${entry.still}, severity: ${entry.severity} },`);
   await mkdir(path.join(root, "shared/condition-fx"), { recursive: true });
-  await writeFile(path.join(root, "shared/condition-fx/catalog.ts"), `// Gerado por scripts/condition-fx/build.mjs. Não edite à mão.\nimport type { ConditionFx } from "./types.ts";\n\nexport const CONDITION_FX: readonly ConditionFx[] = [\n${rows.join("\n")}\n];\n`);
+  await writeFile(path.join(root, "shared/condition-fx/catalog.ts"), `// Gerado por scripts/condition-fx/build.mjs. Não edite à mão.\nimport type { ConditionFx } from "./types.ts";\n\nexport const CONDITION_FX = [\n${rows.join("\n")}\n] as const satisfies readonly ConditionFx[];\n`);
   const total = sheets.reduce((sum, [, webp]) => sum + webp.length, 0);
   console.log(`${sheets.length} animações, ${(total / 1024).toFixed(0)} KiB por pasta`);
 }
