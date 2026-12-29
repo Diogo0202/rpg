@@ -145,7 +145,7 @@ async function main() {
   for (const role of ROLES) {
     const account = accounts[role];
     const allowed = writers.includes(role);
-    await check(`FIC-12 ler ficha do jogador: ${role} ${allowed ? "vê" : "não vê"} (API e PostgREST)`, async () => {
+    await check(`FIC-12 ler ficha do jogador: ${role} ${allowed ? "vê" : "não vê"} (tabela e API)`, async () => {
       const viaApi = await api(account.token, `/api/v1/sheets/${target.id}`);
       const direct = await world.rest(account.token, `character_sheets?id=eq.${target.id}&select=id`);
       assert.equal(viaApi.status, allowed ? 200 : 404);
@@ -396,6 +396,28 @@ async function main() {
     }
     assert.equal((await reread(victim.id)).name, "fica-intocada");
   });
+
+  // FIC-12, decisão de produto: leitura da mesa pela view --------------------
+  const table = await world.createCampaign("mesa-view");
+  const veiled = templateSchema("fica-veu");
+  veiled.fields.push({ id: "segredo", label: "Segredo", kind: "text", required: false, options: [], expression: null, private: true });
+  const [veil] = await world.must(dono.token, "system_templates", {
+    method: "POST",
+    body: { campaign_id: table.id, owner_id: dono.id, name: "fica-veu", version: 1, status: "approved", approved_at: new Date().toISOString(), schema: veiled },
+  });
+  for (const role of ["dono", "mestre", "jogador", "convidado"]) {
+    await createSheet(world, table.id, veil.id, { role: "dono", owner: role, name: `fica-de-${role}`, values: { segredo: `oculto-${role}` } });
+  }
+  const players = ["fica-de-convidado", "fica-de-jogador"];
+  const everyone = ["fica-de-convidado", "fica-de-dono", "fica-de-jogador", "fica-de-mestre"];
+  for (const [role, expected] of [["dono", everyone], ["mestre", everyone], ["jogador", players], ["convidado", players], ["fora", []]]) {
+    await check(`FIC-12 pela view, ${role} vê ${expected.length} fichas, sem campo private`, async () => {
+      const result = await world.rest(accounts[role].token, `party_status_public?campaign_id=eq.${table.id}&select=name,values&order=name`);
+      assert.equal(result.status, 200);
+      assert.deepEqual(result.body.map((row) => row.name), expected);
+      assert.ok(result.body.every((row) => !("segredo" in row.values)), JSON.stringify(result.body));
+    });
+  }
 }
 
 let crashed = null;
