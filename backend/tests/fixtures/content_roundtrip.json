@@ -144,6 +144,12 @@
        "page": null,
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
+      "stats.parada_ataque": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
       "stats.força_de_vontade": {
        "status": "pendente",
        "source": null,
@@ -151,12 +157,6 @@
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
       "stats.parada_social": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
-      },
-      "stats.parada_ataque": {
        "status": "pendente",
        "source": null,
        "page": null,
@@ -250,13 +250,6 @@
        "reason": null,
        "unofficial": true
       },
-      "stats.poder": {
-       "status": "conferido",
-       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
-       "page": 6,
-       "reason": null,
-       "unofficial": true
-      },
       "stats.nível_atributo": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
@@ -264,7 +257,7 @@
        "reason": null,
        "unofficial": true
       },
-      "stats.efeito": {
+      "stats.poder": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
        "page": 6,
@@ -279,6 +272,13 @@
        "unofficial": true
       },
       "stats.armadura": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "stats.efeito": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
        "page": 6,
@@ -547,6 +547,12 @@
        "page": null,
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
+      "stats.parada_ataque": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
       "stats.força_de_vontade": {
        "status": "pendente",
        "source": null,
@@ -554,12 +560,6 @@
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
       "stats.parada_social": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
-      },
-      "stats.parada_ataque": {
        "status": "pendente",
        "source": null,
        "page": null,
@@ -653,13 +653,6 @@
        "reason": null,
        "unofficial": true
       },
-      "stats.poder": {
-       "status": "conferido",
-       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
-       "page": 6,
-       "reason": null,
-       "unofficial": true
-      },
       "stats.nível_atributo": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
@@ -667,7 +660,7 @@
        "reason": null,
        "unofficial": true
       },
-      "stats.efeito": {
+      "stats.poder": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
        "page": 6,
@@ -682,6 +675,13 @@
        "unofficial": true
       },
       "stats.armadura": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "stats.efeito": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
        "page": 6,
@@ -950,6 +950,12 @@
        "page": null,
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
+      "stats.parada_ataque": {
+       "status": "pendente",
+       "source": null,
+       "page": null,
+       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
+      },
       "stats.força_de_vontade": {
        "status": "pendente",
        "source": null,
@@ -957,12 +963,6 @@
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
       "stats.parada_social": {
-       "status": "pendente",
-       "source": null,
-       "page": null,
-       "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
-      },
-      "stats.parada_ataque": {
        "status": "pendente",
        "source": null,
        "page": null,
@@ -1056,13 +1056,6 @@
        "reason": null,
        "unofficial": true
       },
-      "stats.poder": {
-       "status": "conferido",
-       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
-       "page": 6,
-       "reason": null,
-       "unofficial": true
-      },
       "stats.nível_atributo": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
@@ -1070,7 +1063,7 @@
        "reason": null,
        "unofficial": true
       },
-      "stats.efeito": {
+      "stats.poder": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
        "page": 6,
@@ -1085,6 +1078,13 @@
        "unofficial": true
       },
       "stats.armadura": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "stats.efeito": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
        "page": 6,

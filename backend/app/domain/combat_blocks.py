@@ -221,9 +221,9 @@ def _one_ring_sheet(sheet: OneRingSheet) -> tuple[dict[str, Any], dict[str, Fiel
     return data, provenance
 
 
-def _stat_keys(stats: dict[str, Any]) -> set[str]:
+def _stat_keys(stats: dict[str, Any]) -> list[str]:
     """Toda estatística exibida pede procedência, inclusive efeito escrito sem dígito."""
-    return {f"stats.{key}" for key in stats}
+    return [f"stats.{key}" for key in stats]
 
 
 def _pending(reason: str, stats: dict[str, Any]) -> dict[str, FieldProvenance]:

@@ -215,6 +215,13 @@ def test_copied_sheets_carry_no_project_abilities(system: str) -> None:
             assert bool(build_combat_block(system, tier, seed).abilities) is not copied
 
 
+@pytest.mark.parametrize("system", COMBAT_SYSTEMS)
+def test_provenance_order_follows_the_stats_in_every_process(system: str) -> None:
+    for tier in COMBAT_TIERS:
+        block = build_combat_block(system, tier, 9)
+        assert [key for key in block.provenance if key.startswith("stats.")] == [f"stats.{name}" for name in block.stats]
+
+
 def _required(block: CombatBlock) -> set[str]:
     return {"initiative", "initiative_rule", "health", "defense", "attack", "damage"} | {f"stats.{key}" for key in block.stats}
 
