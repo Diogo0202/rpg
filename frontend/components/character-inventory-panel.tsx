@@ -24,6 +24,8 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
   const [items,setItems]=useState<Item[]>([]);
   const [customFields,setCustomFields]=useState<SheetField[]>([]);
   const [systemKey,setSystemKey]=useState<unknown>(null);
+  // O Um Anel v3 soma armadura, elmo e escudo; o banco aceita equipar qualquer categoria nele.
+  const [oneRing,setOneRing]=useState(false);
   const [draft,setDraft]=useState<Draft>(empty);
   const [editing,setEditing]=useState<Item|null>(null);
   const [query,setQuery]=useState("");
@@ -67,7 +69,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
   }
 
   useEffect(()=>{
-    setItems([]);setCustomFields([]);setSystemKey(null);setEditing(null);setDraft(empty);setComparison([]);setMessage("");
+    setItems([]);setCustomFields([]);setSystemKey(null);setOneRing(false);setEditing(null);setDraft(empty);setComparison([]);setMessage("");
   },[campaignId,character?.id]);
 
   useEffect(()=>{
@@ -85,7 +87,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
         if(sheetError||!sheet)throw new Error("Modelo da ficha indisponível.");
         const {data:template,error:templateError}=await approvedTemplateSchema(db,sheet.template_id,campaignId);
         if(templateError||!template)throw new Error("Modelo aprovado indisponível.");
-        if(active){setCustomFields(Array.isArray(template.schema?.inventory_schema)?template.schema.inventory_schema as SheetField[]:[]);setSystemKey(template.schema?.system_key);}
+        if(active){setCustomFields(Array.isArray(template.schema?.inventory_schema)?template.schema.inventory_schema as SheetField[]:[]);setSystemKey(template.schema?.system_key);setOneRing(template.schema?.system_key==="one-ring"&&template.schema?.rules_profile_version===3);}
       }catch{if(active)setMessage("Não foi possível carregar o inventário. Confira a conexão e a migration de inventário.");}
     }
     void load();return()=>{active=false;};
@@ -141,7 +143,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
         <div className="actions">
           <button className="quiet" type="button" disabled={busy||!canEdit} onClick={()=>{setEditing(item);setDraft({name:item.name,category:item.category,quantity:item.quantity,resource_cost:item.resource_cost,damage_bonus:item.damage_bonus,damage_type:item.damage_type??"superficial",protection:item.protection,notes:item.notes,acquired:item.acquired,sort_order:item.sort_order,custom_values:item.custom_values??{}});}}>Editar {item.name}</button>
           <button className="quiet" type="button" disabled={busy||!canEdit} onClick={()=>void mutate(()=>inventory.deleteItem(browserDb(),item,character.id),"Item removido.")}>Excluir {item.name}</button>
-          {item.acquired&&["weapon","armor"].includes(item.category)&&<button className="quiet" type="button" disabled={busy||!canEdit} onClick={()=>void mutate(()=>item.equipped
+          {item.acquired&&(oneRing||["weapon","armor"].includes(item.category))&&<button className="quiet" type="button" disabled={busy||!canEdit} onClick={()=>void mutate(()=>item.equipped
             ?inventory.unequipItem(browserDb(),item)
             :inventory.equipItem(browserDb(),item),"Equipamento atualizado.")}>{item.equipped?"Desequipar":"Equipar"}</button>}
           <label className="inline-check"><input type="checkbox" checked={comparison.includes(item.id)} disabled={!comparison.includes(item.id)&&comparison.length===2} onChange={event=>setComparison(value=>event.target.checked?[...value,item.id]:value.filter(id=>id!==item.id))}/>Comparar</label>

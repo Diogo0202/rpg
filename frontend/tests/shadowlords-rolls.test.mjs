@@ -13,10 +13,17 @@ const sheet = {
 };
 const weapon = (name) => sheetWeapons({ armas: [name] }).weapons[0];
 
-test("detecta o sistema só pelo campo sistema", () => {
+test("detecta o sistema pelo campo sistema", () => {
   assert.equal(isShadowlordsSheet(sheet), true);
   assert.equal(isShadowlordsSheet({ agilidade: 10, forca: 10 }), false);
   assert.equal(isShadowlordsSheet({ sistema: "Shadow of the Demon Lord" }), false);
+});
+
+test("reconhece a ficha criada pelo assistente, que não preenche o campo sistema", () => {
+  const { sistema, ...wizard } = sheet;
+  assert.equal(isShadowlordsSheet(wizard), true);
+  assert.equal(isShadowlordsSheet({ ...wizard, sistema: "" }), true);
+  assert.equal(isShadowlordsSheet({ ...wizard, sistema: "Outro sistema" }), false);
 });
 
 test("calcula modificadores, PV e Defesa pelas fórmulas do modelo", () => {

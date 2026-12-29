@@ -9,19 +9,23 @@ import { join } from "node:path";
 import {
   apiClient, createSheet, createTemplate, createWorld, environment, localUrl, portraitPath, root, startApi, templateSchema, waitFor,
 } from "./lib/fichas-local.mjs";
+import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
+import { evaluateOneRing } from "../shared/one-ring/creation.ts";
+import { ringInput } from "../frontend/tests/one-ring-fixture.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.RPG_PLAYWRIGHT_MODULE || "playwright");
 const config = environment();
-const world = createWorld(config);
+const world = createWorld(config, process.env.FICHAS_PREFIX || "fica");
 const results = [];
 const shots = process.env.FICHAS_SHOTS;
 // localhost: o redirecionamento do callback usa o host do Next, e os cookies precisam bater.
-const webBase = process.env.FICHAS_WEB_URL ? localUrl(process.env.FICHAS_WEB_URL, "FICHAS_WEB_URL") : "http://localhost:3101";
+const webBase = process.env.FICHAS_WEB_URL ? localUrl(process.env.FICHAS_WEB_URL, "FICHAS_WEB_URL") : `http://localhost:${process.env.FICHAS_WEB_PORT || 3101}`;
 let apiServer;
 let webServer;
 let browser;
 
 async function check(label, run) {
+  if (process.env.FICHAS_ONLY && !label.includes(process.env.FICHAS_ONLY)) return;
   const started = Date.now();
   try { await run(); results.push([true, label, `${((Date.now() - started) / 1000).toFixed(1)}s`]); }
   catch (error) { results.push([false, label, error.message.split("\n").slice(0, 8).join("\n      ")]); }
@@ -33,7 +37,7 @@ async function startWeb(apiBase) {
   // O next dev reescreve este arquivo versionado; devolvemos o conteúdo ao sair.
   const nextEnv = join(front, "next-env.d.ts");
   const original = readFileSync(nextEnv);
-  const child = spawn(process.execPath, [join(front, "node_modules", "next", "dist", "bin", "next"), "dev", "-p", "3101"], {
+  const child = spawn(process.execPath, [join(front, "node_modules", "next", "dist", "bin", "next"), "dev", "-p", new URL(webBase).port], {
     cwd: front,
     env: {
       ...process.env,
@@ -132,6 +136,23 @@ async function main() {
     const [updated] = await world.must(dono.token, `character_sheets?id=eq.${sheet.id}`, { method: "PATCH", body: { portrait_path: portraitPath(campaign.id, accounts[owner].id) } });
     return updated;
   };
+
+  // Criar campanha pela tela (pré-requisito dos itens desta frente) ------------
+  const { novo } = await world.createAccounts(["novo"]);
+  await check("uma conta nova cria a campanha pela tela e ela fica no banco", async () => {
+    const page = await login(novo);
+    const name = `fica-pela-tela-${world.stamp}`;
+    await page.getByLabel("Nome da campanha").fill(name);
+    await page.getByRole("button", { name: "Criar campanha" }).click();
+    // Registra o que foi criado antes de qualquer asserção, para a limpeza alcançar a linha.
+    await page.waitForURL(/\/app\/campaign\/|\/app$/);
+    await page.locator(".hub-error").or(page.getByRole("button", { name: "Fichas e modelos" })).or(page.locator("nav button").first()).first().waitFor();
+    const stored = await world.must("service", `campaigns?name=eq.${name}&select=id,owner_id`);
+    world.campaigns.push(...stored.map((row) => row.id));
+    assert.deepEqual(stored.map((row) => row.owner_id), [novo.id]);
+    await page.waitForURL(`${webBase}/app/campaign/${stored[0].id}`);
+    await page.context().close();
+  });
 
   const master = await login(mestre);
   const player = await login(jogador);
@@ -275,11 +296,36 @@ async function main() {
     if (shots) await page.screenshot({ path: join(shots, "fic07-rolagem.png"), fullPage: true });
   });
   const guest = await login(convidado);
-  await check("FIC-07/12 o convidado não alcança a ficha do jogador pela interface", async () => {
+  await check("FIC-07/12 o editor do convidado não lista a ficha do jogador para gravar", async () => {
     await openSheets(guest, campaign.id);
     const listed = await picker(guest, "Ficha existente").locator("option").allTextContents();
     assert.deepEqual(listed, ["Nova ficha"]);
   });
+
+  // FIC-12: quem joga abre a ficha de outro jogador só para leitura.
+  const colleague = await withPortrait("convidado", "fica-colega");
+  const npc = await withPortrait("mestre", "fica-npc");
+  const mate = await withPortrait("jogador", "fica-mesa");
+  for (const [who, account] of [["jogador", jogador], ["convidado", convidado]]) {
+    await check(`FIC-12 o ${who} lê a ficha de outro jogador, sem controles de escrita`, async () => {
+      const page = await login(account);
+      await openSheets(page, campaign.id);
+      const table = page.getByRole("article", { name: "Fichas da mesa" });
+      const select = table.locator("select");
+      await select.waitFor();
+      const listed = await select.locator("option").allTextContents();
+      const other = who === "jogador" ? colleague : mate;
+      assert.ok(listed.includes(other.name), listed.join(","));
+      assert.ok(!listed.includes(npc.name), "ficha do mestre na lista");
+      await select.selectOption(other.id);
+      await table.getByRole("heading", { name: other.name }).waitFor();
+      await table.getByText("Força", { exact: true }).waitFor();
+      assert.equal(await table.locator("input, textarea, button").count(), 0);
+      assert.ok(!(await picker(page, "Ficha existente").locator("option").allTextContents()).includes(other.name));
+      if (shots) await page.screenshot({ path: join(shots, `fic12-leitura-${who}.png`), fullPage: true });
+      await page.context().close();
+    });
+  }
 
   // FIC-13 --------------------------------------------------------------------
   const disputed = await withPortrait("jogador", "fica-disputa");
@@ -379,8 +425,131 @@ async function main() {
     assert.equal(await guest.getByRole("button", { name: /^Restaurar a v/ }).count(), 0);
     assert.equal(await guest.getByRole("button", { name: "Salvar ficha" }).isDisabled(), true);
   });
+  // O Um Anel: armadura e elmo ficam equipados juntos ---------------------------
+  await check("O Um Anel v3 equipa o elmo sem tirar a armadura e equipa o escudo", async () => {
+    const { template: schema } = SYSTEM_STARTERS.find((item) => item.id === "one-ring");
+    const [model] = await world.must(dono.token, "system_templates", {
+      method: "POST",
+      body: { campaign_id: campaign.id, owner_id: dono.id, name: schema.name, version: schema.version, status: "approved", schema, approved_at: new Date().toISOString() },
+    });
+    const values = evaluateOneRing({ ...ringInput(), anel_elmo: true, anel_escudo: "buckler" }).values;
+    const hero = await world.must(jogador.token, "rpc/create_one_ring_sheet", {
+      method: "POST", body: { p_campaign_id: campaign.id, p_template_id: model.id, p_name: "fica-anel", p_values: values },
+    });
+    const items = () => rows(`character_inventory?sheet_id=eq.${hero.id}&select=name,category,equipped&order=sort_order`);
+    const initial = await items();
+    const armours = initial.filter((item) => item.category === "armor").map((item) => item.name);
+    const shield = initial.find((item) => item.category === "equipment").name;
+    assert.equal(armours.length, 2, JSON.stringify(initial));
+    const page = playerPage;
+    await page.goto(`${webBase}/app/campaign/${campaign.id}`, { waitUntil: "networkidle" });
+    await page.locator("nav button", { hasText: "Inventário" }).click();
+    await page.locator("#session-character").selectOption(hero.id);
+    for (const name of [armours[1], shield]) {
+      const card = page.locator("article.inventory-item").filter({ has: page.getByRole("heading", { name }) }).first();
+      await card.getByRole("button", { name: "Desequipar" }).click();
+      await card.getByRole("button", { name: "Equipar", exact: true }).click();
+      await card.getByRole("button", { name: "Desequipar" }).waitFor();
+    }
+    assert.deepEqual((await items()).filter((item) => !item.equipped), []);
+  });
+
   // A API responde com a mesma ficha que a tela mostrou.
-  assert.equal((await api(jogador.token, `/api/v1/sheets/${long.id}`)).body.version, 57);
+  if (!process.env.FICHAS_ONLY) assert.equal((await api(jogador.token, `/api/v1/sheets/${long.id}`)).body.version, 57);
+
+  // FIC-19 --------------------------------------------------------------------
+  await check("FIC-15 o assistente web barra a etapa da história sem Convicção", async () => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    context.setDefaultTimeout(8000);
+    const page = await context.newPage();
+    await page.goto(`${webBase}/dev/sheet-wizard?somente=conviccao`, { waitUntil: "networkidle" });
+    const wizard = page.locator("section[aria-labelledby=sheet-wizard-title]");
+    const heading = () => wizard.locator('[aria-current="step"] small').innerText();
+    const next = () => wizard.getByRole("button", { name: "Continuar" }).click();
+    const warning = wizard.getByText("Convicções: preencha ao menos 1.");
+    const fillRequired = async () => {
+      for (const select of await wizard.locator("article select").all()) if (!(await select.inputValue())) await select.selectOption({ index: 1 });
+      for (const box of await wizard.locator("article input[type=text][required], article textarea[required]").all()) if (!(await box.inputValue())) await box.fill("x");
+    };
+    for (let count = 0; (await heading()) !== "História" && count < 12; count += 1) {
+      const title = await heading();
+      await fillRequired();
+      assert.equal(await warning.count(), 0, `aviso na etapa ${title}`);
+      await next();
+      assert.equal(await warning.count(), 0, `aviso ao sair da etapa ${title}`);
+      assert.notEqual(await heading(), title, `parado em ${title}: ${await wizard.locator("article").innerText()}`);
+    }
+    assert.equal(await heading(), "História");
+    await next();
+    await warning.waitFor();
+    assert.equal(await heading(), "História");
+    await wizard.getByRole("textbox", { name: "Convicção 1", exact: true }).fill("Nunca mentir");
+    await wizard.getByRole("textbox", { name: "Pedra de Toque 1", exact: true }).fill("Irmã");
+    await next();
+    assert.notEqual(await heading(), "História");
+    assert.equal(await warning.count(), 0);
+    if (shots) await page.screenshot({ path: join(shots, "fic15-conviccao.png"), fullPage: true });
+    await context.close();
+  });
+
+  await check("FIC-19 o assistente cria uma ficha Shadowlords e grava `sistema` sem digitação", async () => {
+    const { SYSTEM_STARTERS } = await import("../shared/rules/system-starters.ts");
+    const starter = SYSTEM_STARTERS.find((item) => item.id === "shadowlords");
+    const [model] = await world.must(dono.token, "system_templates", { method: "POST", body: {
+      campaign_id: campaign.id, owner_id: dono.id, name: starter.template.name, version: starter.template.version,
+      status: "approved", approved_at: new Date().toISOString(), schema: starter.template,
+    } });
+    const page = playerPage;
+    await openSheets(page, campaign.id);
+    await page.getByRole("button", { name: "Criar personagem", exact: true }).click();
+    const wizard = page.locator("section[aria-labelledby=sheet-wizard-title]");
+    const next = () => wizard.getByRole("button", { name: "Continuar" }).click();
+    await wizard.getByRole("button", { name: new RegExp(starter.template.name.slice(0, 11)) }).click();
+    await next();
+    // Os bônus condicionais abrem um diálogo: escolhe o primeiro de cada grupo.
+    const settle = async () => {
+      await page.waitForTimeout(600);
+      const dialog = page.locator("dialog[open]");
+      if (!(await dialog.count())) return;
+      for (const group of await dialog.locator("fieldset").all()) await group.locator("input[type=radio]").first().check();
+      await dialog.getByRole("button", { name: /Confirmar|Escolher depois/ }).click();
+    };
+    const heading = () => wizard.locator("h3").first().textContent();
+    for (let guard = 0; guard < 14; guard += 1) {
+      const title = await heading();
+      if (/Revis/.test(title)) break;
+      if (/Retrato/.test(title)) {
+        await wizard.locator('input[type="file"]').setInputFiles({ name: "retrato.png", mimeType: "image/png", buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 64, height: 64 } }) });
+        await page.getByText("Foto enviada.").waitFor();
+      } else {
+        // Atributos 10: modificador de Sabedoria zero, para as escolhas de origem serem previsíveis.
+        if (/Atributos/.test(title)) for (const number of await wizard.locator("article input[type=number]").all()) await number.fill("10");
+        else for (const roll of await wizard.getByRole("button", { name: /^Rolar/ }).all()) { await roll.click(); await settle(); }
+        const name = wizard.locator("#sheet-character-name");
+        if (await name.count()) await name.fill("ficb-Assistente");
+        for (const select of await wizard.locator("article select").all()) {
+          if (!(await select.inputValue())) await select.selectOption({ index: 1 });
+          await settle();
+        }
+        for (const box of await wizard.locator("article input[type=text][required], article textarea[required]").all()) if (!(await box.inputValue())) await box.fill("x");
+      }
+      await next();
+      await settle();
+      if ((await heading()) === title) throw new Error(`parado em ${title}: ${(await wizard.locator("article").innerText()).replace(/\n+/g, " / ").slice(0, 2500)}`);
+    }
+    await wizard.getByRole("button", { name: "Concluir e importar para a mesa" }).click();
+    await page.getByText(/Ficha salva e selecionada/).first().waitFor().catch(async (error) => {
+      await page.screenshot({ path: join(shots, "fic19-travou.png"), fullPage: true });
+      console.log("TRAVOU", (await page.locator(".sheet-feedback, [role=status], [role=alert], p[aria-live]").allInnerTexts()).join(" || ").slice(0, 2000));
+      throw error;
+    });
+    // Releitura por outra requisição, com a sessão do próprio jogador.
+    const [stored] = await rows(`character_sheets?campaign_id=eq.${campaign.id}&name=eq.ficb-Assistente&select=*`);
+    assert.equal(stored.template_id, model.id);
+    assert.equal(stored.values.sistema, "Shadowlords");
+    console.log("GRAVADO", JSON.stringify({ sistema: stored.values.sistema, pv_dado: stored.values.pv_dado, ocupacao: stored.values.ocupacao, versao: stored.version }));
+    if (shots) await page.screenshot({ path: join(shots, "fic19-assistente.png"), fullPage: true });
+  });
 }
 
 let crashed = null;

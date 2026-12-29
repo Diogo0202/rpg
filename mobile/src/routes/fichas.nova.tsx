@@ -9,7 +9,7 @@ import { FieldInput } from "@/components/nexus/FieldInput";
 import { LinearBudget, linearBudgetProblems } from "@/components/nexus/mm/LinearBudget";
 import { creationRolls, cryptoRandom } from "../../../shared/rules/creation-rolls.ts";
 import { GrantPicker, GrantSummary, PowerPicker } from "@/components/nexus/CreationGrants";
-import { applyGrants, creationRuleViolations, grantChoiceFieldIds, grantedItems, grantedNumbers, grantProblems, grantRules, powerRules, ruleMessage, selectedCase, staleGrantChoices } from "../../../shared/rules/creation-grants.ts";
+import { applyGrants, creationRuleViolations, grantChoiceFieldIds, grantedItems, grantedNumbers, grantProblems, grantRules, powerRules, ruleFieldIds, ruleMessage, selectedCase, staleGrantChoices } from "../../../shared/rules/creation-grants.ts";
 import { Btn, LocalGate, PageHeader, Panel, Tag } from "@/components/nexus/ui";
 import { computeFormulas, focusSheetError, IDENTITY_LABELS, prepareSheetValues, wizardTransition } from "@/lib/nexus/sheets";
 import { useNexus } from "@/lib/nexus/store";
@@ -20,16 +20,17 @@ import { makeSheetStarter } from "@/lib/nexus/remote-adapter";
 import { DistributionControls, distributionProblems } from "@/components/nexus/DistributionControls";
 import { distributionRulesFor, matchingDistribution } from "@/lib/creation-distributions";
 import { stepHelp } from "../../../shared/rules/step-help";
+import { withStarterDefaults } from "../../../shared/rules/sheet-system";
 import { hunterTemplateCreationProblems } from "@/lib/nexus/hunter-creation";
 import { freebieItemPoints, lockedFieldIds, priorityPatch, priorityRules, tallyPriority } from "../../../shared/rules/priority-points";
 
 export const Route = createFileRoute("/fichas/nova")({
   head: () => ({
     meta: [
-      { title: "Nova ficha guiada â€” RPG-Atlas Mobile" },
-      { name: "description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, Shadowlords, MÖRK BORG, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
-      { property: "og:title", content: "Nova ficha guiada â€” RPG-Atlas Mobile" },
-      { property: "og:description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, Shadowlords, MÖRK BORG, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
+      { title: "Nova ficha guiada — RPG-Atlas Mobile" },
+      { name: "description", content: "Assistente guiado para criar fichas de Vampiro V5, Caçador, O Um Anel, Shadow of the Demon Lord, Shadowlords, MÖRK BORG, Demônio: A Queda e Mutantes & Malfeitores." },
+      { property: "og:title", content: "Nova ficha guiada — RPG-Atlas Mobile" },
+      { property: "og:description", content: "Assistente guiado para criar fichas de Vampiro V5, Caçador, O Um Anel, Shadow of the Demon Lord, Shadowlords, MÖRK BORG, Demônio: A Queda e Mutantes & Malfeitores." },
     ],
   }),
   component: NewSheet,
@@ -54,11 +55,11 @@ function NewSheet() {
             {templates.map((s) => (
               <Btn key={s.id} variant="outline" onClick={() => setStarter(s)} className="parchment flex h-auto flex-col items-start bg-card p-4 text-left hover:ring-2 hover:ring-ring">
                 <p className="font-display text-xl font-semibold text-ink">{s.label}</p>
-                <p className="mt-1 text-sm text-ink-muted">{s.template.name} Â· {s.template.fields.length} campos</p>
+                <p className="mt-1 text-sm text-ink-muted">{s.template.name} · {s.template.fields.length} campos</p>
               </Btn>
             ))}
           </div>
-        ) : <p className="parchment p-4 text-sm text-ink-muted">{mode === "connected" ? "Esta campanha nÃ£o tem modelos aprovados compatÃ­veis para criar fichas." : "Nenhum modelo local estÃ¡ disponÃ­vel."}</p>
+        ) : <p className="parchment p-4 text-sm text-ink-muted">{mode === "connected" ? "Esta campanha não tem modelos aprovados compatíveis para criar fichas." : "Nenhum modelo local está disponível."}</p>
         }
       </LocalGate>
     </div>
@@ -71,7 +72,8 @@ function OneRingNewCharacter({starter,onCancel}:{starter:WizardStarter;onCancel:
   const {create,mode,accountId,campaignId}=useNexus();
   const navigate=useNavigate();
   return <><Btn variant="outline" onClick={onCancel}>Trocar modelo</Btn><OneRingCharacterBuilder accountId={accountId} campaignId={campaignId} templateId={starter.templateId ?? "local-one-ring-v3"} initialValues={starter.values} saveMode={mode==="connected" ? "queued" : "local"} onSave={async(values)=>{
-    const payload:Record<string,JsonValue>=mode==="connected" ? {template_id:starter.templateId!,name:String(values.nome),values} : {name:String(values.nome),system_key:"one-ring",template_name:starter.template.name,template_version:3,values,effects:[]};
+    const labelled=withStarterDefaults(starter.template,values);
+    const payload:Record<string,JsonValue>=mode==="connected" ? {template_id:starter.templateId!,name:String(values.nome),values:labelled} : {name:String(values.nome),system_key:"one-ring",template_name:starter.template.name,template_version:3,values:labelled,effects:[]};
     const id=await create("character_sheets",payload);
     toast.success(mode==="connected" ? "Ficha enviada para confirmação pelo servidor." : "Ficha criada apenas no modo local.");
     await navigate({to:"/fichas",search:{ficha:id}});
@@ -86,7 +88,8 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
   // XP and pool meta currencies start at zero in a campaign; only the master grants them (the database refuses otherwise).
   const masterGranted = useMemo(() => mode === "connected" ? masterGrantedFieldIds(template) : new Set<string>(), [mode, template]);
   const [values, setValues] = useState<Record<string, FieldValue>>(() => {
-    const initial = { ...starter.values, ...applyGrants(template, starter.values, starter.values) };
+    const seed = withStarterDefaults(template, starter.values);
+    const initial = { ...seed, ...applyGrants(template, seed, seed) };
     for (const id of masterGranted) if (template.fields.some((field) => field.id === id && field.kind === "number")) initial[id] = 0;
     return initial;
   });
@@ -112,7 +115,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
   const steps = useMemo(() => [
     { key: "identity", label: creationStepLabel("identity"), fields: [...(nameField ? [nameField] : []), ...idFields] },
     ...groups.map((g) => ({ key: g.step, label: creationStepLabel(g.step), fields: g.fields })),
-    { key: "review", label: "RevisÃ£o", fields: [] },
+    { key: "review", label: "Revisão", fields: [] },
   ], [template]); // eslint-disable-line react-hooks/exhaustive-deps
   const [step, setStep] = useState(0);
    const current = steps[step] ?? steps[0];
@@ -133,7 +136,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
     for (const stale of staleGrantChoices(template, granted)) delete granted[stale];
     setRemoved(r.removedIds.filter((rid) => values[rid] !== undefined && r.values[rid] === undefined));
     setValues(granted);
-    // A paired field (ConvicÃ§Ã£o / Pedra de Toque) answers its partner's "fill both" error too.
+    // A paired field (Convicção / Pedra de Toque) answers its partner's "fill both" error too.
     setErrors((e) => { const n = { ...e }; for (const id in patch) delete n[id]; for (const f of template.fields) if (f.paired_with && f.paired_with in patch) delete n[f.id]; return n; });
     setProblems([]);
     const opened = grantRules(template).find((rule) => rule.field in patch && values[rule.field] !== patch[rule.field] && (selectedCase(rule, granted)?.choices?.length ?? 0) > 0);
@@ -157,9 +160,9 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
       return [
         ...touched.flatMap((pool) => [
           ...pool.problems,
-          ...(pool.shortfall ? [`${pool.pool.label}: faltam ${pool.shortfall} pontos da distribuiÃ§Ã£o inicial`] : []),
+          ...(pool.shortfall ? [`${pool.pool.label}: faltam ${pool.shortfall} pontos da distribuição inicial`] : []),
         ]),
-        ...((touched.length || itemsHere) && tally.remaining < 0 ? [`BÃ´nus: ${-tally.remaining} a mais que os ${tally.remaining + tally.bonus} disponÃ­veis.`] : []),
+        ...((touched.length || itemsHere) && tally.remaining < 0 ? [`Bônus: ${-tally.remaining} a mais que os ${tally.remaining + tally.bonus} disponíveis.`] : []),
       ];
     });
     return [
@@ -167,7 +170,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
       ...distributionProblems(template, values, ids, distributionChoices),
       ...grantProblems(template, values, ids, labels),
       ...creationRuleViolations(template, values)
-        .filter((rule) => rule.type !== "select_grants" && rule.type !== "power_picks" && rule.type !== "priority_points" && rule.type !== "collection_points" && rule.type !== "linear_limits" && rule.fields.some((fieldId) => ids.has(fieldId)))
+        .filter((rule) => rule.type !== "select_grants" && rule.type !== "power_picks" && rule.type !== "priority_points" && rule.type !== "collection_points" && rule.type !== "linear_limits" && rule.type !== "min_filled" && ruleFieldIds(rule).some((fieldId) => ids.has(fieldId)))
         .map(ruleMessage),
     ];
   };
@@ -193,7 +196,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
       setErrors(all);
       const invalidStep = steps.findIndex((s) => s.fields.some((f) => all[f.id]));
       if (invalidStep >= 0) setStep(invalidStep);
-      focusSheetError("nova", all); toast.error("HÃ¡ campos para revisar."); return;
+      focusSheetError("nova", all); toast.error("Há campos para revisar."); return;
     }
     // The database refuses a sheet that breaks a creation rule; say why before it syncs.
     const violations = creationRuleViolations(template, prepared.values);
@@ -203,14 +206,15 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
     const linearProblems = linearBudgetProblems(template, prepared.values);
     if (violations.length || linearProblems.length || hunterProblems.length) {
       setProblems([...stepRules.map(ruleMessage), ...linearProblems, ...hunterProblems]);
-      const invalidStep = steps.findIndex((s) => s.fields.some((f) => stepRules.some((rule) => rule.fields.includes(f.id) || ("field" in rule && rule.field === f.id) || ("collection" in rule && rule.collection === f.id))));
+      const invalidStep = steps.findIndex((s) => s.fields.some((f) => stepRules.some((rule) => ruleFieldIds(rule).includes(f.id) || ("field" in rule && rule.field === f.id) || ("collection" in rule && rule.collection === f.id))));
       if (invalidStep >= 0) setStep(invalidStep);
-      focusProblems(); toast.error("A ficha nÃ£o segue as regras de criaÃ§Ã£o."); return;
+      focusProblems(); toast.error("A ficha não segue as regras de criação."); return;
     }
     if (!photo) { setPhotoMissing(true); return; }
     setSaving(true);
     try {
-      const stored = mode === "connected" ? prepared.values : { ...prepared.values, ativo_na_sessao: true };
+      const labelled = withStarterDefaults(template, prepared.values);
+      const stored = mode === "connected" ? labelled : { ...labelled, ativo_na_sessao: true };
       const name = prepared.name;
       const payload: Record<string, JsonValue> = mode === "connected"
         ? { template_id: starter.templateId!, name, values: stored as Record<string, JsonValue> }
@@ -222,10 +226,10 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
       let id: string;
       try { id = await create("character_sheets", payload, { id: sheetId }); }
       catch (error) { await deletePortrait(scope, sheetId).catch(() => undefined); throw error; }
-      toast.success(mode === "connected" ? "Ficha na fila local; a API confirma apÃ³s sincronizaÃ§Ã£o." : "Ficha salva neste aparelho e selecionada na sessÃ£o.");
+      toast.success(mode === "connected" ? "Ficha na fila local; a API confirma após sincronização." : "Ficha salva neste aparelho e selecionada na sessão.");
       void navigate({ to: "/fichas", search: { ficha: id } });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "NÃ£o foi possÃ­vel salvar.");
+      toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
     } finally { setSaving(false); }
   };
 
@@ -245,7 +249,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
           </li>
         ))}
       </ol>
-      <Panel title={`${starter.label} Â· ${current.label}`} actions={identityKinds.map((k) => <Tag key={k} tone="gold">{k}</Tag>)}>
+      <Panel title={`${starter.label} · ${current.label}`} actions={identityKinds.map((k) => <Tag key={k} tone="gold">{k}</Tag>)}>
         {(current.key === "identity" || current.key === "review") && <div className="mb-3">
           <PortraitField label="Foto do personagem (obrigatória)" disabled={saving} onPick={(next) => { setPhoto(next); setPhotoMissing(false); }}>
             <PortraitImage url={photoUrl} name={String(nameField ? values[nameField.id] ?? "" : "")} />
@@ -271,7 +275,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
         )}
         {problems.length > 0 && (
           <div id="nova-regras" tabIndex={-1} className="parchment-inset mb-3 p-3 text-sm text-ink" role="alert">
-            <p className="font-semibold">Regras de criaÃ§Ã£o</p>
+            <p className="font-semibold">Regras de criação</p>
             <ul className="mt-1 list-disc pl-5">{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>
           </div>
         )}
@@ -287,9 +291,9 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
           const available = tally.remaining + tally.bonus;
           return pools.length || (spec && itemsHere) ? <div key={rule.id} className="parchment-inset mb-3 p-3 text-sm text-ink" role="status" aria-live="polite">
             <p className={`font-semibold ${tally.remaining < 0 ? "text-destructive" : ""}`}>{tally.remaining < 0
-              ? `BÃ´nus: ${-tally.remaining} a mais que os ${available} disponÃ­veis`
-              : `Pontos bÃ´nus: restam ${tally.remaining} de ${available}`}</p>
-            {spec && (items.spent || items.earned) ? <p>Qualidades custam {items.spent}; Defeitos somam {items.earned}{spec.earn ? ` (atÃ© ${spec.earn.max})` : ""}.</p> : null}
+              ? `Bônus: ${-tally.remaining} a mais que os ${available} disponíveis`
+              : `Pontos bônus: restam ${tally.remaining} de ${available}`}</p>
+            {spec && (items.spent || items.earned) ? <p>Qualidades custam {items.spent}; Defeitos somam {items.earned}{spec.earn ? ` (até ${spec.earn.max})` : ""}.</p> : null}
             {pools.map((pool) => <p key={pool.pool.id}>{pool.pool.label}: {pool.groups.map((group) => `${group.label} ${group.spent}/${group.free}`).join("; ")}</p>)}
           </div> : null;
         })}
@@ -301,7 +305,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
               // V3: disciplines outside the clan and virtues outside the chosen Path stay off the step.
               if (lockedPriority.has(f.id)) return null;
               if (masterGranted.has(f.id) && f.kind === "number") {
-                return <FieldInput key={f.id} template={template} field={f} values={values} onChange={onChange} idPrefix="nova" fixed={0} fixedNote="Concedido pelo Mestre durante a crÃ´nica" />;
+                return <FieldInput key={f.id} template={template} field={f} values={values} onChange={onChange} idPrefix="nova" fixed={0} fixedNote="Concedido pelo Mestre durante a crônica" />;
               }
               const fixed = f.kind === "number" ? enforced.get(f.id) : undefined;
               // Disciplines the clan and predator leave at zero stay off the step.
@@ -321,8 +325,8 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
       <div className="flex flex-wrap justify-between gap-2">
         <Btn variant="forest" onClick={step === 0 ? onCancel : () => setStep(step - 1)}>{step === 0 ? "Trocar sistema" : "Voltar"}</Btn>
         {current.key === "review"
-          ? <Btn onClick={() => void save()} disabled={saving}>{saving ? "Salvandoâ€¦" : "Criar personagem"}</Btn>
-           : <Btn onClick={() => goTo(step + 1)}>AvanÃ§ar</Btn>}
+          ? <Btn onClick={() => void save()} disabled={saving}>{saving ? "Salvando…" : "Criar personagem"}</Btn>
+           : <Btn onClick={() => goTo(step + 1)}>Avançar</Btn>}
       </div>
     </div>
   );
@@ -332,13 +336,13 @@ function Review({ starter, values, formulas }: { starter: WizardStarter; values:
   const shown = starter.template.fields.filter((f) => values[f.id] !== undefined && values[f.id] !== "" && !(Array.isArray(values[f.id]) && (values[f.id] as string[]).length === 0));
   return (
     <div className="space-y-3">
-      <p className="text-sm text-ink-muted">Nenhuma rolagem acontece ao salvar. Valores calculados sÃ£o somente leitura.</p>
+      <p className="text-sm text-ink-muted">Nenhuma rolagem acontece ao salvar. Valores calculados são somente leitura.</p>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
         {shown.map((f) => (
           <div key={f.id} className="min-w-0"><dt className="text-ink-muted">{f.label}</dt><dd className="truncate font-semibold text-ink">{Array.isArray(values[f.id]) ? (values[f.id] as string[]).join(", ") : String(values[f.id])}</dd></div>
         ))}
         {Object.entries(formulas).map(([id, r]) => (
-          <div key={id}><dt className="text-ink-muted">{starter.template.fields.find((f) => f.id === id)?.label}</dt><dd className="font-semibold text-ink">{r.ok ? r.value : "â€”"}</dd></div>
+          <div key={id}><dt className="text-ink-muted">{starter.template.fields.find((f) => f.id === id)?.label}</dt><dd className="font-semibold text-ink">{r.ok ? r.value : "—"}</dd></div>
         ))}
       </dl>
     </div>

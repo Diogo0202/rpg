@@ -103,6 +103,7 @@ export function createWorld(config, prefix = "fica") {
     };
     for (const id of campaigns) {
       await drop(`character_sheets?campaign_id=eq.${id}`);
+      await drop(`ai_requests?campaign_id=eq.${id}`);
       await drop(`system_templates?campaign_id=eq.${id}`);
       await drop(`campaigns?id=eq.${id}`);
     }

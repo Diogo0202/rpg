@@ -10,7 +10,7 @@ supabase/migrations/20261029120000_vampire_v3_complete.sql:
 - Willpower adds one automatic success that 1s do not cancel, so the roll cannot botch.
 - Health levels: the n-th marked level gives its penalty to the pool (Escoriado 0 ... Aleijado -5);
   Incapacitado cannot act.
-- Blood pool and blood per turn follow the generation (13th 10/1 ... 8th 15/3, 7th 20/4 ...).
+- Blood pool and blood per turn follow the generation (13th 10/1 ... 8th 15/3, 7th 20/5 ...).
 - Vampires halve bashing damage, rounding down (conferir).
 """
 
@@ -30,7 +30,7 @@ HEALTH_LEVELS: list[tuple[str, int | None]] = [
 
 BLOOD_BY_GENERATION: dict[int, tuple[int, int]] = {
     13: (10, 1), 12: (11, 1), 11: (12, 1), 10: (13, 1), 9: (14, 2), 8: (15, 3),
-    7: (20, 4), 6: (30, 6), 5: (40, 8), 4: (50, 10),
+    7: (20, 5), 6: (30, 6), 5: (40, 8), 4: (50, 10),
 }
 
 # Paths and the two virtues each uses besides Coragem (same list as shared/rules/v3-creation-data.ts).

@@ -20,6 +20,8 @@ describe("shared helpers", () => {
     expect(gameSystem("vampire-v3", {})).toBe("vampire-v3");
     expect(gameSystem(null, { sistema: "Caçador: A Revanche" })).toBe("hunter");
     expect(gameSystem(null, { fome: 2, potencia_sangue: 1 })).toBe("vampire-v5");
+    expect(gameSystem(null, { pv_dado: 7 })).toBe("shadowlords");
+    expect(gameSystem(null, { pv_dado: 7, sistema: "Outro" })).toBeNull();
     expect(gameSystem("one-ring", {})).toBeNull();
   });
 });

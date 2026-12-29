@@ -1,4 +1,4 @@
-import type { CatalogEntry, CollectionPointsRule, GrantBaseBy, GrantCase, GrantChoice, GrantChoiceOption, PowerSource, SelectRangesRule, SpecialtyPicksRule } from "./sheet-template.ts";
+import type { CatalogEntry, CollectionPointsRule, GrantBaseBy, GrantCase, GrantChoice, GrantChoiceOption, PowerSource, SelectRangesRule, SpecialtyPicksRule, MinFilledRule } from "./sheet-template.ts";
 
 /**
  * V5 creation packages as names and numbers only: which disciplines each clan
@@ -111,14 +111,24 @@ export const V5_PREDATOR_CASES: GrantCase[] = PREDATORS.map((predator) => ({
   ],
 }));
 
-/** Starting Blood Potency by generation: 14th-16th (thin-blooded) 0, 12th-13th 1, 10th-11th 2; it joins the predator's adds. */
+/**
+ * Starting Blood Potency by generation: 14th-16th (thin-blooded) 0, 12th-13th 1, 10th-11th 2.
+ * 10th-11th is the ancilla band, which also starts with 1 less Humanity. Both join the predator's adds.
+ * Source: V5 Companion (pt-BR, Galápagos 2021), "Sumário da Criação de Personagem", p. 66.
+ */
 export const V5_POTENCY_BY_GENERATION: GrantBaseBy = {
   field: "geracao",
-  bands: [{ min: 14, max: 16, add: { potencia_sangue: 0 } }, { min: 12, max: 13, add: { potencia_sangue: 1 } }, { min: 10, max: 11, add: { potencia_sangue: 2 } }],
+  bands: [{ min: 14, max: 16, add: { potencia_sangue: 0 } }, { min: 12, max: 13, add: { potencia_sangue: 1 } }, { min: 10, max: 11, add: { potencia_sangue: 2, humanidade: -1 } }],
 };
 
 const upTo = (max: number) => Array.from({ length: max }, (_, index) => index + 1);
 const entries = (list: Array<[name: string, costs: number[]]>): CatalogEntry[] => list.map(([name, costs]) => ({ name, costs }));
+
+/** Thin-blood Merits and Flaws, one point each in the catalogs below. */
+export const V5_THIN_BLOOD_MERITS = ["Camaradas Anarquistas", "Contato na Camarilla", "Sangue Encadeador", "Bebedor Diurno",
+  "Afinidade de Disciplina", "Semblante Vivo", "Alquimista Sangue-Ralo", "Resiliência Vampírica"];
+export const V5_THIN_BLOOD_FLAWS = ["Dentes de Leite", "Temperamento Bestial", "Marcado pela Camarilla", "Maldição de Clã", "Carne Morta",
+  "Fragilidade Mortal", "Rejeitado pelos Anarquistas", "Dependência de Vitae"];
 
 /**
  * Closed lists of Advantage and Flaw names with the points each may take, names
@@ -129,9 +139,7 @@ export const V5_ADVANTAGE_CATALOG: CatalogEntry[] = entries([
   ["Aliados", upTo(5)], ["Contatos", upTo(3)], ["Fama", upTo(5)], ["Influência", upTo(5)], ["Refúgio", upTo(3)],
   ["Máscara", upTo(2)], ["Mawla", upTo(5)], ["Rebanho", upTo(5)], ["Lacaios", upTo(3)], ["Status", upTo(5)],
   ["Linguística", upTo(5)], ["Bela", [2]], ["Deslumbrante", [4]], ["Farejador de Sangue", [1]], ["Estômago de Ferro", [3]], ["Comer Comida", [2]],
-  // Thin-blood merits (one point each).
-  ["Camaradas Anarquistas", [1]], ["Contato na Camarilla", [1]], ["Sangue Encadeador", [1]], ["Bebedor Diurno", [1]],
-  ["Afinidade de Disciplina", [1]], ["Semblante Vivo", [1]], ["Alquimista Sangue-Ralo", [1]], ["Resiliência Vampírica", [1]],
+  ...V5_THIN_BLOOD_MERITS.map((name): [string, number[]] => [name, [1]]),
 ]);
 
 export const V5_FLAW_CATALOG: CatalogEntry[] = entries([
@@ -141,9 +149,7 @@ export const V5_FLAW_CATALOG: CatalogEntry[] = entries([
   ["Analfabeto", [2]], ["Feio", [1]], ["Repulsivo", [2]], ["Exclusão de Presa", [1]], ["Sede de Matusalém", [1]], ["Organóvoro", [2]], ["Vegano", [2]],
   ["Predador Óbvio", [2]], ["Isca de Estaca", [2]], ["Perdição Folclórica", [1]], ["Bloqueio Folclórico", [1]], ["Estigmas", [1]],
   ["Vício", [1]], ["Vício Irremediável", [2]], ["Arcaico", [1]], ["Vivendo no Passado", [1]], ["Escravo do Vínculo", [2]], ["Viciado em Vínculo", [1]], ["Vínculo Duradouro", [1]],
-  // Thin-blood flaws (one point each).
-  ["Dentes de Leite", [1]], ["Temperamento Bestial", [1]], ["Marcado pela Camarilla", [1]], ["Maldição de Clã", [1]], ["Carne Morta", [1]],
-  ["Fragilidade Mortal", [1]], ["Rejeitado pelos Anarquistas", [1]], ["Dependência de Vitae", [1]],
+  ...V5_THIN_BLOOD_FLAWS.map((name): [string, number[]] => [name, [1]]),
 ]);
 
 /** 7 points of Advantages (Resources counts toward them) and 2 of Flaws; the predator's own advantages and flaws are extra. */
@@ -151,6 +157,23 @@ export const V5_ADVANTAGE_RULES: CollectionPointsRule[] = [
   { type: "collection_points", id: "vantagens_pontos", label: "Vantagens", collection: "vantagens", fields: ["recursos"], points: 7, catalog: V5_ADVANTAGE_CATALOG, allow_homebrew: false },
   { type: "collection_points", id: "defeitos_pontos", label: "Defeitos", collection: "defeitos", fields: [], points: 2, catalog: V5_FLAW_CATALOG, allow_homebrew: false },
 ];
+
+/**
+ * Companion, p. 66: ancillae (10th-11th) add 2 points of Advantages and 2 of Flaws; thin-bloods take one to
+ * three thin-blood Merits and as many thin-blood Flaws, apart from those points. The starter does not declare
+ * these keys yet: the database still counts 7 and 2, so it would refuse every ancilla and thin-blood sheet.
+ * Wire them in the same change that teaches them to private.collection_point_violations.
+ */
+export const V5_ANCILLA_POINTS_BY: GrantBaseBy = { field: "geracao", bands: [{ min: 10, max: 11, add: { points: 2 } }] };
+const thinBlood = (names: string[], same_count_as: string) => ({ field: "cla", equals: ["Sangue-Ralo"], names, min: 1, max: 3, same_count_as });
+export const V5_THIN_BLOOD_SET_ASIDE = {
+  vantagens_pontos: thinBlood(V5_THIN_BLOOD_MERITS, "defeitos_pontos"),
+  defeitos_pontos: thinBlood(V5_THIN_BLOOD_FLAWS, "vantagens_pontos"),
+};
+export function withV5CompanionPoints(rules: CollectionPointsRule[]): CollectionPointsRule[] {
+  return rules.map((rule) => rule.id === "vantagens_pontos" || rule.id === "defeitos_pontos"
+    ? { ...rule, points_by: V5_ANCILLA_POINTS_BY, set_aside: V5_THIN_BLOOD_SET_ASIDE[rule.id] } : rule);
+}
 
 /**
  * Clan and generation: thin-blooded only at 14th-16th, every other clan (Caitiff and
@@ -173,11 +196,20 @@ export function v5SpecialtyRule(skills: Array<[id: string, label: string]>): Spe
     skills: skills.map(([field, label]) => ({ field, label })), required: V5_SPECIALTY_REQUIRED, free: 1, fields: [] };
 }
 
+/** Help above a creation step. The XP of the chronicle's age is granted by the narrator, never typed by the player. */
+export const V5_STEP_HELP: Record<string, string> = {
+  resources: "Companion, p. 66: neófitos começam com 15 XP e ancillae com 35. O narrador concede esse XP depois que a ficha existe: na web, na área de experiência da campanha; no celular, em Conceder XP.",
+  story: "Escolha de uma a três Convicções e um Pilar para cada uma (Companion, p. 66).",
+};
+
+/** One to three Convictions, each with its Touchstone (`paired_with` already ties the pair). Companion, p. 66. */
+export const V5_CONVICTION_RULE: MinFilledRule = {
+  type: "min_filled", id: "v5_conviccoes", label: "Convicções", targets: ["conviccao_1", "conviccao_2", "conviccao_3"], min: 1, fields: [],
+};
+
 /** Choices the table should confirm against its books. */
 export const V5_REVIEW_RULES = [
   "Sangue-Ralo com predador Sanguessuga é recusado (Potência de Sangue dos Sangue-Ralo fica em 0).",
-  "Gerações iniciais dos demais clãs: 10ª a 13ª (neófito ou ancilla); o narrador pode restringir no modelo.",
-  "Méritos e defeitos de Sangue-Ralo contam nos 7 e 2 pontos como os demais.",
 ];
 
 const powers = (...levels: string[][]) => levels.flatMap((names, index) => names.map((name) => ({ name, level: index + 1 })));
