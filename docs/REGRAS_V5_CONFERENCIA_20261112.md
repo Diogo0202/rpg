@@ -47,16 +47,17 @@ Fonte lida nesta data: Vampiro: A Máscara, Guia Suplementar (Companion), tradu�
 | Potência de Sangue 0, 1 ou 2 pela geração | 66 |
 | Disciplinas de Ravnos (pp. 8-9), Salubri (p. 14) e Tzimisce (p. 18, "Proteanismo" é a Metamorfose do modelo) | 8, 9, 14, 18 |
 
-O banco recusa salvar o modelo base V5 (versões 2 e 3): o par Caitiff tem 110 opções e `private.validate_sheet_template_dependencies` aceita 100. A API aceita 128. Enquanto a migration não subir o limite, esses benefícios não chegam a um modelo aprovado.
+O modelo base V5 versão 3, com o caso Caitiff, salva no banco local depois da migration `20261229110000`, que subiu o limite de opções para 128.
+
+A etapa de Recursos da criação informa os 15 e 35 pontos de experiência e que o narrador os concede depois.
 
 ### Falta
 
 | Benefício | Página | Motivo |
 | --- | --- | --- |
-| Ancillae: +2 pontos de Vantagens e +2 de Defeitos | 66 | `collection_points` não varia por geração; pede SQL |
-| Sangue-Ralo: de uma a três Qualidades e o mesmo número de Defeitos | 66 | não há regra de contagem; pede SQL |
-| 15 pontos de experiência para neófitos e 35 para ancillae | 66 | a 12ª e a 13ª geração servem a criança e a neófito, e a geração não decide; o narrador concede |
-| Pelo menos uma Convicção com Pilar | 66 | a ficha aceita zero pares |
+| Ancillae: +2 pontos de Vantagens e +2 de Defeitos | 66 | o TypeScript e o Python aceitam `points_by`; o modelo base não declara a chave até o banco conhecê-la |
+| Sangue-Ralo: de uma a três Qualidades e o mesmo número de Defeitos, fora dos 7 e 2 | 66 | o TypeScript e o Python aceitam `set_aside`; mesma espera pelo banco |
+| Pelo menos uma Convicção com Pilar | 66 | marcar o par como obrigatório invalida fichas já gravadas no celular e em backup; pede regra de criação no banco |
 
 ### Pendente por falta de página lida
 

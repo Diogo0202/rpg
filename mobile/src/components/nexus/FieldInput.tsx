@@ -34,7 +34,7 @@ function collectionHints(template: SheetTemplate, field: SheetField, values: Rec
   if (pointRule) {
     const points = collectionPointStatus(template, pointRule, values);
     const labels = new Map(template.fields.map((item) => [item.id, item.label]));
-    lines.push(`${points.spent} de ${pointRule.points} pontos${pointRule.fields.length ? ` (inclui ${pointRule.fields.map((id) => labels.get(id) ?? id).join(", ")})` : ""}. Marque os pontos com • ou (2).`);
+    lines.push(`${points.spent} de ${points.points} pontos${pointRule.fields.length ? ` (inclui ${pointRule.fields.map((id) => labels.get(id) ?? id).join(", ")})` : ""}. Marque os pontos com • ou (2).`);
   }
   const specialtyRule = specialtyRules(template).find((rule) => rule.collection === field.id);
   if (specialtyRule) {

@@ -61,6 +61,13 @@ export type CollectionPointsRule = {
   type: "collection_points"; id: string; label: string; collection: string; fields: string[]; points: number; exact?: boolean;
   /** Closed list of mechanical names and the points each may take; `allow_homebrew` lets the narrator accept other names. */
   catalog?: CatalogEntry[]; allow_homebrew?: boolean;
+  /** `add.points` of the band holding the number joins `points` (V5 ancillae). */
+  points_by?: GrantBaseBy | null;
+  /**
+   * Own items with these names leave the point total. While `field` holds one of `equals` there must be
+   * `min` to `max` of them (and as many as in the `same_count_as` rule); otherwise none (V5 thin-bloods).
+   */
+  set_aside?: { field: string; equals: string[]; names: string[]; min: number; max: number; same_count_as?: string | null } | null;
 };
 export type CatalogEntry = { name: string; costs: number[] };
 export type RangeLimit = { min: number; max: number };

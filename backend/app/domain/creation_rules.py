@@ -218,6 +218,25 @@ class CatalogEntry(BaseModel):
     costs: list[Annotated[int, Field(ge=1, le=20)]] = Field(min_length=1, max_length=20)
 
 
+class SetAside(BaseModel):
+    """Catalog names that leave the point total and are counted apart (V5 thin-blood Merits and Flaws)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    field: Annotated[str, Field(min_length=2, max_length=64)]
+    equals: list[Annotated[str, Field(min_length=1, max_length=160)]] = Field(min_length=1, max_length=20)
+    names: list[Annotated[str, Field(min_length=1, max_length=80)]] = Field(min_length=1, max_length=50)
+    min: Annotated[int, Field(ge=0, le=20)]
+    max: Annotated[int, Field(ge=1, le=20)]
+    same_count_as: Annotated[str, Field(min_length=2, max_length=64)] | None = None
+
+    @model_validator(mode="after")
+    def ordered(self) -> "SetAside":
+        if self.min > self.max:
+            raise ValueError("a faixa precisa de mínimo até máximo")
+        return self
+
+
 class CollectionPoints(BaseModel):
     """Points in a collection's own items plus listed number fields must equal (or not exceed) `points`.
 
@@ -238,6 +257,23 @@ class CollectionPoints(BaseModel):
     points: Annotated[int, Field(ge=0, le=100)]
     exact: bool = True
     catalog: list[CatalogEntry] = Field(default_factory=list, max_length=200)
+    points_by: GrantBaseBy | None = None
+    set_aside: SetAside | None = None
+
+    @model_validator(mode="after")
+    def bonus_adds_points(self) -> "CollectionPoints":
+        if self.points_by and any(set(band.add) != {"points"} or band.add["points"] < 0 for band in self.points_by.bands):
+            raise ValueError(f"{self.label}: cada faixa de points_by soma só `points`, sem número negativo")
+        return self
+
+    @model_serializer(mode="wrap")
+    def omit_unset(self, handler):
+        # A template saved without the optional keys keeps exactly the same shape.
+        data = handler(self)
+        for key in ("points_by", "set_aside"):
+            if data.get(key) is None:
+                data.pop(key, None)
+        return data
     allow_homebrew: bool = False
 
     _ids = field_validator("fields")(_valid_ids)
@@ -801,7 +837,38 @@ def _specialty_problem(rule: SpecialtyPicks, values: dict[str, Any], granted: di
     return None
 
 
-def _collection_problem(rule: CollectionPoints, values: dict[str, Any], granted: dict[str, set[str]], labels: dict[str, str]) -> str | None:
+def _set_aside_items(rule: CollectionPoints, values: dict[str, Any], granted: dict[str, set[str]]) -> list[str]:
+    """The player's own items that the rule counts apart from its points."""
+    if rule.set_aside is None:
+        return []
+    names = {item_name_key(name) for name in rule.set_aside.names}
+    extra = granted.get(rule.collection, set())
+    return [item for item in _strings(values.get(rule.collection)) if item not in extra and item_name_key(item) in names]
+
+
+def _set_aside_problem(rule: CollectionPoints, rules: list[CollectionPoints], values: dict[str, Any], granted: dict[str, set[str]]) -> str | None:
+    aside = rule.set_aside
+    if aside is None:
+        return None
+    own = _set_aside_items(rule, values, granted)
+    if values.get(aside.field) not in aside.equals:
+        return f"{', '.join(own)}: só para {', '.join(aside.equals)}" if own else None
+    if len({item_name_key(item) for item in own}) != len(own):
+        return "há itens repetidos"
+    if not aside.min <= len(own) <= aside.max:
+        return f"escolha de {aside.min} a {aside.max} de {', '.join(aside.equals)}, há {len(own)}"
+    other = next((item for item in rules if item.id == aside.same_count_as), None)
+    if other is not None and len(_set_aside_items(other, values, granted)) != len(own):
+        return f"a quantidade de {', '.join(aside.equals)} precisa ser igual em {rule.label} e {other.label}"
+    return None
+
+
+def _points(rule: CollectionPoints, values: dict[str, Any]) -> int:
+    band = _band(rule.points_by, values) if rule.points_by else None
+    return rule.points + (band.add["points"] if band else 0)
+
+
+def _collection_problem(rule: CollectionPoints, rules: list[CollectionPoints], values: dict[str, Any], granted: dict[str, set[str]], labels: dict[str, str]) -> str | None:
     raw = values.get(rule.collection, [])
     if not isinstance(raw, list) or not all(isinstance(item, str) for item in raw):
         return "a lista precisa conter textos"
@@ -816,11 +883,13 @@ def _collection_problem(rule: CollectionPoints, values: dict[str, Any], granted:
     numbers = [_number(values, field_id) for field_id in rule.fields]
     if any(number is None for number in numbers):
         return "preencha os campos numéricos"
-    spent = sum(item_points(item) for item in own) + sum(number for number in numbers if number is not None)
-    if (rule.exact and spent != rule.points) or spent > rule.points:
+    aside = _set_aside_items(rule, values, granted)
+    spent = sum(item_points(item) for item in own if item not in aside) + sum(number for number in numbers if number is not None)
+    total = _points(rule, values)
+    if (rule.exact and spent != total) or spent > total:
         counted = ", ".join(labels.get(field_id, field_id) for field_id in rule.fields)
-        return f"{spent} de {rule.points} pontos" + (f" (inclui {counted})" if counted else "")
-    return None
+        return f"{spent} de {total} pontos" + (f" (inclui {counted})" if counted else "")
+    return _set_aside_problem(rule, rules, values, granted)
 
 
 def _grant_violations(rules: list[SelectGrants], values: dict[str, Any], labels: dict[str, str]) -> list[Violation]:
@@ -965,7 +1034,7 @@ def evaluate_creation_rules(rules: list[CreationRule], values: dict[str, Any], l
         if isinstance(rule, SelectGrants):
             continue
         if isinstance(rule, CollectionPoints):
-            problem = _collection_problem(rule, values, granted, labels)
+            problem = _collection_problem(rule, [item for item in rules if isinstance(item, CollectionPoints)], values, granted, labels)
             if problem:
                 violations.append(Violation(rule_id=rule.id, label=rule.label, fields=[rule.collection, *rule.fields], message=f"{rule.label}: {problem}"))
             continue
