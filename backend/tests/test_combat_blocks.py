@@ -74,7 +74,13 @@ def test_generator_attaches_block_without_changing_seeded_content() -> None:
     plain = generate_content("enemy", seed=99)
     with_block = generate_content("enemy", seed=99, combat_system="one_ring", difficulty="perigoso")
     assert plain.name == with_block.name
-    assert {k: v for k, v in with_block.details.items() if k != "combat_block"} == plain.details
+    # GER-02: com bloco, a ameaça segue a dificuldade; o restante vem da seed.
+    threat_fields = {"combat_block", "threat_level", "combat_profile"}
+    assert {k: v for k, v in with_block.details.items() if k not in threat_fields} == {
+        k: v for k, v in plain.details.items() if k not in threat_fields}
+    assert with_block.details["threat_level"] == 4
+    assert with_block.details["combat_profile"] == {
+        "durability": 5, "pressure": 4, "mobility": plain.details["combat_profile"]["mobility"]}
     assert with_block.details["combat_block"]["tier"] == "perigoso"
     assert with_block.details["combat_block"]["system"] == "one_ring"
     with pytest.raises(ValueError):
