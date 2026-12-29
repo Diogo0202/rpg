@@ -37,8 +37,7 @@ def tactical_map(width: int, height: int, room_count: int, seed: int | str, **op
 
 def campaign_content(kind: str, **options: Any) -> Row:
     try:
-        if options.get("system_fields") is not None:
-            validate_system_fields(options["system_fields"])
+        validate_system_fields(options.get("system_fields"))
         return generate_content(kind, **options).model_dump(mode="json")
     except ValueError as error:
         raise InvalidInput(str(error)) from error

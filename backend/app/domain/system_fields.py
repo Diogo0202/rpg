@@ -16,6 +16,8 @@ _RESERVED = frozenset({"__proto__", "constructor", "prototype"})
 
 
 def validate_system_fields(value: Any) -> Any:
+    if value is None:
+        return None
     if not isinstance(value, dict):
         raise ValueError("os campos do sistema precisam ser um objeto")
     if len(value) > MAX_KEYS:
