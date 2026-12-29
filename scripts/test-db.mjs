@@ -49,7 +49,13 @@ export async function createTestDatabase({ through } = {}) {
       const sql = await readFile(path.join(root, "supabase/migrations", file), "utf8");
       // O Supabase hospedado recusa o BOM com erro de sintaxe; o teste precisa falhar junto.
       if (sql.startsWith("\uFEFF")) throw new Error("arquivo começa com BOM; salve em UTF-8 sem BOM");
+      // O Supabase concede tudo em objeto novo de public. Uma view roda como o dono e
+      // escreveria por cima do RLS, então as migrations que criam view herdam o padrão.
+      const createsView = /create\s+(or\s+replace\s+)?view/i.test(sql);
+      const defaults = (verb, preposition) => db.exec(`alter default privileges in schema public ${verb} all on tables ${preposition} anon, authenticated`);
+      if (createsView) await defaults("grant", "to");
       await db.exec(sql);
+      if (createsView) await defaults("revoke", "from");
     } catch (error) {
       await db.close();
       throw new Error(`Migration ${file}: ${error.message}`, { cause: error });

@@ -384,6 +384,18 @@ async function main() {
       assert.equal(result.status, 404, JSON.stringify(result.body));
     }
   });
+
+  // A view da mesa roda como o dono do banco: só pode ser lida.
+  await check("party_status_public não aceita escrita de nenhum papel", async () => {
+    const victim = await newSheet({ role: "dono", name: "fica-intocada" });
+    for (const role of ROLES) {
+      for (const [method, body] of [["PATCH", { name: `tomada-${role}` }], ["DELETE", undefined]]) {
+        const result = await world.rest(accounts[role].token, `party_status_public?id=eq.${victim.id}`, { method, body });
+        assert.ok([401, 403].includes(result.status), `${role} ${method}: ${result.status} ${JSON.stringify(result.body)}`);
+      }
+    }
+    assert.equal((await reread(victim.id)).name, "fica-intocada");
+  });
 }
 
 let crashed = null;
