@@ -6,6 +6,8 @@ import { randomUUID } from "node:crypto";
 import {
   ROLES, apiClient, createSheet, createTemplate, createWorld, environment, portraitPath, startApi, templateSchema,
 } from "./lib/fichas-local.mjs";
+import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
+import { ringCases } from "../frontend/tests/one-ring-parity.mjs";
 
 const config = environment();
 const world = createWorld(config);
@@ -325,6 +327,63 @@ async function main() {
       assert.equal(await count(), before + (expected[role] === "recorded" ? 1 : 0));
     });
   }
+
+  // Starters e restauração (pré-requisitos de FIC-08/09 e FIC-17) ------------
+  const shelf = await world.createCampaign("starters");
+  const approved = {};
+  for (const starter of SYSTEM_STARTERS) {
+    await check(`FIC-08/09 starter aprovado sem alteração: ${starter.id}`, async () => {
+      const result = await world.rest(dono.token, "system_templates", {
+        method: "POST",
+        body: {
+          campaign_id: shelf.id, owner_id: dono.id, name: starter.template.name, version: starter.template.version,
+          status: "approved", approved_at: new Date().toISOString(), schema: starter.template,
+        },
+      });
+      assert.equal(result.status, 201, JSON.stringify(result.body));
+      approved[starter.id] = result.body[0];
+    });
+  }
+  const itemsOf = async (sheetId) => world.must(dono.token, `character_inventory?sheet_id=eq.${sheetId}&select=*&order=sort_order`);
+  const restore = (account, campaignId, templateId, backup) => world.rest(account.token, "rpc/restore_character_backup", {
+    method: "POST", body: { p_campaign_id: campaignId, p_template_id: templateId, p_backup: backup },
+  });
+  const backupOf = (name, fields, values, inventory) => ({
+    format: "rpg-nexus-sheet", format_version: 1, name, template: { name: "arquivo", version: 1, fields }, values, effects: [],
+    ...(inventory ? { inventory } : {}),
+  });
+  await check("FIC-17 restaurar O Um Anel v3 mantém só os itens do arquivo", async () => {
+    const ring = approved["one-ring"];
+    const hero = ringCases()[0];
+    const created = await world.must(dono.token, "rpc/create_one_ring_sheet", {
+      method: "POST", body: { p_campaign_id: shelf.id, p_template_id: ring.id, p_name: hero.input.nome, p_values: hero.expected.values },
+    });
+    const sheet = [created].flat()[0];
+    const items = await itemsOf(sheet.id);
+    assert.ok(items.length > 0, "a criação não gerou inventário");
+    const file = items.map(({ id, sheet_id, campaign_id, version, updated_at, one_ring_loadout, ...item }) => item);
+    const result = await restore(dono, shelf.id, ring.id, backupOf("fica-copia", ring.schema.fields, sheet.values, file));
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.deepEqual((await itemsOf([result.body].flat()[0].id)).map((item) => item.name), items.map((item) => item.name));
+  });
+  await check("FIC-17 arquivo antigo sem limites é aceito; limite divergente é recusado", async () => {
+    const old = template.schema.fields.map(({ min, max, ...field }) => field);
+    const accepted = await restore(jogador, campaign.id, template.id, backupOf("fica-antigo", old, { nome: "fica-antigo", forca: 3 }));
+    assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
+    const changed = old.map((field) => (field.id === "forca" ? { ...field, max: 99 } : field));
+    const refused = await restore(jogador, campaign.id, template.id, backupOf("fica-divergente", changed, { nome: "x", forca: 3 }));
+    assert.equal(refused.status, 400, JSON.stringify(refused.body));
+    const above = await restore(jogador, campaign.id, template.id, backupOf("fica-acima", old, { nome: "x", forca: 11 }));
+    assert.equal(above.status, 400, JSON.stringify(above.body));
+  });
+  await check("o cliente não liga a marca de restauração pela API do banco", async () => {
+    for (const account of [jogador, dono]) {
+      const result = await world.rest(account.token, "rpc/set_config", {
+        method: "POST", body: { setting_name: "rpg.restoring_backup", new_value: "on", is_local: false },
+      });
+      assert.equal(result.status, 404, JSON.stringify(result.body));
+    }
+  });
 }
 
 let crashed = null;
