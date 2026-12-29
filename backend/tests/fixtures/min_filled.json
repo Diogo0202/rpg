@@ -1,0 +1,108 @@
+{
+  "rules": [
+    {
+      "type": "min_filled",
+      "id": "v5_conviccoes",
+      "label": "Convicções",
+      "targets": [
+        "conviccao_1",
+        "conviccao_2",
+        "conviccao_3"
+      ],
+      "min": 1,
+      "fields": []
+    },
+    {
+      "type": "min_filled",
+      "id": "dois_de_tres",
+      "label": "Dois de três",
+      "targets": [
+        "conviccao_1",
+        "pedra_toque_1",
+        "pedra_toque_2"
+      ],
+      "min": 2,
+      "fields": []
+    }
+  ],
+  "cases": [
+    {
+      "name": "nada preenchido",
+      "values": {},
+      "violated": [
+        "v5_conviccoes",
+        "dois_de_tres"
+      ]
+    },
+    {
+      "name": "textos vazios",
+      "values": {
+        "conviccao_1": "",
+        "conviccao_2": ""
+      },
+      "violated": [
+        "v5_conviccoes",
+        "dois_de_tres"
+      ]
+    },
+    {
+      "name": "só espaços, tabulação, quebra de linha e espaço inseparável",
+      "values": {
+        "conviccao_1": "   ",
+        "conviccao_2": "\t\n",
+        "conviccao_3": " ",
+        "pedra_toque_1": " "
+      },
+      "violated": [
+        "v5_conviccoes",
+        "dois_de_tres"
+      ]
+    },
+    {
+      "name": "número não conta como texto",
+      "values": {
+        "conviccao_1": 1
+      },
+      "violated": [
+        "v5_conviccoes",
+        "dois_de_tres"
+      ]
+    },
+    {
+      "name": "uma Convicção",
+      "values": {
+        "conviccao_1": "Proteger quem não pode se defender"
+      },
+      "violated": [
+        "dois_de_tres"
+      ]
+    },
+    {
+      "name": "só a terceira Convicção",
+      "values": {
+        "conviccao_3": "  Nunca mentir  "
+      },
+      "violated": [
+        "dois_de_tres"
+      ]
+    },
+    {
+      "name": "Convicção e Pilar",
+      "values": {
+        "conviccao_1": "Nunca mentir",
+        "pedra_toque_1": "Irmã"
+      },
+      "violated": []
+    },
+    {
+      "name": "dois Pilares sem Convicção",
+      "values": {
+        "pedra_toque_1": "Irmã",
+        "pedra_toque_2": "Vizinho"
+      },
+      "violated": [
+        "v5_conviccoes"
+      ]
+    }
+  ]
+}

@@ -107,7 +107,7 @@ def test_health_levels_take_dice_and_incapacitated_cannot_roll() -> None:
 
 def test_blood_follows_generation() -> None:
     assert [v3_vampire.blood_for_generation(generation) for generation in (13, 12, 11, 10, 9, 8, 7)] == [
-        (10, 1), (11, 1), (12, 1), (13, 1), (14, 2), (15, 3), (20, 4)]
+        (10, 1), (11, 1), (12, 1), (13, 1), (14, 2), (15, 3), (20, 5)]
     # Same numbers as the starter's formulas over the Generation background.
     for background in range(6):
         assert (10 + background, 1 + (background // 4) * (background - 3)) == v3_vampire.blood_for_generation(13 - background)

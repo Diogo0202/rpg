@@ -67,7 +67,7 @@ function CollectionField({ ctx, field, common, label, errorNode }: Props & { com
   const inputId = `sheet-field-${field.id}`;
   return <div className={styles.field}><label htmlFor={inputId}>{label}</label>
     {locked.length > 0 && <ul className={styles.lockedItems} aria-label={`${field.label} concedidas pelo clã e predador`}>{locked.map((item) => <li key={item}>{item}</li>)}</ul>}
-    {pointRule && points && <small aria-live="polite">{points.spent} de {pointRule.points} pontos{pointRule.fields.length ? ` (inclui ${pointRule.fields.map((id) => fieldLabels.get(id) ?? id).join(", ")})` : ""}. Marque os pontos com • ou (2).</small>}
+    {pointRule && points && <small aria-live="polite">{points.spent} de {points.points} pontos{pointRule.fields.length ? ` (inclui ${pointRule.fields.map((id) => fieldLabels.get(id) ?? id).join(", ")})` : ""}. Marque os pontos com • ou (2).</small>}
     {pointRule?.catalog?.length ? <details><summary>{pointRule.allow_homebrew ? "Catálogo do modelo (o narrador também aceita itens da casa)" : "Catálogo do modelo"}</summary>
       <small>{pointRule.catalog.map((entry) => `${entry.name} (${entry.costs.join("/")})`).join(" · ")}</small></details> : null}
     {specialtyRule && specialties && <small aria-live="polite">{specialties.own.length} de {specialties.expected} especializações gratuitas{specialties.due.length ? ` (uma em ${specialties.due.join(", ")}, mais ${specialtyRule.free} livre)` : ""}. Formato: Habilidade (especialização).</small>}

@@ -1,6 +1,6 @@
-import type { CollectionPointsRule, CreationRule, FieldValue, Grant, GrantCase, GrantChoice, GrantChoiceOption, PowerEntry, PowerPicksRule, PowerSource, SelectGrantsRule, SheetField, SheetTemplate } from "./sheet-template.ts";
+import type { CollectionPointsRule, CreationRule, FieldValue, Grant, GrantCase, GrantChoice, GrantChoiceOption, MinFilledRule, PowerEntry, PowerPicksRule, PowerSource, SelectGrantsRule, SheetField, SheetTemplate } from "./sheet-template.ts";
 import { priorityRules, tallyPriority } from "./priority-points.ts";
-import { creationCheckProblems, creationCheckViolations } from "./creation-checks.ts";
+import { creationCheckProblems, creationCheckViolations, itemNameKey } from "./creation-checks.ts";
 
 /**
  * Clan and predator packages (select_grants) and locked power lists (power_picks).
@@ -167,10 +167,21 @@ export function grantProblems(template: SheetTemplate, values: Values, fieldIds:
     if (!fieldIds.has(rule.collection) && !rule.fields.some((id) => fieldIds.has(id))) continue;
     const status = collectionPointStatus(template, rule, values);
     if (status.unpriced.length) problems.push(`${rule.label}: indique os pontos de ${status.unpriced.join(", ")} (•• ou (2)).`);
-    else if (!status.complete) problems.push(`${rule.label}: ${status.spent} de ${rule.points} pontos.`);
+    else if (!status.complete) problems.push(`${rule.label}: ${status.spent} de ${status.points} pontos.`);
+    else {
+      const aside = setAsideProblem(template, rule, values);
+      if (aside) problems.push(`${rule.label}: ${aside}.`);
+    }
+  }
+  for (const rule of template.creation_rules ?? []) {
+    if (rule.type === "min_filled" && rule.targets.some((id) => fieldIds.has(id)) && minFilledViolated(rule, values)) problems.push(ruleMessage(rule));
   }
   problems.push(...creationCheckProblems(template, values, fieldIds, labels, grantedItems(template, values)));
   return problems;
+}
+
+function minFilledViolated(rule: MinFilledRule, values: Values): boolean {
+  return rule.targets.filter((id) => typeof values[id] === "string" && (values[id] as string).trim() !== "").length < rule.min;
 }
 
 export function collectionPointRules(template: SheetTemplate): CollectionPointsRule[] {
@@ -188,16 +199,43 @@ export function itemPoints(item: string): number {
   return match ? Number(match[1]) : 0;
 }
 
-export type CollectionPointStatus = { spent: number; own: string[]; unpriced: string[]; complete: boolean };
+/** The player's own items (granted ones excluded) that the rule counts apart from its points. */
+function setAsideItems(template: SheetTemplate, rule: CollectionPointsRule, values: Values): string[] {
+  if (!rule.set_aside) return [];
+  const names = new Set(rule.set_aside.names.map(itemNameKey));
+  const granted = grantedItems(template, values).get(rule.collection) ?? [];
+  return strings(values[rule.collection]).filter((item) => !granted.includes(item) && names.has(itemNameKey(item)));
+}
+
+/** Why the set-aside items break the rule; null when they fit or the rule has none. */
+export function setAsideProblem(template: SheetTemplate, rule: CollectionPointsRule, values: Values): string | null {
+  const aside = rule.set_aside;
+  if (!aside) return null;
+  const own = setAsideItems(template, rule, values);
+  const selected = values[aside.field];
+  const group = aside.equals.join(", ");
+  if (typeof selected !== "string" || !aside.equals.includes(selected)) return own.length ? `${own.join(", ")}: só para ${group}` : null;
+  if (new Set(own.map(itemNameKey)).size !== own.length) return "há itens repetidos";
+  if (own.length < aside.min || own.length > aside.max) return `escolha de ${aside.min} a ${aside.max} de ${group}, há ${own.length}`;
+  const other = collectionPointRules(template).find((item) => item.id === aside.same_count_as);
+  if (other && setAsideItems(template, other, values).length !== own.length) return `a quantidade de ${group} precisa ser igual em ${rule.label} e ${other.label}`;
+  return null;
+}
+
+export type CollectionPointStatus = { spent: number; points: number; own: string[]; unpriced: string[]; complete: boolean };
 
 /** Points the player's own items (granted ones excluded) and the listed number fields spend. */
 export function collectionPointStatus(template: SheetTemplate, rule: CollectionPointsRule, values: Values): CollectionPointStatus {
   const granted = grantedItems(template, values).get(rule.collection) ?? [];
   const own = strings(values[rule.collection]).filter((item) => !granted.includes(item));
   const unpriced = own.filter((item) => itemPoints(item) === 0);
-  const spent = own.reduce((sum, item) => sum + itemPoints(item), 0) + rule.fields.reduce((sum, id) => sum + numeric(values[id]), 0);
-  const complete = unpriced.length === 0 && ((rule.exact ?? true) ? spent === rule.points : spent <= rule.points);
-  return { spent, own, unpriced, complete };
+  const aside = setAsideItems(template, rule, values);
+  const spent = own.filter((item) => !aside.includes(item)).reduce((sum, item) => sum + itemPoints(item), 0) + rule.fields.reduce((sum, id) => sum + numeric(values[id]), 0);
+  const control = values[rule.points_by?.field ?? ""];
+  const band = typeof control === "number" ? rule.points_by?.bands.find((item) => item.min <= control && control <= item.max) : undefined;
+  const points = rule.points + (band?.add?.points ?? 0);
+  const complete = unpriced.length === 0 && ((rule.exact ?? true) ? spent === points : spent <= points);
+  return { spent, points, own, unpriced, complete };
 }
 
 export type HomebrewDiscipline = { label: string; powers: PowerEntry[]; rituals: PowerEntry[] };
@@ -305,6 +343,11 @@ export function staleGrantChoices(template: SheetTemplate, values: Values): stri
     .map((choice) => choice.field));
 }
 
+/** Every field a rule is about, to open the wizard step where it is fixed. */
+export function ruleFieldIds(rule: CreationRule): string[] {
+  return rule.type === "min_filled" ? rule.targets : rule.fields;
+}
+
 /** Player-facing reason for a violated rule. */
 export function ruleMessage(rule: CreationRule): string {
   if (rule.type === "group_distribution") {
@@ -324,6 +367,7 @@ export function ruleMessage(rule: CreationRule): string {
   if (rule.type === "collection_points") return `${rule.label}: gaste ${(rule.exact ?? true) ? "exatamente" : "até"} ${rule.points} pontos, marcados com • ou (2)${rule.catalog?.length ? ", com nomes e pontos do catálogo do modelo" : ""}.`;
   if (rule.type === "select_ranges") return `${rule.label}: a escolha pede outros valores (confira a geração e o tipo de predador).`;
   if (rule.type === "specialty_picks") return `${rule.label}: uma em ${rule.required.length ? "cada habilidade obrigatória com pontos" : "nenhuma obrigatória"} mais ${rule.free} livre, no formato Habilidade (especialização).`;
+  if (rule.type === "min_filled") return `${rule.label}: preencha ao menos ${rule.min}.`;
   if (rule.type === "linear_limits") return `${rule.label}: a conta de pontos ou um limite não fecha.`;
   return `${rule.label}: escolha um poder da lista por ponto, até o nível permitido.`;
 }
@@ -365,8 +409,9 @@ export function creationRuleViolations(template: SheetTemplate, values: Values):
   for (const rule of collectionPointRules(template)) {
     const raw = values[rule.collection] ?? [];
     if (!Array.isArray(raw) || raw.some((item) => typeof item !== "string") || rule.fields.some((id) => values[id] !== undefined && typeof values[id] !== "number")
-      || !collectionPointStatus(template, rule, values).complete) violated.add(rule.id);
+      || !collectionPointStatus(template, rule, values).complete || setAsideProblem(template, rule, values)) violated.add(rule.id);
   }
+  for (const rule of rules) if (rule.type === "min_filled" && minFilledViolated(rule, values)) violated.add(rule.id);
   for (const id of creationCheckViolations(template, values, grantedItems(template, values))) violated.add(id);
   return rules.filter((rule) => violated.has(rule.id));
 }

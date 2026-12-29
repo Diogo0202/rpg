@@ -61,6 +61,13 @@ export type CollectionPointsRule = {
   type: "collection_points"; id: string; label: string; collection: string; fields: string[]; points: number; exact?: boolean;
   /** Closed list of mechanical names and the points each may take; `allow_homebrew` lets the narrator accept other names. */
   catalog?: CatalogEntry[]; allow_homebrew?: boolean;
+  /** `add.points` of the band holding the number joins `points` (V5 ancillae). */
+  points_by?: GrantBaseBy | null;
+  /**
+   * Own items with these names leave the point total. While `field` holds one of `equals` there must be
+   * `min` to `max` of them (and as many as in the `same_count_as` rule); otherwise none (V5 thin-bloods).
+   */
+  set_aside?: { field: string; equals: string[]; names: string[]; min: number; max: number; same_count_as?: string | null } | null;
 };
 export type CatalogEntry = { name: string; costs: number[] };
 export type RangeLimit = { min: number; max: number };
@@ -89,6 +96,8 @@ export type PriorityPool = {
 };
 /** Free budgets per group (any order) plus freebie points; `fields` mirrors every pool and base_from field. */
 export type PriorityPoints = { type: "priority_points"; id: string; label: string; freebies: number; exact?: boolean; pools: PriorityPool[]; fields: string[]; initial_equal?: Array<{ field: string; source: string }>; freebie_items?: FreebieItems | null };
+/** At least `min` of the `targets` text fields hold something besides spaces (V5 Convictions). `fields` stays empty. */
+export type MinFilledRule = { type: "min_filled"; id: string; label: string; targets: string[]; min: number; fields: string[] };
 export type CreationRule =
   | PriorityPoints
   | { type: "group_distribution"; id: string; label: string; fields: string[]; options: CreationDistribution[] }
@@ -99,7 +108,8 @@ export type CreationRule =
   | CollectionPointsRule
   | SelectRangesRule
   | SpecialtyPicksRule
-  | LinearLimitsRule;
+  | LinearLimitsRule
+  | MinFilledRule;
 
 /**
  * System-neutral resource such as V5 Willpower or D&D Inspiration.
