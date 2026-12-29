@@ -6,7 +6,7 @@
 export const NARRATOR_ONLY_DETAILS = ["secret", "story_hook", "weakness", "encounter_hook", "hook", "combat_block"] as const;
 
 /** GER-05: situação de um número do bloco. */
-export type FieldProvenance = { status: "conferido" | "pendente"; source: string | null; page: number | null; reason: string | null };
+export type FieldProvenance = { status: "conferido" | "pendente"; source: string | null; page: number | null; reason: string | null; unofficial?: boolean };
 
 /** GER-05: bloco de combate devolvido pela API. Blocos antigos não têm `provenance`. */
 export type CombatBlock = {

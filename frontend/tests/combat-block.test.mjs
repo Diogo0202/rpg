@@ -37,3 +37,25 @@ test("the bestiary effect shows as its own row with the sheet page", () => {
     key: "stats.efeito", label: "efeito", value: "Só armas mágicas ou feitiços ferem.", status: provenanceText(checked), reason: "",
   });
 });
+
+const fan = { status: "conferido", source: "As Velhas Minas Anãs, ficha Besta de Angmar", page: 6, reason: null, unofficial: true };
+const ring = { ...base, system: "one_ring", defense: 0, defense_label: "Bloqueio" };
+
+test("an unofficial translation is labelled in the status", () => {
+  assert.equal(provenanceText(fan), "conferido em tradução não oficial, As Velhas Minas Anãs, ficha Besta de Angmar p. 6");
+  assert.equal(provenanceText({ ...checked, unofficial: false }), provenanceText(checked));
+});
+
+test("One Ring hides the initiative marker and shows a dash for a sheet without Parry", () => {
+  const rows = combatBlockRows({ ...ring, provenance: { defense: fan } });
+  assert.deepEqual(rows.map((row) => row.key), ["health", "defense", "attack", "damage"]);
+  assert.equal(rows[1].value, "—");
+  assert.equal(rows[1].status, provenanceText(fan));
+});
+
+test("a project zero and a legacy One Ring initiative stay as numbers", () => {
+  assert.equal(combatBlockRows({ ...ring, provenance: { defense: open } })[1].value, "0");
+  const legacy = combatBlockRows({ ...ring, initiative: 4 });
+  assert.equal(legacy[0].value, "4");
+  assert.equal(legacy[2].value, "0");
+});
