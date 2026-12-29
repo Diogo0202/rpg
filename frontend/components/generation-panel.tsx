@@ -7,6 +7,7 @@ import { createGeneratedMap } from "../lib/data/maps";
 import { createEntity } from "../lib/data/world";
 import { objectBody } from "../lib/api/http";
 import { apiBase, sessionJson, sessionSend, type SessionMessages } from "../lib/api/session";
+import { CombatBlockCard } from "./combat-block-card";
 import { combatBlockOf, narratorOnlyDetails, publicGeneratedEntry } from "../lib/generated-content";
 import { buildSystemFields, fieldsToRows, SYSTEM_FIELD_LIMITS, type SystemFieldRow } from "../lib/generation-fields";
 import { buildMapGenerationRequest, MAP_GENERATION_LIMITS, roomCapacity } from "../lib/map-generation";
@@ -295,17 +296,7 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
           {entry && !entry.ai && Object.keys(narratorOnlyDetails(entry.details)).length > 0 && <div className="generation-secret"><strong>Só para você (não é salvo no mundo, porque os jogadores leem a biblioteca):</strong><dl className="generated-details">{Object.entries(narratorOnlyDetails(entry.details)).filter(([, value]) => typeof value !== "object").map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{String(value)}</dd></div>)}</dl></div>}
           {entry ? (
             <><h2 className="generated-name">{entry.name}</h2><p>{entry.summary}</p><dl className="generated-details">{Object.entries(publicGeneratedEntry(entry).details).filter(([key, value]) => typeof value === "string" || typeof value === "number").map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{String(value)}</dd></div>)}</dl>{!entry.ai && renderFieldEditor("entry-fields", entryRows, setEntryRows, `Campos do sistema${entry.system?.name ? ` · ${entry.system.name}` : ""} (editáveis antes de salvar)`)}<button className="primary" type="button" disabled={loading||!canManage} onClick={()=>void saveGenerated("entry")}>Salvar no mundo</button>
-              {(() => { const block = combatBlockOf(entry.details); return block && <div className="generation-secret" aria-label="Bloco de combate">
-                <strong>Bloco de combate · {block.system_label} · {block.tier_label} (só para você)</strong>
-                <dl className="generated-details">
-                  {block.system !== "shadowlords" && <div><dt>Iniciativa</dt><dd>{block.initiative}</dd></div>}
-                  <div><dt>{block.health_label}</dt><dd>{block.health}</dd></div>
-                  <div><dt>{block.defense_label}</dt><dd>{block.defense}</dd></div>
-                  <div><dt>Ataque</dt><dd>{block.attack}</dd></div>
-                  <div><dt>Dano</dt><dd>{block.damage}</dd></div>
-                  {Object.entries(block.stats).map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{String(value)}</dd></div>)}
-                </dl>
-                <p>{block.initiative_rule} {block.review_note}</p>
+              {(() => { const block = combatBlockOf(entry.details); return block && <CombatBlockCard block={block}>
                 {canManage && !entry.ai && <div className="generation-actions">
                   {combats.length ? <>
                     <label className="select-label" htmlFor="generation-combat">Combate ativo</label>
@@ -316,7 +307,7 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
                     <button className="primary" type="button" disabled={loading || !combatId} onClick={() => void insertIntoCombat()}>Inserir no combate</button>
                   </> : <p>Abra uma cena em Modo cena para inserir este bloco no combate.</p>}
                 </div>}
-              </div>; })()}</>
+              </CombatBlockCard>; })()}</>
           ) : <p className="generator-empty">O resultado aparece aqui e pode ser repetido pela seed.</p>}
         </article>
       </div>

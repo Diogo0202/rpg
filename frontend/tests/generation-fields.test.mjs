@@ -42,5 +42,6 @@ test("coerceFieldValue and fieldsToRows", () => {
 test("the generator offers the Shadowlords combat block and hides its empty initiative", () => {
   const panel = readFileSync(new URL("../components/generation-panel.tsx", import.meta.url), "utf8");
   assert.match(panel, /\["shadowlords", "Shadowlords"\]/);
-  assert.match(panel, /block\.system !== "shadowlords" && <div><dt>Iniciativa/);
+  // A iniciativa vazia fica oculta em lib/combat-block.ts, coberta por combat-block.test.mjs.
+  assert.match(panel, /<CombatBlockCard block=\{block\}>/);
 });

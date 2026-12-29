@@ -5,13 +5,16 @@
  */
 export const NARRATOR_ONLY_DETAILS = ["secret", "story_hook", "weakness", "encounter_hook", "combat_block"] as const;
 
-/** GER-05: bloco de combate genérico devolvido pela API (números a conferir no livro). */
+/** GER-05: situação de um número do bloco. */
+export type FieldProvenance = { status: "conferido" | "pendente"; source: string | null; page: number | null; reason: string | null };
+
+/** GER-05: bloco de combate devolvido pela API. Blocos antigos não têm `provenance`. */
 export type CombatBlock = {
   system: string; system_label: string; tier: string; tier_label: string; seed: number;
   initiative: number; initiative_rule: string; health: number; health_label: string;
   defense: number; defense_label: string; attack: string; damage: string;
   stats: Record<string, number | string | boolean>; abilities: string[];
-  needs_book_check: boolean; review_note: string;
+  needs_book_check: boolean; review_note: string; provenance?: Record<string, FieldProvenance>;
 };
 
 export function combatBlockOf(details: Record<string, unknown>): CombatBlock | null {
