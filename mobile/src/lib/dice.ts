@@ -5,6 +5,8 @@ import type { MmRollResult } from "../../../shared/rules/mm-types.ts";
  * Local dice roller. Resolves NdM terms and integer modifiers with
  * crypto.getRandomValues (rejection sampling). No eval/Function.
  */
+import { SHADOWLORDS_CURSES } from "../../../shared/rules/shadowlords-catalog.ts";
+
 export const DICE_LIMITS = {
   maxDice: 100,
   maxFaces: 1000,
@@ -25,8 +27,33 @@ export type DiceRoll = {
   pool?: { successes: number; tens: number; hungerDice: number[] };
   sotdl?: { target: number; success: boolean; critical: boolean };
   mm?: MmRollResult;
-  hunter?: { difficulty: number; success: boolean; critical: boolean; criticalPairs: number; desperationOnes: number; desperationConsequence: "despair" | "table_choice" | null };
+  shadowlords?: ShadowlordsOutcome;
+  hunter?: {
+    difficulty: number;
+    success: boolean;
+    critical: boolean;
+    criticalPairs: number;
+    desperationOnes: number;
+    desperationConsequence: "despair" | "table_choice" | null;
+  };
 };
+
+/** Same names as the API contract of /system-rolls/shadowlords (and /spell, /oracle). */
+export type ShadowlordsOutcome =
+  | {
+      kind: "test" | "spell";
+      modifier: number;
+      skill_bonus: 0 | 1;
+      situational: number;
+      target: number;
+      success: boolean;
+      missing: number;
+      damage_dice: number[];
+      damage_total: number | null;
+      potential_damage: number | null;
+      curse: { roll: number; min: number; max: number; effect: string } | null;
+    }
+  | { kind: "yes_no" | "golden"; die: number; verdict: string; outcome: "yes" | "no" | "face" };
 
 export function parseDice(input: string): DiceTerm[] {
   if (typeof input !== "string") throw new Error("Informe uma expressão como 2d6+3.");
@@ -222,6 +249,124 @@ export function rollHunter(basePool: number, desperation: number, useDesperation
     total: successes, createdAt: Date.now(),
     hunter: { difficulty, success, critical: success && criticalPairs > 0, criticalPairs, desperationOnes,
       desperationConsequence: desperationOnes ? (success ? "table_choice" : "despair") : null },
+    ...(label ? { label } : {}),
+  };
+}
+
+export type ShadowlordsInput = {
+  modifier?: number;
+  skilled?: boolean;
+  boons?: number;
+  banes?: number;
+  target?: number;
+  damageDice?: number;
+  damageModifier?: number;
+  spell?: boolean;
+  label?: string;
+};
+
+function between(value: number, min: number, max: number, message: string) {
+  if (!Number.isInteger(value) || value < min || value > max) throw new Error(message);
+}
+
+const signedText = (value: number) => `${value >= 0 ? "+" : ""}${value}`;
+
+/**
+ * Shadowlords: 3d6 + modifier (+1 with a fitting skill, +1 per boon, -1 per bane) against 13 to 18
+ * or the foe's Defense. Damage is rolled together, so it is ready if the player pays PV to pass.
+ * A failed spell draws a d66 Curse.
+ */
+export function rollShadowlords({
+  modifier = 0,
+  skilled = false,
+  boons = 0,
+  banes = 0,
+  target = 13,
+  damageDice = 0,
+  damageModifier = 0,
+  spell = false,
+  label,
+}: ShadowlordsInput = {}): DiceRoll {
+  between(modifier, -6, 10, "O modificador deve ficar entre -6 e 10.");
+  between(boons, 0, 3, "Dádivas e perdições vão de 0 a 3.");
+  between(banes, 0, 3, "Dádivas e perdições vão de 0 a 3.");
+  between(target, 1, 40, "O alvo deve ficar entre 1 e 40.");
+  between(damageDice, 0, 6, "O dano usa de 0 a 6 dados.");
+  between(damageModifier, -6, 10, "O modificador de dano deve ficar entre -6 e 10.");
+  if (spell) damageDice = 0;
+  const dice = Array.from({ length: 3 }, () => randomInt(6));
+  const sum = dice.reduce((a, b) => a + b, 0);
+  const skillBonus = skilled ? 1 : 0;
+  const situational = boons - banes;
+  const total = sum + modifier + skillBonus + situational;
+  const success = total >= target;
+  const terms: DiceRoll["terms"] = [{ label: "3d6", rolls: dice, subtotal: sum }];
+  if (modifier)
+    terms.push({ label: `modificador ${signedText(modifier)}`, rolls: [], subtotal: modifier });
+  if (skillBonus) terms.push({ label: "habilidade +1", rolls: [], subtotal: 1 });
+  if (situational)
+    terms.push({
+      label: `${situational > 0 ? "dádivas" : "perdições"} ${signedText(situational)}`,
+      rolls: [],
+      subtotal: situational,
+    });
+  const damage = Array.from({ length: damageDice }, () => randomInt(6));
+  const damageTotal = damage.length
+    ? Math.max(
+        1,
+        damage.reduce((a, b) => a + b, damageModifier),
+      )
+    : null;
+  // Outside `total`: the damage term only shows the faces.
+  // The damage is already there when a failed test is turned with PV.
+  if (damageTotal !== null)
+    terms.push({
+      label: `dano ${damage.length}d6${damageModifier ? signedText(damageModifier) : ""}`,
+      rolls: damage,
+      subtotal: damageTotal,
+    });
+  return {
+    id: crypto.randomUUID(),
+    expression: `${spell ? "feitiço" : "3d6"} contra ${target}`,
+    terms,
+    total,
+    createdAt: Date.now(),
+    shadowlords: {
+      kind: spell ? "spell" : "test",
+      modifier,
+      skill_bonus: skillBonus,
+      situational,
+      target,
+      success,
+      missing: success ? 0 : target - total,
+      damage_dice: damage,
+      damage_total: success ? damageTotal : null,
+      potential_damage: damageTotal,
+      curse: spell && !success ? rollCurse() : null,
+    },
+    ...(label ? { label } : {}),
+  };
+}
+
+function rollCurse() {
+  const roll = randomInt(6) * 10 + randomInt(6);
+  const curse = SHADOWLORDS_CURSES.find((item) => roll >= item.min && roll <= item.max);
+  if (!curse) throw new Error("Tabela de Maldições incompleta.");
+  return { roll, min: curse.min, max: curse.max, effect: curse.effect };
+}
+
+/** Solo oracle (p. 30: 1 to 3 is yes) and the Golden Rule (p. 43: estimate, then read one d6). */
+export function rollShadowlordsOracle(kind: "yes_no" | "golden", label?: string): DiceRoll {
+  const die = randomInt(6);
+  const outcome = kind === "golden" ? "face" : die <= 3 ? "yes" : "no";
+  const verdict = outcome === "face" ? `Saiu ${die}` : outcome === "yes" ? "Sim" : "Não";
+  return {
+    id: crypto.randomUUID(),
+    expression: kind === "yes_no" ? "Oráculo Sim ou Não" : "Regra de Ouro",
+    terms: [{ label: "1d6", rolls: [die], subtotal: die }],
+    total: die,
+    createdAt: Date.now(),
+    shadowlords: { kind, die, verdict, outcome },
     ...(label ? { label } : {}),
   };
 }

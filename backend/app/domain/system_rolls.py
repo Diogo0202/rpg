@@ -413,3 +413,16 @@ from app.domain.mm_rolls import (  # noqa: E402
     roll_mm_check,
     roll_mm_resistance,
 )
+
+# Shadowlords: modelos, rolagens e a tabela de Maldição ficam em app/domain/shadowlords.py.
+from app.domain.shadowlords import (  # noqa: E402
+    ShadowlordsOracleRequest,
+    ShadowlordsOracleResponse,
+    ShadowlordsRollRequest,
+    ShadowlordsRollResponse,
+    ShadowlordsSpellResponse,
+    ShadowlordsTestRequest,
+    roll_shadowlords,
+    roll_shadowlords_oracle,
+    roll_shadowlords_spell,
+)

@@ -21,6 +21,7 @@ const SYSTEM_OPTIONS = [
   { id: "vampire-v3", label: "Vampiro V3 · cidade moderna" },
   { id: "hunter", label: "Caçador · cidade moderna" },
   { id: "shadow-demon-lord", label: "Shadow of the Demon Lord · medieval" },
+  { id: "shadowlords", label: "Shadowlords · medieval" },
 ];
 
 function mapFilePart(value: string): string {

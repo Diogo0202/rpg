@@ -83,6 +83,14 @@ def test_meta_currency_respects_formula_maximum(calls) -> None:
     assert [name for name, _ in calls] == ["spend_meta_currency"]
 
 
+def test_track_can_shrink_even_above_the_maximum(calls, monkeypatch) -> None:
+    # O máximo pode cair depois do dano (Maldição em Shadowlords); curar precisa continuar possível.
+    monkeypatch.setitem(SHEET_ROW, "values", {"autocontrole": 1, "resolucao": 1, "vontade_superficial": 5})
+    response = client.post(f"/api/v1/sheets/{SHEET_ID}/meta-currencies/vontade", json={"amount": -1}, headers=AUTH)
+    assert response.status_code == 200
+    assert len(calls) == 1
+
+
 def test_unknown_meta_currency_is_404(calls) -> None:
     response = client.post(f"/api/v1/sheets/{SHEET_ID}/meta-currencies/inspiracao", json={"amount": 1}, headers=AUTH)
     assert response.status_code == 404
