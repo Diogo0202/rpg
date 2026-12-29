@@ -53,12 +53,20 @@ Os percentuais por funcionalidade estão em [STATUS_FUNCIONALIDADES.md](STATUS_F
 
 ## Compatibilidade de arquivos e conteúdo
 
-O cofre Nexus aceita `rpg-nexus-sheet` e `rpg-nexus-vault`, versão 1. O Atlas usa `rpg-atlas-character-v1` e `rpg-atlas-vault-v1`; esses arquivos **ainda não podem ser importados diretamente**. A comparação dos contratos encontrou diferenças que exigem adaptação explícita:
+O cofre web importa `rpg-nexus-sheet`, `rpg-nexus-vault` e três formatos do Atlas: `rpg-atlas-character-v1`, `rpg-atlas-vault-v1` e o legado `rpg-atlas-hunter-character-v1`. A conversão está em [atlas-import.ts](frontend/lib/atlas-import.ts) e a tela em [atlas-import-report.tsx](frontend/components/atlas-import-report.tsx). Antes de salvar, um relatório por ficha separa o que foi convertido, o que mudou de forma e o que não tem destino. Perdas pedem confirmação. Os pontos que exigem atenção:
 
-- V5 usa rótulos com acentos nas chaves Atlas; Nexus usa IDs estáveis. `Determinação` corresponde a `resolucao`.
-- Caçador armazena trilhas atuais de Saúde/Vontade no Atlas, enquanto o modelo Nexus separa máximos e dano. A importação não pode adivinhar essa conversão.
-- O Um Anel mapeia `strength/heart/wits` para `forca/coracao/espirito` e `endurance` para `vigor_marcha`. Magias favoritas e modificadores temporários têm contratos diferentes.
-- Retratos em data URL, equipamentos vinculados por IDs e metadados de catálogo precisam ser preservados ou recusados com erro visível. Não há descarte silencioso implementado como migração.
+- V5 usa rótulos com acentos nas chaves Atlas; o Nexus usa ids estáveis (`Determinação` vira `resolucao`). Os poderes entram numa lista única e os pontos de cada Disciplina ficam vazios, porque o Atlas não os guarda.
+- No Caçador, o Atlas guarda um número para Vitalidade e outro para Força de Vontade. A pessoa escolhe se é o máximo ou o que resta, ou não grava.
+- No Um Anel, `strength/heart/wits` viram `corpo/coracao/astucia`, `endurance` vira `vigor_marcha` e os ritos vão para Notas.
+- Retratos embutidos em JPG, PNG ou WebP de até 10 MB ficam na memória da aba para o envio na restauração. Os demais aparecem como sem destino.
+
+Falta:
+
+- O aplicativo mobile não importa arquivos do Atlas.
+- Uma ficha de O Um Anel vinda do Atlas não pode ser restaurada na campanha, porque o Atlas não guarda as escolhas de criação do modelo v3. A cópia fica no cofre.
+- A restauração de um Caçador na campanha exige dois Triunfos, escolhidos na importação.
+- O banco não aprova o modelo V5 atual (110 opções em Caitiff, limite de 100), o que impede a restauração de V5 até a correção do SQL.
+- Não há exportação do Nexus para o Atlas nem leitura do link comprimido do Atlas.
 
 O limite Nexus é de 1 MiB por ficha e 50 documentos por cofre, sujeito à quota menor do navegador. O JSON exportado omite usuário, campanha e permissões. Restaurar exige um modelo aprovado com os mesmos campos na campanha de destino; o banco grava ficha, efeitos e inventário na mesma transação.
 
@@ -68,7 +76,7 @@ Os 65 registros do arsenal são dados editoriais do Atlas, com origem indicada n
 
 1. Executar as migrations em banco de teste e conferir cada papel com duas campanhas. Exercitar conflito de versão, equipamento exclusivo e rollback da restauração.
 2. Concluir os motores e interfaces próprios de Caçador/O Um Anel, bem como criação guiada com escolhas de regras revisadas.
-3. Criar adaptador Atlas com relatório de incompatibilidades e testes de importação sem perda. Implementar retrato e exportações PDF específicas.
+3. Completar o adaptador Atlas, que já existe no cofre web: importação no mobile, restauração de O Um Anel na campanha e exportação do Nexus para o Atlas. Faltam também as exportações PDF específicas.
 4. Entregar favoritos, listas de compras, companheiros estruturados e arma equipada no cálculo de ataque.
 5. Construir mapas narrativos e células de Caçador com suas relações, preservando o isolamento da campanha.
 6. Concluir biblioteca documental, PDF validado/quarentenado e recuperação semântica antes de respostas de IA com páginas.
