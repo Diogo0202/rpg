@@ -9,6 +9,9 @@ import { join } from "node:path";
 import {
   apiClient, createSheet, createTemplate, createWorld, environment, localUrl, portraitPath, root, startApi, templateSchema, waitFor,
 } from "./lib/fichas-local.mjs";
+import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
+import { evaluateOneRing } from "../shared/one-ring/creation.ts";
+import { ringInput } from "../frontend/tests/one-ring-fixture.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.RPG_PLAYWRIGHT_MODULE || "playwright");
 const config = environment();
@@ -396,6 +399,35 @@ async function main() {
     assert.equal(await guest.getByRole("button", { name: /^Restaurar a v/ }).count(), 0);
     assert.equal(await guest.getByRole("button", { name: "Salvar ficha" }).isDisabled(), true);
   });
+  // O Um Anel: armadura e elmo ficam equipados juntos ---------------------------
+  await check("O Um Anel v3 equipa o elmo sem tirar a armadura e equipa o escudo", async () => {
+    const { template: schema } = SYSTEM_STARTERS.find((item) => item.id === "one-ring");
+    const [model] = await world.must(dono.token, "system_templates", {
+      method: "POST",
+      body: { campaign_id: campaign.id, owner_id: dono.id, name: schema.name, version: schema.version, status: "approved", schema, approved_at: new Date().toISOString() },
+    });
+    const values = evaluateOneRing({ ...ringInput(), anel_elmo: true, anel_escudo: "buckler" }).values;
+    const hero = await world.must(jogador.token, "rpc/create_one_ring_sheet", {
+      method: "POST", body: { p_campaign_id: campaign.id, p_template_id: model.id, p_name: "fica-anel", p_values: values },
+    });
+    const items = () => rows(`character_inventory?sheet_id=eq.${hero.id}&select=name,category,equipped&order=sort_order`);
+    const initial = await items();
+    const armours = initial.filter((item) => item.category === "armor").map((item) => item.name);
+    const shield = initial.find((item) => item.category === "equipment").name;
+    assert.equal(armours.length, 2, JSON.stringify(initial));
+    const page = playerPage;
+    await page.goto(`${webBase}/app/campaign/${campaign.id}`, { waitUntil: "networkidle" });
+    await page.locator("nav button", { hasText: "Inventário" }).click();
+    await page.locator("#session-character").selectOption(hero.id);
+    for (const name of [armours[1], shield]) {
+      const card = page.locator("article.inventory-item").filter({ has: page.getByRole("heading", { name }) }).first();
+      await card.getByRole("button", { name: "Desequipar" }).click();
+      await card.getByRole("button", { name: "Equipar", exact: true }).click();
+      await card.getByRole("button", { name: "Desequipar" }).waitFor();
+    }
+    assert.deepEqual((await items()).filter((item) => !item.equipped), []);
+  });
+
   // A API responde com a mesma ficha que a tela mostrou.
   assert.equal((await api(jogador.token, `/api/v1/sheets/${long.id}`)).body.version, 57);
 }
