@@ -90,7 +90,7 @@ function FieldCard({ template, field, index, fields }: { template: SheetTemplate
 export function TemplateEditor({ builder }: { builder: SheetBuilderState }) {
   const { template, templateId, busy, fields } = builder;
   return <article className="sheet-template-card">
-    <div className="actions">{SYSTEM_STARTERS.map((starter) => <button className="quiet" type="button" key={starter.id} onClick={() => builder.loadStarter(starter.id)}>Base {starter.label}</button>)}</div>
+    <div className="actions" style={{ flexWrap: "wrap" }}>{SYSTEM_STARTERS.map((starter) => <button className="quiet" type="button" key={starter.id} onClick={() => builder.loadStarter(starter.id)}>Base {starter.label}</button>)}</div>
     <div className="sheet-template-heading">
       <label className="sheet-name">Nome do template
         <input value={template.name} maxLength={120} onChange={(event) => fields.editTemplate((current) => ({ ...current, name: event.target.value }))} />

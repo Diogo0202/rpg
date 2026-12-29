@@ -13,7 +13,8 @@ Marque `[x]` só depois de verificado (teste passando ou conferência no app).
 - [x] `shared/rules/shadowlords-creation-data.ts`: 6 atributos, 36 habilidades, 36 nomes, 18 Ocupações, 18 Origens
 - [x] `shared/rules/system-starters.ts`: campos, limites, `creation_rules`, recurso PV
 - [x] `shared/rules/step-help.ts` e `scripts/package-mobile-source.mjs`
-- [ ] Números conferidos contra o manual (pp. 20-23, 36-39, 45-49, 57-61, 63)
+- [x] Números conferidos em 29/12/2026 contra o texto do manual no Drive (pp. 20-23, 36-39, 45-49, 57-61, 63 e também pp. 53-56), pela numeração impressa. O arquivo passa do limite de download, então a diagramação das tabelas não foi vista
+- [ ] Regras sem frase expressa no manual, para a mesa confirmar: empate vence (deduzido do exemplo da p. 39), morte com 0 PV, Origem sem repetir a Ocupação (regra da casa)
 
 ## 2. Criação guiada
 - [x] `shared/rules/creation-rolls.ts` e botões "Rolar" na web e no mobile
@@ -24,12 +25,13 @@ Marque `[x]` só depois de verificado (teste passando ou conferência no app).
 - [x] Rotas `/system-rolls/shadowlords`, `/spell` e `/oracle`, com 401 em `test_api.py`
 - [x] Painel web e aba mobile; gasto de PV após falha e Maldição só na falha aceita
 - [x] `shared/dice3d/shadowlords.ts` e resultado na bandeja
-- [ ] Rolagem pelo painel da sessão conferida com login real
+- [x] Teste, ataque, feitiço (Maldição e compra com PV) e oráculo em "Outros roladores" com login real no Supabase local, com PV, eventos e crônica relidos (29/12/2026)
+- [x] Ficha sem o campo `sistema` (caso do assistente de criação) reconhecida pelo painel web
 
 ## 4. Experiência
 - [x] Migração `20261228120000_shadowlords_experience.sql` e espelho em `experience-math.ts`
-- [ ] Painéis de XP web e mobile com as cinco melhorias
-- [ ] Migração aplicada ao banco de destino
+- [ ] Painéis de XP web e mobile com as cinco melhorias (web: as cinco compras feitas pela API local e a lista vista na tela; mobile não visto)
+- [x] Migração aplicada ao banco de destino (informado pelo revisor, não conferido nesta frente)
 
 ## 5. Mesa e conteúdo
 - [x] Catálogo de armas, armaduras, equipamento, feitiços e Maldições com página e origem (`manual` ou `casa`)
@@ -46,5 +48,6 @@ Marque `[x]` só depois de verificado (teste passando ou conferência no app).
 - [ ] HawkScan após as mudanças de rotas e gravação (sem `HAWK_API_KEY` no ambiente)
 
 ## 7. Conclusão
-- [ ] Gestor carregou o starter no editor de modelos e aprovou na campanha
+- [x] Gestor carregou o starter no editor de modelos e salvou como aprovado na campanha (Supabase local)
+- [ ] Criação completa pelo assistente até gravar: o retrato é obrigatório e o Storage local estava parado, a ficha foi gravada pela API
 - [ ] Commit final

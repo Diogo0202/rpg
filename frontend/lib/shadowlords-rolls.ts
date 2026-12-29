@@ -10,8 +10,9 @@ export const SPELL_ATTRIBUTES = ["inteligencia", "sabedoria", "personalidade"];
 
 type Values = Record<string, unknown>;
 
+/** O assistente de criação não preenche `sistema`; sem ele, o campo `pv_dado` identifica o modelo. */
 export function isShadowlordsSheet(values: Values): boolean {
-  return values.sistema === SHADOWLORDS_SYSTEM;
+  return values.sistema === SHADOWLORDS_SYSTEM || (!values.sistema && "pv_dado" in values);
 }
 
 const number = (value: unknown, fallback = 0) => typeof value === "number" && Number.isFinite(value) ? value : fallback;

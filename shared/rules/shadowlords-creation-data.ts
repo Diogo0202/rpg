@@ -88,7 +88,7 @@ export const SHADOWLORDS_ORIGINS: Array<{ name: string; skills: string[] }> = [
 export const SHADOWLORDS_STEP_HELP: Record<string, string> = {
   identity: "Dê um nome à personagem ou role 1d66 na lista (p. 45).",
   attributes: "Role 3d6 para cada atributo; 8 ou menos vira 9. De 13 a 15 o modificador é +1, de 16 a 18 é +2 (pp. 20-21).",
-  skills: "A Ocupação dá arma e duas habilidades (p. 46). A Origem dá 1 habilidade, mais o modificador de Sabedoria, sem repetir as da Ocupação (p. 47). Habilidade apropriada soma +1 no teste (p. 48).",
+  skills: "A Ocupação dá arma e duas habilidades (p. 46). A Origem dá 1 habilidade, mais o modificador de Sabedoria, (p. 47). Por regra da casa, não repita as da Ocupação. Habilidade apropriada soma +1 no teste (p. 48).",
   traits: "Role 3d6 para o tesouro inicial (p. 55). Armadura e escudo somam na Defesa (p. 54). Qualquer personagem conjura: pague o custo em PV e faça o teste; Feitiçaria soma +1 e a falha traz Maldição (pp. 48, 57-61).",
   resources: "Role 1d6+6 e anote em PV do dado; o PV máximo soma os modificadores (p. 22). Defesa: 10 + modificador de Agilidade + proteção (p. 23). Campos de XP, dano e Maldição começam em 0.",
   story: "Anote de onde a personagem vem e o que procura.",
