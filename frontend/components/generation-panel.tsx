@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { browserDb } from "../lib/data/browser";
 import { createGeneratedMap } from "../lib/data/maps";
-import { objectBody } from "../lib/api/http";
+import { ensureOk, objectBody } from "../lib/api/http";
 import { apiBase, sessionJson, sessionSend, type SessionMessages } from "../lib/api/session";
 import { CombatBlockCard } from "./combat-block-card";
+import { generationLimitMessage } from "../lib/generation-limit";
 import { combatBlockOf, detailRows, narratorOnlyDetails, publicGeneratedEntry } from "../lib/generated-content";
 import { buildContentRequest, buildSystemFields, fieldsToRows, SYSTEM_FIELD_LIMITS, type SystemFieldRow } from "../lib/generation-fields";
 import { createOrderKeys, orderSignature, withSystemFields } from "../lib/generation-orders";
@@ -32,6 +33,14 @@ const GENERATION_MESSAGES: SessionMessages = {
 
 function generationPost<T>(path: string, body: unknown, messages: SessionMessages): Promise<T> {
   return sessionJson<T>(path, { method: "POST", body }, { ...GENERATION_MESSAGES, ...messages });
+}
+
+/** Geração de mapa e de conteúdo: o 429 ganha um aviso com a regra e o prazo. */
+async function quotaPost<T>(path: string, body: unknown, messages: SessionMessages): Promise<T> {
+  const merged = { ...GENERATION_MESSAGES, ...messages };
+  const response = await sessionSend(path, { method: "POST", body }, merged);
+  if (response.status === 429) throw new Error(generationLimitMessage(response));
+  return ensureOk(response, merged).body as T;
 }
 
 export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:string;viewerId:string;canManage:boolean}) {
@@ -152,7 +161,7 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
         waterLevel: activeBiome.recipe.seaLevel,
       });
       if (!built.request) throw new Error(built.error);
-      setMap(await generationPost<GeneratedMap>("/api/v1/maps/generate", built.request, {
+      setMap(await quotaPost<GeneratedMap>("/api/v1/maps/generate", built.request, {
         detailPrefix: "A API recusou os parâmetros: ",
         rejected: "A API recusou os parâmetros do mapa.",
       }));
@@ -169,7 +178,7 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
     try {
       const built = buildContentRequest({ kind, seed, system: systemName, rows: fieldRows, combatSystem, difficulty });
       if (!built.request) throw new Error(built.error);
-      const generated = await generationPost<GeneratedEntry>("/api/v1/content/generate", built.request, {
+      const generated = await quotaPost<GeneratedEntry>("/api/v1/content/generate", built.request, {
         useDetail: false,
         rejected: "Não foi possível criar esse conteúdo.",
       });

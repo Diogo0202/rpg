@@ -96,6 +96,8 @@ async function main() {
   const applies = [];
   const applied = new Map();
   let fault = null;
+  // 429 das rotas de geração: { detail, retryAfter }.
+  let quota = null;
   let seed = 100;
   let scenarios = 0;
   const contentOf = (body) => {
@@ -113,6 +115,8 @@ async function main() {
       const body = request.postDataJSON();
       const json = (status, result) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(result) });
       if (pathname.endsWith('/ai/config')) return json(200, { enabled: false });
+      if (quota && pathname.endsWith('/generate')) return route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ detail: quota.detail }),
+        headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'Retry-After', ...(quota.retryAfter ? { 'retry-after': quota.retryAfter } : {}) } });
       if (pathname.endsWith('/maps/generate')) return json(200, { seed: 5, width: 2, height: 1, layers: [{ id: 'terrain', cells: [{ x: 0, y: 0, kind: 'room' }] }] });
       if (pathname.endsWith('/content/generate')) return json(200, contentOf(body));
       applies.push(body);
@@ -453,6 +457,34 @@ async function main() {
     assert.equal(await card.getByText('Habilidades').count(), 0);
     assert.equal(await card.locator('ul, li').count(), 0);
     assert.deepEqual(await overflow(), [390]); scenarios++;
+
+    // 429: o aviso explica a cota comum a mapa e conteúdo, e o que já saiu continua na tela.
+    const drawMap = page.getByRole('button', { name: 'Gerar mapa tático' });
+    await drawMap.click();
+    await page.getByLabel(/Mapa gerado de 2 por 1/).waitFor();
+    const kept = await page.locator('.generated-name').textContent();
+    const rule = 'Limite de gerações atingido. Cada conta faz até 8 gerações por minuto, somando mapas e conteúdo.';
+    const busy = 'O servidor está com pedidos demais agora.';
+    for (const [detail, retryAfter, expected] of [
+      ['limite de requisicoes excedido', '37', `${rule} Tente de novo em 37 segundos.`],
+      ['limite de requisicoes excedido', null, `${rule} Espere até um minuto e tente de novo.`],
+      ['limite de requisicoes simultaneas atingido', '1', `${busy} Tente de novo em 1 segundo.`],
+    ]) {
+      for (const button of [page.getByRole('button', { name: 'Gerar', exact: true }), drawMap]) {
+        quota = { detail, retryAfter };
+        await button.click();
+        await says(expected);
+        assert.equal(await status.filter({ hasText: expected }).textContent(), expected);
+        assert.equal(await page.locator('.generated-name').textContent(), kept);
+        assert.equal(await page.getByLabel(/Mapa gerado de 2 por 1/).count(), 1);
+        assert.deepEqual(await overflow(), [390]);
+        // Um sucesso limpa o aviso antes do próximo caso.
+        quota = null;
+        await drawMap.click();
+        await status.filter({ hasText: expected }).waitFor({ state: 'detached' });
+      }
+    }
+    scenarios++;
 
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ scenarios, pageErrors: errors, environment: 'Chromium local with real panels and simulated API/Supabase; no hosted validation' }, null, 2));
