@@ -18,6 +18,7 @@ import {
   assertSafeObjectTree, createSheetBackup, MAX_VAULT_DOCUMENTS, toBackupFields,
   type BackupEffect, type BackupInventoryItem, type SheetBackup,
 } from "./sheet-backup.ts";
+import { validatePortraitFile } from "./portraits.ts";
 import { validateVaultMetadata, type VaultMetadata } from "./vault-metadata.ts";
 
 const CHARACTER_FORMAT = "rpg-atlas-character-v1";
@@ -170,26 +171,31 @@ class Conversion {
     }
   }
 
-  collection(path: string, id: string, items: string[], original: unknown, detail: string): void {
+  collection(path: string, id: string, items: string[], detail: string): void {
     if (!items.length) return;
     const field = this.field(id)!;
-    const kept = items.filter((item) => item.length >= 1 && item.length <= Math.min(field.max_length ?? 500, 500)
-      && (!field.item_options || field.item_options.includes(item))).slice(0, Math.min(field.max_items ?? 200, 200));
-    if (kept.length) {
-      this.values[id] = kept;
-      this.add(path, "reshaped", `${field.label}. ${detail}`, kept);
+    const maxLength = Math.min(field.max_length ?? 500, 500);
+    const maxItems = Math.min(field.max_items ?? 200, 200);
+    const kept: string[] = [];
+    for (const item of items) {
+      if (item.length >= 1 && item.length <= maxLength && (!field.item_options || field.item_options.includes(item)) && kept.length < maxItems) kept.push(item);
+      else this.add(path, "dropped", `Item fora dos limites de ${field.label}.`, item);
     }
-    if (kept.length !== items.length) this.drop(path, original, `Há ${items.length - kept.length} item(ns) além dos limites de ${field.label}.`);
+    if (!kept.length) return;
+    this.values[id] = kept;
+    this.add(path, "reshaped", `${field.label}. ${detail}`, kept);
   }
 
   portraitFrom(path: string, raw: unknown): void {
     if (isEmpty(raw)) return;
-    if (typeof raw === "string" && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(raw) && raw.length <= 14_000_000) {
-      this.portrait = raw;
-      this.add(path, "reshaped", "O backup Nexus não guarda imagens. A foto fica na memória desta aba para o envio na restauração; guarde o arquivo do Atlas.", raw);
-      return;
-    }
-    this.drop(path, raw, "Só aceito retrato embutido em JPG, PNG ou WebP. Endereços externos não são abertos.");
+    const match = typeof raw === "string" ? /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(raw) : null;
+    if (!match || match[2]!.length % 4 !== 0) return this.drop(path, raw, "Só aceito retrato embutido em JPG, PNG ou WebP. Endereços externos não são abertos.");
+    const [, type, body] = match;
+    // Mesma regra do envio na restauração: o que ela recusaria não é prometido aqui.
+    const problem = validatePortraitFile({ type: type!, size: body!.length / 4 * 3 - (body!.endsWith("==") ? 2 : body!.endsWith("=") ? 1 : 0) });
+    if (problem) return this.drop(path, raw, `${problem} A foto não será guardada.`);
+    this.portrait = raw as string;
+    this.add(path, "reshaped", "O backup Nexus não guarda imagens. A foto fica na memória desta aba para o envio na restauração; guarde o arquivo do Atlas.", raw);
   }
 }
 
@@ -292,22 +298,26 @@ function v5Inventory(c: Conversion, raw: unknown, weaponId: unknown, armorId: un
     if (!category || !name || name.length > 160 || !quantity || cost === null || damage === null || armor === null) {
       return c.drop(path, entry, "Item sem nome ou categoria válidos, ou com número fora do limite (quantidade 1 a 999; custo, dano e proteção 0 a 10).");
     }
-    const extras = [
-      typeof entry.specification === "string" ? entry.specification : "",
-      typeof entry.catalogId === "string" ? `Catálogo Atlas: ${entry.catalogId}` : "",
-      typeof entry.priceLabel === "string" ? `Preço: ${entry.priceLabel}` : "",
-      isEmpty(entry.eras) ? "" : `Eras: ${JSON.stringify(entry.eras)}`,
-      isEmpty(entry.animalProfile) ? "" : `Perfil animal: ${JSON.stringify(entry.animalProfile)}`,
-    ].filter(Boolean).join("\n");
-    const fits = extras.length <= 4000;
+    // Cada chave de texto que não é campo do item vai para as observações ou aparece como sem destino.
+    const extras: [string, string][] = [];
+    for (const [key, label] of [["specification", ""], ["catalogId", "Catálogo Atlas: "], ["priceLabel", "Preço: "], ["source", "Origem no Atlas: "], ["id", "Id no Atlas: "]] as const) {
+      const value = entry[key];
+      if (typeof value === "string" && value) extras.push([key, `${label}${value}`]);
+      else if (!isEmpty(value)) c.drop(`${path}.${key}`, value, "Era esperado um texto.");
+    }
+    for (const [key, label] of [["eras", "Eras: "], ["animalProfile", "Perfil animal: "]] as const) {
+      if (!isEmpty(entry[key])) extras.push([key, `${label}${JSON.stringify(entry[key])}`]);
+    }
+    let notes = "";
+    for (const [key, line] of extras) {
+      const next = notes ? `${notes}\n${line}` : line;
+      if (next.length <= 4000) notes = next;
+      else c.drop(`${path}.${key}`, entry[key], "As observações passariam de 4000 caracteres.");
+    }
     const isEquipped = !used.has(category) && typeof entry.id === "string" && equipped.get(category) === entry.id;
     if (isEquipped) used.add(category);
-    c.inventory.push({ name, category, quantity, resource_cost: cost, damage_bonus: damage, damage_type: "superficial", protection: armor, notes: fits ? extras : "", acquired: true, equipped: isEquipped, sort_order: c.inventory.length });
-    c.add(path, "reshaped", `Item do inventário. Descrição, catálogo, eras e perfil vão para as observações.${isEquipped ? " Marcado como equipado." : ""}${category === "weapon" ? " O Atlas não informa o tipo de dano; o Nexus grava superficial." : ""}`, entry);
-    if (!fits) c.drop(`${path}.specification`, extras, "As observações passariam de 4000 caracteres.");
-    for (const [key, type] of [["specification", "string"], ["catalogId", "string"], ["priceLabel", "string"]] as const) {
-      if (!isEmpty(entry[key]) && typeof entry[key] !== type) c.drop(`${path}.${key}`, entry[key], "Tipo inesperado.");
-    }
+    c.inventory.push({ name, category, quantity, resource_cost: cost, damage_bonus: damage, damage_type: "superficial", protection: armor, notes, acquired: true, equipped: isEquipped, sort_order: c.inventory.length });
+    c.add(path, "reshaped", `Item do inventário. Descrição, catálogo, preço, eras, perfil, origem e id vão para as observações.${isEquipped ? " Marcado como equipado." : ""}${category === "weapon" ? " O Atlas não informa o tipo de dano; o Nexus grava superficial." : ""}`, entry);
     leftovers(c, `${path}.`, entry, itemKeys, "Dado de item sem campo no Nexus.");
   });
   for (const [category, id] of equipped) {
@@ -331,10 +341,15 @@ function convertV5(c: Conversion, sheet: Json): void {
     else {
       const powers: string[] = [];
       for (const [discipline, list] of Object.entries(sheet.disciplines)) {
-        if (Array.isArray(list) && list.length && list.every((item) => typeof item === "string")) powers.push(...list as string[]);
-        else c.add(`sheet.disciplines.${discipline}`, "dropped", "Disciplina sem poderes. O Atlas não guarda os pontos.", discipline);
+        const path = `sheet.disciplines.${discipline}`;
+        if (!Array.isArray(list)) c.add(path, "dropped", "Formato inválido: era esperada uma lista de poderes.", list);
+        else if (!list.length) c.add(path, "dropped", "Disciplina sem poderes. O Atlas não guarda os pontos.", discipline);
+        else list.forEach((power, index) => {
+          if (typeof power === "string" && power) powers.push(power);
+          else c.add(`${path}[${index}]`, "dropped", "Poder fora do formato: era esperado um texto.", power);
+        });
       }
-      c.collection("sheet.disciplines", "disciplinas", powers, sheet.disciplines, "Os poderes viram uma lista única, sem o agrupamento por Disciplina.");
+      c.collection("sheet.disciplines", "disciplinas", powers, "Os poderes viram uma lista única, sem o agrupamento por Disciplina.");
       c.warnings.push("O Atlas não guarda os pontos de cada Disciplina. Preencha os pontos no editor depois de restaurar.");
     }
   }
@@ -347,7 +362,7 @@ function convertV5(c: Conversion, sheet: Json): void {
       if (isRecord(item) && typeof item.name === "string" && item.name && Number.isInteger(item.dots) && (item.dots as number) >= 1 && (item.dots as number) <= 10 && Object.keys(item).length === 2) items.push(`${item.name} ${"•".repeat(item.dots as number)}`);
       else c.drop(`sheet.${key}[${index}]`, item, "Item sem nome ou pontos válidos.");
     });
-    c.collection(`sheet.${key}`, id, items, raw, "Cada item vira um texto com os pontos (•).");
+    c.collection(`sheet.${key}`, id, items, "Cada item vira um texto com os pontos (•).");
   }
   v5Inventory(c, sheet.inventory, sheet.equippedWeaponId, sheet.equippedArmorId);
   modifiers(c, sheet.temporaryModifiers);

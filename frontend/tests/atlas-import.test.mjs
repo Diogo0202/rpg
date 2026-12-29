@@ -218,3 +218,70 @@ test("Nexus: arquivo v1 antigo, sem limites, continua aceito; limite inválido n
     assert.throws(() => validateBackup({ ...old, template: { ...old.template, fields: [{ ...field, ...bad }] } }), JSON.stringify(bad));
   }
 });
+
+const rejected = (record) => record.entries.filter((entry) => entry.status === "dropped").map((entry) => [entry.path, entry.value]);
+
+test("Disciplina com lista mista aproveita os poderes válidos e lista cada recusado", () => {
+  const disciplines = { "Auspícios": ["Sentidos Aguçados", { nome: "Poder perdido", nivel: 3 }, "", 7], "Potência": ["Corpo Letal"] };
+  const [record] = convert(envelope("vampiro-v5", { ...v5Sheet(), disciplines }));
+  assert.deepEqual(record.backup.values.disciplinas, ["Sentidos Aguçados", "Corpo Letal"]);
+  const lost = rejected(record).filter(([path]) => /disciplin/i.test(path));
+  assert.deepEqual(lost, [
+    ["sheet.disciplines.Auspícios[1]", '{"nome":"Poder perdido","nivel":3}'],
+    ["sheet.disciplines.Auspícios[2]", ""],
+    ["sheet.disciplines.Auspícios[3]", "7"],
+  ]);
+  assert.ok(!record.entries.some((entry) => /sem poderes/.test(entry.detail)));
+});
+
+test("Disciplina: lista vazia e formato inválido têm mensagens diferentes", () => {
+  const [record] = convert(envelope("vampiro-v5", { ...v5Sheet(), disciplines: { "Dominação": [], "Potência": { nivel: 2 } } }));
+  const [empty] = at(record, "sheet.disciplines.Dominação");
+  const [invalid] = at(record, "sheet.disciplines.Potência");
+  assert.match(empty.detail, /sem poderes/);
+  assert.match(invalid.detail, /Formato inválido/);
+  assert.equal(invalid.value, '{"nivel":2}');
+});
+
+test("poderes além do limite do campo são listados um a um", () => {
+  const long = "p".repeat(600);
+  const [record] = convert(envelope("vampiro-v5", { ...v5Sheet(), disciplines: { "Auspícios": ["Sentidos Aguçados", long] } }));
+  assert.deepEqual(record.backup.values.disciplinas, ["Sentidos Aguçados"]);
+  assert.ok(rejected(record).some(([path, value]) => path === "sheet.disciplines" && value.startsWith("ppp")));
+});
+
+test("item de inventário: toda chave lida vai para o item ou aparece como sem destino", () => {
+  const item = {
+    id: "item-77", catalogId: "cat-9", source: "catalog", name: "Lanterna", category: "equipamento", resources: 2, quantity: 3,
+    damage: 0, armor: 0, specification: "Luz forte.", eras: ["moderna"], priceLabel: "R$ 40", animalProfile: { species: "Cão" },
+  };
+  const [record] = convert(envelope("vampiro-v5", { ...v5Sheet(), inventory: [item], equippedWeaponId: null }));
+  const [saved] = record.backup.inventory;
+  for (const text of ["item-77", "cat-9", "catalog", "Luz forte.", "moderna", "R$ 40", "Cão"]) assert.ok(saved.notes.includes(text), text);
+  assert.deepEqual([saved.name, saved.category, saved.resource_cost, saved.quantity], ["Lanterna", "equipment", 2, 3]);
+
+  const [bad] = convert(envelope("vampiro-v5", { ...v5Sheet(), inventory: [{ ...item, id: 5, source: { from: "x" } }], equippedWeaponId: null }));
+  assert.deepEqual(rejected(bad).filter(([path]) => path.startsWith("sheet.inventory")).sort(), [
+    ["sheet.inventory[0].id", "5"], ["sheet.inventory[0].source", '{"from":"x"}'],
+  ]);
+
+  const [full] = convert(envelope("vampiro-v5", { ...v5Sheet(), inventory: [{ ...item, specification: "s".repeat(3990) }], equippedWeaponId: null }));
+  const paths = rejected(full).map(([path]) => path);
+  const kept = full.backup.inventory[0].notes;
+  for (const [key, text] of [["id", "item-77"], ["source", "catalog"], ["catalogId", "cat-9"], ["priceLabel", "R$ 40"]]) {
+    assert.ok(kept.includes(text) || paths.includes(`sheet.inventory[0].${key}`), key);
+  }
+});
+
+test("retrato que o Nexus não aceita enviar aparece como sem destino antes da confirmação", () => {
+  const portrait = (bytes) => `data:image/jpeg;base64,${Buffer.alloc(bytes, 1).toString("base64")}`;
+  const [big] = convert(envelope("vampiro-v5", { ...v5Sheet(), portraitUrl: portrait(10 * 1024 * 1024 + 1) }));
+  assert.equal(big.portrait, null);
+  const [entry] = at(big, "sheet.portraitUrl");
+  assert.equal(entry.status, "dropped");
+  assert.match(entry.detail, /10 MB/);
+  const [limit] = convert(envelope("vampiro-v5", { ...v5Sheet(), portraitUrl: portrait(10 * 1024 * 1024) }));
+  assert.ok(limit.portrait);
+  const [broken] = convert(envelope("vampiro-v5", { ...v5Sheet(), portraitUrl: "data:image/jpeg;base64,abcde" }));
+  assert.equal(broken.portrait, null);
+});

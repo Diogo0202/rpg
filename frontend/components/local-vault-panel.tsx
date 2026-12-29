@@ -347,10 +347,8 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
       const chosen: Record<string, File> = {};
       const rows = records.map((record) => {
         const row = { ...makeStoredCopy(record.backup!), metadata: record.metadata };
-        if (record.portrait) {
-          const file = portraitFile(record.portrait);
-          if (!validatePortraitFile(file)) chosen[row.id] = file;
-        }
+        // O adaptador só devolve retrato que passa em validatePortraitFile.
+        if (record.portrait) chosen[row.id] = portraitFile(record.portrait);
         return row;
       });
       if (commit([...copiesRef.current, ...rows], `${rows.length} ficha(s) do Atlas importada(s) para o cofre local.`)) {
