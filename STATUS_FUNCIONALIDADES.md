@@ -108,8 +108,8 @@ Evidências: [motor de probabilidade](backend/app/domain/v5_probability.py), [te
 - **MAP-07 | 75% | Em processo:** kits por sistema: medieval (O Um Anel, Shadow of the Demon Lord) e cidade moderna (Vampiro V5, Caçador) para muros, pisos, portas, objetos e ícones de NPC/item; camadas ocultáveis. Luz por célula pendente.
 - **MAP-08 | 75% | Em processo:** visão do jogador redigida pela RPC `get_player_map`, com linha de visão bloqueada por paredes e portas. Cada jogador move só o pin da própria ficha. Falta validar no Supabase de destino com contas reais.
 - **MAP-09 | 50% | Em processo:** jogadores recebem invalidação por `map_notifications` (Realtime) e recarregam o mapa. Edição simultânea de vários narradores pendente.
-- **MAP-10 | 75% | Em processo:** importação e exportação JSON, exportação PNG e Universal VTT. WebP e PDF pendentes.
-- **MAP-11 | 75% | Em processo:** pins de personagem com o retrato obrigatório enviado na criação da ficha (bucket privado `character-portraits`, 512×512 WebP). Fichas antigas, restauração de backup e o app mobile ainda não exigem foto e mostram iniciais.
+- **MAP-10 | 75% | Em processo:** importação e exportação JSON; exportação PNG, WebP, PDF e Universal VTT, conferida no Chromium. Falta testar no Safari e com retratos do Supabase de destino. Critério em `docs/MAPAS_EXPORTACAO_RETRATOS.md`.
+- **MAP-11 | 75% | Em processo:** pins de personagem com o retrato da ficha (bucket privado `character-portraits`, 512×512 WebP). A foto é exigida na criação, ao salvar fichas antigas e ao restaurar backup, na web e no app; O Um Anel v3 segue com retrato opcional. No app, a foto fica no aparelho e sobe quando o servidor confirma a ficha. Falta validar no Supabase de destino com contas reais.
 
 Evidências: [gerador de mapas](backend/app/domain/tactical_maps.py), [editor](frontend/components/map-editor/map-editor.tsx), [renderizador SVG](frontend/components/map-editor/map-canvas.tsx), [kits](frontend/lib/map-kits.ts) e [migration](supabase/migrations/20261023100000_map_editor_portraits.sql).
 
@@ -280,7 +280,7 @@ Resultados de 29/12/2026, salvo indicação:
 - **API:** 2.422 testes aprovados.
 - **Banco:** 64 arquivos pgTAP e 1.416 asserções sem falha, em banco local descartável.
 - **Mobile, regras:** 55 aprovados e 1 falha, em `v5-probability-parity`, que importa um módulo inexistente.
-- **Mobile, telas:** 212 aprovados e 5 falhas, em mapas interativos e no painel do mundo. Em 28/12/2026, o build falhou por falta de `_shell.html`. Esses defeitos são anteriores a Mutantes & Malfeitores.
+- **Mobile, telas:** 238 aprovados em 29/12/2026, sem falhas. O build padrão e o `build:local` geram `_shell.html` e `sw.js`.
 - **GitHub Actions:** a `main` está aprovada, com testes e build da web e testes da API. O workflow não cobre banco nem mobile.
 - Em 12/12/2026, as 82 migrations da época foram aplicadas em um Supabase local. A aplicação no projeto de destino não foi comprovada. Em 29/12/2026, a verificação “Supabase Preview” falhou na `main`: o banco remoto registra versões de migration que não existem no repositório.
 - Não há registro de teste de ponta a ponta com mestre e jogador em contas reais, nem de instalação em aparelho físico.

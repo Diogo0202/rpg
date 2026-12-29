@@ -1,12 +1,17 @@
 "use client";
 
+import { lazy, Suspense } from "react";
+
 import { MapCanvas } from "./map-canvas";
 import { EMPTY_FOG, TOOLS } from "./editor-model";
 import { supabaseMapData, type EditableMap, type MapEditorData } from "./map-editor-data";
 import { PinCreator } from "./pin-creator";
 import { FogCard, LayersCard, MapSettingsCard, SelectedPinCard, SelectedStructureCard, ToolOptionsCard } from "./side-panels";
+import { TerrainCard } from "./terrain-panel";
 import { useMapEditor } from "./use-map-editor";
 import styles from "./map-editor.module.css";
+
+const Terrain3DPreview = lazy(() => import("./terrain-3d-preview").then((module) => ({ default: module.Terrain3DPreview })));
 
 export { supabaseMapData, type EditableMap, type MapEditorData } from "./map-editor-data";
 
@@ -22,7 +27,7 @@ type Props = {
 /** Master-only top-down editor. Players see the redacted copy via get_player_map. */
 export function MapEditor({ campaignId, viewerId, map, onSaved, onDelete, data = supabaseMapData }: Props) {
   const editor = useMapEditor({ campaignId, viewerId, map, onSaved, data });
-  const { document, kit, history, tool, selection, view, pins } = editor;
+  const { document, kit, history, tool, selection, view, pins, terrain } = editor;
 
   if (!document) return <p className={styles.error} role="alert">{editor.initialError || "Este mapa não pode ser aberto no editor."}</p>;
 
@@ -41,20 +46,28 @@ export function MapEditor({ campaignId, viewerId, map, onSaved, onDelete, data =
           <button type="button" className={styles.tool} disabled={history.future.length === 0} onClick={editor.redo} title="Ctrl+Y">Refazer</button>
           {editor.draftPoints.length > 0 && <button type="button" className={styles.tool} onClick={editor.finishPolyline}>Concluir traço</button>}
           <button type="button" className={styles.tool} aria-pressed={selection.multiSelectMode} onClick={selection.toggleMultiSelect} title="Ative e toque nos elementos para formar um conjunto">Seleção múltipla</button>
+          {document.terrain && <button type="button" className={styles.tool} aria-pressed={terrain.show3d} onClick={() => terrain.setShow3d(!terrain.show3d)}>Vista 3D</button>}
         </div>
       </div>
       <p className={styles.hint}>{view.previewPlayers ? "Prévia do que os jogadores veem: pins e sombras só do Mestre ficam ocultos, e a névoa e a linha de visão valem para o jogador escolhido." : TOOLS.find((item) => item.id === tool)?.hint ?? ""}</p>
-      <div className={styles.stage} ref={editor.stageRef}>
-        <MapCanvas document={view.preview?.shown ?? document} kit={kit} portraitUrls={pins.portraitUrls} portraitPaths={pins.portraitPaths} mode={view.previewPlayers ? "player" : "editor"}
-          selectedId={view.previewPlayers ? null : selection.selectedId} draft={editor.draft} layers={view.layers} label={`Mapa ${editor.map.name}, visto de cima`}
-          onPointer={editor.onPointer} panMode={tool === "pan"} vision={view.preview?.vision ?? null}
-          fogOutlines={!view.previewPlayers && (tool === "fog" || fog.enabled) ? fog.regions : null} />
-      </div>
+      {terrain.show3d && document.terrain ? (
+        <Suspense fallback={<p className={styles.hint}>Carregando prévia 3D…</p>}>
+          <Terrain3DPreview document={view.preview?.shown ?? document} onClose={() => terrain.setShow3d(false)} />
+        </Suspense>
+      ) : (
+        <div className={styles.stage} ref={editor.stageRef}>
+          <MapCanvas document={view.preview?.shown ?? document} kit={kit} portraitUrls={pins.portraitUrls} portraitPaths={pins.portraitPaths} mode={view.previewPlayers ? "player" : "editor"}
+            selectedId={view.previewPlayers ? null : selection.selectedId} draft={editor.draft} layers={view.layers} label={`Mapa ${editor.map.name}, visto de cima`}
+            onPointer={editor.onPointer} panMode={tool === "pan"} vision={view.preview?.vision ?? null}
+            fogOutlines={!view.previewPlayers && (tool === "fog" || fog.enabled) ? fog.regions : null} />
+        </div>
+      )}
       <p className={styles.status} role="status" aria-live="polite">{editor.message || (history.dirty ? "Alterações ainda não salvas." : "")}</p>
     </div>
 
     <aside className={styles.side}>
       <MapSettingsCard {...panelProps} onDelete={onDelete} />
+      {!pins.pinDraft && tool === "terrain" && <TerrainCard {...panelProps} />}
       {!pins.pinDraft && tool === "fog" && <FogCard {...panelProps} />}
       {pins.pinDraft && <PinCreator key={pins.pinDraft.pin.id} kit={kit} pin={pins.pinDraft.pin} isNew={pins.pinDraft.isNew} sheets={pins.sheets} entities={pins.entities}
         portraitUrls={pins.portraitUrls} placedSheetIds={placedSheetIds} onSubmit={pins.submitPin} onCancel={() => pins.setPinDraft(null)} onCreateEntity={pins.createEntity} />}

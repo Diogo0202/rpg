@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { access, copyFile } from "node:fs/promises";
+import { access, copyFile, stat } from "node:fs/promises";
 import { generateSW } from "workbox-build";
 import type { Plugin } from "vite";
 
@@ -37,12 +37,24 @@ export function pwaWorkerOptions(publicDirectory: string, serviceWorkerPath: str
   };
 }
 
+/** Modification time in ms, or 0 when the file does not exist. */
+async function modifiedAt(file: string): Promise<number> {
+  try {
+    return (await stat(file)).mtimeMs;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return 0;
+    throw error;
+  }
+}
+
 export async function generatePwaWorker(publicDirectory: string, clientDirectory = publicDirectory) {
   const shell = resolve(publicDirectory, "_shell.html");
   if (resolve(clientDirectory) !== resolve(publicDirectory)) {
-    // TanStack prerenders the shell into dist/client after Nitro copied assets
-    // into .output/public. Copy the current release before Workbox hashes it.
-    await copyFile(resolve(clientDirectory, "_shell.html"), shell);
+    // TanStack writes the shell to .output/public or, in older versions, to
+    // dist/client after Nitro copied the assets. Hash the newest of the two.
+    const clientShell = resolve(clientDirectory, "_shell.html");
+    const [published, prerendered] = await Promise.all([shell, clientShell].map(modifiedAt));
+    if (prerendered > 0 && prerendered >= published) await copyFile(clientShell, shell);
   }
   try {
     await access(shell);

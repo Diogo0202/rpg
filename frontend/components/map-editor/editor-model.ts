@@ -4,14 +4,16 @@ import { newMapId, type FogRegion, type MapDocumentV2, type MapFog, type MapStru
 import { distance, nearestOnPolyline, pointAlongPolyline, pointInPolygon, translatePoints, type Point } from "../../lib/map-geometry";
 import { findProp, type MapKit } from "../../lib/map-kits";
 import { moveSelection } from "../../lib/map-editing";
+import { WORLD_SYSTEM_OPTIONS } from "../../lib/map-world";
 import { PIN_RADIUS } from "./map-canvas";
 import type { SheetOption } from "./pin-creator";
 
-export type Tool = "select" | "pan" | "wall" | "house" | "door" | "shadow" | "prop" | "pin" | "fog" | "erase";
+export type Tool = "select" | "pan" | "terrain" | "wall" | "house" | "door" | "shadow" | "prop" | "pin" | "fog" | "erase";
 
 export const TOOLS: { id: Tool; label: string; hint: string }[] = [
   { id: "select", label: "Selecionar", hint: "Clique para escolher, arraste para mover. Delete apaga." },
   { id: "pan", label: "Mover vista", hint: "Arraste para navegar. Use a roda do mouse ou dois dedos para zoom." },
+  { id: "terrain", label: "Terreno", hint: "Esculpa relevo, pinte biomas, umidade e buracos, ou gere o mundo do sistema." },
   { id: "wall", label: "Muro", hint: "Clique para cada canto. Duplo clique ou Enter termina; Shift trava o ângulo em 15°." },
   { id: "house", label: "Casa", hint: "Arraste um retângulo (ou clique os cantos no modo polígono). Cria piso e muros fechados." },
   { id: "door", label: "Porta", hint: "Clique sobre um muro: a porta encaixa no ponto mais próximo." },
@@ -22,14 +24,7 @@ export const TOOLS: { id: Tool; label: string; hint: string }[] = [
   { id: "erase", label: "Borracha", hint: "Clique em qualquer elemento para removê-lo." },
 ];
 
-export const SYSTEMS = [
-  { id: "one-ring", label: "O Um Anel (medieval)" },
-  { id: "vampire-v5", label: "Vampiro V5 (cidade moderna)" },
-  { id: "vampire-v3", label: "Vampiro V3 (cidade moderna)" },
-  { id: "hunter", label: "Caçador (cidade moderna)" },
-  { id: "shadow-demon-lord", label: "Shadow of the Demon Lord (medieval)" },
-  { id: "shadowlords", label: "Shadowlords (medieval)" },
-];
+export const SYSTEMS: Array<{ id: string; label: string }> = [...WORLD_SYSTEM_OPTIONS, { id: "shadowlords", label: "Shadowlords (medieval)" }];
 
 export const HISTORY_LIMIT = 100;
 export const SNAP_RADIUS = 140;

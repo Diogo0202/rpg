@@ -204,7 +204,10 @@ export function useSheetBuilder({ campaignId, viewerId, canManageTemplates, canE
     const name = (typeof submittedValues?.nome === "string" ? submittedValues.nome : sheetName).trim();
     if (!name || name.length > 120) { setFeedback("Informe um nome de ficha com até 120 caracteres."); return; }
     const portraitOptional = template.system_key === "one-ring" && template.rules_profile_version === 3;
-    if (!sheetId && !portraitPath && !portraitOptional) { setFeedback("Envie o retrato do personagem antes de criar a ficha."); return; }
+    if (!portraitPath && !portraitOptional) {
+      setFeedback(sheetId ? "Esta ficha está sem retrato. Envie a foto acima antes de salvar." : "Envie o retrato do personagem antes de criar a ficha.");
+      return;
+    }
     setBusy(true);
     const isCurrent = snapshot();
     try {
