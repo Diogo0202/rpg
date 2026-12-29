@@ -18,11 +18,12 @@ Os percentuais são estimativas de conclusão do escopo descrito em cada item. E
 
 ## Resumo
 
-- **67,5% de conclusão do aplicativo**, pela média simples de 156 funcionalidades.
-- **10 implementadas:** 6,4% dos itens.
-- **134 em processo:** 85,9% dos itens; 119 delas estão em 75%.
+- **69,6% de conclusão do aplicativo**, pela média simples de 156 funcionalidades.
+- **23 implementadas:** 14,7% dos itens.
+- **121 em processo:** 77,6% dos itens; 106 delas estão em 75%.
 - **12 não implementadas:** 7,7% dos itens.
-- **Comparação com a versão anterior:** os mesmos 144 itens passaram de 56,9% para 67,4%. Os outros 12 itens cobrem sistemas e módulos que estavam fora da conta. O resumo antigo mostrava 142 itens e 52,6% porque não foi recalculado em novembro.
+- **Fichas modulares:** treze itens (FIC) passaram de 75% para 100% depois dos testes com contas reais no Supabase local. A média era 67,5%.
+- **Comparação com a versão de 15/10/2026, antes dessa mudança:** os mesmos 144 itens passaram de 56,9% para 67,4%. Os outros 12 itens cobrem sistemas e módulos que estavam fora da conta. O resumo antigo mostrava 142 itens e 52,6% porque não foi recalculado em novembro.
 - O número depende desta divisão de funcionalidades. Ele não mede o esforço necessário para lançar o produto, e o item em 75% ainda não foi validado com banco e contas reais.
 
 ## Aplicação web e acesso em diferentes dispositivos
@@ -53,25 +54,25 @@ Evidências: [criação de campanha](frontend/app/app/actions.ts), [login](front
 
 ## Fichas modulares e cálculos
 
-- **FIC-01 | 75% | Em processo:** editor para criar campos e alterar identificador, rótulo, obrigatoriedade e tipo. Falta teste do fluxo completo com mestre autenticado.
-- **FIC-02 | 75% | Em processo:** campos de texto, número, seleção, checkbox e coleção, com opções configuráveis.
+- **FIC-01 | 100% | Implementada:** editor para criar campos e alterar identificador, rótulo, obrigatoriedade e tipo. Conferido na interface com mestre autenticado e releitura no Supabase local.
+- **FIC-02 | 100% | Implementada:** campos de texto, número, seleção, checkbox e coleção, com opções configuráveis. O teste do FIC-01 cobre os cinco tipos.
 - **FIC-03 | 100% | Implementada:** validação de templates no backend, com rejeição de campos e expressões inválidos. Há testes em `test_templates.py`.
 - **FIC-04 | 100% | Implementada:** avaliação restrita de fórmulas, sem execução livre de código, com dependências entre campos. `test_sheet_calculations.py` cobre operadores, encadeamento, ciclos e limites.
-- **FIC-05 | 75% | Em processo:** recálculo automático de valores derivados após alteração da ficha, com espera de 400 ms antes da consulta. Falta validar o uso real na interface autenticada.
+- **FIC-05 | 100% | Implementada:** recálculo automático de valores derivados após alteração da ficha, com espera de 400 ms antes da consulta. Conferido na interface autenticada: uma consulta por rajada de teclas.
 - **FIC-06 | 100% | Implementada:** rolagem comum de dados no backend, com validação da expressão e retorno dos dados, modificador e total.
-- **FIC-07 | 75% | Em processo:** campos de rolagem nas fichas e exibição do resultado na interface.
-- **FIC-08 | 75% | Em processo:** salvamento de modelos aprovados por campanha, reservado ao mestre ou dono. Depende da migration e do teste remoto.
-- **FIC-09 | 75% | Em processo:** seleção de modelos aprovados e criação de fichas vinculadas ao modelo da mesma campanha.
-- **FIC-10 | 75% | Em processo:** criação, leitura e atualização de fichas persistidas. Interface e rotas existem; falta validar a gravação real.
-- **FIC-11 | 75% | Em processo:** exclusão de ficha pela API e pelo editor, respeitando as políticas do banco. Falta validar no Supabase de destino com contas reais.
-- **FIC-12 | 75% | Em processo:** controle de acesso às fichas por dono e mestre, com convidado em leitura. Falta teste com identidades e papéis diferentes.
-- **FIC-13 | 75% | Em processo:** controle de versão para evitar sobrescrever uma ficha alterada em outra sessão.
-- **FIC-14 | 75% | Em processo:** proteção de modelos aprovados que já tenham fichas, exigindo nova versão para mudar o schema. O trigger ainda precisa ser executado e testado no banco.
-- **FIC-15 | 75% | Em processo:** modelo V5 com 9 atributos e 27 habilidades, Fome, Humanidade, Manchas, campos dramáticos e coleções; calcula Saúde e Vontade máximas. Benefícios de criação e regras completas ainda faltam.
-- **FIC-16 | 75% | Em processo:** oito modelos iniciais (Vampiro V5, Vampiro V3, Caçador, O Um Anel, Shadow of the Demon Lord, Demônio: A Queda, Mutantes & Malfeitores e Shadowlords), editáveis e sujeitos à aprovação do mestre. Parte dos números ainda precisa de conferência no livro.
-- **FIC-17 | 75% | Em processo:** importar/exportar JSON Nexus com modelo, valores, efeitos e inventário; restauração cria ficha nova com modelo idêntico aprovado. Compatibilidade direta Atlas e formato universal pendentes.
-- **FIC-18 | 75% | Em processo:** histórico das últimas 50 versões da ficha, com comparação e restauração. Falta validar no Supabase de destino com contas reais.
-- **FIC-19 | 75% | Em processo:** Shadowlords Mini System 3ª Edição: modelo, criação guiada com rolagens, testes, feitiços, PV e XP, com crédito CC BY-NC-SA 4.0 na ficha. Faltam rolagem com login real, migração no banco de destino e autorização dos autores; veja `docs/CHECKLIST_SHADOWLORDS.md`.
+- **FIC-07 | 100% | Implementada:** campos de rolagem nas fichas e exibição de dados, modificador e total na interface, com login real no Supabase local.
+- **FIC-08 | 100% | Implementada:** salvamento de modelos aprovados por campanha, reservado ao mestre ou dono. As recusas aos outros papéis foram conferidas com releitura.
+- **FIC-09 | 100% | Implementada:** seleção de modelos aprovados e criação de fichas vinculadas ao modelo da mesma campanha. O banco recusa modelo de outra campanha ou sem aprovação.
+- **FIC-10 | 100% | Implementada:** criação, leitura e atualização de fichas pela interface, com releitura em sessão nova. O celular conectado grava fichas nos nove modelos base; falta o ensaio em aparelho.
+- **FIC-11 | 100% | Implementada:** exclusão de ficha pela API e pelo editor, por dono e mestre, com conflito quando a versão está desatualizada.
+- **FIC-12 | 100% | Implementada:** mestre e dono da campanha veem todas as fichas; jogador e convidado leem as dos jogadores, sem campos privados e sem escrita. A matriz de papéis foi testada com contas reais no Supabase local. O celular ainda não mostra fichas de outros jogadores.
+- **FIC-13 | 100% | Implementada:** controle de versão para evitar sobrescrever uma ficha alterada em outra sessão. Duas gravações simultâneas produzem um único vencedor.
+- **FIC-14 | 100% | Implementada:** proteção de modelos aprovados que já tenham fichas, exigindo nova versão para mudar o schema. O trigger foi testado no banco local, inclusive com `service_role`.
+- **FIC-15 | 100% | Implementada:** modelo V5 com 9 atributos e 27 habilidades, Fome, Humanidade, Manchas, campos dramáticos e coleções; calcula Saúde e Vontade máximas. A criação aplica clã, predador, ancilla, Sangue-Ralo e Convicção mínima na web, na API e no banco. O que depende do livro básico está em `docs/REGRAS_V5_CONFERENCIA_20261112.md`.
+- **FIC-16 | 75% | Em processo:** oito modelos iniciais (Vampiro V5, Vampiro V3, Caçador, O Um Anel, Shadow of the Demon Lord, Demônio: A Queda, Mutantes & Malfeitores e Shadowlords), editáveis e sujeitos à aprovação do mestre. Faltam as páginas de criação de V3 e Demônio, além de Caçador, Shadow of the Demon Lord e o básico do V5; veja `docs/CONFERENCIA_MODELOS_FIC16.md`.
+- **FIC-17 | 75% | Em processo:** importar/exportar JSON Nexus com modelo, valores, efeitos e inventário; restauração cria ficha nova com modelo idêntico aprovado. A importação do Atlas e o formato universal d20 funcionam na web, com restauração conferida por login real. Faltam a conferência do bloco de D&D com o SRD 5.2.1 e a importação de herói evoluído de O Um Anel pelo celular conectado.
+- **FIC-18 | 100% | Implementada:** histórico das últimas 50 versões da ficha, com comparação e restauração, conferido pela interface com contas reais no Supabase local.
+- **FIC-19 | 75% | Em processo:** Shadowlords Mini System 3ª Edição: modelo, criação guiada com rolagens, testes, feitiços, PV e XP, com crédito CC BY-NC-SA 4.0 na ficha. A rolagem com login real foi conferida no Supabase local. Faltam a migração no banco de destino e a autorização dos autores; veja `docs/CHECKLIST_SHADOWLORDS.md`.
 
 Evidências: [editor de fichas](frontend/components/sheet-builder.tsx), [cálculos](backend/app/domain/sheet_calculations.py), [rotas de fichas](backend/app/adapters/inbound/http/sheets.py), [migration de fichas](supabase/migrations/20261014100000_modular_character_sheets.sql) e [testes](backend/tests/test_sheets.py).
 
