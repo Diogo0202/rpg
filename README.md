@@ -2,7 +2,7 @@
 
 RPG-Atlas é uma aplicação web responsiva para organizar mesas de RPG em celular e computador. O projeto reúne uma interface Next.js, uma API FastAPI e migrações Supabase para campanhas privadas.
 
-Consulte a [lista de funcionalidades e percentuais de conclusão](STATUS_FUNCIONALIDADES.md) para acompanhar as entregas implementadas, parciais e pendentes.
+Consulte a [lista de funcionalidades e percentuais de conclusão](STATUS_FUNCIONALIDADES.md) para acompanhar as entregas implementadas, parciais e pendentes. Em 29/12/2026, a média de conclusão é de **67,3%** em 155 funcionalidades; o que falta na maioria delas é validar com banco e contas reais.
 
 O [checklist de criação guiada](CHECKLIST_CRIACAO_GUIADA.md) registra as entregas deste ciclo, os testes locais e as dependências restantes. O assistente funciona com os modelos aprovados da campanha e salva novos personagens pela API autenticada.
 
