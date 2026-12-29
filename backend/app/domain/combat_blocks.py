@@ -375,13 +375,15 @@ def build_combat_block(system: CombatSystem, tier: CombatTier, seed: int) -> Com
         }
     else:
         data, provenance = _shadowlords(tier, rng)
+    # Bloco copiado de ficha não leva sugestão do projeto: ela pode contrariar a ficha.
+    abilities = [] if provenance is not None else list(_ABILITIES[tier])
     if provenance is None:
         provenance = _pending(_PENDING_REASONS[system], data["stats"])
         if system == "one_ring":
             provenance.update(order)
     return _assemble({
         "system": system, "system_label": SYSTEM_LABELS[system], "tier": tier, "tier_label": TIER_LABELS[tier],
-        "seed": seed, "abilities": list(_ABILITIES[tier]), **data,
+        "seed": seed, "abilities": abilities, **data,
     }, provenance)
 
 

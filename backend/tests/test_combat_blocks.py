@@ -207,6 +207,14 @@ def test_unofficial_needs_a_checked_source() -> None:
     assert FieldProvenance(**official.model_dump(), unofficial=True).model_dump()["unofficial"] is True
 
 
+@pytest.mark.parametrize("system", COMBAT_SYSTEMS)
+def test_copied_sheets_carry_no_project_abilities(system: str) -> None:
+    for tier in COMBAT_TIERS:
+        copied = system == "shadowlords" or (system == "one_ring" and tier in ONE_RING_COPIED)
+        for seed in range(50):
+            assert bool(build_combat_block(system, tier, seed).abilities) is not copied
+
+
 def _required(block: CombatBlock) -> set[str]:
     return {"initiative", "initiative_rule", "health", "defense", "attack", "damage"} | {f"stats.{key}" for key in block.stats}
 

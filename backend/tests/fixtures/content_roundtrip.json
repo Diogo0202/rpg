@@ -150,13 +150,13 @@
        "page": null,
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
-      "stats.parada_ataque": {
+      "stats.parada_social": {
        "status": "pendente",
        "source": null,
        "page": null,
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
-      "stats.parada_social": {
+      "stats.parada_ataque": {
        "status": "pendente",
        "source": null,
        "page": null,
@@ -214,11 +214,7 @@
       "armadura": 3,
       "efeito": "Ódio, Mordida e Garras entre parênteses só valem depois que ela devora uma vítima. Fome antinatural: começa lenta; ao devorar, volta ao máximo de Resistência e Ódio, cura Ferimentos e ganha Feroz. Feroz: 1 de Ódio dá (1d) e ataque Favorecido. Força Horrível: num Golpe Perfurante, 1 de Ódio torna a Proteção do alvo Desfavorável. Resistência hedionda: o dano que a levaria a 0 vira Golpe Perfurante; se sobreviver, volta à Resistência total. Causar Medo: 1 de Ódio, heróis à vista ganham 2 de Sombra (Pavor); quem falha no teste fica assustado e não gasta Esperança até o fim da luta. Pele Grossa: 1 de Ódio dá (2d) na Proteção."
      },
-     "abilities": [
-      "Age duas vezes na primeira rodada.",
-      "Tem uma rota de fuga preparada.",
-      "Comanda subordinados próximos."
-     ],
+     "abilities": [],
      "provenance": {
       "initiative": {
        "status": "pendente",
@@ -254,20 +250,6 @@
        "reason": null,
        "unofficial": true
       },
-      "stats.armadura": {
-       "status": "conferido",
-       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
-       "page": 6,
-       "reason": null,
-       "unofficial": true
-      },
-      "stats.ódio": {
-       "status": "conferido",
-       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
-       "page": 6,
-       "reason": null,
-       "unofficial": true
-      },
       "stats.poder": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
@@ -283,6 +265,20 @@
        "unofficial": true
       },
       "stats.efeito": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "stats.ódio": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "stats.armadura": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
        "page": 6,
@@ -348,10 +344,7 @@
      "stats": {
       "efeito": "Doença: morte em 2d6 dias."
      },
-     "abilities": [
-      "Recua quando perde metade da saúde.",
-      "Chama ajuda em vez de lutar até o fim."
-     ],
+     "abilities": [],
      "provenance": {
       "health": {
        "status": "conferido",
@@ -560,13 +553,13 @@
        "page": null,
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
-      "stats.parada_ataque": {
+      "stats.parada_social": {
        "status": "pendente",
        "source": null,
        "page": null,
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
-      "stats.parada_social": {
+      "stats.parada_ataque": {
        "status": "pendente",
        "source": null,
        "page": null,
@@ -624,11 +617,7 @@
       "armadura": 3,
       "efeito": "Ódio, Mordida e Garras entre parênteses só valem depois que ela devora uma vítima. Fome antinatural: começa lenta; ao devorar, volta ao máximo de Resistência e Ódio, cura Ferimentos e ganha Feroz. Feroz: 1 de Ódio dá (1d) e ataque Favorecido. Força Horrível: num Golpe Perfurante, 1 de Ódio torna a Proteção do alvo Desfavorável. Resistência hedionda: o dano que a levaria a 0 vira Golpe Perfurante; se sobreviver, volta à Resistência total. Causar Medo: 1 de Ódio, heróis à vista ganham 2 de Sombra (Pavor); quem falha no teste fica assustado e não gasta Esperança até o fim da luta. Pele Grossa: 1 de Ódio dá (2d) na Proteção."
      },
-     "abilities": [
-      "Age duas vezes na primeira rodada.",
-      "Tem uma rota de fuga preparada.",
-      "Comanda subordinados próximos."
-     ],
+     "abilities": [],
      "provenance": {
       "initiative": {
        "status": "pendente",
@@ -664,20 +653,6 @@
        "reason": null,
        "unofficial": true
       },
-      "stats.armadura": {
-       "status": "conferido",
-       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
-       "page": 6,
-       "reason": null,
-       "unofficial": true
-      },
-      "stats.ódio": {
-       "status": "conferido",
-       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
-       "page": 6,
-       "reason": null,
-       "unofficial": true
-      },
       "stats.poder": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
@@ -693,6 +668,20 @@
        "unofficial": true
       },
       "stats.efeito": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "stats.ódio": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "stats.armadura": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
        "page": 6,
@@ -758,10 +747,7 @@
      "stats": {
       "efeito": "Congelação. Paralisia: 1 a 3 em 1d6."
      },
-     "abilities": [
-      "Recua quando perde metade da saúde.",
-      "Chama ajuda em vez de lutar até o fim."
-     ],
+     "abilities": [],
      "provenance": {
       "health": {
        "status": "conferido",
@@ -970,13 +956,13 @@
        "page": null,
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
-      "stats.parada_ataque": {
+      "stats.parada_social": {
        "status": "pendente",
        "source": null,
        "page": null,
        "reason": "Número do projeto. Não há livro básico de V5 legível como fonte."
       },
-      "stats.parada_social": {
+      "stats.parada_ataque": {
        "status": "pendente",
        "source": null,
        "page": null,
@@ -1034,11 +1020,7 @@
       "armadura": 3,
       "efeito": "Ódio, Mordida e Garras entre parênteses só valem depois que ela devora uma vítima. Fome antinatural: começa lenta; ao devorar, volta ao máximo de Resistência e Ódio, cura Ferimentos e ganha Feroz. Feroz: 1 de Ódio dá (1d) e ataque Favorecido. Força Horrível: num Golpe Perfurante, 1 de Ódio torna a Proteção do alvo Desfavorável. Resistência hedionda: o dano que a levaria a 0 vira Golpe Perfurante; se sobreviver, volta à Resistência total. Causar Medo: 1 de Ódio, heróis à vista ganham 2 de Sombra (Pavor); quem falha no teste fica assustado e não gasta Esperança até o fim da luta. Pele Grossa: 1 de Ódio dá (2d) na Proteção."
      },
-     "abilities": [
-      "Age duas vezes na primeira rodada.",
-      "Tem uma rota de fuga preparada.",
-      "Comanda subordinados próximos."
-     ],
+     "abilities": [],
      "provenance": {
       "initiative": {
        "status": "pendente",
@@ -1074,20 +1056,6 @@
        "reason": null,
        "unofficial": true
       },
-      "stats.armadura": {
-       "status": "conferido",
-       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
-       "page": 6,
-       "reason": null,
-       "unofficial": true
-      },
-      "stats.ódio": {
-       "status": "conferido",
-       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
-       "page": 6,
-       "reason": null,
-       "unofficial": true
-      },
       "stats.poder": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
@@ -1103,6 +1071,20 @@
        "unofficial": true
       },
       "stats.efeito": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "stats.ódio": {
+       "status": "conferido",
+       "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
+       "page": 6,
+       "reason": null,
+       "unofficial": true
+      },
+      "stats.armadura": {
        "status": "conferido",
        "source": "As Velhas Minas Anãs, ficha Besta de Angmar",
        "page": 6,
@@ -1168,10 +1150,7 @@
      "stats": {
       "efeito": "Doença: morte em 2d6 dias."
      },
-     "abilities": [
-      "Recua quando perde metade da saúde.",
-      "Chama ajuda em vez de lutar até o fim."
-     ],
+     "abilities": [],
      "provenance": {
       "health": {
        "status": "conferido",

@@ -40,6 +40,8 @@ A regra geral: `conferido` exige edição oficial com o número impresso da pág
 
 Por isso V3 continua pendente e os números dele não mudam.
 
+Todo bloco copiado de ficha (Shadowlords inteiro; O Um Anel em Padrão e Chefe) sai com `abilities` vazio. As sugestões do projeto por dificuldade podiam contrariar a ficha e a ordem de ação.
+
 ## Correspondência entre dificuldade e ficha
 
 É escolha do projeto: o manual de Shadowlords não classifica criaturas por dificuldade. A seed sorteia uma ficha da faixa e copia os números e o efeito dela.
@@ -162,7 +164,7 @@ A correspondência entre ficha e dificuldade é escolha do projeto: Aparição d
 - O efeito é um resumo. A ficha escreve "Cusar Medo"; o bloco usa "Causar Medo".
 - A ficha não traz valor de Bloqueio. O campo é inteiro, então o bloco grava 0, o painel mostra "—" e a fonte do item diz "Bloqueio sem valor".
 - A Resistência nunca cai ao subir a dificuldade: 8 ou 10, 16, 28 ou 30, 70. A Defesa cai para o marcador 0 nas duas fichas. O Ferimento vai de 16 no Perigoso para 14 no Chefe, porque o Chefe copia a ficha.
-- As habilidades em `abilities` continuam sendo sugestões do projeto por dificuldade. Elas não vêm das fichas.
+- Os blocos de Padrão e Chefe saem com `abilities` vazio. Fraco e Perigoso mantêm as sugestões do projeto, rotuladas no cartão.
 - O termo do Bloqueio segue a fonte; o rótulo antigo era "Aparo".
 
 #### Ordem de ação, nas quatro dificuldades
