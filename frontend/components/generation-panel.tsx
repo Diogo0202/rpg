@@ -8,8 +8,8 @@ import { createEntity } from "../lib/data/world";
 import { objectBody } from "../lib/api/http";
 import { apiBase, sessionJson, sessionSend, type SessionMessages } from "../lib/api/session";
 import { CombatBlockCard } from "./combat-block-card";
-import { combatBlockOf, narratorOnlyDetails, publicGeneratedEntry } from "../lib/generated-content";
-import { buildSystemFields, fieldsToRows, SYSTEM_FIELD_LIMITS, type SystemFieldRow } from "../lib/generation-fields";
+import { combatBlockOf, detailRows, narratorOnlyDetails, publicGeneratedEntry } from "../lib/generated-content";
+import { buildContentRequest, buildSystemFields, fieldsToRows, SYSTEM_FIELD_LIMITS, type SystemFieldRow } from "../lib/generation-fields";
 import { buildMapGenerationRequest, MAP_GENERATION_LIMITS, roomCapacity } from "../lib/map-generation";
 import { getBiomeOrDefault, worldProfileForSystem, WORLD_SYSTEM_OPTIONS } from "../lib/map-world";
 
@@ -37,6 +37,7 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
   const [entry, setEntry] = useState<GeneratedEntry | null>(null);
   const [kind, setKind] = useState<"npc" | "enemy" | "item">("npc");
   const [seed, setSeed] = useState("");
+  const [systemName, setSystemName] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [mapName,setMapName]=useState("");
@@ -192,17 +193,9 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
     setLoading(true);
     setMessage("");
     try {
-      const payload: { kind: string; seed?: number; combat_system?: CombatSystem; difficulty?: CombatTier; system_fields?: Record<string, string | number | boolean> } = { kind };
-      const builtFields = buildSystemFields(fieldRows);
-      if (builtFields.errors.length) throw new Error(builtFields.errors[0]);
-      if (Object.keys(builtFields.fields).length) payload.system_fields = builtFields.fields;
-      if (kind !== "item" && combatSystem) { payload.combat_system = combatSystem; payload.difficulty = difficulty; }
-      if (seed.trim()) {
-        const parsedSeed = Number(seed);
-        if (!Number.isSafeInteger(parsedSeed) || parsedSeed < 0) throw new Error("Use uma seed numérica não negativa.");
-        payload.seed = parsedSeed;
-      }
-      const generated = await generationPost<GeneratedEntry>("/api/v1/content/generate", payload, {
+      const built = buildContentRequest({ kind, seed, system: systemName, rows: fieldRows, combatSystem, difficulty });
+      if (!built.request) throw new Error(built.error);
+      const generated = await generationPost<GeneratedEntry>("/api/v1/content/generate", built.request, {
         useDetail: false,
         rejected: "Não foi possível criar esse conteúdo.",
       });
@@ -257,6 +250,8 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
           </select>
           <button className="quiet" type="button" onClick={generateEntry} disabled={loading}>Gerar</button>
         </div>
+        <label htmlFor="generation-system">Nome do sistema (opcional)</label>
+        <input id="generation-system" value={systemName} maxLength={120} onChange={(event) => setSystemName(event.target.value)} placeholder="Vazio grava como Personalizado" />
         {renderFieldEditor("generation-fields", fieldRows, setFieldRows, "Campos do sistema (opcional)")}
         {kind !== "item" && <div className="generation-actions">
           <label className="select-label" htmlFor="combat-system">Bloco de combate</label>
@@ -293,9 +288,9 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
         <article className="generation-card">
           <div className="panel-title"><h3>Conteúdo da cena</h3>{entry && <small>{entry.ai ? "Rascunho de IA" : `Seed ${entry.seed}`}</small>}</div>
           {entry?.ai && secret && <p className="generation-secret"><strong>Segredo (só para você):</strong> {secret} Ele não é salvo no mundo, porque os jogadores leem a biblioteca.</p>}
-          {entry && !entry.ai && Object.keys(narratorOnlyDetails(entry.details)).length > 0 && <div className="generation-secret"><strong>Só para você (não é salvo no mundo, porque os jogadores leem a biblioteca):</strong><dl className="generated-details">{Object.entries(narratorOnlyDetails(entry.details)).filter(([, value]) => typeof value !== "object").map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{String(value)}</dd></div>)}</dl></div>}
+          {entry && detailRows(narratorOnlyDetails(entry.details), entry.kind).length > 0 && <div className="generation-secret"><strong>Só para você (não é salvo no mundo, porque os jogadores leem a biblioteca):</strong><dl className="generated-details">{detailRows(narratorOnlyDetails(entry.details), entry.kind).map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl></div>}
           {entry ? (
-            <><h2 className="generated-name">{entry.name}</h2><p>{entry.summary}</p><dl className="generated-details">{Object.entries(publicGeneratedEntry(entry).details).filter(([key, value]) => typeof value === "string" || typeof value === "number").map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{String(value)}</dd></div>)}</dl>{!entry.ai && renderFieldEditor("entry-fields", entryRows, setEntryRows, `Campos do sistema${entry.system?.name ? ` · ${entry.system.name}` : ""} (editáveis antes de salvar)`)}<button className="primary" type="button" disabled={loading||!canManage} onClick={()=>void saveGenerated("entry")}>Salvar no mundo</button>
+            <><h2 className="generated-name">{entry.name}</h2><p>{entry.summary}</p><dl className="generated-details">{detailRows(publicGeneratedEntry(entry).details, entry.kind).map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>{!entry.ai && renderFieldEditor("entry-fields", entryRows, setEntryRows, `Campos do sistema${entry.system?.name ? ` · ${entry.system.name}` : ""} (editáveis antes de salvar)`)}<button className="primary" type="button" disabled={loading||!canManage} onClick={()=>void saveGenerated("entry")}>Salvar no mundo</button>
               {(() => { const block = combatBlockOf(entry.details); return block && <CombatBlockCard block={block}>
                 {canManage && !entry.ai && <div className="generation-actions">
                   {combats.length ? <>

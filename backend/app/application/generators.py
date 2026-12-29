@@ -9,6 +9,7 @@ from uuid import UUID
 from app.application.generated_content import ContentApplication, ContentApplications, apply_content
 from app.domain.errors import InvalidInput
 from app.domain.content_generator import generate_content
+from app.domain.system_fields import validate_system_fields
 from app.domain.tactical_maps import generate_tactical_map
 
 Row = dict[str, Any]
@@ -36,6 +37,7 @@ def tactical_map(width: int, height: int, room_count: int, seed: int | str, **op
 
 def campaign_content(kind: str, **options: Any) -> Row:
     try:
+        validate_system_fields(options.get("system_fields"))
         return generate_content(kind, **options).model_dump(mode="json")
     except ValueError as error:
         raise InvalidInput(str(error)) from error
