@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import type { FieldValue, SheetTemplate } from "../../../../shared/rules/sheet-template";
-import { purchasableTraits, quoteAdvance } from "../../../../shared/rules/experience-math";
+import { purchasableTraits, quoteAdvance, remainingItems, shadowlordsAdvanceNote } from "../../../../shared/rules/experience-math";
 import {
   ADVANCE_STATUS_LABEL, XP_FIELD, advanceActions, advanceRequest, advanceTraitOptions, canAffordQuote, describeAdvance, int, purchaseBody,
   type AdvanceRequest, type CharacterAdvance, type ServerQuote,
@@ -47,6 +47,9 @@ export function ExperienceTablePanel({ sheet, api }: { sheet: Sheet; api: TableA
     catch (error) { return { cost: null, error: error instanceof Error ? error.message : "Pedido inválido." }; }
   }, [template, sheet.values, option, target, itemName]);
 
+  const options = option ? remainingItems(template, sheet.values, option.id) : null;
+  const note = option ? shadowlordsAdvanceNote(template, sheet.values, option.id, target) : null;
+
   const load = useCallback(async () => {
     if (!request) return;
     setLoading(true);
@@ -63,7 +66,7 @@ export function ExperienceTablePanel({ sheet, api }: { sheet: Sheet; api: TableA
     if (api.online) void load();
   }, [sheet.id, load, api.online, ops]);
 
-  useEffect(() => { setTarget(Math.min(option?.max ?? 1, current + 1)); }, [option?.id, option?.max, current]);
+  useEffect(() => { setTarget(option?.collection ? 1 : Math.min(option?.max ?? 1, current + 1)); setItemName(""); }, [option?.id, option?.max, option?.collection, current]);
 
   async function guard(task: (send: NonNullable<typeof request>) => Promise<void>) {
     if (busy) return;
@@ -127,13 +130,18 @@ export function ExperienceTablePanel({ sheet, api }: { sheet: Sheet; api: TableA
             </select>
           </Field>
           {option?.collection && <Field label="Nome do item" htmlFor={`${idp}-item`}>
-            <input id={`${idp}-item`} className={inputClass} value={itemName} maxLength={120} placeholder="Ex.: Investigação (Cenas de crime)" onChange={(event) => { setItemName(event.target.value); setPending(null); }} />
+            {options ? <select id={`${idp}-item`} className={inputClass} value={itemName} onChange={(event) => { setItemName(event.target.value); setPending(null); }}>
+              <option value="">Escolha…</option>
+              {options.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+              : <input id={`${idp}-item`} className={inputClass} value={itemName} maxLength={120} placeholder="Ex.: Investigação (Cenas de crime)" onChange={(event) => { setItemName(event.target.value); setPending(null); }} />}
           </Field>}
-          <Field label={option?.collection ? "Nível / pontos" : "Nível desejado"} htmlFor={`${idp}-target`}>
+          {!options && <Field label={option?.collection ? "Nível / pontos" : "Nível desejado"} htmlFor={`${idp}-target`}>
             <select id={`${idp}-target`} className={inputClass} value={target} onChange={(event) => { setTarget(Number(event.target.value)); setPending(null); }}>
               {Array.from({ length: option?.max ?? 1 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}
             </select>
-          </Field>
+          </Field>}
+          {note && <p className="text-sm text-ink">{note.text}{note.warning && <b className="block text-destructive">{note.warning}</b>}</p>}
           <p className="text-sm text-ink" aria-live="polite">Estimativa local: <b>{estimate.cost ?? "—"} XP</b>{estimate.error ? ` · ${estimate.error}` : ""}. Vale o valor do servidor.</p>
           <Btn className="w-full" disabled={busy || Boolean(pending) || offline || !request || estimate.cost === null} onClick={() => void quote()}>{offline ? "Ver custo (precisa de conexão)" : "Ver custo no servidor"}</Btn>
         </div>}

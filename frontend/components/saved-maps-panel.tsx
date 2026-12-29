@@ -16,7 +16,7 @@ import { MapInteractionsPanel } from "./map-interactions-panel";
 import { MapEditor, type EditableMap } from "./map-editor/map-editor";
 import styles from "./saved-maps-panel.module.css";
 
-const SYSTEM_OPTIONS = WORLD_SYSTEM_OPTIONS;
+const SYSTEM_OPTIONS: Array<{ id: string; label: string }> = [...WORLD_SYSTEM_OPTIONS, { id: "shadowlords", label: "Shadowlords (medieval)" }];
 
 function mapFilePart(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "mapa";

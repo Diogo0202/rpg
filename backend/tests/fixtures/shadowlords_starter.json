@@ -1,0 +1,5927 @@
+{
+  "name": "Shadowlords 3ª edição",
+  "version": 1,
+  "fields": [
+    {
+      "id": "sistema",
+      "label": "Sistema",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "other"
+    },
+    {
+      "id": "ativo_na_sessao",
+      "label": "Ativo na sessão",
+      "kind": "checkbox",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "other"
+    },
+    {
+      "id": "nome",
+      "label": "Nome",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "creation_step": "identity",
+      "character_name": true
+    },
+    {
+      "id": "conceito",
+      "label": "Conceito",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "identity"
+    },
+    {
+      "id": "forca",
+      "label": "Força",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 9,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "agilidade",
+      "label": "Agilidade",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 9,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "saude",
+      "label": "Saúde",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 9,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "inteligencia",
+      "label": "Inteligência",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 9,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "sabedoria",
+      "label": "Sabedoria",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 9,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "personalidade",
+      "label": "Personalidade",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 9,
+      "max": 20,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "mod_forca",
+      "label": "Modificador de Força",
+      "kind": "formula",
+      "options": [],
+      "expression": "forca // 13 + forca // 16 + mod_xp_forca + maldicao_forca",
+      "required": false,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "mod_agilidade",
+      "label": "Modificador de Agilidade",
+      "kind": "formula",
+      "options": [],
+      "expression": "agilidade // 13 + agilidade // 16 + mod_xp_agilidade + maldicao_agilidade",
+      "required": false,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "mod_saude",
+      "label": "Modificador de Saúde",
+      "kind": "formula",
+      "options": [],
+      "expression": "saude // 13 + saude // 16 + mod_xp_saude + maldicao_saude",
+      "required": false,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "mod_inteligencia",
+      "label": "Modificador de Inteligência",
+      "kind": "formula",
+      "options": [],
+      "expression": "inteligencia // 13 + inteligencia // 16 + mod_xp_inteligencia + maldicao_inteligencia",
+      "required": false,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "mod_sabedoria",
+      "label": "Modificador de Sabedoria",
+      "kind": "formula",
+      "options": [],
+      "expression": "sabedoria // 13 + sabedoria // 16 + mod_xp_sabedoria + maldicao_sabedoria",
+      "required": false,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "mod_personalidade",
+      "label": "Modificador de Personalidade",
+      "kind": "formula",
+      "options": [],
+      "expression": "personalidade // 13 + personalidade // 16 + mod_xp_personalidade + maldicao_personalidade",
+      "required": false,
+      "creation_step": "attributes"
+    },
+    {
+      "id": "ocupacao",
+      "label": "Ocupação",
+      "kind": "select",
+      "options": [
+        "Bandido(a) de Cidadelas",
+        "Arqueiro(a) de Muralhas",
+        "Salteador(a) de Estradas",
+        "Sentinela de Portões",
+        "Guardião(ã) de Vilarejos",
+        "Curandeiro(a) de Aldeias",
+        "Saqueador(a) de Tumbas",
+        "Caçador(a) de Bosques",
+        "Sacerdote(isa) de Divindades",
+        "Mercenário(a) de Escaramuças",
+        "Lenhador(a) de Florestas",
+        "Andarilho(a) de Ermos",
+        "Adepto(a) de Cultos",
+        "Peregrino(a) de Templos",
+        "Vidente de Profecias",
+        "Soldado(a) de Batalhas",
+        "Cavaleiro(a) de Ordens",
+        "Conjurador(a) de Feitiços"
+      ],
+      "expression": null,
+      "required": true,
+      "creation_step": "skills",
+      "identity_kind": "archetype"
+    },
+    {
+      "id": "origem",
+      "label": "Origem",
+      "kind": "select",
+      "options": [
+        "Leste Distante",
+        "Ermos de Skandia",
+        "Minas de Orgorost",
+        "Aldeia de Tarkar",
+        "Cidadela de Zimbar",
+        "Costa da Serpente",
+        "Planícies Amarelas",
+        "Reino de Rhuran",
+        "Terras de Nimir",
+        "Estepes de Kulgur",
+        "Cidadela de Tashar",
+        "Cidadela de Galaris",
+        "Cidadela de Nuvar",
+        "Colinas de Fergen",
+        "Cidadela de Udhum",
+        "Terras de Voskur",
+        "Norte Gélido",
+        "Sul Escaldante"
+      ],
+      "expression": null,
+      "required": true,
+      "creation_step": "skills",
+      "identity_kind": "origin"
+    },
+    {
+      "id": "origem_hab_1",
+      "label": "Habilidade de origem 1",
+      "kind": "select",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "depends_on": {
+        "field_id": "origem",
+        "cases": [
+          {
+            "equals": "Leste Distante",
+            "options": [
+              "Conhecimento",
+              "Feitiçaria",
+              "Herbalismo",
+              "Idioma",
+              "Luta"
+            ]
+          },
+          {
+            "equals": "Ermos de Skandia",
+            "options": [
+              "Caça",
+              "Escalada",
+              "Luta",
+              "Resistência",
+              "Tradição"
+            ]
+          },
+          {
+            "equals": "Minas de Orgorost",
+            "options": [
+              "Construção",
+              "Intimidação",
+              "Luta",
+              "Ofício",
+              "Resistência"
+            ]
+          },
+          {
+            "equals": "Aldeia de Tarkar",
+            "options": [
+              "Caça",
+              "Luta",
+              "Observação",
+              "Prontidão",
+              "Rastreio"
+            ]
+          },
+          {
+            "equals": "Cidadela de Zimbar",
+            "options": [
+              "Furtividade",
+              "Lábia",
+              "Ladinagem",
+              "Luta",
+              "Prontidão"
+            ]
+          },
+          {
+            "equals": "Costa da Serpente",
+            "options": [
+              "Caça",
+              "Combate",
+              "Exploração",
+              "Luta",
+              "Navegação"
+            ]
+          },
+          {
+            "equals": "Planícies Amarelas",
+            "options": [
+              "Caça",
+              "Feitiçaria",
+              "Luta",
+              "Montaria",
+              "Sobrevivência"
+            ]
+          },
+          {
+            "equals": "Reino de Rhuran",
+            "options": [
+              "Diplomacia",
+              "Lei",
+              "Liderança",
+              "Luta",
+              "Negociação"
+            ]
+          },
+          {
+            "equals": "Terras de Nimir",
+            "options": [
+              "Cura",
+              "Liderança",
+              "Luta",
+              "Ofício",
+              "Religião"
+            ]
+          },
+          {
+            "equals": "Estepes de Kulgur",
+            "options": [
+              "Arremesso",
+              "Luta",
+              "Montaria",
+              "Pontaria",
+              "Rastreio"
+            ]
+          },
+          {
+            "equals": "Cidadela de Tashar",
+            "options": [
+              "Feitiçaria",
+              "Luta",
+              "Manha",
+              "Ocultismo",
+              "Persuasão"
+            ]
+          },
+          {
+            "equals": "Cidadela de Galaris",
+            "options": [
+              "Erudição",
+              "Idioma",
+              "Luta",
+              "Negociação",
+              "Ofício"
+            ]
+          },
+          {
+            "equals": "Cidadela de Nuvar",
+            "options": [
+              "Ataque Duplo",
+              "Combate",
+              "Intimidação",
+              "Luta",
+              "Religião"
+            ]
+          },
+          {
+            "equals": "Colinas de Fergen",
+            "options": [
+              "Arremesso",
+              "Furtividade",
+              "Ladinagem",
+              "Luta",
+              "Pontaria"
+            ]
+          },
+          {
+            "equals": "Cidadela de Udhum",
+            "options": [
+              "Feitiçaria",
+              "Luta",
+              "Ocultismo",
+              "Persuasão",
+              "Religião"
+            ]
+          },
+          {
+            "equals": "Terras de Voskur",
+            "options": [
+              "Arremesso",
+              "Caça",
+              "Exploração",
+              "Luta",
+              "Resistência"
+            ]
+          },
+          {
+            "equals": "Norte Gélido",
+            "options": [
+              "Caça",
+              "Luta",
+              "Navegação",
+              "Resistência",
+              "Sobrevivência"
+            ]
+          },
+          {
+            "equals": "Sul Escaldante",
+            "options": [
+              "Feitiçaria",
+              "Luta",
+              "Persuasão",
+              "Pontaria",
+              "Religião"
+            ]
+          }
+        ]
+      },
+      "creation_step": "skills"
+    },
+    {
+      "id": "origem_hab_2",
+      "label": "Habilidade de origem 2",
+      "kind": "select",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "depends_on": {
+        "field_id": "origem",
+        "cases": [
+          {
+            "equals": "Leste Distante",
+            "options": [
+              "Nenhuma",
+              "Conhecimento",
+              "Feitiçaria",
+              "Herbalismo",
+              "Idioma",
+              "Luta"
+            ]
+          },
+          {
+            "equals": "Ermos de Skandia",
+            "options": [
+              "Nenhuma",
+              "Caça",
+              "Escalada",
+              "Luta",
+              "Resistência",
+              "Tradição"
+            ]
+          },
+          {
+            "equals": "Minas de Orgorost",
+            "options": [
+              "Nenhuma",
+              "Construção",
+              "Intimidação",
+              "Luta",
+              "Ofício",
+              "Resistência"
+            ]
+          },
+          {
+            "equals": "Aldeia de Tarkar",
+            "options": [
+              "Nenhuma",
+              "Caça",
+              "Luta",
+              "Observação",
+              "Prontidão",
+              "Rastreio"
+            ]
+          },
+          {
+            "equals": "Cidadela de Zimbar",
+            "options": [
+              "Nenhuma",
+              "Furtividade",
+              "Lábia",
+              "Ladinagem",
+              "Luta",
+              "Prontidão"
+            ]
+          },
+          {
+            "equals": "Costa da Serpente",
+            "options": [
+              "Nenhuma",
+              "Caça",
+              "Combate",
+              "Exploração",
+              "Luta",
+              "Navegação"
+            ]
+          },
+          {
+            "equals": "Planícies Amarelas",
+            "options": [
+              "Nenhuma",
+              "Caça",
+              "Feitiçaria",
+              "Luta",
+              "Montaria",
+              "Sobrevivência"
+            ]
+          },
+          {
+            "equals": "Reino de Rhuran",
+            "options": [
+              "Nenhuma",
+              "Diplomacia",
+              "Lei",
+              "Liderança",
+              "Luta",
+              "Negociação"
+            ]
+          },
+          {
+            "equals": "Terras de Nimir",
+            "options": [
+              "Nenhuma",
+              "Cura",
+              "Liderança",
+              "Luta",
+              "Ofício",
+              "Religião"
+            ]
+          },
+          {
+            "equals": "Estepes de Kulgur",
+            "options": [
+              "Nenhuma",
+              "Arremesso",
+              "Luta",
+              "Montaria",
+              "Pontaria",
+              "Rastreio"
+            ]
+          },
+          {
+            "equals": "Cidadela de Tashar",
+            "options": [
+              "Nenhuma",
+              "Feitiçaria",
+              "Luta",
+              "Manha",
+              "Ocultismo",
+              "Persuasão"
+            ]
+          },
+          {
+            "equals": "Cidadela de Galaris",
+            "options": [
+              "Nenhuma",
+              "Erudição",
+              "Idioma",
+              "Luta",
+              "Negociação",
+              "Ofício"
+            ]
+          },
+          {
+            "equals": "Cidadela de Nuvar",
+            "options": [
+              "Nenhuma",
+              "Ataque Duplo",
+              "Combate",
+              "Intimidação",
+              "Luta",
+              "Religião"
+            ]
+          },
+          {
+            "equals": "Colinas de Fergen",
+            "options": [
+              "Nenhuma",
+              "Arremesso",
+              "Furtividade",
+              "Ladinagem",
+              "Luta",
+              "Pontaria"
+            ]
+          },
+          {
+            "equals": "Cidadela de Udhum",
+            "options": [
+              "Nenhuma",
+              "Feitiçaria",
+              "Luta",
+              "Ocultismo",
+              "Persuasão",
+              "Religião"
+            ]
+          },
+          {
+            "equals": "Terras de Voskur",
+            "options": [
+              "Nenhuma",
+              "Arremesso",
+              "Caça",
+              "Exploração",
+              "Luta",
+              "Resistência"
+            ]
+          },
+          {
+            "equals": "Norte Gélido",
+            "options": [
+              "Nenhuma",
+              "Caça",
+              "Luta",
+              "Navegação",
+              "Resistência",
+              "Sobrevivência"
+            ]
+          },
+          {
+            "equals": "Sul Escaldante",
+            "options": [
+              "Nenhuma",
+              "Feitiçaria",
+              "Luta",
+              "Persuasão",
+              "Pontaria",
+              "Religião"
+            ]
+          }
+        ]
+      },
+      "creation_step": "skills"
+    },
+    {
+      "id": "origem_hab_3",
+      "label": "Habilidade de origem 3",
+      "kind": "select",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "depends_on": {
+        "field_id": "origem",
+        "cases": [
+          {
+            "equals": "Leste Distante",
+            "options": [
+              "Nenhuma",
+              "Conhecimento",
+              "Feitiçaria",
+              "Herbalismo",
+              "Idioma",
+              "Luta"
+            ]
+          },
+          {
+            "equals": "Ermos de Skandia",
+            "options": [
+              "Nenhuma",
+              "Caça",
+              "Escalada",
+              "Luta",
+              "Resistência",
+              "Tradição"
+            ]
+          },
+          {
+            "equals": "Minas de Orgorost",
+            "options": [
+              "Nenhuma",
+              "Construção",
+              "Intimidação",
+              "Luta",
+              "Ofício",
+              "Resistência"
+            ]
+          },
+          {
+            "equals": "Aldeia de Tarkar",
+            "options": [
+              "Nenhuma",
+              "Caça",
+              "Luta",
+              "Observação",
+              "Prontidão",
+              "Rastreio"
+            ]
+          },
+          {
+            "equals": "Cidadela de Zimbar",
+            "options": [
+              "Nenhuma",
+              "Furtividade",
+              "Lábia",
+              "Ladinagem",
+              "Luta",
+              "Prontidão"
+            ]
+          },
+          {
+            "equals": "Costa da Serpente",
+            "options": [
+              "Nenhuma",
+              "Caça",
+              "Combate",
+              "Exploração",
+              "Luta",
+              "Navegação"
+            ]
+          },
+          {
+            "equals": "Planícies Amarelas",
+            "options": [
+              "Nenhuma",
+              "Caça",
+              "Feitiçaria",
+              "Luta",
+              "Montaria",
+              "Sobrevivência"
+            ]
+          },
+          {
+            "equals": "Reino de Rhuran",
+            "options": [
+              "Nenhuma",
+              "Diplomacia",
+              "Lei",
+              "Liderança",
+              "Luta",
+              "Negociação"
+            ]
+          },
+          {
+            "equals": "Terras de Nimir",
+            "options": [
+              "Nenhuma",
+              "Cura",
+              "Liderança",
+              "Luta",
+              "Ofício",
+              "Religião"
+            ]
+          },
+          {
+            "equals": "Estepes de Kulgur",
+            "options": [
+              "Nenhuma",
+              "Arremesso",
+              "Luta",
+              "Montaria",
+              "Pontaria",
+              "Rastreio"
+            ]
+          },
+          {
+            "equals": "Cidadela de Tashar",
+            "options": [
+              "Nenhuma",
+              "Feitiçaria",
+              "Luta",
+              "Manha",
+              "Ocultismo",
+              "Persuasão"
+            ]
+          },
+          {
+            "equals": "Cidadela de Galaris",
+            "options": [
+              "Nenhuma",
+              "Erudição",
+              "Idioma",
+              "Luta",
+              "Negociação",
+              "Ofício"
+            ]
+          },
+          {
+            "equals": "Cidadela de Nuvar",
+            "options": [
+              "Nenhuma",
+              "Ataque Duplo",
+              "Combate",
+              "Intimidação",
+              "Luta",
+              "Religião"
+            ]
+          },
+          {
+            "equals": "Colinas de Fergen",
+            "options": [
+              "Nenhuma",
+              "Arremesso",
+              "Furtividade",
+              "Ladinagem",
+              "Luta",
+              "Pontaria"
+            ]
+          },
+          {
+            "equals": "Cidadela de Udhum",
+            "options": [
+              "Nenhuma",
+              "Feitiçaria",
+              "Luta",
+              "Ocultismo",
+              "Persuasão",
+              "Religião"
+            ]
+          },
+          {
+            "equals": "Terras de Voskur",
+            "options": [
+              "Nenhuma",
+              "Arremesso",
+              "Caça",
+              "Exploração",
+              "Luta",
+              "Resistência"
+            ]
+          },
+          {
+            "equals": "Norte Gélido",
+            "options": [
+              "Nenhuma",
+              "Caça",
+              "Luta",
+              "Navegação",
+              "Resistência",
+              "Sobrevivência"
+            ]
+          },
+          {
+            "equals": "Sul Escaldante",
+            "options": [
+              "Nenhuma",
+              "Feitiçaria",
+              "Luta",
+              "Persuasão",
+              "Pontaria",
+              "Religião"
+            ]
+          }
+        ]
+      },
+      "creation_step": "skills"
+    },
+    {
+      "id": "habilidades",
+      "label": "Habilidades",
+      "kind": "collection",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "item_options": [
+        "Arremesso",
+        "Ataque Duplo",
+        "Caça",
+        "Combate",
+        "Conhecimento",
+        "Construção",
+        "Cura",
+        "Diplomacia",
+        "Erudição",
+        "Escalada",
+        "Exploração",
+        "Feitiçaria",
+        "Furtividade",
+        "Herbalismo",
+        "Idioma",
+        "Intimidação",
+        "Lábia",
+        "Ladinagem",
+        "Lei",
+        "Liderança",
+        "Luta",
+        "Manha",
+        "Montaria",
+        "Navegação",
+        "Negociação",
+        "Observação",
+        "Ocultismo",
+        "Ofício",
+        "Persuasão",
+        "Pontaria",
+        "Prontidão",
+        "Rastreio",
+        "Religião",
+        "Resistência",
+        "Sobrevivência",
+        "Tradição"
+      ],
+      "creation_step": "skills"
+    },
+    {
+      "id": "armas",
+      "label": "Armas",
+      "kind": "collection",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "traits"
+    },
+    {
+      "id": "armadura_bonus",
+      "label": "Bônus de armadura",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 5,
+      "creation_step": "traits"
+    },
+    {
+      "id": "escudo_bonus",
+      "label": "Bônus de escudo",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 2,
+      "creation_step": "traits"
+    },
+    {
+      "id": "equipamento",
+      "label": "Equipamento",
+      "kind": "collection",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "traits"
+    },
+    {
+      "id": "feiticos",
+      "label": "Feitiços",
+      "kind": "collection",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "traits"
+    },
+    {
+      "id": "bencaos",
+      "label": "Bênçãos",
+      "kind": "collection",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "max_items": 3,
+      "creation_step": "traits"
+    },
+    {
+      "id": "moedas",
+      "label": "Moedas",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 999999,
+      "creation_step": "traits"
+    },
+    {
+      "id": "pv_dado",
+      "label": "PV do dado (1d6+6)",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": true,
+      "min": 7,
+      "max": 12,
+      "creation_step": "resources"
+    },
+    {
+      "id": "pv_xp",
+      "label": "PV comprado com XP",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 20,
+      "creation_step": "resources"
+    },
+    {
+      "id": "pv_max",
+      "label": "PV máximo",
+      "kind": "formula",
+      "options": [],
+      "expression": "pv_dado + pv_xp + mod_forca + mod_agilidade + mod_saude + mod_inteligencia + mod_sabedoria + mod_personalidade",
+      "required": false,
+      "creation_step": "resources"
+    },
+    {
+      "id": "pv_perdidos",
+      "label": "PV perdidos",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 200,
+      "creation_step": "resources"
+    },
+    {
+      "id": "pv_atual",
+      "label": "PV atual",
+      "kind": "formula",
+      "options": [],
+      "expression": "pv_max - pv_perdidos",
+      "required": false,
+      "creation_step": "resources"
+    },
+    {
+      "id": "defesa_xp",
+      "label": "Defesa comprada com XP",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 10,
+      "creation_step": "resources"
+    },
+    {
+      "id": "defesa",
+      "label": "Defesa",
+      "kind": "formula",
+      "options": [],
+      "expression": "10 + mod_agilidade + armadura_bonus + escudo_bonus + defesa_xp",
+      "required": false,
+      "creation_step": "resources"
+    },
+    {
+      "id": "mod_xp_forca",
+      "label": "Força: modificador comprado com XP",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 5,
+      "creation_step": "resources"
+    },
+    {
+      "id": "mod_xp_agilidade",
+      "label": "Agilidade: modificador comprado com XP",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 5,
+      "creation_step": "resources"
+    },
+    {
+      "id": "mod_xp_saude",
+      "label": "Saúde: modificador comprado com XP",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 5,
+      "creation_step": "resources"
+    },
+    {
+      "id": "mod_xp_inteligencia",
+      "label": "Inteligência: modificador comprado com XP",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 5,
+      "creation_step": "resources"
+    },
+    {
+      "id": "mod_xp_sabedoria",
+      "label": "Sabedoria: modificador comprado com XP",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 5,
+      "creation_step": "resources"
+    },
+    {
+      "id": "mod_xp_personalidade",
+      "label": "Personalidade: modificador comprado com XP",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 5,
+      "creation_step": "resources"
+    },
+    {
+      "id": "maldicao_forca",
+      "label": "Força: ajuste de Maldição",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": -6,
+      "max": 0,
+      "creation_step": "resources"
+    },
+    {
+      "id": "maldicao_agilidade",
+      "label": "Agilidade: ajuste de Maldição",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": -6,
+      "max": 0,
+      "creation_step": "resources"
+    },
+    {
+      "id": "maldicao_saude",
+      "label": "Saúde: ajuste de Maldição",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": -6,
+      "max": 0,
+      "creation_step": "resources"
+    },
+    {
+      "id": "maldicao_inteligencia",
+      "label": "Inteligência: ajuste de Maldição",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": -6,
+      "max": 0,
+      "creation_step": "resources"
+    },
+    {
+      "id": "maldicao_sabedoria",
+      "label": "Sabedoria: ajuste de Maldição",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": -6,
+      "max": 0,
+      "creation_step": "resources"
+    },
+    {
+      "id": "maldicao_personalidade",
+      "label": "Personalidade: ajuste de Maldição",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": -6,
+      "max": 0,
+      "creation_step": "resources"
+    },
+    {
+      "id": "historia",
+      "label": "História",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "story"
+    },
+    {
+      "id": "notas",
+      "label": "Notas",
+      "kind": "text",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "creation_step": "story"
+    },
+    {
+      "id": "experiencia",
+      "label": "Experiência disponível",
+      "kind": "number",
+      "options": [],
+      "expression": null,
+      "required": false,
+      "min": 0,
+      "max": 9999,
+      "creation_step": "resources"
+    }
+  ],
+  "experience_field": "experiencia",
+  "meta_currencies": [
+    {
+      "id": "pv",
+      "label": "Pontos de Vida",
+      "field": "pv_perdidos",
+      "mode": "track",
+      "max_field": "pv_max"
+    }
+  ],
+  "inventory_schema": [
+    {
+      "id": "dano",
+      "label": "Dano",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "max_length": 20
+    },
+    {
+      "id": "habilidade",
+      "label": "Habilidade",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "max_length": 60
+    },
+    {
+      "id": "propriedades",
+      "label": "Propriedades",
+      "kind": "text",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "max_length": 500
+    },
+    {
+      "id": "custo",
+      "label": "Custo em moedas",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 0,
+      "max": 999999
+    },
+    {
+      "id": "fonte",
+      "label": "Fonte",
+      "kind": "select",
+      "required": false,
+      "options": [
+        "manual",
+        "casa"
+      ],
+      "expression": null
+    },
+    {
+      "id": "pagina",
+      "label": "Página",
+      "kind": "number",
+      "required": false,
+      "options": [],
+      "expression": null,
+      "min": 1,
+      "max": 999
+    }
+  ],
+  "creation_rules": [
+    {
+      "type": "select_grants",
+      "id": "ocupacao",
+      "label": "Ocupação",
+      "field": "ocupacao",
+      "fields": [
+        "defesa_xp",
+        "mod_xp_forca",
+        "mod_xp_agilidade",
+        "mod_xp_saude",
+        "mod_xp_inteligencia",
+        "mod_xp_sabedoria",
+        "mod_xp_personalidade"
+      ],
+      "base": {
+        "defesa_xp": 0,
+        "mod_xp_forca": 0,
+        "mod_xp_agilidade": 0,
+        "mod_xp_saude": 0,
+        "mod_xp_inteligencia": 0,
+        "mod_xp_sabedoria": 0,
+        "mod_xp_personalidade": 0
+      },
+      "cases": [
+        {
+          "equals": "Bandido(a) de Cidadelas",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Ladinagem",
+              "Luta"
+            ],
+            "armas": [
+              "Faca"
+            ]
+          }
+        },
+        {
+          "equals": "Arqueiro(a) de Muralhas",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Pontaria",
+              "Prontidão"
+            ],
+            "armas": [
+              "Arco Curto"
+            ]
+          }
+        },
+        {
+          "equals": "Salteador(a) de Estradas",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Furtividade",
+              "Pontaria"
+            ],
+            "armas": [
+              "Besta"
+            ]
+          }
+        },
+        {
+          "equals": "Sentinela de Portões",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Combate",
+              "Observação"
+            ],
+            "armas": [
+              "Lança"
+            ]
+          }
+        },
+        {
+          "equals": "Guardião(ã) de Vilarejos",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Arremesso",
+              "Intimidação"
+            ],
+            "armas": [
+              "Dardo"
+            ]
+          }
+        },
+        {
+          "equals": "Curandeiro(a) de Aldeias",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Cura",
+              "Herbalismo"
+            ]
+          }
+        },
+        {
+          "equals": "Saqueador(a) de Tumbas",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Exploração",
+              "Luta"
+            ],
+            "armas": [
+              "Porrete"
+            ]
+          }
+        },
+        {
+          "equals": "Caçador(a) de Bosques",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Caça",
+              "Pontaria"
+            ],
+            "armas": [
+              "Arco Longo"
+            ]
+          }
+        },
+        {
+          "equals": "Sacerdote(isa) de Divindades",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Feitiçaria",
+              "Religião"
+            ]
+          }
+        },
+        {
+          "equals": "Mercenário(a) de Escaramuças",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Ataque Duplo",
+              "Combate"
+            ],
+            "armas": [
+              "Espada Curta"
+            ]
+          }
+        },
+        {
+          "equals": "Lenhador(a) de Florestas",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Luta",
+              "Ofício"
+            ],
+            "armas": [
+              "Machado"
+            ]
+          }
+        },
+        {
+          "equals": "Andarilho(a) de Ermos",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Luta",
+              "Rastreio"
+            ],
+            "armas": [
+              "Faca"
+            ]
+          }
+        },
+        {
+          "equals": "Adepto(a) de Cultos",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Feitiçaria",
+              "Ocultismo"
+            ]
+          }
+        },
+        {
+          "equals": "Peregrino(a) de Templos",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Religião",
+              "Sobrevivência"
+            ]
+          }
+        },
+        {
+          "equals": "Vidente de Profecias",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Feitiçaria",
+              "Tradição"
+            ]
+          }
+        },
+        {
+          "equals": "Soldado(a) de Batalhas",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Arremesso",
+              "Combate"
+            ],
+            "armas": [
+              "Dardo",
+              "Lança"
+            ]
+          }
+        },
+        {
+          "equals": "Cavaleiro(a) de Ordens",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Combate",
+              "Montaria"
+            ],
+            "armas": [
+              "Espada Longa"
+            ]
+          }
+        },
+        {
+          "equals": "Conjurador(a) de Feitiços",
+          "add": {},
+          "items": {
+            "habilidades": [
+              "Erudição",
+              "Feitiçaria"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "select_grants",
+      "id": "origem",
+      "label": "Origem",
+      "field": "origem",
+      "fields": [
+        "pv_xp",
+        "pv_perdidos",
+        "maldicao_forca",
+        "maldicao_agilidade",
+        "maldicao_saude",
+        "maldicao_inteligencia",
+        "maldicao_sabedoria",
+        "maldicao_personalidade"
+      ],
+      "base": {
+        "pv_xp": 0,
+        "pv_perdidos": 0,
+        "maldicao_forca": 0,
+        "maldicao_agilidade": 0,
+        "maldicao_saude": 0,
+        "maldicao_inteligencia": 0,
+        "maldicao_sabedoria": 0,
+        "maldicao_personalidade": 0
+      },
+      "cases": [
+        {
+          "equals": "Leste Distante",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Conhecimento",
+                  "items": {
+                    "habilidades": [
+                      "Conhecimento"
+                    ]
+                  }
+                },
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Herbalismo",
+                  "items": {
+                    "habilidades": [
+                      "Herbalismo"
+                    ]
+                  }
+                },
+                {
+                  "label": "Idioma",
+                  "items": {
+                    "habilidades": [
+                      "Idioma"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Conhecimento",
+                  "items": {
+                    "habilidades": [
+                      "Conhecimento"
+                    ]
+                  }
+                },
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Herbalismo",
+                  "items": {
+                    "habilidades": [
+                      "Herbalismo"
+                    ]
+                  }
+                },
+                {
+                  "label": "Idioma",
+                  "items": {
+                    "habilidades": [
+                      "Idioma"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Conhecimento",
+                  "items": {
+                    "habilidades": [
+                      "Conhecimento"
+                    ]
+                  }
+                },
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Herbalismo",
+                  "items": {
+                    "habilidades": [
+                      "Herbalismo"
+                    ]
+                  }
+                },
+                {
+                  "label": "Idioma",
+                  "items": {
+                    "habilidades": [
+                      "Idioma"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Ermos de Skandia",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Escalada",
+                  "items": {
+                    "habilidades": [
+                      "Escalada"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Resistência",
+                  "items": {
+                    "habilidades": [
+                      "Resistência"
+                    ]
+                  }
+                },
+                {
+                  "label": "Tradição",
+                  "items": {
+                    "habilidades": [
+                      "Tradição"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Escalada",
+                  "items": {
+                    "habilidades": [
+                      "Escalada"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Resistência",
+                  "items": {
+                    "habilidades": [
+                      "Resistência"
+                    ]
+                  }
+                },
+                {
+                  "label": "Tradição",
+                  "items": {
+                    "habilidades": [
+                      "Tradição"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Escalada",
+                  "items": {
+                    "habilidades": [
+                      "Escalada"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Resistência",
+                  "items": {
+                    "habilidades": [
+                      "Resistência"
+                    ]
+                  }
+                },
+                {
+                  "label": "Tradição",
+                  "items": {
+                    "habilidades": [
+                      "Tradição"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Minas de Orgorost",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Construção",
+                  "items": {
+                    "habilidades": [
+                      "Construção"
+                    ]
+                  }
+                },
+                {
+                  "label": "Intimidação",
+                  "items": {
+                    "habilidades": [
+                      "Intimidação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ofício",
+                  "items": {
+                    "habilidades": [
+                      "Ofício"
+                    ]
+                  }
+                },
+                {
+                  "label": "Resistência",
+                  "items": {
+                    "habilidades": [
+                      "Resistência"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Construção",
+                  "items": {
+                    "habilidades": [
+                      "Construção"
+                    ]
+                  }
+                },
+                {
+                  "label": "Intimidação",
+                  "items": {
+                    "habilidades": [
+                      "Intimidação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ofício",
+                  "items": {
+                    "habilidades": [
+                      "Ofício"
+                    ]
+                  }
+                },
+                {
+                  "label": "Resistência",
+                  "items": {
+                    "habilidades": [
+                      "Resistência"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Construção",
+                  "items": {
+                    "habilidades": [
+                      "Construção"
+                    ]
+                  }
+                },
+                {
+                  "label": "Intimidação",
+                  "items": {
+                    "habilidades": [
+                      "Intimidação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ofício",
+                  "items": {
+                    "habilidades": [
+                      "Ofício"
+                    ]
+                  }
+                },
+                {
+                  "label": "Resistência",
+                  "items": {
+                    "habilidades": [
+                      "Resistência"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Aldeia de Tarkar",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Observação",
+                  "items": {
+                    "habilidades": [
+                      "Observação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Prontidão",
+                  "items": {
+                    "habilidades": [
+                      "Prontidão"
+                    ]
+                  }
+                },
+                {
+                  "label": "Rastreio",
+                  "items": {
+                    "habilidades": [
+                      "Rastreio"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Observação",
+                  "items": {
+                    "habilidades": [
+                      "Observação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Prontidão",
+                  "items": {
+                    "habilidades": [
+                      "Prontidão"
+                    ]
+                  }
+                },
+                {
+                  "label": "Rastreio",
+                  "items": {
+                    "habilidades": [
+                      "Rastreio"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Observação",
+                  "items": {
+                    "habilidades": [
+                      "Observação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Prontidão",
+                  "items": {
+                    "habilidades": [
+                      "Prontidão"
+                    ]
+                  }
+                },
+                {
+                  "label": "Rastreio",
+                  "items": {
+                    "habilidades": [
+                      "Rastreio"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Cidadela de Zimbar",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Furtividade",
+                  "items": {
+                    "habilidades": [
+                      "Furtividade"
+                    ]
+                  }
+                },
+                {
+                  "label": "Lábia",
+                  "items": {
+                    "habilidades": [
+                      "Lábia"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ladinagem",
+                  "items": {
+                    "habilidades": [
+                      "Ladinagem"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Prontidão",
+                  "items": {
+                    "habilidades": [
+                      "Prontidão"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Furtividade",
+                  "items": {
+                    "habilidades": [
+                      "Furtividade"
+                    ]
+                  }
+                },
+                {
+                  "label": "Lábia",
+                  "items": {
+                    "habilidades": [
+                      "Lábia"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ladinagem",
+                  "items": {
+                    "habilidades": [
+                      "Ladinagem"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Prontidão",
+                  "items": {
+                    "habilidades": [
+                      "Prontidão"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Furtividade",
+                  "items": {
+                    "habilidades": [
+                      "Furtividade"
+                    ]
+                  }
+                },
+                {
+                  "label": "Lábia",
+                  "items": {
+                    "habilidades": [
+                      "Lábia"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ladinagem",
+                  "items": {
+                    "habilidades": [
+                      "Ladinagem"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Prontidão",
+                  "items": {
+                    "habilidades": [
+                      "Prontidão"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Costa da Serpente",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Combate",
+                  "items": {
+                    "habilidades": [
+                      "Combate"
+                    ]
+                  }
+                },
+                {
+                  "label": "Exploração",
+                  "items": {
+                    "habilidades": [
+                      "Exploração"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Navegação",
+                  "items": {
+                    "habilidades": [
+                      "Navegação"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Combate",
+                  "items": {
+                    "habilidades": [
+                      "Combate"
+                    ]
+                  }
+                },
+                {
+                  "label": "Exploração",
+                  "items": {
+                    "habilidades": [
+                      "Exploração"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Navegação",
+                  "items": {
+                    "habilidades": [
+                      "Navegação"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Combate",
+                  "items": {
+                    "habilidades": [
+                      "Combate"
+                    ]
+                  }
+                },
+                {
+                  "label": "Exploração",
+                  "items": {
+                    "habilidades": [
+                      "Exploração"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Navegação",
+                  "items": {
+                    "habilidades": [
+                      "Navegação"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Planícies Amarelas",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Montaria",
+                  "items": {
+                    "habilidades": [
+                      "Montaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Sobrevivência",
+                  "items": {
+                    "habilidades": [
+                      "Sobrevivência"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Montaria",
+                  "items": {
+                    "habilidades": [
+                      "Montaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Sobrevivência",
+                  "items": {
+                    "habilidades": [
+                      "Sobrevivência"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Montaria",
+                  "items": {
+                    "habilidades": [
+                      "Montaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Sobrevivência",
+                  "items": {
+                    "habilidades": [
+                      "Sobrevivência"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Reino de Rhuran",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Diplomacia",
+                  "items": {
+                    "habilidades": [
+                      "Diplomacia"
+                    ]
+                  }
+                },
+                {
+                  "label": "Lei",
+                  "items": {
+                    "habilidades": [
+                      "Lei"
+                    ]
+                  }
+                },
+                {
+                  "label": "Liderança",
+                  "items": {
+                    "habilidades": [
+                      "Liderança"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Negociação",
+                  "items": {
+                    "habilidades": [
+                      "Negociação"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Diplomacia",
+                  "items": {
+                    "habilidades": [
+                      "Diplomacia"
+                    ]
+                  }
+                },
+                {
+                  "label": "Lei",
+                  "items": {
+                    "habilidades": [
+                      "Lei"
+                    ]
+                  }
+                },
+                {
+                  "label": "Liderança",
+                  "items": {
+                    "habilidades": [
+                      "Liderança"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Negociação",
+                  "items": {
+                    "habilidades": [
+                      "Negociação"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Diplomacia",
+                  "items": {
+                    "habilidades": [
+                      "Diplomacia"
+                    ]
+                  }
+                },
+                {
+                  "label": "Lei",
+                  "items": {
+                    "habilidades": [
+                      "Lei"
+                    ]
+                  }
+                },
+                {
+                  "label": "Liderança",
+                  "items": {
+                    "habilidades": [
+                      "Liderança"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Negociação",
+                  "items": {
+                    "habilidades": [
+                      "Negociação"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Terras de Nimir",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Cura",
+                  "items": {
+                    "habilidades": [
+                      "Cura"
+                    ]
+                  }
+                },
+                {
+                  "label": "Liderança",
+                  "items": {
+                    "habilidades": [
+                      "Liderança"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ofício",
+                  "items": {
+                    "habilidades": [
+                      "Ofício"
+                    ]
+                  }
+                },
+                {
+                  "label": "Religião",
+                  "items": {
+                    "habilidades": [
+                      "Religião"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Cura",
+                  "items": {
+                    "habilidades": [
+                      "Cura"
+                    ]
+                  }
+                },
+                {
+                  "label": "Liderança",
+                  "items": {
+                    "habilidades": [
+                      "Liderança"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ofício",
+                  "items": {
+                    "habilidades": [
+                      "Ofício"
+                    ]
+                  }
+                },
+                {
+                  "label": "Religião",
+                  "items": {
+                    "habilidades": [
+                      "Religião"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Cura",
+                  "items": {
+                    "habilidades": [
+                      "Cura"
+                    ]
+                  }
+                },
+                {
+                  "label": "Liderança",
+                  "items": {
+                    "habilidades": [
+                      "Liderança"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ofício",
+                  "items": {
+                    "habilidades": [
+                      "Ofício"
+                    ]
+                  }
+                },
+                {
+                  "label": "Religião",
+                  "items": {
+                    "habilidades": [
+                      "Religião"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Estepes de Kulgur",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Arremesso",
+                  "items": {
+                    "habilidades": [
+                      "Arremesso"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Montaria",
+                  "items": {
+                    "habilidades": [
+                      "Montaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Pontaria",
+                  "items": {
+                    "habilidades": [
+                      "Pontaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Rastreio",
+                  "items": {
+                    "habilidades": [
+                      "Rastreio"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Arremesso",
+                  "items": {
+                    "habilidades": [
+                      "Arremesso"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Montaria",
+                  "items": {
+                    "habilidades": [
+                      "Montaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Pontaria",
+                  "items": {
+                    "habilidades": [
+                      "Pontaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Rastreio",
+                  "items": {
+                    "habilidades": [
+                      "Rastreio"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Arremesso",
+                  "items": {
+                    "habilidades": [
+                      "Arremesso"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Montaria",
+                  "items": {
+                    "habilidades": [
+                      "Montaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Pontaria",
+                  "items": {
+                    "habilidades": [
+                      "Pontaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Rastreio",
+                  "items": {
+                    "habilidades": [
+                      "Rastreio"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Cidadela de Tashar",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Manha",
+                  "items": {
+                    "habilidades": [
+                      "Manha"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ocultismo",
+                  "items": {
+                    "habilidades": [
+                      "Ocultismo"
+                    ]
+                  }
+                },
+                {
+                  "label": "Persuasão",
+                  "items": {
+                    "habilidades": [
+                      "Persuasão"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Manha",
+                  "items": {
+                    "habilidades": [
+                      "Manha"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ocultismo",
+                  "items": {
+                    "habilidades": [
+                      "Ocultismo"
+                    ]
+                  }
+                },
+                {
+                  "label": "Persuasão",
+                  "items": {
+                    "habilidades": [
+                      "Persuasão"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Manha",
+                  "items": {
+                    "habilidades": [
+                      "Manha"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ocultismo",
+                  "items": {
+                    "habilidades": [
+                      "Ocultismo"
+                    ]
+                  }
+                },
+                {
+                  "label": "Persuasão",
+                  "items": {
+                    "habilidades": [
+                      "Persuasão"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Cidadela de Galaris",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Erudição",
+                  "items": {
+                    "habilidades": [
+                      "Erudição"
+                    ]
+                  }
+                },
+                {
+                  "label": "Idioma",
+                  "items": {
+                    "habilidades": [
+                      "Idioma"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Negociação",
+                  "items": {
+                    "habilidades": [
+                      "Negociação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ofício",
+                  "items": {
+                    "habilidades": [
+                      "Ofício"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Erudição",
+                  "items": {
+                    "habilidades": [
+                      "Erudição"
+                    ]
+                  }
+                },
+                {
+                  "label": "Idioma",
+                  "items": {
+                    "habilidades": [
+                      "Idioma"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Negociação",
+                  "items": {
+                    "habilidades": [
+                      "Negociação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ofício",
+                  "items": {
+                    "habilidades": [
+                      "Ofício"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Erudição",
+                  "items": {
+                    "habilidades": [
+                      "Erudição"
+                    ]
+                  }
+                },
+                {
+                  "label": "Idioma",
+                  "items": {
+                    "habilidades": [
+                      "Idioma"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Negociação",
+                  "items": {
+                    "habilidades": [
+                      "Negociação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ofício",
+                  "items": {
+                    "habilidades": [
+                      "Ofício"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Cidadela de Nuvar",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Ataque Duplo",
+                  "items": {
+                    "habilidades": [
+                      "Ataque Duplo"
+                    ]
+                  }
+                },
+                {
+                  "label": "Combate",
+                  "items": {
+                    "habilidades": [
+                      "Combate"
+                    ]
+                  }
+                },
+                {
+                  "label": "Intimidação",
+                  "items": {
+                    "habilidades": [
+                      "Intimidação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Religião",
+                  "items": {
+                    "habilidades": [
+                      "Religião"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Ataque Duplo",
+                  "items": {
+                    "habilidades": [
+                      "Ataque Duplo"
+                    ]
+                  }
+                },
+                {
+                  "label": "Combate",
+                  "items": {
+                    "habilidades": [
+                      "Combate"
+                    ]
+                  }
+                },
+                {
+                  "label": "Intimidação",
+                  "items": {
+                    "habilidades": [
+                      "Intimidação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Religião",
+                  "items": {
+                    "habilidades": [
+                      "Religião"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Ataque Duplo",
+                  "items": {
+                    "habilidades": [
+                      "Ataque Duplo"
+                    ]
+                  }
+                },
+                {
+                  "label": "Combate",
+                  "items": {
+                    "habilidades": [
+                      "Combate"
+                    ]
+                  }
+                },
+                {
+                  "label": "Intimidação",
+                  "items": {
+                    "habilidades": [
+                      "Intimidação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Religião",
+                  "items": {
+                    "habilidades": [
+                      "Religião"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Colinas de Fergen",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Arremesso",
+                  "items": {
+                    "habilidades": [
+                      "Arremesso"
+                    ]
+                  }
+                },
+                {
+                  "label": "Furtividade",
+                  "items": {
+                    "habilidades": [
+                      "Furtividade"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ladinagem",
+                  "items": {
+                    "habilidades": [
+                      "Ladinagem"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Pontaria",
+                  "items": {
+                    "habilidades": [
+                      "Pontaria"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Arremesso",
+                  "items": {
+                    "habilidades": [
+                      "Arremesso"
+                    ]
+                  }
+                },
+                {
+                  "label": "Furtividade",
+                  "items": {
+                    "habilidades": [
+                      "Furtividade"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ladinagem",
+                  "items": {
+                    "habilidades": [
+                      "Ladinagem"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Pontaria",
+                  "items": {
+                    "habilidades": [
+                      "Pontaria"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Arremesso",
+                  "items": {
+                    "habilidades": [
+                      "Arremesso"
+                    ]
+                  }
+                },
+                {
+                  "label": "Furtividade",
+                  "items": {
+                    "habilidades": [
+                      "Furtividade"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ladinagem",
+                  "items": {
+                    "habilidades": [
+                      "Ladinagem"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Pontaria",
+                  "items": {
+                    "habilidades": [
+                      "Pontaria"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Cidadela de Udhum",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ocultismo",
+                  "items": {
+                    "habilidades": [
+                      "Ocultismo"
+                    ]
+                  }
+                },
+                {
+                  "label": "Persuasão",
+                  "items": {
+                    "habilidades": [
+                      "Persuasão"
+                    ]
+                  }
+                },
+                {
+                  "label": "Religião",
+                  "items": {
+                    "habilidades": [
+                      "Religião"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ocultismo",
+                  "items": {
+                    "habilidades": [
+                      "Ocultismo"
+                    ]
+                  }
+                },
+                {
+                  "label": "Persuasão",
+                  "items": {
+                    "habilidades": [
+                      "Persuasão"
+                    ]
+                  }
+                },
+                {
+                  "label": "Religião",
+                  "items": {
+                    "habilidades": [
+                      "Religião"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Ocultismo",
+                  "items": {
+                    "habilidades": [
+                      "Ocultismo"
+                    ]
+                  }
+                },
+                {
+                  "label": "Persuasão",
+                  "items": {
+                    "habilidades": [
+                      "Persuasão"
+                    ]
+                  }
+                },
+                {
+                  "label": "Religião",
+                  "items": {
+                    "habilidades": [
+                      "Religião"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Terras de Voskur",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Arremesso",
+                  "items": {
+                    "habilidades": [
+                      "Arremesso"
+                    ]
+                  }
+                },
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Exploração",
+                  "items": {
+                    "habilidades": [
+                      "Exploração"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Resistência",
+                  "items": {
+                    "habilidades": [
+                      "Resistência"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Arremesso",
+                  "items": {
+                    "habilidades": [
+                      "Arremesso"
+                    ]
+                  }
+                },
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Exploração",
+                  "items": {
+                    "habilidades": [
+                      "Exploração"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Resistência",
+                  "items": {
+                    "habilidades": [
+                      "Resistência"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Arremesso",
+                  "items": {
+                    "habilidades": [
+                      "Arremesso"
+                    ]
+                  }
+                },
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Exploração",
+                  "items": {
+                    "habilidades": [
+                      "Exploração"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Resistência",
+                  "items": {
+                    "habilidades": [
+                      "Resistência"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Norte Gélido",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Navegação",
+                  "items": {
+                    "habilidades": [
+                      "Navegação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Resistência",
+                  "items": {
+                    "habilidades": [
+                      "Resistência"
+                    ]
+                  }
+                },
+                {
+                  "label": "Sobrevivência",
+                  "items": {
+                    "habilidades": [
+                      "Sobrevivência"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Navegação",
+                  "items": {
+                    "habilidades": [
+                      "Navegação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Resistência",
+                  "items": {
+                    "habilidades": [
+                      "Resistência"
+                    ]
+                  }
+                },
+                {
+                  "label": "Sobrevivência",
+                  "items": {
+                    "habilidades": [
+                      "Sobrevivência"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Caça",
+                  "items": {
+                    "habilidades": [
+                      "Caça"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Navegação",
+                  "items": {
+                    "habilidades": [
+                      "Navegação"
+                    ]
+                  }
+                },
+                {
+                  "label": "Resistência",
+                  "items": {
+                    "habilidades": [
+                      "Resistência"
+                    ]
+                  }
+                },
+                {
+                  "label": "Sobrevivência",
+                  "items": {
+                    "habilidades": [
+                      "Sobrevivência"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "equals": "Sul Escaldante",
+          "add": {},
+          "choices": [
+            {
+              "field": "origem_hab_1",
+              "label": "Habilidade 1",
+              "options": [
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Persuasão",
+                  "items": {
+                    "habilidades": [
+                      "Persuasão"
+                    ]
+                  }
+                },
+                {
+                  "label": "Pontaria",
+                  "items": {
+                    "habilidades": [
+                      "Pontaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Religião",
+                  "items": {
+                    "habilidades": [
+                      "Religião"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_2",
+              "label": "Habilidade 2",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Persuasão",
+                  "items": {
+                    "habilidades": [
+                      "Persuasão"
+                    ]
+                  }
+                },
+                {
+                  "label": "Pontaria",
+                  "items": {
+                    "habilidades": [
+                      "Pontaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Religião",
+                  "items": {
+                    "habilidades": [
+                      "Religião"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "field": "origem_hab_3",
+              "label": "Habilidade 3",
+              "options": [
+                {
+                  "label": "Nenhuma"
+                },
+                {
+                  "label": "Feitiçaria",
+                  "items": {
+                    "habilidades": [
+                      "Feitiçaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Luta",
+                  "items": {
+                    "habilidades": [
+                      "Luta"
+                    ]
+                  }
+                },
+                {
+                  "label": "Persuasão",
+                  "items": {
+                    "habilidades": [
+                      "Persuasão"
+                    ]
+                  }
+                },
+                {
+                  "label": "Pontaria",
+                  "items": {
+                    "habilidades": [
+                      "Pontaria"
+                    ]
+                  }
+                },
+                {
+                  "label": "Religião",
+                  "items": {
+                    "habilidades": [
+                      "Religião"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "collection_points",
+      "id": "habilidades",
+      "label": "Habilidades extras",
+      "collection": "habilidades",
+      "fields": [],
+      "points": 0
+    },
+    {
+      "type": "select_ranges",
+      "id": "sem_repetir_ocupacao",
+      "label": "Origem não repete Ocupação",
+      "field": "ocupacao",
+      "fields": [],
+      "cases": [
+        {
+          "equals": [
+            "Bandido(a) de Cidadelas"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Ladinagem",
+              "Luta"
+            ],
+            "origem_hab_2": [
+              "Ladinagem",
+              "Luta"
+            ],
+            "origem_hab_3": [
+              "Ladinagem",
+              "Luta"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Arqueiro(a) de Muralhas"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Pontaria",
+              "Prontidão"
+            ],
+            "origem_hab_2": [
+              "Pontaria",
+              "Prontidão"
+            ],
+            "origem_hab_3": [
+              "Pontaria",
+              "Prontidão"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Salteador(a) de Estradas"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Furtividade",
+              "Pontaria"
+            ],
+            "origem_hab_2": [
+              "Furtividade",
+              "Pontaria"
+            ],
+            "origem_hab_3": [
+              "Furtividade",
+              "Pontaria"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Sentinela de Portões"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Combate",
+              "Observação"
+            ],
+            "origem_hab_2": [
+              "Combate",
+              "Observação"
+            ],
+            "origem_hab_3": [
+              "Combate",
+              "Observação"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Guardião(ã) de Vilarejos"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Arremesso",
+              "Intimidação"
+            ],
+            "origem_hab_2": [
+              "Arremesso",
+              "Intimidação"
+            ],
+            "origem_hab_3": [
+              "Arremesso",
+              "Intimidação"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Curandeiro(a) de Aldeias"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Cura",
+              "Herbalismo"
+            ],
+            "origem_hab_2": [
+              "Cura",
+              "Herbalismo"
+            ],
+            "origem_hab_3": [
+              "Cura",
+              "Herbalismo"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Saqueador(a) de Tumbas"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Exploração",
+              "Luta"
+            ],
+            "origem_hab_2": [
+              "Exploração",
+              "Luta"
+            ],
+            "origem_hab_3": [
+              "Exploração",
+              "Luta"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Caçador(a) de Bosques"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Caça",
+              "Pontaria"
+            ],
+            "origem_hab_2": [
+              "Caça",
+              "Pontaria"
+            ],
+            "origem_hab_3": [
+              "Caça",
+              "Pontaria"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Sacerdote(isa) de Divindades"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Feitiçaria",
+              "Religião"
+            ],
+            "origem_hab_2": [
+              "Feitiçaria",
+              "Religião"
+            ],
+            "origem_hab_3": [
+              "Feitiçaria",
+              "Religião"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Mercenário(a) de Escaramuças"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Ataque Duplo",
+              "Combate"
+            ],
+            "origem_hab_2": [
+              "Ataque Duplo",
+              "Combate"
+            ],
+            "origem_hab_3": [
+              "Ataque Duplo",
+              "Combate"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Lenhador(a) de Florestas"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Luta",
+              "Ofício"
+            ],
+            "origem_hab_2": [
+              "Luta",
+              "Ofício"
+            ],
+            "origem_hab_3": [
+              "Luta",
+              "Ofício"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Andarilho(a) de Ermos"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Luta",
+              "Rastreio"
+            ],
+            "origem_hab_2": [
+              "Luta",
+              "Rastreio"
+            ],
+            "origem_hab_3": [
+              "Luta",
+              "Rastreio"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Adepto(a) de Cultos"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Feitiçaria",
+              "Ocultismo"
+            ],
+            "origem_hab_2": [
+              "Feitiçaria",
+              "Ocultismo"
+            ],
+            "origem_hab_3": [
+              "Feitiçaria",
+              "Ocultismo"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Peregrino(a) de Templos"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Religião",
+              "Sobrevivência"
+            ],
+            "origem_hab_2": [
+              "Religião",
+              "Sobrevivência"
+            ],
+            "origem_hab_3": [
+              "Religião",
+              "Sobrevivência"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Vidente de Profecias"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Feitiçaria",
+              "Tradição"
+            ],
+            "origem_hab_2": [
+              "Feitiçaria",
+              "Tradição"
+            ],
+            "origem_hab_3": [
+              "Feitiçaria",
+              "Tradição"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Soldado(a) de Batalhas"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Arremesso",
+              "Combate"
+            ],
+            "origem_hab_2": [
+              "Arremesso",
+              "Combate"
+            ],
+            "origem_hab_3": [
+              "Arremesso",
+              "Combate"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Cavaleiro(a) de Ordens"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Combate",
+              "Montaria"
+            ],
+            "origem_hab_2": [
+              "Combate",
+              "Montaria"
+            ],
+            "origem_hab_3": [
+              "Combate",
+              "Montaria"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Conjurador(a) de Feitiços"
+          ],
+          "exclude": {
+            "origem_hab_1": [
+              "Erudição",
+              "Feitiçaria"
+            ],
+            "origem_hab_2": [
+              "Erudição",
+              "Feitiçaria"
+            ],
+            "origem_hab_3": [
+              "Erudição",
+              "Feitiçaria"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "select_ranges",
+      "id": "atributos_iniciais",
+      "label": "Atributos iniciais",
+      "field": "origem",
+      "fields": [],
+      "cases": [],
+      "default": {
+        "ranges": {
+          "forca": {
+            "min": 9,
+            "max": 18
+          },
+          "agilidade": {
+            "min": 9,
+            "max": 18
+          },
+          "saude": {
+            "min": 9,
+            "max": 18
+          },
+          "inteligencia": {
+            "min": 9,
+            "max": 18
+          },
+          "sabedoria": {
+            "min": 9,
+            "max": 18
+          },
+          "personalidade": {
+            "min": 9,
+            "max": 18
+          }
+        }
+      }
+    },
+    {
+      "type": "select_ranges",
+      "id": "origem_hab_2",
+      "label": "2ª habilidade de origem",
+      "field": "origem_hab_2",
+      "fields": [],
+      "cases": [
+        {
+          "equals": [
+            "Nenhuma"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 9,
+              "max": 12
+            }
+          }
+        },
+        {
+          "equals": [
+            "Arremesso"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Arremesso"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Ataque Duplo"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Ataque Duplo"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Caça"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Caça"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Combate"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Combate"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Conhecimento"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Conhecimento"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Construção"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Construção"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Cura"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Cura"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Diplomacia"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Diplomacia"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Erudição"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Erudição"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Escalada"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Escalada"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Exploração"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Exploração"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Feitiçaria"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Feitiçaria"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Furtividade"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Furtividade"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Herbalismo"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Herbalismo"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Idioma"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Idioma"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Intimidação"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Intimidação"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Lábia"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Lábia"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Ladinagem"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Ladinagem"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Lei"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Lei"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Liderança"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Liderança"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Luta"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Luta"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Manha"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Manha"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Montaria"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Montaria"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Navegação"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Navegação"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Negociação"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Negociação"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Observação"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Observação"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Ocultismo"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Ocultismo"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Ofício"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Ofício"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Persuasão"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Persuasão"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Pontaria"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Pontaria"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Prontidão"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Prontidão"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Rastreio"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Rastreio"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Religião"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Religião"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Resistência"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Resistência"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Sobrevivência"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Sobrevivência"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Tradição"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 13,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Tradição"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "select_ranges",
+      "id": "origem_hab_3",
+      "label": "3ª habilidade de origem",
+      "field": "origem_hab_3",
+      "fields": [],
+      "cases": [
+        {
+          "equals": [
+            "Nenhuma"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 9,
+              "max": 15
+            }
+          }
+        },
+        {
+          "equals": [
+            "Arremesso"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Arremesso"
+            ],
+            "origem_hab_2": [
+              "Arremesso"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Ataque Duplo"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Ataque Duplo"
+            ],
+            "origem_hab_2": [
+              "Ataque Duplo"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Caça"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Caça"
+            ],
+            "origem_hab_2": [
+              "Caça"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Combate"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Combate"
+            ],
+            "origem_hab_2": [
+              "Combate"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Conhecimento"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Conhecimento"
+            ],
+            "origem_hab_2": [
+              "Conhecimento"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Construção"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Construção"
+            ],
+            "origem_hab_2": [
+              "Construção"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Cura"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Cura"
+            ],
+            "origem_hab_2": [
+              "Cura"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Diplomacia"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Diplomacia"
+            ],
+            "origem_hab_2": [
+              "Diplomacia"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Erudição"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Erudição"
+            ],
+            "origem_hab_2": [
+              "Erudição"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Escalada"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Escalada"
+            ],
+            "origem_hab_2": [
+              "Escalada"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Exploração"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Exploração"
+            ],
+            "origem_hab_2": [
+              "Exploração"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Feitiçaria"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Feitiçaria"
+            ],
+            "origem_hab_2": [
+              "Feitiçaria"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Furtividade"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Furtividade"
+            ],
+            "origem_hab_2": [
+              "Furtividade"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Herbalismo"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Herbalismo"
+            ],
+            "origem_hab_2": [
+              "Herbalismo"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Idioma"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Idioma"
+            ],
+            "origem_hab_2": [
+              "Idioma"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Intimidação"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Intimidação"
+            ],
+            "origem_hab_2": [
+              "Intimidação"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Lábia"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Lábia"
+            ],
+            "origem_hab_2": [
+              "Lábia"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Ladinagem"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Ladinagem"
+            ],
+            "origem_hab_2": [
+              "Ladinagem"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Lei"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Lei"
+            ],
+            "origem_hab_2": [
+              "Lei"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Liderança"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Liderança"
+            ],
+            "origem_hab_2": [
+              "Liderança"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Luta"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Luta"
+            ],
+            "origem_hab_2": [
+              "Luta"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Manha"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Manha"
+            ],
+            "origem_hab_2": [
+              "Manha"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Montaria"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Montaria"
+            ],
+            "origem_hab_2": [
+              "Montaria"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Navegação"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Navegação"
+            ],
+            "origem_hab_2": [
+              "Navegação"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Negociação"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Negociação"
+            ],
+            "origem_hab_2": [
+              "Negociação"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Observação"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Observação"
+            ],
+            "origem_hab_2": [
+              "Observação"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Ocultismo"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Ocultismo"
+            ],
+            "origem_hab_2": [
+              "Ocultismo"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Ofício"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Ofício"
+            ],
+            "origem_hab_2": [
+              "Ofício"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Persuasão"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Persuasão"
+            ],
+            "origem_hab_2": [
+              "Persuasão"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Pontaria"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Pontaria"
+            ],
+            "origem_hab_2": [
+              "Pontaria"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Prontidão"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Prontidão"
+            ],
+            "origem_hab_2": [
+              "Prontidão"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Rastreio"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Rastreio"
+            ],
+            "origem_hab_2": [
+              "Rastreio"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Religião"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Religião"
+            ],
+            "origem_hab_2": [
+              "Religião"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Resistência"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Resistência"
+            ],
+            "origem_hab_2": [
+              "Resistência"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Sobrevivência"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Sobrevivência"
+            ],
+            "origem_hab_2": [
+              "Sobrevivência"
+            ]
+          }
+        },
+        {
+          "equals": [
+            "Tradição"
+          ],
+          "ranges": {
+            "sabedoria": {
+              "min": 16,
+              "max": 18
+            }
+          },
+          "exclude": {
+            "origem_hab_1": [
+              "Tradição"
+            ],
+            "origem_hab_2": [
+              "Tradição"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "system_key": "shadowlords"
+}

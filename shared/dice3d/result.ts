@@ -1,3 +1,5 @@
+import type { MmRollResult } from "../rules/mm-types.ts";
+
 /**
  * What the tray shows once the dice rest: the parcels of the sum, the total and the verdict.
  * Pure, so the same builders serve the web panels, the local mobile roller and the Node tests.
@@ -60,8 +62,61 @@ export function sotdlResult(input: SotdlResultInput): TrayResult {
   });
 }
 
+/** d20 (ou 10 na rotina), +10 heroico quando vale, bônus, circunstância e penalidade de dano. */
+export function mmResult(result: MmRollResult): TrayResult {
+  const routine = result.kind !== "resistance" && result.routine;
+  const circumstance = result.kind === "resistance" ? 0 : result.circumstance;
+  const penalty = result.kind === "resistance" ? result.penalty : 0;
+  // A resposta traz a face sorteada; o que sobra da soma é o +10 da rerrolagem heroica.
+  const hero = result.total - result.d20 - result.bonus - circumstance + penalty;
+  const parts: TrayPart[] = [{ label: routine ? "Rotina" : "d20", value: result.d20 }];
+  if (hero) parts.push({ label: "Ponto heroico", value: hero });
+  if (result.bonus) parts.push({ label: "Bônus", value: result.bonus });
+  if (circumstance) parts.push({ label: "Circunstância", value: circumstance });
+  if (penalty) parts.push({ label: "Penalidade de dano", value: -penalty });
+  const success = result.kind === "attack" ? result.hit : result.success;
+  const critical = result.kind === "attack" ? result.critical : success && result.natural_20;
+  return build(parts, result.total, {
+    against: result.kind === "attack" ? { label: "Defesa", value: result.defense } : { label: "CD", value: result.dc },
+    verdict: result.verdict,
+    tone: critical ? "critical" : success ? "success" : "failure",
+    note: result.kind === "attack" && result.resistance_dc !== null ? `Salvamento do alvo: CD ${result.resistance_dc}` : undefined,
+  });
+}
+
 export function sotdlFateResult(die: number, outcome: "dying" | "stable" | "recovers", verdict: string): TrayResult {
   return build([{ label: "d6", value: die }], die, { verdict, tone: outcome === "recovers" ? "success" : outcome === "dying" ? "failure" : "warning" });
+}
+
+export type ShadowlordsResultInput = {
+  dice: readonly number[]; modifier: number; skillBonus: number; situational: number;
+  /** PV paid after a failed test, one for each +1. */
+  hitPoints?: number;
+  /** Total of the roll before any PV, as the API returns it. */
+  total: number;
+  target: number; success: boolean; verdict: string;
+};
+
+/**
+ * 3d6 + modifier + skill + situation, plus the PV paid. The returned `total` is the final one,
+ * `input.total + hitPoints`; pass the success and verdict that hold after the payment.
+ */
+export function shadowlordsResult(input: ShadowlordsResultInput): TrayResult {
+  const paid = input.hitPoints ?? 0;
+  const parts: TrayPart[] = [
+    { label: `${input.dice.length}d6`, value: input.dice.reduce((sum, value) => sum + value, 0) },
+    ...[
+      { label: "Modificador", value: input.modifier },
+      { label: "Habilidade", value: input.skillBonus },
+      { label: "Situação", value: input.situational },
+      { label: "PV gastos", value: paid },
+    ].filter((part) => part.value),
+  ];
+  return build(parts, input.total + paid, {
+    against: { label: "Dificuldade", value: input.target },
+    verdict: input.verdict,
+    tone: input.success ? "success" : "failure",
+  });
 }
 
 export type PoolResultInput = {

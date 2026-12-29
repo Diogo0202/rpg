@@ -25,12 +25,13 @@ Exemplo completo: Shadow of the Demon Lord (`shadow-demon-lord`), em `docs/CHECK
 | `shared/rules/<sis>-creation-data.ts` | Nomes, números, `GrantCase[]`, `<SIS>_STEP_HELP` (web e mobile importam o mesmo arquivo) |
 | `shared/rules/system-starters.ts` | Id na união, `makeStarter`, limites, `creation_rules`, `SYSTEM_STARTERS`, `starterMetadata` (+ tipo de `identities`) |
 | `shared/rules/step-help.ts` | Entrada em `STEP_HELP_BY_SYSTEM` (nunca outro `system_key === "x"` no wizard) |
+| `shared/rules/creation-rolls.ts` | Se o sistema rola dados na criação: entrada em `CREATION_ROLLS_BY_SYSTEM` (botões "Rolar") |
 | `scripts/package-mobile-source.mjs` | Novo arquivo de dados na lista |
 | `frontend/components/sheet-creation-wizard-fixture.tsx` | Id no filtro de `/dev/sheet-wizard` |
 | `backend/app/domain/system_rolls.py` + `adapters/inbound/http/system_rolls.py` | Request `extra="forbid"`, `roll_<sis>`, rota |
 | `frontend/components/system-roll-panel.tsx` | Detecte por `values.sistema === "<rótulo>"` antes da heurística por campos |
 | `mobile/src/lib/dice.ts` + `components/nexus/DicePanel.tsx` | Função local + aba |
-| `frontend/lib/dice3d/styles.ts` + mapeador `<sis>.ts` (espelhar em `mobile/src/lib/dice3d/`) | Estilo dos dados 3D e resposta → `DieRequest[]`; ligar no painel e em `DiceTray3D.trayRequests` |
+| `shared/dice3d/styles.ts` + mapeador `shared/dice3d/<sis>.ts` (web e mobile importam, sem espelho) | Estilo dos dados 3D e resposta → `DieRequest[]`; ligar no painel e em `DiceTray3D.trayRequests` |
 | `map-kits.ts`, `saved-maps-panel.tsx`, `map-editor.tsx` | Kit e opção do dropdown |
 | `mobile/src/routes/fichas.nova.tsx` | Descrição da página |
 | `docs/<SIS>_CRIACAO_GUIADA.md`, `README.md`, `STATUS_FUNCIONALIDADES.md` | Fonte, tabelas, limites, versão do modelo |

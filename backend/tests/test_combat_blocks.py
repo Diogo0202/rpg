@@ -58,6 +58,18 @@ def test_block_validation_refuses_removing_book_check_and_out_of_range_values() 
         CombatBlock(**{**data, "extra": 1})
 
 
+def test_shadowlords_blocks_follow_the_bestiary_ranges() -> None:
+    for seed in range(40):
+        blocks = [build_combat_block("shadowlords", tier, seed) for tier in COMBAT_TIERS]
+        for block in blocks:
+            assert block.system_label == "Shadowlords" and block.defense_label == "Defesa"
+            assert block.health_label == "Pontos de Vida" and block.initiative == 0 and "Prontidão" in block.initiative_rule
+            assert 11 <= block.defense <= 16 and 6 <= block.health <= 78
+            assert f"+{block.stats['modificador_ataque']}" in block.attack
+        assert [block.damage.split()[0] for block in blocks] == ["1d6", "2d6", "2d6", "3d6"]
+        assert [block.stats["ataques"] for block in blocks] == [1, 1, 2, 2]
+
+
 def test_generator_attaches_block_without_changing_seeded_content() -> None:
     plain = generate_content("enemy", seed=99)
     with_block = generate_content("enemy", seed=99, combat_system="one_ring", difficulty="perigoso")

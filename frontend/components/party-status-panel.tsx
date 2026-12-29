@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { adjustExperience, spendMetaCurrency } from "../lib/sheet-adjustments";
+import { StateFxList } from "./state-fx";
+import { statesOf } from "../../shared/state-fx/match";
 import type { MetaCurrency, SheetTemplate } from "../../shared/rules/sheet-template";
 import { campaignFilter, useTableChannel } from "../lib/realtime/hooks";
 import { browserDb } from "../lib/data/browser";
@@ -61,6 +63,13 @@ function willpower(values: Record<string, unknown>): NumericField {
   if (superficial.invalid || aggravated.invalid) return { value: null, invalid: true };
   if (superficial.value === null || aggravated.value === null) return { value: null, invalid: false };
   return { value: Math.max(0, control.value + resolve.value - superficial.value - aggravated.value), invalid: false };
+}
+
+/** Estados só do que o cartão mostra: campos fora dele não podem aparecer por tabela. */
+function shownStates(sheet: Sheet, schema: SheetTemplate | undefined, isV5: boolean) {
+  const { experienceField, currencies } = resourcesOf(schema);
+  const shown = [...(isV5 ? ["fome", "humanidade", "manchas"] : []), experienceField, ...currencies.map((currency) => currency.field)];
+  return statesOf(schema?.system_key, Object.fromEntries(shown.flatMap((field) => field && field in sheet.values ? [[field, sheet.values[field]]] : [])));
 }
 
 function dateLabel(value: string): string {
@@ -293,6 +302,7 @@ export function PartyStatusPanel({ campaignId }: { campaignId: string }) {
                     <h3>{sheet.name || "Personagem sem nome"}</h3></label>
                   <span className={styles.version}>v{sheet.version}</span>
                 </div>
+                <StateFxList states={shownStates(sheet, templates[sheet.template_id], isV5)} label={`Estados de ${sheet.name || "personagem"}`} />
                 <dl className={styles.metrics}>
                   {isV5 && <>
                     <div className={`${styles.metric} ${hunger.value !== null && hunger.value >= 4 ? styles.hungerHigh : ""}`}>

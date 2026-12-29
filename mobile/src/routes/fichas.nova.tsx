@@ -6,6 +6,8 @@ import { SYSTEM_STARTERS, type SystemStarter } from "../../../shared/rules/syste
 import type { FieldValue, SheetField, SheetTemplate } from "../../../shared/rules/sheet-template.ts";
 import { creationGroups, creationStepLabel, identityFields, masterGrantedFieldIds, reconcileDependentValues, validateFields, characterNameField } from "../../../shared/rules/sheet-creation.ts";
 import { FieldInput } from "@/components/nexus/FieldInput";
+import { LinearBudget, linearBudgetProblems } from "@/components/nexus/mm/LinearBudget";
+import { creationRolls, cryptoRandom } from "../../../shared/rules/creation-rolls.ts";
 import { GrantPicker, GrantSummary, PowerPicker } from "@/components/nexus/CreationGrants";
 import { applyGrants, creationRuleViolations, grantChoiceFieldIds, grantedItems, grantedNumbers, grantProblems, grantRules, powerRules, ruleMessage, selectedCase, staleGrantChoices } from "../../../shared/rules/creation-grants.ts";
 import { Btn, LocalGate, PageHeader, Panel, Tag } from "@/components/nexus/ui";
@@ -23,9 +25,9 @@ export const Route = createFileRoute("/fichas/nova")({
   head: () => ({
     meta: [
       { title: "Nova ficha guiada â€” RPG-Atlas Mobile" },
-      { name: "description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord e DemÃ´nio: A Queda." },
+      { name: "description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, Shadowlords, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
       { property: "og:title", content: "Nova ficha guiada â€” RPG-Atlas Mobile" },
-      { property: "og:description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord e DemÃ´nio: A Queda." },
+      { property: "og:description", content: "Assistente guiado para criar fichas de Vampiro V5, CaÃ§ador, O Um Anel, Shadow of the Demon Lord, Shadowlords, DemÃ´nio: A Queda e Mutantes & Malfeitores." },
     ],
   }),
   component: NewSheet,
@@ -92,6 +94,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
   const [removed, setRemoved] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [distributionChoices, setDistributionChoices] = useState<Record<string, number>>({});
+  const [lastRoll, setLastRoll] = useState({ step: "", detail: "" });
   const nameField = characterNameField(template);
   const choiceFieldIds = useMemo(() => grantChoiceFieldIds(template), [template]);
   const idFields = identityFields(template).filter((field) => !choiceFieldIds.has(field.id));
@@ -115,9 +118,9 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
     .filter((rule) => rule.options.length > 1 && (distributionChoices[rule.id] ?? matchingDistribution(rule, values)) < 0)
     .flatMap((rule) => rule.fields));
 
-  const onChange = (id: string, v: FieldValue | undefined) => {
+  const onChangeMany = (patch: Record<string, FieldValue | undefined>) => {
     const next = { ...values };
-    if (v === undefined) delete next[id]; else next[id] = v;
+    for (const [id, v] of Object.entries(patch)) if (v === undefined) delete next[id]; else next[id] = v;
     const r = reconcileDependentValues(template, next);
     // Clan and predator packages land on the sheet at once; the picks they offer open in a picker.
     const granted = { ...r.values, ...applyGrants(template, values, r.values) };
@@ -126,11 +129,15 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
     setRemoved(r.removedIds.filter((rid) => values[rid] !== undefined && r.values[rid] === undefined));
     setValues(granted);
     // A paired field (ConvicÃ§Ã£o / Pedra de Toque) answers its partner's "fill both" error too.
-    setErrors((e) => { const n = { ...e }; delete n[id]; for (const f of template.fields) if (f.paired_with === id) delete n[f.id]; return n; });
+    setErrors((e) => { const n = { ...e }; for (const id in patch) delete n[id]; for (const f of template.fields) if (f.paired_with && f.paired_with in patch) delete n[f.id]; return n; });
     setProblems([]);
-    const opened = grantRules(template).find((rule) => rule.field === id && values[id] !== v && (selectedCase(rule, granted)?.choices?.length ?? 0) > 0);
+    const opened = grantRules(template).find((rule) => rule.field in patch && values[rule.field] !== patch[rule.field] && (selectedCase(rule, granted)?.choices?.length ?? 0) > 0);
     if (opened) setPicker(opened.id);
   };
+
+  const onChange = (id: string, v: FieldValue | undefined) => onChangeMany({ [id]: v });
+
+  const rolls = creationRolls(template.system_key, current.key);
 
   const focusProblems = () => requestAnimationFrame(() => document.getElementById("nova-regras")?.focus());
 
@@ -155,7 +162,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
       ...distributionProblems(template, values, ids, distributionChoices),
       ...grantProblems(template, values, ids, labels),
       ...creationRuleViolations(template, values)
-        .filter((rule) => rule.type !== "select_grants" && rule.type !== "power_picks" && rule.type !== "priority_points" && rule.type !== "collection_points" && rule.fields.some((fieldId) => ids.has(fieldId)))
+        .filter((rule) => rule.type !== "select_grants" && rule.type !== "power_picks" && rule.type !== "priority_points" && rule.type !== "collection_points" && rule.type !== "linear_limits" && rule.fields.some((fieldId) => ids.has(fieldId)))
         .map(ruleMessage),
     ];
   };
@@ -186,9 +193,12 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
     // The database refuses a sheet that breaks a creation rule; say why before it syncs.
     const violations = creationRuleViolations(template, prepared.values);
     const hunterProblems = hunterTemplateCreationProblems(template, prepared.values);
-    if (violations.length || hunterProblems.length) {
-      setProblems([...violations.map(ruleMessage), ...hunterProblems]);
-      const invalidStep = steps.findIndex((s) => s.fields.some((f) => violations.some((rule) => rule.fields.includes(f.id) || ("field" in rule && rule.field === f.id) || ("collection" in rule && rule.collection === f.id))));
+    // Budgets and power level limits are told check by check, and fixed with the summary in the review.
+    const stepRules = violations.filter((rule) => rule.type !== "linear_limits");
+    const linearProblems = linearBudgetProblems(template, prepared.values);
+    if (violations.length || linearProblems.length || hunterProblems.length) {
+      setProblems([...stepRules.map(ruleMessage), ...linearProblems, ...hunterProblems]);
+      const invalidStep = steps.findIndex((s) => s.fields.some((f) => stepRules.some((rule) => rule.fields.includes(f.id) || ("field" in rule && rule.field === f.id) || ("collection" in rule && rule.collection === f.id))));
       if (invalidStep >= 0) setStep(invalidStep);
       focusProblems(); toast.error("A ficha nÃ£o segue as regras de criaÃ§Ã£o."); return;
     }
@@ -225,6 +235,18 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
       </ol>
       <Panel title={`${starter.label} Â· ${current.label}`} actions={identityKinds.map((k) => <Tag key={k} tone="gold">{k}</Tag>)}>
         {stepHelp(template.system_key, current.key) && <p className="mb-3 text-sm text-ink-muted">{stepHelp(template.system_key, current.key)}</p>}
+        {rolls.length > 0 && (
+          <div className="mb-3">
+            <div className="flex flex-wrap gap-2">
+              {rolls.map((roll) => <Btn key={roll.id} variant="outline" className="tap" disabled={saving} onClick={() => {
+                const result = roll.roll(cryptoRandom);
+                onChangeMany(Object.fromEntries(Object.entries(result.values).filter(([id]) => template.fields.some((f) => f.id === id))));
+                setLastRoll({ step: current.key, detail: result.detail });
+              }}>{roll.label}</Btn>)}
+            </div>
+            <p className="mt-2 text-sm text-ink-muted" role="status" aria-live="polite">{lastRoll.step === current.key ? lastRoll.detail : ""}</p>
+          </div>
+        )}
         {removed.length > 0 && (
           <p className="parchment-inset mb-3 p-3 text-sm text-ink" role="status">Algumas escolhas dependentes foram limpas por incompatibilidade: {removed.join(", ")}. Revise.</p>
         )}
@@ -252,6 +274,7 @@ function Wizard({ starter, onCancel }: { starter: WizardStarter; onCancel: () =>
             {pools.map((pool) => <p key={pool.pool.id}>{pool.pool.label}: {pool.groups.map((group) => `${group.label} ${group.spent}/${group.free}`).join("; ")}</p>)}
           </div> : null;
         })}
+        <LinearBudget template={template} values={values} fieldIds={current.key === "review" ? undefined : currentIds} />
         {current.key === "review" ? <Review starter={starter} values={values} formulas={formulas} /> : (
           <div className="grid gap-3 sm:grid-cols-2">
             {current.fields.map((f) => {

@@ -4,6 +4,8 @@ import type { FieldValue, SheetTemplate, StoredTemplate } from "../../shared/rul
 import { stepHelp } from "../../shared/rules/step-help";
 import { AiSheetRequest } from "./ai-assistance-panel";
 import { PortraitPicker } from "./portrait-picker";
+import { LinearBudget } from "./sheet-wizard/linear-budget";
+import { CreationRollButtons } from "./sheet-wizard/creation-roll-buttons";
 import { useSheetWizard, type SheetWizardState } from "./sheet-wizard/use-sheet-wizard";
 import { WizardField } from "./sheet-wizard/wizard-field";
 import { DistributionRules, GrantDialog, GrantSummaries, PriorityBoard, ReviewStep, WizardPreview } from "./sheet-wizard/wizard-parts";
@@ -79,12 +81,15 @@ export function SheetCreationWizard(props: Props) {
     <article className={styles.card}>
       <div className={styles.stepHeading}><span className={styles.stepNumber}>{String(stepIndex + 1).padStart(2, "0")}</span><div><p className={styles.eyebrow}>ETAPA {stepIndex + 1} DE {steps.length}</p><h3>{step.title}</h3></div></div>
       {help && <p className={styles.intro}>{help}</p>}
+      {step.kind !== "template" && step.kind !== "portrait" && <LinearBudget template={template} values={values} />}
 
       {loading ? <p className={styles.empty}>Carregando modelos da campanha…</p> : null}
       {!loading && step.kind === "template" && <div className={styles.templateGrid}>
         {templates.map((item) => <button key={item.id} type="button" className={`${styles.templateChoice} ${templateId === item.id ? styles.templateSelected : ""}`} aria-pressed={templateId === item.id} disabled={busy} onClick={() => onChooseTemplate(item.id)}><span className={styles.templateMark}>✦</span><span><strong>{item.name}</strong><small>Versão {item.version} · {item.schema.fields.length} campos</small></span><span className={styles.templateArrow}>›</span></button>)}
         {templates.length === 0 && !loadError && <p className={styles.empty}>Ainda não há modelos publicados nesta campanha.</p>}
       </div>}
+
+      {!loading && <CreationRollButtons systemKey={template.system_key} step={step.key} busy={busy} onRoll={wizard.applyRoll} />}
 
       {step.kind === "identity" && <div className={styles.fieldGrid}>
         <label className={`${styles.field} ${styles.wide}`} htmlFor="sheet-character-name"><span className={styles.label}>Nome do personagem<span className={styles.required}>Obrigatório</span></span><input id="sheet-character-name" maxLength={120} value={name} disabled={busy} aria-invalid={Boolean(errors.$name)} aria-describedby={errors.$name ? "sheet-character-name-error" : undefined} placeholder="Como a mesa vai chamar seu personagem?" onChange={(event) => wizard.setName(event.target.value)} />{errors.$name && <span className={styles.fieldError} id="sheet-character-name-error">{errors.$name}</span>}</label>
@@ -121,7 +126,7 @@ export function SheetCreationWizard(props: Props) {
     </article>
     <GrantDialog wizard={wizard} template={template} values={values} busy={busy} />
     <p className={styles.visuallyHidden} role="status" aria-live="polite">{wizard.dependencyAnnouncement}</p>
-    <aside className={styles.desktopPreview} aria-label="Prévia da ficha"><p className={styles.eyebrow}>PRÉVIA DA MESA</p><WizardPreview {...previewProps} /><small>Os resultados são atualizados ao preencher a ficha. Dados só são rolados na sessão.</small></aside>
+    <aside className={styles.desktopPreview} aria-label="Prévia da ficha"><p className={styles.eyebrow}>PRÉVIA DA MESA</p><WizardPreview {...previewProps} /><small>Os resultados são atualizados ao preencher a ficha.</small></aside>
     <details className={styles.mobilePreview}><summary>Ver prévia da ficha</summary><WizardPreview {...previewProps} /></details>
     {templateId && canCreate && <AiSheetRequest campaignId={campaignId} templateId={templateId} />}
   </section>;

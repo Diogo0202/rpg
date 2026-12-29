@@ -24,7 +24,7 @@ export const TOOLS: { id: Tool; label: string; hint: string }[] = [
   { id: "erase", label: "Borracha", hint: "Clique em qualquer elemento para removê-lo." },
 ];
 
-export const SYSTEMS = WORLD_SYSTEM_OPTIONS;
+export const SYSTEMS: Array<{ id: string; label: string }> = [...WORLD_SYSTEM_OPTIONS, { id: "shadowlords", label: "Shadowlords (medieval)" }];
 
 export const HISTORY_LIMIT = 100;
 export const SNAP_RADIUS = 140;

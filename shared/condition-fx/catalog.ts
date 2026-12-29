@@ -1,0 +1,32 @@
+// Gerado por scripts/condition-fx/build.mjs. Não edite à mão.
+import type { ConditionFx } from "./types.ts";
+
+export const CONDITION_FX = [
+  { id: "asleep", label: "Adormecido", src: "/condition-fx/asleep.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 14, severity: 2 },
+  { id: "bound", label: "Amarrado", src: "/condition-fx/bound.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 9, severity: 4 },
+  { id: "compelled", label: "Compelido", src: "/condition-fx/compelled.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 11, severity: 3 },
+  { id: "controlled", label: "Controlado", src: "/condition-fx/controlled.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 4, severity: 4 },
+  { id: "dazed", label: "Zonzo", src: "/condition-fx/dazed.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 3, severity: 2 },
+  { id: "debilitated", label: "Debilitado", src: "/condition-fx/debilitated.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 8, severity: 5 },
+  { id: "defenseless", label: "Indefeso", src: "/condition-fx/defenseless.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 2, severity: 4 },
+  { id: "disabled", label: "Desabilitado", src: "/condition-fx/disabled.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 11, severity: 4 },
+  { id: "dying", label: "Moribundo", src: "/condition-fx/dying.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 14, severity: 5 },
+  { id: "entranced", label: "Transe", src: "/condition-fx/entranced.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 6, severity: 3 },
+  { id: "exhausted", label: "Exausto", src: "/condition-fx/exhausted.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 11, severity: 3 },
+  { id: "fatigued", label: "Fatigado", src: "/condition-fx/fatigued.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 4, severity: 1 },
+  { id: "frightened", label: "Assustado", src: "/condition-fx/frightened.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 17, severity: 3 },
+  { id: "hemorrhage", label: "Hemorragia", src: "/condition-fx/hemorrhage.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 4, severity: 5 },
+  { id: "hindered", label: "Impedido", src: "/condition-fx/hindered.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 9, severity: 1 },
+  { id: "immobile", label: "Imóvel", src: "/condition-fx/immobile.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 5, severity: 3 },
+  { id: "impaired", label: "Prejudicado", src: "/condition-fx/impaired.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 11, severity: 1 },
+  { id: "incapacitated", label: "Incapacitado", src: "/condition-fx/incapacitated.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 14, severity: 5 },
+  { id: "prone", label: "Derrubado", src: "/condition-fx/prone.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 14, severity: 2 },
+  { id: "reeling", label: "Atordoado", src: "/condition-fx/reeling.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 4, severity: 3 },
+  { id: "restrained", label: "Imobilizado", src: "/condition-fx/restrained.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 11, severity: 3 },
+  { id: "staggered", label: "Abatido", src: "/condition-fx/staggered.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 7, severity: 4 },
+  { id: "surprised", label: "Surpreso", src: "/condition-fx/surprised.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 9, severity: 2 },
+  { id: "transformed", label: "Transformado", src: "/condition-fx/transformed.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 2, severity: 3 },
+  { id: "unaware", label: "Desatento", src: "/condition-fx/unaware.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 2, severity: 2 },
+  { id: "vulnerable", label: "Vulnerável", src: "/condition-fx/vulnerable.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 15, severity: 2 },
+  { id: "weakened", label: "Enfraquecido", src: "/condition-fx/weakened.webp", frameW: 72, frameH: 84, frames: 24, fps: 12, pivot: [36, 50], still: 9, severity: 2 },
+] as const satisfies readonly ConditionFx[];

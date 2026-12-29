@@ -12,7 +12,7 @@ import { buildSystemFields, fieldsToRows, SYSTEM_FIELD_LIMITS, type SystemFieldR
 import { buildMapGenerationRequest, MAP_GENERATION_LIMITS, roomCapacity } from "../lib/map-generation";
 import { getBiomeOrDefault, worldProfileForSystem, WORLD_SYSTEM_OPTIONS } from "../lib/map-world";
 
-const combatSystems = [["v5", "Vampiro V5"], ["v3", "Vampiro V3"], ["hunter", "Caçador"], ["one_ring", "O Um Anel"], ["sotdl", "Shadow of the Demon Lord"]] as const;
+const combatSystems = [["v5", "Vampiro V5"], ["v3", "Vampiro V3"], ["hunter", "Caçador"], ["one_ring", "O Um Anel"], ["sotdl", "Shadow of the Demon Lord"], ["shadowlords", "Shadowlords"]] as const;
 const combatTiers = [["fraco", "Fraco"], ["padrao", "Padrão"], ["perigoso", "Perigoso"], ["chefe", "Chefe"]] as const;
 type CombatSystem = typeof combatSystems[number][0];
 type CombatTier = typeof combatTiers[number][0];
@@ -298,7 +298,7 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
               {(() => { const block = combatBlockOf(entry.details); return block && <div className="generation-secret" aria-label="Bloco de combate">
                 <strong>Bloco de combate · {block.system_label} · {block.tier_label} (só para você)</strong>
                 <dl className="generated-details">
-                  <div><dt>Iniciativa</dt><dd>{block.initiative}</dd></div>
+                  {block.system !== "shadowlords" && <div><dt>Iniciativa</dt><dd>{block.initiative}</dd></div>}
                   <div><dt>{block.health_label}</dt><dd>{block.health}</dd></div>
                   <div><dt>{block.defense_label}</dt><dd>{block.defense}</dd></div>
                   <div><dt>Ataque</dt><dd>{block.attack}</dd></div>

@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Dices } from "lucide-react";
+import { MM_LABEL } from "../../../../shared/rules/mm-types";
 import type { DiceRoll } from "@/lib/dice";
 import type { RollContext } from "@/lib/dice-roller";
 import { NexusContext } from "@/lib/nexus/context";
@@ -8,17 +9,23 @@ import { estimateV5Probabilities } from "@/lib/v5-probability";
 import { Btn, Panel, Tag } from "./ui";
 import { DiceRollStage } from "./DiceRollStage";
 import { DiceTray3D, canShowTray } from "./DiceTray3D";
-import { INITIAL_INPUTS, LABEL_LIMIT, ROLL_MODES, readIntegers, rollFor, type DiceInputs, type RollMode } from "./dice/dice-model";
+import { INITIAL_INPUTS, LABEL_LIMIT, ROLL_MODES, mmSheetTraits, readIntegers, rollFor, type DiceInputs, type RollMode } from "./dice/dice-model";
 import {
   ExpressionFields,
   HistoryPanel,
   HunterFields,
   LocalChances,
+  MmFields,
   SheetChances,
   SotdlFields,
   V5Fields,
   type InputSetter,
 } from "./dice/dice-views";
+import {
+  ShadowlordsAftermath,
+  ShadowlordsFields,
+  isShadowlordsSheet,
+} from "./dice/shadowlords-views";
 import { useRollHistory } from "./dice/use-roll-history";
 import { useSheetProbability } from "./dice/use-sheet-probability";
 
@@ -33,6 +40,7 @@ export function DicePanel() {
   const [mode, setMode] = useState<RollMode>("expression");
   const [inputs, setInputs] = useState<DiceInputs>(INITIAL_INPUTS);
   const [selectedSheetId, setSelectedSheetId] = useState("");
+  const [shadowlordsSheetId, setShadowlordsSheetId] = useState("");
   const [contextTag, setContextTag] = useState("");
   const [lastRoll, setLastRoll] = useState<{ roll: DiceRoll; context: RollContext } | null>(null);
   const [trayRoll, setTrayRoll] = useState<DiceRoll | null>(null);
@@ -44,9 +52,29 @@ export function DicePanel() {
   const linkedId = selectedSheet?.id ?? "";
   const linkedHunger = selectedSheet?.data.values.fome;
 
+  // The Shadowlords roller is offline, so local sheets prefill it too.
+  const shadowlordsSheets =
+    mode === "shadowlords"
+      ? (nexus?.list<SheetData>("character_sheets") ?? []).filter(isShadowlordsSheet)
+      : [];
+
   useEffect(() => {
     if (linkedId) setInputs((prior) => ({ ...prior, hunger: String(linkedHunger) }));
   }, [linkedId, linkedHunger]);
+
+  const [mmSheetId, setMmSheetId] = useState("");
+  const [mmTraitId, setMmTraitId] = useState("");
+  // As rolagens de M&M são locais, então a ficha serve mesmo sem conexão.
+  const mmSheets = nexus?.list<SheetData>("character_sheets").filter((sheet) => sheet.data.values?.sistema === MM_LABEL) ?? [];
+  const mmSheet = mmSheets.find((sheet) => sheet.id === mmSheetId);
+  const mmTraits = mmSheet ? mmSheetTraits(mmSheet.data.values, inputs.mmAction) : [];
+  const mmFill = JSON.stringify(mmTraits.find((trait) => trait.id === mmTraitId)?.fill ?? null);
+
+  // Reaplica quando a escolha ou a ficha mudam; o que o jogador digita depois fica.
+  useEffect(() => {
+    const fill = JSON.parse(mmFill) as Partial<DiceInputs> | null;
+    if (fill) setInputs((prior) => ({ ...prior, ...fill }));
+  }, [mmFill]);
 
   const sheetChances = useSheetProbability({
     enabled: mode === "v5",
@@ -91,6 +119,15 @@ export function DicePanel() {
     }
   };
 
+  const attack = mode === "mm" && lastRoll?.roll.mm?.kind === "attack" && lastRoll.roll.mm.hit ? lastRoll.roll.mm : null;
+  // O salvamento recebe a graduação e o crítico, nunca a CD pronta, para o +5 entrar uma vez só.
+  // O alvo é outro personagem: nada do salvamento anterior sobra.
+  const passToResistance = () => {
+    if (!attack) return;
+    setMmTraitId("");
+    setInputs((prior) => ({ ...prior, mmAction: "resistance", mmBonus: "0", mmRank: String(attack.rank), mmCritical: attack.critical, mmPenalty: "0", mmStaggered: false, mmMinion: false, mmHeroPoint: false }));
+  };
+
   const linkedV5 = mode === "v5" && Boolean(selectedSheet);
 
   return (
@@ -111,8 +148,20 @@ export function DicePanel() {
           {mode === "expression" && <ExpressionFields inputs={inputs} set={set} />}
           {mode === "sotdl" && <SotdlFields inputs={inputs} set={set} />}
           {mode === "hunter" && <HunterFields inputs={inputs} set={set} />}
+          {mode === "mm" && (
+            <MmFields inputs={inputs} set={set} sheets={mmSheets} selectedSheetId={mmSheetId} onSelectSheet={setMmSheetId} traits={mmTraits} selectedTraitId={mmTraitId} onSelectTrait={setMmTraitId} />
+          )}
           {mode === "v5" && (
             <V5Fields inputs={inputs} set={set} sheets={connectedSheets} selectedSheetId={selectedSheetId} onSelectSheet={setSelectedSheetId} contextTag={contextTag} onContextTag={setContextTag} />
+          )}
+          {mode === "shadowlords" && (
+            <ShadowlordsFields
+              inputs={inputs}
+              set={set}
+              sheets={shadowlordsSheets}
+              selectedSheetId={shadowlordsSheetId}
+              onSelectSheet={setShadowlordsSheetId}
+            />
           )}
           <label className="block text-sm font-semibold text-ink">
             Rótulo opcional
@@ -128,7 +177,22 @@ export function DicePanel() {
             </p>
           )}
         </form>
-        {lastRoll && <DiceRollStage roll={lastRoll.roll} context={lastRoll.context} reducedMotion={trayRoll === lastRoll.roll ? true : undefined} />}
+        {lastRoll && (
+          <DiceRollStage
+            roll={lastRoll.roll}
+            context={lastRoll.context}
+            reducedMotion={trayRoll === lastRoll.roll ? true : undefined}
+          />
+        )}
+        {attack && inputs.mmAction === "attack" && (
+          <Btn type="button" variant="outline" className="mt-3" onClick={passToResistance}>Preparar salvamento do alvo</Btn>
+        )}
+        {lastRoll && (
+          <ShadowlordsAftermath
+            roll={lastRoll.roll}
+            sheet={shadowlordsSheets.find((sheet) => sheet.id === shadowlordsSheetId)}
+          />
+        )}
         {trayRoll && <DiceTray3D roll={trayRoll} onDone={() => setTrayRoll(null)} />}
         {mode === "v5" && <LocalChances comparison={comparison} />}
         {linkedV5 && <SheetChances pending={Boolean(selectedSheet?.pending)} {...sheetChances} />}

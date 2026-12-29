@@ -5,7 +5,7 @@ import type { SheetData } from "@/lib/nexus/sheets";
 import type { RollProbabilities, V5ProbabilityComparison } from "@/lib/v5-probability";
 import type { SheetProbabilityResult } from "@/lib/nexus/v5-sheet-probability";
 import { Btn, Empty, Panel } from "../ui";
-import { HISTORY_LIMIT, describeTerms, formatTime, type DiceInputs } from "./dice-model";
+import { HISTORY_LIMIT, describeTerms, formatTime, type DiceInputs, type MmTrait } from "./dice-model";
 
 export type InputSetter = <K extends keyof DiceInputs>(key: K, value: DiceInputs[K]) => void;
 
@@ -80,6 +80,93 @@ export function HunterFields({ inputs, set }: { inputs: DiceInputs; set: InputSe
       <NumberField label="Dificuldade" value={inputs.difficulty} min={1} max={69} onChange={(value) => set("difficulty", value)} />
       <label className="flex items-center gap-2 text-sm font-semibold text-ink"><input type="checkbox" checked={inputs.useDesperation} onChange={(event) => set("useDesperation", event.target.checked)} />Somar dados de Desespero</label>
       <p className="sm:col-span-2 text-xs text-ink-muted">Laranja: dados comuns. Preto: Desespero. O resultado é local neste aparelho.</p>
+    </div>
+  );
+}
+
+type MmFieldsProps = {
+  inputs: DiceInputs;
+  set: InputSetter;
+  sheets: Entity<SheetData>[];
+  selectedSheetId: string;
+  onSelectSheet: (id: string) => void;
+  traits: MmTrait[];
+  selectedTraitId: string;
+  onSelectTrait: (id: string) => void;
+};
+
+const MM_ACTIONS = [["check", "Teste"], ["attack", "Ataque"], ["resistance", "Resistência"]] as const;
+const MM_EFFECTS = [["damage", "Dano"], ["affliction", "Aflição"], ["other", "Outro efeito"]] as const;
+
+function CheckField({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      {label}
+    </label>
+  );
+}
+
+export function MmFields({ inputs, set, sheets, selectedSheetId, onSelectSheet, traits, selectedTraitId, onSelectTrait }: MmFieldsProps) {
+  const action = inputs.mmAction;
+  const linked = sheets.some((sheet) => sheet.id === selectedSheetId);
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="text-sm font-semibold text-ink sm:col-span-2">
+        Ação
+        <select className="field-input mt-1" value={action} onChange={(event) => set("mmAction", event.target.value as DiceInputs["mmAction"])}>
+          {MM_ACTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      {sheets.length > 0 && (
+        <label className="text-sm font-semibold text-ink">
+          Ficha M&M
+          <select className="field-input mt-1" value={selectedSheetId} onChange={(event) => onSelectSheet(event.target.value)}>
+            <option value="">Sem ficha, preencher à mão</option>
+            {sheets.map((sheet) => <option key={sheet.id} value={sheet.id}>{sheet.data.name}</option>)}
+          </select>
+        </label>
+      )}
+      {linked && (
+        <label className="text-sm font-semibold text-ink">
+          {action === "attack" ? "Ataque da ficha" : action === "resistance" ? "Defesa da ficha" : "Característica da ficha"}
+          <select className="field-input mt-1" value={selectedTraitId} onChange={(event) => onSelectTrait(event.target.value)}>
+            <option value="">Escolher</option>
+            {traits.map((trait) => <option key={trait.id} value={trait.id}>{trait.label}</option>)}
+          </select>
+        </label>
+      )}
+      <NumberField label={action === "attack" ? "Bônus de ataque" : "Bônus"} value={inputs.mmBonus} min={-20} max={60} onChange={(value) => set("mmBonus", value)} />
+      {action === "check" && <NumberField label="CD" value={inputs.mmDc} min={0} max={60} onChange={(value) => set("mmDc", value)} />}
+      {action === "attack" && <NumberField label="Defesa do alvo (com o 10)" value={inputs.mmDefense} min={0} max={60} onChange={(value) => set("mmDefense", value)} />}
+      {action !== "check" && (
+        <>
+          <NumberField label="Graduação do efeito" value={inputs.mmRank} min={0} max={40} onChange={(value) => set("mmRank", value)} />
+          <label className="text-sm font-semibold text-ink">
+            Tipo de efeito
+            <select className="field-input mt-1" value={inputs.mmEffect} onChange={(event) => set("mmEffect", event.target.value as DiceInputs["mmEffect"])}>
+              {MM_EFFECTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+        </>
+      )}
+      {action !== "resistance" && <NumberField label="Circunstância" value={inputs.mmCircumstance} min={-10} max={10} onChange={(value) => set("mmCircumstance", value)} />}
+      {action === "attack" && <NumberField label="Crítico a partir de" value={inputs.mmThreat} min={16} max={20} onChange={(value) => set("mmThreat", value)} />}
+      {action === "resistance" && inputs.mmEffect === "damage" && (
+        <NumberField label="Penalidade de dano" value={inputs.mmPenalty} min={0} max={50} onChange={(value) => set("mmPenalty", value)} />
+      )}
+      {action !== "resistance" && <CheckField label="Teste de rotina (vale 10)" checked={inputs.mmRoutine} onChange={(value) => set("mmRoutine", value)} />}
+      {action !== "attack" && <CheckField label="Rerrolagem com ponto heroico" checked={inputs.mmHeroPoint} onChange={(value) => set("mmHeroPoint", value)} />}
+      {action === "resistance" && (
+        <>
+          {inputs.mmEffect === "damage" && <CheckField label="Já abatido" checked={inputs.mmStaggered} onChange={(value) => set("mmStaggered", value)} />}
+          <CheckField label="Capanga" checked={inputs.mmMinion} onChange={(value) => set("mmMinion", value)} />
+          <CheckField label="Sofreu acerto crítico (CD +5)" checked={inputs.mmCritical} onChange={(value) => set("mmCritical", value)} />
+        </>
+      )}
+      <p className="sm:col-span-2 text-xs text-ink-muted">
+        Cada 5 pontos de margem valem um grau e o 20 natural sobe um grau. Na rerrolagem heroica, de 1 a 10 soma 10: fique com o melhor dos dois resultados.
+      </p>
     </div>
   );
 }
@@ -201,6 +288,14 @@ function HistoryEntry({ entry }: { entry: DiceRoll }) {
         <p className="text-sm text-ink">
           {entry.pool.successes} sucessos · {entry.pool.tens} dez(es)
           {entry.pool.hungerDice.length ? ` · fome: ${entry.pool.hungerDice.join(", ")}` : ""}
+        </p>
+      )}
+      {entry.mm && <p className="text-sm text-ink">{entry.mm.verdict}</p>}
+      {entry.shadowlords && (
+        <p className="text-sm text-ink">
+          {"success" in entry.shadowlords
+            ? `${entry.shadowlords.success ? "Sucesso" : "Falha"} contra ${entry.shadowlords.target}`
+            : entry.shadowlords.verdict}
         </p>
       )}
       {entry.sotdl && (

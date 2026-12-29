@@ -7,7 +7,11 @@ import { V5_SHEET_EXTRA_IDS, v5SheetFields } from "./v5-sanguine.ts";
 import { V5_ADVANTAGE_RULES, V5_CLAN_CASES, V5_CLAN_GENERATION_RULE, V5_DISCIPLINES, V5_INITIAL_DISCIPLINE_CASES, V5_POTENCY_BY_GENERATION, V5_POWER_SOURCES, V5_PREDATOR_CASES, V5_PREDATOR_NAMES, V5_RITUAL_SOURCES, v5SpecialtyRule } from "./v5-creation-data.ts";
 import { V3_ABILITY_GROUPS, V3_ATTRIBUTE_GROUPS, V3_BACKGROUNDS, V3_CLAN_WEAKNESSES, V3_CLANS, V3_DISCIPLINES, V3_MERIT_FLAW_RULES, V3_PATH_NAMES, V3_PATH_VIRTUES, V3_PRIORITY_RULE, V3_SECTS, V3_SPECIALTY_RULE } from "./v3-creation-data.ts";
 import { SOTDL_AFFLICTIONS, SOTDL_ANCESTRIES, SOTDL_ANCESTRY_BASE, SOTDL_ANCESTRY_CASES, SOTDL_ANCESTRY_CHOICE_FIELD, SOTDL_ANCESTRY_FIELDS, SOTDL_ATTRIBUTES, SOTDL_FAITHS } from "./sotdl-creation-data.ts";
+import { SHADOWLORDS_ATTRIBUTES, SHADOWLORDS_OCCUPATIONS, SHADOWLORDS_ORIGINS, SHADOWLORDS_SKILLS } from "./shadowlords-creation-data.ts";
+import { SHADOWLORDS_INVENTORY_SCHEMA } from "./shadowlords-catalog.ts";
 import { DEMON_ABILITY_GROUPS, DEMON_ATTRIBUTE_GROUPS, DEMON_BACKGROUNDS, DEMON_HOUSES, DEMON_LORES, DEMON_PRIMARY_LORE_CASES, DEMON_PRIORITY_RULE, DEMON_TORMENT_CASES, DEMON_VIRTUES } from "./demon-fallen-creation-data.ts";
+import { MM_CREATION_RULES, MM_EXPERIENCE_LABEL, MM_FIELDS, MM_META_CURRENCIES, MM_STEPS, MM_TEMPLATE_NAME } from "./mm-creation-data.ts";
+import { MM_LABEL, MM_SYSTEM_KEY } from "./mm-types.ts";
 
 /**
  * Proveniência: contratos estruturados no RPG Atlas, checkout local
@@ -26,7 +30,7 @@ import { DEMON_ABILITY_GROUPS, DEMON_ATTRIBUTE_GROUPS, DEMON_BACKGROUNDS, DEMON_
 export type StarterValue = string | number | boolean | string[];
 export type StarterField = SheetField;
 export type SystemStarter = {
-  id: "vampire-v5" | "vampire-v3" | "hunter" | "one-ring" | "shadow-demon-lord" | "demon-the-fallen";
+  id: "vampire-v5" | "vampire-v3" | "hunter" | "one-ring" | "shadow-demon-lord" | "demon-the-fallen" | "shadowlords" | "mutantes-malfeitores";
   label: string;
   template: SheetTemplate;
   values: Record<string, StarterValue>;
@@ -365,7 +369,85 @@ sotdl.template.creation_rules = [
     fields: SOTDL_ANCESTRY_FIELDS, base: SOTDL_ANCESTRY_BASE, cases: SOTDL_ANCESTRY_CASES },
 ];
 
-export const SYSTEM_STARTERS: SystemStarter[] = [vampire, vampireV3, hunter, oneRing, sotdl, demon];
+// Mutantes & Malfeitores 3ª edição: tudo sai de um orçamento de pontos e os limites seguem o Nível de Poder.
+const mm = makeStarter(MM_SYSTEM_KEY, MM_LABEL, MM_TEMPLATE_NAME, MM_FIELDS, MM_META_CURRENCIES);
+// Aqui o campo de avanço guarda o total ganho e nunca é descontado.
+mm.template.fields = mm.template.fields.map((item) => item.id === "experiencia"
+  ? { ...item, label: MM_EXPERIENCE_LABEL, min: 0, max: 9999 } : item);
+mm.template.creation_rules = MM_CREATION_RULES;
+
+// Shadowlords Mini System 3ª Edição (shared/rules/shadowlords-creation-data.ts, CC BY-NC-SA 4.0).
+// Occupation and origin grant skills and weapons; the origin gives 1 + Sabedoria modifier picks;
+// XP purchases, damage and curses are locked at 0 at creation.
+const slAttributes = SHADOWLORDS_ATTRIBUTES.map(([id]) => id);
+const slNone = "Nenhuma";
+const slPicks = ["origem_hab_1", "origem_hab_2", "origem_hab_3"] as const;
+const slPickOptions = (index: number, skills: string[]) => index ? [slNone, ...skills] : skills;
+const slXpModifiers = slAttributes.map((id) => `mod_xp_${id}`);
+const slCurses = slAttributes.map((id) => `maldicao_${id}`);
+
+const shadowlords = makeStarter("shadowlords", "Shadowlords", "Shadowlords 3ª edição", [
+  text("nome", "Nome", "", true), text("conceito", "Conceito"),
+  ...SHADOWLORDS_ATTRIBUTES.map(([id, label]) => number(id, label, 9, true)),
+  ...SHADOWLORDS_ATTRIBUTES.map(([id, label]) => formula(`mod_${id}`, `Modificador de ${label}`, `${id} // 13 + ${id} // 16 + mod_xp_${id} + maldicao_${id}`)),
+  { ...select("ocupacao", "Ocupação", SHADOWLORDS_OCCUPATIONS.map((item) => item.name)), required: true },
+  { ...select("origem", "Origem", SHADOWLORDS_ORIGINS.map((item) => item.name)), required: true },
+  ...slPicks.map((id, index): FieldSeed => ({ ...field(id, `Habilidade de origem ${index + 1}`, "select"),
+    depends_on: { field_id: "origem", cases: SHADOWLORDS_ORIGINS.map((item) => ({ equals: item.name, options: slPickOptions(index, item.skills) })) } })),
+  { ...collection("habilidades", "Habilidades"), item_options: SHADOWLORDS_SKILLS },
+  collection("armas", "Armas"), number("armadura_bonus", "Bônus de armadura"), number("escudo_bonus", "Bônus de escudo"),
+  collection("equipamento", "Equipamento"), collection("feiticos", "Feitiços"), { ...collection("bencaos", "Bênçãos"), max_items: 3 },
+  number("moedas", "Moedas"),
+  number("pv_dado", "PV do dado (1d6+6)", 7, true), number("pv_xp", "PV comprado com XP"),
+  formula("pv_max", "PV máximo", `pv_dado + pv_xp + ${slAttributes.map((id) => `mod_${id}`).join(" + ")}`),
+  number("pv_perdidos", "PV perdidos"), formula("pv_atual", "PV atual", "pv_max - pv_perdidos"),
+  number("defesa_xp", "Defesa comprada com XP"), formula("defesa", "Defesa", "10 + mod_agilidade + armadura_bonus + escudo_bonus + defesa_xp"),
+  ...SHADOWLORDS_ATTRIBUTES.map(([id, label]) => number(`mod_xp_${id}`, `${label}: modificador comprado com XP`)),
+  ...SHADOWLORDS_ATTRIBUTES.map(([id, label]) => number(`maldicao_${id}`, `${label}: ajuste de Maldição`)),
+  text("historia", "História"), text("notas", "Notas"),
+], [{ id: "pv", label: "Pontos de Vida", field: "pv_perdidos", mode: "track", max_field: "pv_max" }]);
+
+const shadowlordsLimits: Record<string, [number, number]> = {
+  ...Object.fromEntries(slAttributes.map((id) => [id, [9, 20] as [number, number]])),
+  ...Object.fromEntries(slXpModifiers.map((id) => [id, [0, 5] as [number, number]])),
+  ...Object.fromEntries(slCurses.map((id) => [id, [-6, 0] as [number, number]])),
+  armadura_bonus: [0, 5], escudo_bonus: [0, 2], moedas: [0, 999999], pv_dado: [7, 12], pv_xp: [0, 20], pv_perdidos: [0, 200],
+  defesa_xp: [0, 10], experiencia: [0, 9999],
+};
+shadowlords.template.fields = shadowlords.template.fields.map((item) => shadowlordsLimits[item.id]
+  ? { ...item, min: shadowlordsLimits[item.id][0], max: shadowlordsLimits[item.id][1] } : item);
+shadowlords.template.inventory_schema = SHADOWLORDS_INVENTORY_SCHEMA;
+
+const slZero = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, 0]));
+/** The 2nd and 3rd origin picks exist only from the Sabedoria that pays for them, without repeating an earlier pick. */
+const slExtraPick = (index: 1 | 2, noneMax: number) => ({
+  type: "select_ranges" as const, id: `origem_hab_${index + 1}`, label: `${index + 1}ª habilidade de origem`, field: slPicks[index], fields: [],
+  cases: [
+    { equals: [slNone], ranges: { sabedoria: { min: 9, max: noneMax } } },
+    ...SHADOWLORDS_SKILLS.map((skill) => ({ equals: [skill], ranges: { sabedoria: { min: noneMax + 1, max: 18 } },
+      exclude: Object.fromEntries(slPicks.slice(0, index).map((id) => [id, [skill]])) })),
+  ],
+});
+shadowlords.template.creation_rules = [
+  { type: "select_grants", id: "ocupacao", label: "Ocupação", field: "ocupacao",
+    fields: ["defesa_xp", ...slXpModifiers], base: slZero(["defesa_xp", ...slXpModifiers]),
+    cases: SHADOWLORDS_OCCUPATIONS.map((item) => ({ equals: item.name, add: {},
+      items: { habilidades: item.skills, ...(item.weapons.length ? { armas: item.weapons } : {}) } })) },
+  { type: "select_grants", id: "origem", label: "Origem", field: "origem",
+    fields: ["pv_xp", "pv_perdidos", ...slCurses], base: slZero(["pv_xp", "pv_perdidos", ...slCurses]),
+    cases: SHADOWLORDS_ORIGINS.map((item) => ({ equals: item.name, add: {},
+      choices: slPicks.map((id, index) => ({ field: id, label: `Habilidade ${index + 1}`,
+        options: slPickOptions(index, item.skills).map((skill) => skill === slNone ? { label: skill } : { label: skill, items: { habilidades: [skill] } }) })) })) },
+  // Zero points: only the skills granted above; more come later with XP.
+  { type: "collection_points", id: "habilidades", label: "Habilidades extras", collection: "habilidades", fields: [], points: 0 },
+  { type: "select_ranges", id: "sem_repetir_ocupacao", label: "Origem não repete Ocupação", field: "ocupacao", fields: [],
+    cases: SHADOWLORDS_OCCUPATIONS.map((item) => ({ equals: [item.name], exclude: Object.fromEntries(slPicks.map((id) => [id, item.skills])) })) },
+  { type: "select_ranges", id: "atributos_iniciais", label: "Atributos iniciais", field: "origem", fields: [], cases: [],
+    default: { ranges: Object.fromEntries(slAttributes.map((id) => [id, { min: 9, max: 18 }])) } },
+  slExtraPick(1, 12), slExtraPick(2, 15),
+];
+
+export const SYSTEM_STARTERS: SystemStarter[] = [vampire, vampireV3, hunter, oneRing, sotdl, demon, shadowlords, mm];
 
 type StarterMetadata = {
   identity: string[];
@@ -374,7 +456,7 @@ type StarterMetadata = {
   traits: string[];
   resources: string[];
   story: string[];
-  identities: Record<string, "race" | "clan" | "predator" | "creed" | "lineage">;
+  identities: Record<string, "race" | "clan" | "predator" | "creed" | "lineage" | "origin" | "archetype">;
 };
 
 const starterMetadata: Record<SystemStarter["id"], StarterMetadata> = {
@@ -425,6 +507,16 @@ const starterMetadata: Record<SystemStarter["id"], StarterMetadata> = {
     resources: ["fe_permanente", "fe_atual", "tormento_permanente", "tormento_temporario", "vontade_max", "vontade_atual", "vitalidade", "experiencia"],
     story: ["forma_apocaliptica", "rituais", "pactos", "historia", "notas", "segredos"],
     identities: { casa: "clan" },
+  },
+  "mutantes-malfeitores": { ...MM_STEPS, identities: {} },
+  shadowlords: {
+    identity: ["nome", "conceito"],
+    attributes: [...SHADOWLORDS_ATTRIBUTES.map(([id]) => id), ...SHADOWLORDS_ATTRIBUTES.map(([id]) => `mod_${id}`)],
+    skills: ["ocupacao", "origem", "origem_hab_1", "origem_hab_2", "origem_hab_3", "habilidades"],
+    traits: ["armas", "armadura_bonus", "escudo_bonus", "equipamento", "feiticos", "bencaos", "moedas"],
+    resources: ["pv_dado", "pv_xp", "pv_max", "pv_perdidos", "pv_atual", "defesa_xp", "defesa", ...slXpModifiers, ...slCurses, "experiencia"],
+    story: ["historia", "notas"],
+    identities: { ocupacao: "archetype", origem: "origin" },
   },
 };
 

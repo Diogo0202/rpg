@@ -5,12 +5,17 @@ import { useState } from "react";
 import { sotdlDice, sotdlFateDice } from "@dice3d/sotdl";
 import { hunterDice } from "@dice3d/hunter";
 import { v5Dice } from "@dice3d/v5";
-import { poolResult, sotdlFateResult, sotdlResult } from "@dice3d/result";
+import { morkBorgDice } from "@dice3d/mork-borg";
+import { mmDice } from "@dice3d/mutantes-malfeitores";
+import { shadowlordsDamageDice, shadowlordsDice } from "@dice3d/shadowlords";
+import { expressionResult, mmResult, poolResult, shadowlordsResult, sotdlFateResult, sotdlResult } from "@dice3d/result";
+import { resolveAttack, resolveCheck, resolveResistance } from "../../shared/rules/mm-rolls";
+import type { MmRollResult } from "../../shared/rules/mm-types";
 import { DiceTrayOverlay, type TrayRoll } from "./dice-tray";
 
 /**
- * Development-only harness: throws Shadow of the Demon Lord dice with fixed values so the landed
- * faces can be compared with the text. Served only by app/dev/dice-tray outside production.
+ * Development-only harness: throws dice with fixed values so the landed faces can be compared with
+ * the text. Served only by app/dev/dice-tray outside production.
  */
 const sotdl = (d20: number, modifier: number, boonValue: number, netBoons: number, target = 10) => {
   const total = d20 + modifier + boonValue;
@@ -20,6 +25,26 @@ const pool = (dice: number[], difficulty: number) => {
   const criticalPairs = Math.floor(dice.filter((value) => value === 10).length / 2);
   const successes = dice.filter((value) => value >= 6).length + criticalPairs * 2;
   return poolResult({ dice, criticalPairs, successes, difficulty, verdict: successes >= difficulty ? (criticalPairs ? "Crítico" : "Sucesso") : "Falha", tone: successes >= difficulty ? (criticalPairs ? "critical" : "success") : "failure" });
+};
+
+/** One MÖRK BORG case from [sides, value] pairs. */
+const morkBorg = (label: string, pairs: Array<[number, number]>, systemKey = "mork-borg") => {
+  const { requests } = morkBorgDice(pairs.map(([sides, value]) => ({ sides, value, label: `d${sides}` })));
+  const total = requests.reduce((sum, request) => sum + request.value, 0);
+  return {
+    label, requests, systemKey, summary: requests.map((request) => `${request.kind} ${request.value}`).join(" · "),
+    result: expressionResult(requests.map((request) => ({ label: request.kind, subtotal: request.value })), total),
+  };
+};
+
+const mm = (label: string, result: MmRollResult) => ({
+  label, requests: mmDice(result), systemKey: "mutantes-malfeitores", summary: `${result.verdict} · d20 ${result.d20}`, result: mmResult(result),
+});
+
+const shadowlords = (dice: number[], modifier: number, skillBonus: number, situational: number, target: number, hitPoints = 0) => {
+  const total = dice.reduce((sum, value) => sum + value, modifier + skillBonus + situational);
+  const success = total + hitPoints >= target;
+  return shadowlordsResult({ dice, modifier, skillBonus, situational, hitPoints, total, target, success, verdict: success ? "Sucesso" : "Falha" });
 };
 
 const CASES: Array<{ label: string; requests: TrayRoll["requests"]; summary: string; systemKey?: string; result?: TrayRoll["result"] }> = [
@@ -32,7 +57,19 @@ const CASES: Array<{ label: string; requests: TrayRoll["requests"]; summary: str
   { label: "Caçador com Desespero", requests: hunterDice([4, 6, 10, 2, 8], [1, 10, 5]).requests, summary: "Caçador · laranja 4, 6, 10, 2, 8 · preto 1, 10, 5", systemKey: "hunter", result: { ...pool([4, 6, 10, 2, 8, 1, 10, 5], 4), note: "1 dado(s) de Desespero em 1" } },
   { label: "V5 6 dados, Fome 2", requests: v5Dice([10, 3, 7, 1, 6, 9], 2), summary: "V5 · Fome 10, 3 · comuns 7, 1, 6, 9", systemKey: "vampire-v5", result: pool([10, 3, 7, 1, 6, 9], 5) },
   { label: "V5 15 dados, Fome 5", requests: v5Dice([1, 10, 4, 9, 2, 10, 8, 3, 7, 6, 5, 10, 1, 9, 2], 5), summary: "V5 · bandeja cheia", systemKey: "vampire-v5", result: pool([1, 10, 4, 9, 2, 10, 8, 3, 7, 6, 5, 10, 1, 9, 2], 6) },
+  { label: "Shadowlords 3d6", requests: shadowlordsDice([4, 6, 5]), summary: "Shadowlords · 3d6 4, 6, 5", systemKey: "shadowlords", result: shadowlords([4, 6, 5], 1, 1, 1, 13) },
+  { label: "Shadowlords falha e PV", requests: shadowlordsDice([1, 2, 3]), summary: "Shadowlords · 3d6 1, 2, 3 · 5 PV", systemKey: "shadowlords", result: shadowlords([1, 2, 3], 1, 1, 0, 13, 5) },
+  { label: "Shadowlords com dano", requests: [...shadowlordsDice([6, 2, 4]), ...shadowlordsDamageDice([5, 1, 3])], summary: "Shadowlords · 3d6 6, 2, 4 · dano 5, 1, 3", systemKey: "shadowlords", result: shadowlords([6, 2, 4], 2, 0, -1, 13) },
   { label: "Só texto (sem soma)", requests: sotdlDice({ d20: 12, boonDice: [], netBoons: 0 }), summary: "d20 12 · sem painel de soma" },
+  morkBorg("MÖRK BORG d4 · d8 · d12", [[4, 3], [8, 6], [12, 9]]),
+  morkBorg("MÖRK BORG 4d4", [[4, 1], [4, 2], [4, 3], [4, 4]]),
+  morkBorg("MÖRK BORG 8d8", [[8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 6], [8, 7], [8, 8]]),
+  morkBorg("MÖRK BORG 12d12", [[12, 1], [12, 2], [12, 3], [12, 4], [12, 5], [12, 6], [12, 7], [12, 8], [12, 9], [12, 10], [12, 11], [12, 12]]),
+  morkBorg("MÖRK BORG todos", [[4, 4], [6, 5], [8, 8], [10, 7], [12, 12], [20, 19]]),
+  morkBorg("Ferro: d4 · d8 · d12", [[4, 2], [8, 5], [12, 6]], "shadow-demon-lord"),
+  mm("M&M teste com ponto heroico", resolveCheck({ bonus: 8, dc: 20, circumstance: 2, hero_point: true }, 4)),
+  mm("M&M ataque crítico", resolveAttack({ bonus: 10, defense: 22, rank: 8, effect: "damage" }, 20)),
+  mm("M&M resistência falha", resolveResistance({ bonus: 6, rank: 10, effect: "damage", penalty: 2 }, 7)),
 ];
 
 export function DiceTrayFixture() {

@@ -1,0 +1,34 @@
+.editor { display: grid; grid-column: 1 / -1; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; color: var(--ink, #172020); }
+.editor > legend { margin-bottom: 8px; padding: 0; font: 17px/1.25 Georgia, serif; }
+.list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 9px 11px; border: 1px solid var(--line, #c9c4b5); background: #fffef9; }
+.itemText { flex: 1 1 180px; min-width: 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.itemActions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-left: auto; }
+.panel { display: grid; gap: 12px; min-width: 0; padding: 13px; border: 1px solid var(--line, #c9c4b5); background: #f1eee5; }
+.component { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0 0 12px; border: 0; border-bottom: 1px solid var(--line, #c9c4b5); }
+.component > legend { margin-bottom: 8px; padding: 0; font: 15px Georgia, serif; }
+.row { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; min-width: 0; }
+.control { display: grid; flex: 1 1 150px; align-content: start; gap: 5px; min-width: 0; color: #3e4942; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.main { flex: 2 1 220px; }
+.narrow { flex: 0 1 110px; }
+.control input, .control select { width: 100%; min-width: 0; min-height: 43px; margin: 0; padding: 9px 10px; border: 1px solid var(--line, #c9c4b5); border-radius: 0; background: #fffef9; color: var(--ink, #172020); font: 14px Arial, sans-serif; }
+.modifier { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; min-width: 0; padding: 9px 11px; background: #fffef9; }
+.modifierName { flex: 1 1 100%; min-width: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.modifierName small { display: block; color: var(--muted, #6f746d); font-weight: 400; }
+.button, .primary { min-height: 43px; padding: 9px 14px; border: 1px solid var(--moss, #425e4b); background: transparent; color: var(--moss, #425e4b); font-size: 12px; font-weight: 700; cursor: pointer; }
+.primary { background: var(--moss, #425e4b); color: #fff; }
+.button:disabled, .primary:disabled { cursor: not-allowed; opacity: .55; }
+.editor :focus-visible { outline: 2px solid var(--accent, #b84a31); outline-offset: 2px; }
+.cost { margin: 0; font: 19px Georgia, serif; }
+.problems { margin: 6px 0 0; padding-left: 18px; color: #8e3028; font-size: 13px; line-height: 1.45; }
+.hint { margin: 0; color: var(--muted, #6f746d); font-size: 12px; line-height: 1.4; }
+
+.budget { position: sticky; top: 0; z-index: 3; display: grid; gap: 6px; min-width: 0; margin: 0 0 18px; padding: 11px 14px; border: 1px solid var(--line, #c9c4b5); background: #f1eee5; color: var(--ink, #172020); box-shadow: 0 4px 10px rgba(23, 32, 32, .08); }
+.budget p { margin: 0; }
+.total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; font-size: 12px; font-weight: 700; }
+.total strong { font: 19px Georgia, serif; }
+.over { color: #8e3028; }
+.budget ul { margin: 0; padding-left: 18px; color: #8e3028; font-size: 12px; line-height: 1.45; }
+
+/* Em tela estreita o seletor de tema fica fixo no topo à direita. */
+@media (max-width: 520px) { .budget { top: calc(58px + env(safe-area-inset-top)); } }

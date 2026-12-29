@@ -1,5 +1,5 @@
 /** Dice engine contracts. Kept free of DOM and React so the simulation runs in Node tests. */
-export type DieKind = "d20" | "d6" | "d10";
+export type DieKind = "d4" | "d6" | "d8" | "d10" | "d12" | "d20";
 
 /** Why the die is on the table; the style colors the medallion rim by role. */
 export type DieRole = "main" | "boon" | "bane" | "fate" | "hunger" | "desperation";
@@ -25,6 +25,10 @@ export type DiceStyle = {
   roughness: number;
   medallion: string;
   numeral: string;
+  /** Light and dark ends of the face gradient around `metal`; the default suits bare metal. */
+  shade?: [string, string];
+  /** Numeral size relative to the medallion's default; 1 when absent. */
+  numeralScale?: number;
   splatter: string;
   /** Splatter density from 0 to 1. */
   splatterAmount: number;

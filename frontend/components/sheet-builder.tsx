@@ -6,6 +6,7 @@ import { PortraitPicker } from "./portrait-picker";
 import { SheetCreationWizard } from "./sheet-creation-wizard";
 import { SheetVersionHistory } from "./sheet-version-history";
 import { SheetPreview } from "./sheet-builder/sheet-preview";
+import { SystemCredit } from "./system-credit";
 import { TemplateEditor } from "./sheet-builder/template-editor";
 import { useSheetBuilder, type SheetBuilderState } from "./sheet-builder/use-sheet-builder";
 
@@ -99,6 +100,7 @@ export function SheetBuilder(props: Props) {
         </div>
         <SheetPreview builder={builder} campaignId={campaignId} viewerId={viewerId} />
       </div></fieldset>}
+      <SystemCredit systemKey={template.system_key} />
       {sheetId && templateId && canEditSheets && ownsSheet && <AiSheetRequest key={sheetId} campaignId={campaignId} templateId={templateId} targetId={sheetId} />}
     </section>
   );
