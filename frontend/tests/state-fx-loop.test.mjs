@@ -179,8 +179,8 @@ test("desmontar para o laço e solta observadores e ouvintes, também ao montar 
 
 test("a folha aparece quando a imagem chega, anda com o tempo e para no quadro representativo", () => {
   media.matches = true;
-  const { sheet } = STATE_FX.deafened;
-  const { front } = mount("deafened");
+  const { sheet } = STATE_FX.dazed;
+  const { front } = mount("dazed");
   assert.equal(front.context.painted, 0);
   loadAll();
   assert.equal(front.context.lastImage[1], sheet.still * sheet.frameW);
@@ -195,8 +195,8 @@ test("a folha aparece quando a imagem chega, anda com o tempo e para no quadro r
 });
 
 test("a folha cabe inteira no canvas, na etiqueta e no retrato", () => {
-  const badge = mount("deafened");
-  const portrait = mount("deafened", { back: canvas(), front: canvas() });
+  const badge = mount("dazed");
+  const portrait = mount("dazed", { back: canvas(), front: canvas() });
   loadAll();
   step();
   for (const { front } of [badge, portrait]) {

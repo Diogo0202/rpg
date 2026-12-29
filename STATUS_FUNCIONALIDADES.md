@@ -192,7 +192,7 @@ Evidências: [painel do grupo](frontend/components/party-status-panel.tsx) e [mi
 - **MOD-05 | 75% | Em processo:** estado de personagem compartilhado com Zustand por campanha, ligado ao rolador, aos campos de rolagem da ficha e à previsão V5.
 - **MOD-06 | 75% | Em processo:** explicação dos bônus e penalidades na interface, com limites recalculados no servidor antes da rolagem.
 - **MOD-07 | 75% | Em processo:** trilhas visuais de dano superficial/agravado com ajustes persistidos e penalidades automáticas no contexto físico ou mental. Rolagem e previsão compartilham o cálculo. Conversão automática do excesso de dano e teste remoto pendentes.
-- **MOD-08 | 75% | Em processo:** 78 animações de estados em Canvas 2D (`shared/state-fx/`): 42 de partículas, com ideias de emissor do Effekseer e desenho próprio, e 36 folhas geradas por `scripts/condition-fx`. Aparecem nas etiquetas e no retrato da ficha, na web e no celular, e param com movimento reduzido. Galeria em `/dev/state-fx`. Falta ver o painel do grupo com login real.
+- **MOD-08 | 75% | Em processo:** 78 animações de estados em Canvas 2D (`shared/state-fx/`): 51 de partículas, com ideias de emissor do Effekseer e desenho próprio, e 27 folhas geradas por `scripts/condition-fx`. Aparecem nas etiquetas e no retrato da ficha, na web e no celular, e param com movimento reduzido. Galeria em `/dev/state-fx`. Falta ver o painel do grupo com login real.
 
 Evidências: [motor de modificadores](backend/app/domain/modifiers.py), [rotas](backend/app/adapters/inbound/http/modifiers.py), [painel](frontend/components/character-effects-panel.tsx), [estado da sessão](frontend/lib/character-session.tsx) e [migration de efeitos](supabase/migrations/20261014141000_character_effects.sql).
 

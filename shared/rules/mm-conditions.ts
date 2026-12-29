@@ -13,8 +13,8 @@ export type MmCondition = {
   page: number;
 };
 
-// O id da condição é o da folha em scripts/condition-fx, menos nestas três.
-const OTHER_FX: Record<string, StateFxId> = { stunned: "reeling", blinded: "cego", paralyzed: "paralisado" };
+// O id da condição é o da folha em scripts/condition-fx, menos nestas quatro.
+const OTHER_FX: Record<string, StateFxId> = { stunned: "reeling", blinded: "cego", paralyzed: "paralisado", deafened: "surdo" };
 const condition = (id: string, name: string, page: number, includes: string[] = [], replaces: string[] = []): MmCondition =>
   ({ id, name, includes, replaces, fx: OTHER_FX[id] ?? (id as StateFxId), page });
 

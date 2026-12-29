@@ -5,6 +5,7 @@ import { SYSTEM_STARTERS } from "../../shared/rules/system-starters.ts";
 import { SEVERITY, stateFxForLabel, statesOf } from "../../shared/state-fx/match.ts";
 
 const IDS = ("sangrando envenenado doente ferido debilitado cansado lento caido morrendo morto curado "
+  + "surdo membro_quebrado olho_perdido armadura_avariada sobrecarregado infeccionado nauseado sufocando alucinando "
   + "atordoado assustado confuso enfeiticado enfurecido insano adormecido cego silenciado desesperado "
   + "em_chamas congelado eletrizado enredado paralisado petrificado "
   + "amaldicoado abencoado protegido invisivel fortalecido metamorfoseado corrompido apodrecendo "
@@ -23,6 +24,15 @@ test("reconhece nomes de condições digitados pelo jogador", () => {
     morrendo: ["Morrendo", "Quase morto", "À beira da morte", "Dying"],
     morto: ["Morta", "Morte Final", "Dead"],
     curado: ["Cura", "Curado de veneno", "Healing"],
+    armadura_avariada: ["Armadura avariada", "Armadura quebrada", "Armadura danificada", "Broken armor"],
+    membro_quebrado: ["Membro quebrado", "Braço quebrado", "Fratura exposta", "Perna fraturada", "Broken limb"],
+    olho_perdido: ["Olho perdido", "Perdeu um olho", "Caolha", "Lost eye"],
+    surdo: ["Surdo", "Surdez", "Surda", "Sem audição", "Deafened"],
+    sobrecarregado: ["Sobrecarregada", "Excesso de peso", "Encumbered"],
+    alucinando: ["Alucinando", "Alucinações", "Alucinação", "Hallucinating"],
+    infeccionado: ["Infeccionado", "Ferida infeccionada", "Infecção", "Infectada", "Infected"],
+    nauseado: ["Vomitando", "Náusea", "Enjoada", "Vômito", "Nauseous"],
+    sufocando: ["Sufocando", "Asfixiada", "Sufocada", "Sem ar", "Afogando", "Suffocating"],
     atordoado: ["Atordoada", "Stunned"],
     assustado: ["Assustado", "Medo de fogo", "Pânico", "Frightened"],
     confuso: ["Confusão", "Confused"],
@@ -57,11 +67,7 @@ test("reconhece nomes de condições digitados pelo jogador", () => {
   };
   assert.deepEqual(Object.keys(table).sort(), [...IDS].sort());
   Object.assign(table, {
-    "broken-armor": ["Armadura avariada"], "broken-limb": ["Membro quebrado", "Braço quebrado", "Fratura exposta"],
-    dazed: ["Zonzo", "Tonta"], deafened: ["Surdo", "Surdez"], encumbered: ["Sobrecarregada"],
-    hallucinating: ["Alucinando", "Alucinações"], hemorrhage: ["Hemorragia"], infected: ["Infeccionado"],
-    "lost-eye": ["Olho perdido"], nauseous: ["Vomitando", "Náusea"], prone: ["Derrubado"], restrained: ["Restrito"],
-    suffocating: ["Sufocando", "Asfixiada"],
+    dazed: ["Zonzo", "Tonta"], hemorrhage: ["Hemorragia"], prone: ["Derrubado"], restrained: ["Restrito"],
   });
   for (const [id, labels] of Object.entries(table)) {
     for (const label of labels) assert.equal(stateFxForLabel(label), id, label);
@@ -72,7 +78,7 @@ test("não confunde negação, resistência nem pedaços de palavra", () => {
   for (const label of [
     "", "Vantagem em Briga", "Sem medo", "Imune a veneno", "Imunidade a doenças", "Resistência a fogo",
     "Resistente ao gelo", "Absurdo", "Pronto", "Sem náusea", "À prova de fogo", "Não está morto", "Livre de maldição", "Curandeiro", "Morto-vivo",
-    "Ver o invisível", "Cegonha", "Sonoro", "Fogueira", "Lentilha", "Medonho",
+    "Ver o invisível", "Cegonha", "Sonoro", "Fogueira", "Lentilha", "Medonho", "Armadura de placas", "Imune a náusea", "Resistência a infecção",
   ]) assert.equal(stateFxForLabel(label), null, label);
   assert.equal(stateFxForLabel("sem medo, envenenado"), "envenenado");
   assert.equal(stateFxForLabel("Cura Envenenamento"), "curado");
@@ -158,7 +164,7 @@ test("junta efeitos e ficha, sem repetir, do mais grave ao mais leve", () => {
   ]);
 });
 
-test("o catálogo tem 42 estados de partículas e 36 de folha, todos com gravidade, e cada nome volta ao próprio id", async () => {
+test("o catálogo tem 51 estados de partículas e 27 de folha, todos com gravidade, e cada nome volta ao próprio id", async () => {
   const { STATE_FX, STATE_FX_LIST } = await import("../../shared/state-fx/catalog.ts");
   assert.deepEqual(STATE_FX_LIST.filter((fx) => !fx.sheet).map((fx) => fx.id).sort(), [...IDS].sort());
   assert.equal(STATE_FX_LIST.length, 78);

@@ -1,16 +1,16 @@
 import type { ColorCurve, FxNode, Range, StateFx } from "../types.ts";
 
 /** A part that never leaves: reborn as soon as its life ends. */
-const held = { life: 8, every: 0.05, max: 1 } as const;
-const solid = (color: string): ColorCurve => [[0, color]];
+export const held = { life: 8, every: 0.05, max: 1 } as const;
+export const solid = (color: string): ColorCurve => [[0, color]];
 
 /** Arc of a circle whose middle points at `facing`. */
-const arc = (x: number, y: number, radius: Range, facing: number, sweep: number, width: number, color: string): FxNode => ({
+export const arc = (x: number, y: number, radius: Range, facing: number, sweep: number, width: number, color: string): FxNode => ({
   ...held, spawn: { shape: "point", x, y }, draw: { as: "ring", radius, width, sweep }, rotation: facing - sweep / 2, color: solid(color),
 });
 
 /** Straight stroke, drawn as a sliver of a very large ring. */
-const stroke = (x: number, y: number, angle: number, length: number, width: number, color: string): FxNode => {
+export const stroke = (x: number, y: number, angle: number, length: number, width: number, color: string): FxNode => {
   const far = 20;
   const facing = angle + Math.PI / 2;
   return arc(x - Math.cos(facing) * far, y - Math.sin(facing) * far, far, facing, length / far, width, color);

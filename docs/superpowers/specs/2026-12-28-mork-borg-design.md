@@ -191,4 +191,4 @@ Decisões tomadas ao escrever o código, todas **[nossa]**:
 - As especialidades da Escória nunca se repetem na mesma ficha.
 - "0–3 nada" na tabela de achados (p. 33) foi lido como 1 a 3.
 
-As animações dos 20 Estados novos saem de `scripts/condition-fx` (galeria em `/dev/state-fx`; sete delas saíram depois, por repetir as de `shared/state-fx`). O Effekseer serviu de referência de comportamento: nenhum código ou textura dele entrou.
+As animações dos 20 Estados novos saem de `scripts/condition-fx` (galeria em `/dev/state-fx`; dezesseis delas saíram depois, por repetir as de `shared/state-fx`). O Effekseer serviu de referência de comportamento: nenhum código ou textura dele entrou.

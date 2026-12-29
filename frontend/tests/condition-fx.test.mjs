@@ -5,9 +5,9 @@ import sharp from "sharp";
 import { CONDITION_FX } from "../../shared/condition-fx/catalog.ts";
 
 const root = new URL("../../", import.meta.url);
-test("catálogo tem as 36 folhas, com ids e nomes únicos", () => {
+test("catálogo tem as 27 folhas, com ids e nomes únicos", () => {
   const ids = CONDITION_FX.map((fx) => fx.id);
-  assert.equal(ids.length, 36);
+  assert.equal(ids.length, 27);
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(new Set(CONDITION_FX.map((fx) => fx.label)).size, ids.length);
   for (const fx of CONDITION_FX) assert.ok(fx.still >= 0 && fx.still < fx.frames, fx.id);
