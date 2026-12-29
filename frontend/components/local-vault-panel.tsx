@@ -4,7 +4,9 @@ import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { browserDb } from "../lib/data/browser";
 import { listBackupItems } from "../lib/data/inventory";
-import { listApprovedTemplates, listBackupSheets, restoreSheetBackup } from "../lib/data/sheets";
+import { listApprovedTemplates, listBackupSheets, restoreSheetBackup, updateSheetPortrait } from "../lib/data/sheets";
+import { validatePortraitFile } from "../lib/portraits";
+import { removePortrait, uploadPortrait } from "../lib/portrait-upload";
 import { printableSheetHtml } from "../lib/printable-sheet";
 import {
   createSheetBackup,
@@ -27,12 +29,18 @@ type Props = {
 
 type StoredCopy = { id: string; createdAt: string; updatedAt: string; backup: SheetBackup; metadata?: VaultMetadata };
 type RemoteTemplate = { id: string; name: string; version: number; schema: unknown };
-type RemoteSheet = { id: string; name: string; template_id: string; values: unknown; effects: unknown };
+type RemoteSheet = { id: string; name: string; template_id: string; values: unknown; effects: unknown; version?: number };
 type RemoteInventory = {
   custom_values?: unknown;
   sheet_id: string; name: string; category: string; quantity: number; resource_cost: number;
   damage_bonus: number; damage_type?: string; protection: number; notes: string; acquired: boolean; equipped: boolean; sort_order: number;
 };
+
+/** O Um Anel v3 é o único modelo com retrato opcional. */
+function portraitOptional(template: RemoteTemplate): boolean {
+  const schema = template.schema as { system_key?: unknown; rules_profile_version?: unknown } | null;
+  return schema?.system_key === "one-ring" && schema.rules_profile_version === 3;
+}
 
 function vaultKey(viewerId: string): string {
   return `rpg-nexus:vault:v1:${encodeURIComponent(viewerId)}`;
@@ -109,6 +117,8 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
   const [notice, setNotice] = useState("");
   const [importText, setImportText] = useState("");
   const [loaded, setLoaded] = useState(false);
+  // Fotos escolhidas por cópia; só existem em memória e não entram no cofre nem no backup.
+  const [photos, setPhotos] = useState<Record<string, File>>({});
   const mayCopy = canEditSheets || canManageTemplates;
   const key = vaultKey(viewerId);
   const copiesRef=useRef(copies);copiesRef.current=copies;
@@ -120,6 +130,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     setMetadataDrafts({});
     setTagDrafts({});
     setRenameDrafts({});
+    setPhotos({});
     setCopies([]);
     copiesRef.current=[];
     try {
@@ -273,22 +284,51 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     });
   }
 
-  async function restoreRemote(input:SheetBackup){
+  function choosePhoto(copyId: string, file: File | undefined) {
+    if (!file) return;
+    const problem = validatePortraitFile(file);
+    if (problem) { setNotice(problem); return; }
+    setPhotos((current) => ({ ...current, [copyId]: file }));
+    setNotice("Foto escolhida. Ela será enviada ao restaurar a cópia.");
+  }
+
+  async function restoreRemote(row:StoredCopy){
     if(!mayCopy||busy)return;
     const requestedKey=key;
+    const current=()=>liveContext.current.key===requestedKey&&liveContext.current.campaignId===campaignId;
+    const photo=photos[row.id];
     setBusy(true);
+    let uploaded:string|null=null;
     try{
-      const backup=validateBackup(input);
+      const backup=validateBackup(row.backup);
       const template=compatibleTemplate(backup);
       if(!template)throw new Error("A campanha precisa ter um modelo aprovado com os mesmos campos antes de restaurar esta cópia.");
+      if(!photo&&!portraitOptional(template))throw new Error("Escolha a foto do personagem antes de restaurar esta cópia.");
+      if(photo)uploaded=await uploadPortrait(campaignId,viewerId,photo);
+      if(!current()){if(uploaded)await removePortrait(uploaded);return;}
       const {data,error}=await restoreSheetBackup(browserDb(),campaignId,template.id,backup);
-      if(liveContext.current.key!==requestedKey||liveContext.current.campaignId!==campaignId)return;
-      if(error||!data)throw new Error("A restauração foi recusada. Confira o modelo, as permissões e a migration de restauração.");
-      const row=(Array.isArray(data)?data[0]:data)as RemoteSheet;
-      setSheets(current=>[...current,row]);
-      setNotice("Nova ficha restaurada na campanha, com efeitos e inventário. Selecione-a na barra da sessão para editar.");
-    }catch(error){if(liveContext.current.key===requestedKey&&liveContext.current.campaignId===campaignId)setNotice(error instanceof Error?error.message:"Falha ao restaurar a ficha.");}
-    finally{if(liveContext.current.key===requestedKey&&liveContext.current.campaignId===campaignId)setBusy(false);}
+      if(error||!data){
+        if(uploaded)await removePortrait(uploaded);
+        uploaded=null;
+        throw new Error("A restauração foi recusada. Confira o modelo, as permissões e a migration de restauração.");
+      }
+      const sheet=(Array.isArray(data)?data[0]:data)as RemoteSheet;
+      // A ficha já existe: daqui em diante, uma falha não pode parecer uma restauração recusada.
+      let linked=true;
+      if(uploaded){
+        try{
+          const result=await updateSheetPortrait(browserDb(),{id:sheet.id,campaignId,version:sheet.version??1},uploaded);
+          linked=!result.error&&Boolean(result.data);
+        }catch{linked=false;}
+      }
+      if(!current())return;
+      setSheets(list=>[...list,sheet]);
+      setPhotos(list=>{const next={...list};delete next[row.id];return next;});
+      setNotice(linked
+        ?"Nova ficha restaurada na campanha, com efeitos e inventário. Selecione-a na barra da sessão para editar."
+        :`A ficha “${sheet.name}” foi criada na campanha, mas ficou sem foto. Não restaure de novo: abra a ficha no editor e envie a foto.`);
+    }catch(error){if(current())setNotice(error instanceof Error?error.message:"Falha ao restaurar a ficha.");}
+    finally{if(current())setBusy(false);}
   }
 
   function importCopies() {
@@ -362,9 +402,14 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
           <label>Tags, separadas por virgula<input maxLength={700} value={tagDrafts[row.id] ?? (metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA).tags.join(", ")} onChange={(event) => setTagDrafts((current) => ({ ...current, [row.id]: event.target.value }))} /></label>
           <button type="button" disabled={busy} onClick={() => saveMetadata(row)}>Salvar metadados</button>
         </fieldset>
+        {mayCopy && compatibleTemplate(row.backup) ? <label className={styles.rename}>
+          {portraitOptional(compatibleTemplate(row.backup)!) ? "Foto para restaurar (opcional)" : "Foto para restaurar (obrigatória)"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { choosePhoto(row.id, event.target.files?.[0]); event.target.value = ""; }} />
+          <small>{photos[row.id] ? `Foto escolhida: ${photos[row.id].name}` : "Nenhuma foto escolhida."}</small>
+        </label> : null}
         <div className={styles.actions}><button type="button" disabled={busy || !loaded} onClick={() => renameCopy(row)}>Salvar nome</button><button type="button" onClick={() => duplicateCopy(row)} disabled={busy || !loaded || copies.length >= MAX_VAULT_DOCUMENTS}>Duplicar</button>
           <button type="button" disabled={busy} onClick={() => downloadJson(`${row.backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.json`, row.backup)}>Exportar JSON</button><button type="button" disabled={busy} onClick={() => openPrintable(row.backup)}>Abrir versão de impressão / salvar PDF</button>
-          <button type="button" disabled={busy||!mayCopy||!compatibleTemplate(row.backup)} onClick={()=>void restoreRemote(row.backup)}>Restaurar cópia na campanha</button>
+          <button type="button" disabled={busy||!mayCopy||!compatibleTemplate(row.backup)||(!photos[row.id]&&!portraitOptional(compatibleTemplate(row.backup)!))} onClick={()=>void restoreRemote(row)}>Restaurar cópia na campanha</button>
           <button type="button" className={styles.danger} disabled={busy || !loaded} onClick={() => commit(copies.filter((item) => item.id !== row.id), "Cópia removida apenas do cofre local.")}>Excluir</button></div>
       </li>)}</ul>}
     </section>

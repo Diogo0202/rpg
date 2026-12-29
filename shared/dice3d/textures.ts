@@ -1,5 +1,6 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { seededRandom } from "./random.ts";
+import { solid } from "./geometry.ts";
 import { v5Glyph } from "./v5.ts";
 import type { DiceStyle, DieBody, DieKind, DieRole } from "./types.ts";
 
@@ -8,7 +9,7 @@ import type { DiceStyle, DieBody, DieKind, DieRole } from "./types.ts";
  * numeral. Browser only. Cells are laid out in a grid; geometry UVs point each face at its cell.
  */
 export const ATLAS_SIZE = 1024;
-export const ATLAS_GRID: Record<DieKind, [number, number]> = { d20: [5, 4], d6: [3, 2], d10: [4, 3] };
+export const ATLAS_GRID: Record<DieKind, [number, number]> = { d4: [2, 2], d6: [3, 2], d8: [3, 3], d10: [4, 3], d12: [4, 3], d20: [5, 4] };
 
 function splatter(context: CanvasRenderingContext2D, x: number, y: number, size: number, style: DiceStyle, random: () => number) {
   const drops = Math.round(14 * style.splatterAmount);
@@ -23,11 +24,13 @@ function splatter(context: CanvasRenderingContext2D, x: number, y: number, size:
   context.globalAlpha = 1;
 }
 
-function cell(context: CanvasRenderingContext2D, kind: DieKind, x: number, y: number, size: number, value: number, rim: string, style: DiceStyle, random: () => number) {
+/** Aged metal (or the style's flat color) with scratches and splatter, under the numerals. */
+function surface(context: CanvasRenderingContext2D, x: number, y: number, size: number, style: DiceStyle, random: () => number) {
+  const [light, dark] = style.shade ?? ["#d7d3cc", "#4b4845"];
   const metal = context.createLinearGradient(x, y, x + size, y + size);
-  metal.addColorStop(0, "#d7d3cc");
+  metal.addColorStop(0, light);
   metal.addColorStop(0.5, style.metal);
-  metal.addColorStop(1, "#4b4845");
+  metal.addColorStop(1, dark);
   context.fillStyle = metal;
   context.fillRect(x, y, size, size);
   // Engraved filigree scratches.
@@ -44,32 +47,65 @@ function cell(context: CanvasRenderingContext2D, kind: DieKind, x: number, y: nu
   }
   context.globalAlpha = 1;
   splatter(context, x, y, size, style, random);
+}
 
-  // Triangle faces put their incircle a third of the way up; squares centre it.
-  const centerX = x + size / 2;
-  const centerY = y + size * (kind === "d20" ? 0.6 : 0.5);
-  const radius = size * (kind === "d20" ? 0.2 : 0.3);
+function medallion(context: CanvasRenderingContext2D, x: number, y: number, radius: number, rim: string, style: DiceStyle) {
   context.fillStyle = style.medallion;
   context.beginPath();
-  context.arc(centerX, centerY, radius, 0, Math.PI * 2);
+  context.arc(x, y, radius, 0, Math.PI * 2);
   context.fill();
   context.strokeStyle = rim;
   context.lineWidth = radius * 0.16;
   context.stroke();
   context.lineWidth = radius * 0.05;
   context.beginPath();
-  context.arc(centerX, centerY, radius * 0.8, 0, Math.PI * 2);
+  context.arc(x, y, radius * 0.8, 0, Math.PI * 2);
   context.stroke();
-  splatter(context, centerX - radius, centerY - radius, radius * 2, { ...style, splatterAmount: style.splatterAmount * 0.5 }, random);
+}
 
-  const label = kind === "d20" && (value === 6 || value === 9) ? `${value}.` : String(value);
-  context.font = `700 ${Math.round(radius * (label.length > 1 ? 0.95 : 1.15))}px Georgia, "Times New Roman", serif`;
+function numeral(context: CanvasRenderingContext2D, x: number, y: number, radius: number, label: string, style: DiceStyle) {
+  context.font = `700 ${Math.round(radius * (label.length > 1 ? 0.95 : 1.15) * (style.numeralScale ?? 1))}px Georgia, "Times New Roman", serif`;
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.fillStyle = "#000";
-  context.fillText(label, centerX + Math.max(1, radius * 0.03), centerY + radius * 0.08);
+  context.fillText(label, x + Math.max(1, radius * 0.03), y + radius * 0.08);
   context.fillStyle = style.numeral;
-  context.fillText(label, centerX, centerY + radius * 0.05);
+  context.fillText(label, x, y + radius * 0.05);
+}
+
+/**
+ * d4 face: one number by each corner, its top toward that corner, so the three faces around the
+ * upper vertex read the same value. `numbers` follows the face's corners (top, left, right).
+ */
+function d4Cell(context: CanvasRenderingContext2D, x: number, y: number, size: number, numbers: number[], rim: string, style: DiceStyle, random: () => number) {
+  surface(context, x, y, size, style, random);
+  const corners: [number, number][] = [[0.5, 0.04], [0.015, 0.88], [0.985, 0.88]];
+  const centerY = 0.6;
+  numbers.forEach((value, index) => {
+    const dx = corners[index][0] - 0.5;
+    const dy = corners[index][1] - centerY;
+    context.save();
+    context.translate(x + size * (0.5 + dx * 0.52), y + size * (centerY + dy * 0.52));
+    context.rotate(Math.atan2(dx, -dy));
+    medallion(context, 0, 0, size * 0.125, rim, style);
+    numeral(context, 0, 0, size * 0.17, String(value), style);
+    context.restore();
+  });
+}
+
+function cell(context: CanvasRenderingContext2D, kind: DieKind, x: number, y: number, size: number, value: number, rim: string, style: DiceStyle, random: () => number) {
+  surface(context, x, y, size, style, random);
+
+  // Triangle faces put their incircle a third of the way up; squares and pentagons centre it.
+  const triangle = kind === "d20" || kind === "d8";
+  const centerX = x + size / 2;
+  const centerY = y + size * (triangle ? 0.6 : 0.5);
+  const radius = size * (kind === "d20" ? 0.2 : kind === "d8" ? 0.22 : kind === "d12" ? 0.27 : 0.3);
+  medallion(context, centerX, centerY, radius, rim, style);
+  splatter(context, centerX - radius, centerY - radius, radius * 2, { ...style, splatterAmount: style.splatterAmount * 0.5 }, random);
+
+  const marked = (kind === "d20" || kind === "d12") && (value === 6 || value === 9);
+  numeral(context, centerX, centerY, radius, marked ? `${value}.` : String(value), style);
 }
 
 function dot(context: CanvasRenderingContext2D, x: number, y: number, radius: number) {
@@ -208,6 +244,8 @@ export function faceAtlas(kind: DieKind, values: number[], role: DieRole, style:
     const y = Math.floor(index / columns) * size;
     if (kind === "d10" && body && style.id === "hunter") hunterCell(context, x, y, size, value, body, random, speckleScale);
     else if (kind === "d10" && body) v5Cell(context, x, y, size, value, role, body, random, speckleScale);
+    // The d4 numbers its corners: values[vertex] is the number of that vertex (see geometry.ts).
+    else if (kind === "d4") d4Cell(context, x, y, size, solid("d4").faces[index].map((vertex) => values[vertex]), style.rims[role], style, random);
     else cell(context, kind, x, y, size, value, style.rims[role], style, random);
   });
   const texture = new CanvasTexture(canvas);

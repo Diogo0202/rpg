@@ -20,9 +20,9 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             frontend/package-lock.json
-      - name: Install shared root dependencies
+      # shared/dice3d importa three e cannon-es, que ficam no package.json da raiz.
+      - run: npm ci
         working-directory: .
-        run: npm ci
       - run: npm ci
       - run: npm run lint
       - run: npm run test:domain

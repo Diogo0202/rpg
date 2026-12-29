@@ -1,4 +1,4 @@
-"""Adaptador HTTP das rolagens de Caçador, O Um Anel, Shadow of the Demon Lord e Vampiro V3."""
+"""Adaptador HTTP das rolagens de Caçador, O Um Anel, Shadow of the Demon Lord, Shadowlords, Vampiro V3 e Mutantes & Malfeitores."""
 
 from __future__ import annotations
 
@@ -20,11 +20,23 @@ from app.domain.system_rolls import (
     HunterTraitsResponse,
     JourneyEventRequest,
     JourneyEventResponse,
+    MmAttackRequest,
+    MmAttackResponse,
+    MmCheckRequest,
+    MmCheckResponse,
+    MmResistanceRequest,
+    MmResistanceResponse,
     OneRingRollRequest,
     OneRingRollResponse,
     OneRingShadowTestRequest,
     OneRingShadowTestResponse,
     OneRingSheetResponse,
+    ShadowlordsOracleRequest,
+    ShadowlordsOracleResponse,
+    ShadowlordsRollRequest,
+    ShadowlordsRollResponse,
+    ShadowlordsSpellResponse,
+    ShadowlordsTestRequest,
     SheetValuesRequest,
     SotdlFateResponse,
     SotdlRollRequest,
@@ -36,8 +48,14 @@ from app.domain.system_rolls import (
     one_ring_sheet,
     roll_hunter,
     roll_journey_event,
+    roll_mm_attack,
+    roll_mm_check,
+    roll_mm_resistance,
     roll_one_ring,
     roll_one_ring_shadow_test,
+    roll_shadowlords,
+    roll_shadowlords_oracle,
+    roll_shadowlords_spell,
     roll_sotdl,
     roll_sotdl_fate,
     v3_sheet,
@@ -105,6 +123,36 @@ async def roll_sotdl_action(payload: SotdlRollRequest, response: Response, servi
 @router.post("/shadow-demon-lord/fate", response_model=SotdlFateResponse)
 def roll_sotdl_fate_action() -> SotdlFateResponse:
     return roll_sotdl_fate()
+
+
+@router.post("/mutantes-malfeitores/check", response_model=MmCheckResponse)
+async def roll_mm_check_action(payload: MmCheckRequest, response: Response, service: SystemRollService = Rolls) -> MmCheckResponse:
+    return _answer(await service.with_chronicle(roll_mm_check(payload), payload.chronicle), response)
+
+
+@router.post("/mutantes-malfeitores/attack", response_model=MmAttackResponse)
+async def roll_mm_attack_action(payload: MmAttackRequest, response: Response, service: SystemRollService = Rolls) -> MmAttackResponse:
+    return _answer(await service.with_chronicle(roll_mm_attack(payload), payload.chronicle), response)
+
+
+@router.post("/mutantes-malfeitores/resistance", response_model=MmResistanceResponse)
+async def roll_mm_resistance_action(payload: MmResistanceRequest, response: Response, service: SystemRollService = Rolls) -> MmResistanceResponse:
+    return _answer(await service.with_chronicle(roll_mm_resistance(payload), payload.chronicle), response)
+
+
+@router.post("/shadowlords", response_model=ShadowlordsRollResponse)
+async def roll_shadowlords_action(payload: ShadowlordsRollRequest, response: Response, service: SystemRollService = Rolls) -> ShadowlordsRollResponse:
+    return _answer(await service.with_chronicle(roll_shadowlords(payload), payload.chronicle), response)
+
+
+@router.post("/shadowlords/spell", response_model=ShadowlordsSpellResponse)
+async def roll_shadowlords_spell_action(payload: ShadowlordsTestRequest, response: Response, service: SystemRollService = Rolls) -> ShadowlordsSpellResponse:
+    return _answer(await service.with_chronicle(roll_shadowlords_spell(payload), payload.chronicle), response)
+
+
+@router.post("/shadowlords/oracle", response_model=ShadowlordsOracleResponse)
+def roll_shadowlords_oracle_action(payload: ShadowlordsOracleRequest) -> ShadowlordsOracleResponse:
+    return roll_shadowlords_oracle(payload)
 
 
 # Vampiro V3 (frente F3): regras em app/services/v3_vampire.py; mudanças da ficha nas RPCs v3_*.

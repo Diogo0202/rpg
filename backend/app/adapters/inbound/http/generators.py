@@ -33,6 +33,14 @@ class MapGenerationRequest(BaseModel):
     height: StrictInt = Field(default=24, ge=12, le=64)
     room_count: StrictInt = Field(default=8, ge=1, le=32)
     seed: StrictInt | StrictStr = 0
+    system_key: str | None = Field(default=None, max_length=64)
+    biome: str | None = Field(default=None, max_length=64)
+    relief: float | None = Field(default=None, ge=0.0, le=1.0)
+    wetness: float | None = Field(default=None, ge=0.0, le=1.0)
+    water_level: float | None = Field(default=None, ge=0.0, le=1.0)
+    foliage_density: float | None = Field(default=None, ge=0.0, le=1.0)
+    intensity: float | None = Field(default=None, ge=0.0, le=1.0)
+    variation_value: str | None = Field(default=None, max_length=80)
 
     @field_validator("seed")
     @classmethod
@@ -87,7 +95,20 @@ class ContentApplyRequest(BaseModel):
 
 @router.post("/maps/generate")
 def generate_map(payload: MapGenerationRequest) -> dict[str, Any]:
-    return tactical_map(payload.width, payload.height, payload.room_count, payload.seed)
+    return tactical_map(
+        payload.width,
+        payload.height,
+        payload.room_count,
+        payload.seed,
+        system_key=payload.system_key,
+        biome=payload.biome,
+        relief=payload.relief,
+        wetness=payload.wetness,
+        water_level=payload.water_level,
+        foliage_density=payload.foliage_density,
+        intensity=payload.intensity,
+        variation_value=payload.variation_value,
+    )
 
 
 @router.post("/content/generate")

@@ -72,6 +72,12 @@ export type SelectRangesRule = { type: "select_ranges"; id: string; label: strin
  * `min_value` (default 1) is the rating a skill needs to owe or take one (V3: 4).
  */
 export type SpecialtyPicksRule = { type: "specialty_picks"; id: string; label: string; collection: string; skills: Array<{ field: string; label: string }>; required: string[]; free: number; fields: string[]; min_value?: number };
+/** One addend: a number field, or the points of every item in a collection (an item without points breaks the rule). */
+export type LinearTerm = { weight: number; field: string; collection?: undefined } | { weight: number; collection: string; field?: undefined };
+/** Sum of weight x term compared with `constant`: "max" is at most, "equal" is exactly. */
+export type LinearCheck = { id: string; label: string; relation: "max" | "equal"; constant: number; terms: LinearTerm[] };
+/** Weighted budgets and limits that follow another field (M&M power level). `fields` lists every number field the terms cite. */
+export type LinearLimitsRule = { type: "linear_limits"; id: string; label: string; fields: string[]; checks: LinearCheck[] };
 /** V3: item points in `spend` collections cost freebies 1:1; points in `earn` add freebies up to `max`. */
 export type FreebieItems = { spend?: string[]; earn?: { collection: string; max: number } | null };
 export type PriorityGroup = { label: string; fields: string[] };
@@ -92,7 +98,8 @@ export type CreationRule =
   | PowerPicksRule
   | CollectionPointsRule
   | SelectRangesRule
-  | SpecialtyPicksRule;
+  | SpecialtyPicksRule
+  | LinearLimitsRule;
 
 /**
  * System-neutral resource such as V5 Willpower or D&D Inspiration.

@@ -12,7 +12,7 @@ import re
 from collections import Counter
 from typing import Annotated, Any, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
 
 # Same shape as app.domain.models.FIELD_ID; kept here so models can import these rules.
 FIELD_ID = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
@@ -530,8 +530,110 @@ class PriorityPoints(BaseModel):
         return self
 
 
+class LinearTerm(BaseModel):
+    """One addend: `weight` times a number field, or times the points of every item in a collection."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    weight: Annotated[int, Field(strict=True, ge=-100, le=100)]
+    field: Annotated[str, Field(min_length=2, max_length=64)] | None = None
+    collection: Annotated[str, Field(min_length=2, max_length=64)] | None = None
+
+    @model_validator(mode="after")
+    def one_source(self) -> "LinearTerm":
+        if self.weight == 0:
+            raise ValueError("o peso de um termo não pode ser zero")
+        if (self.field is None) == (self.collection is None):
+            raise ValueError("cada termo cita um campo ou uma coleção")
+        _valid_ids([self.field if self.field is not None else self.collection])
+        return self
+
+    # The unused source stays out of the stored template, as in the TypeScript type.
+    @model_serializer(mode="wrap")
+    def drop_unused_source(self, handler: Any) -> dict[str, Any]:
+        return {key: value for key, value in handler(self).items() if value is not None}
+
+
+class LinearCheck(BaseModel):
+    """The sum of the terms is at most ("max") or exactly ("equal") `constant`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: Annotated[str, Field(min_length=2, max_length=64)]
+    label: Annotated[str, Field(min_length=1, max_length=80)]
+    relation: Literal["max", "equal"]
+    constant: Annotated[int, Field(strict=True, ge=-10000, le=10000)]
+    terms: list[LinearTerm] = Field(min_length=1, max_length=100)
+
+
+class LinearLimits(BaseModel):
+    """Weighted budgets and limits that follow another field; `fields` is exactly the number fields the terms cite."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["linear_limits"]
+    id: Annotated[str, Field(min_length=2, max_length=64)]
+    label: Annotated[str, Field(min_length=1, max_length=80)]
+    fields: FieldIds = Field(max_length=100)
+    checks: list[LinearCheck] = Field(min_length=1, max_length=60)
+
+    _ids = field_validator("fields")(_valid_ids)
+
+    @model_validator(mode="after")
+    def references(self) -> "LinearLimits":
+        if len({check.id for check in self.checks}) != len(self.checks):
+            raise ValueError(f"{self.label}: cada checagem precisa de um id único")
+        cited = {term.field for check in self.checks for term in check.terms if term.field is not None}
+        if cited != set(self.fields):
+            raise ValueError(f"{self.label}: fields precisa listar exatamente os campos numéricos das checagens")
+        return self
+
+
+def linear_check_total(check: LinearCheck, values: dict[str, Any]) -> tuple[int, list[str]]:
+    """(weighted sum, input problems). A term with a problem adds nothing; any problem breaks the check."""
+    total = 0
+    problems: list[str] = []
+    for term in check.terms:
+        if term.field is not None:
+            value = values.get(term.field)
+            if value is None:
+                continue
+            # 3.0 counts as 3, as in JavaScript and in the database.
+            if isinstance(value, bool) or not isinstance(value, (int, float)) \
+                    or (isinstance(value, float) and not value.is_integer()):
+                problems.append(f"{term.field} precisa ser um número inteiro")
+                continue
+            total += term.weight * int(value)
+            continue
+        items = values.get(term.collection)
+        if items is None:
+            continue
+        if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
+            problems.append(f"{term.collection} precisa conter textos")
+            continue
+        for item in items:
+            points = item_points(item)
+            if not points:
+                problems.append(f"indique os pontos de {item} em {term.collection}")
+            total += term.weight * points
+    return total, list(dict.fromkeys(problems))
+
+
+def linear_check_violated(check: LinearCheck, values: dict[str, Any]) -> str | None:
+    """Why the check fails ("Perícias: passou 2"), or None when it holds."""
+    total, problems = linear_check_total(check, values)
+    if problems:
+        return f"{check.label}: {'; '.join(problems)}"
+    difference = total - check.constant
+    if difference > 0:
+        return f"{check.label}: passou {difference}"
+    if difference < 0 and check.relation == "equal":
+        return f"{check.label}: {'falta' if difference == -1 else 'faltam'} {-difference}"
+    return None
+
+
 CreationRule = Annotated[Union[GroupDistribution, GroupSum, PointsBudget, SelectGrants, PowerPicks, PriorityPoints, CollectionPoints,
-                               SelectRanges, SpecialtyPicks],
+                               SelectRanges, SpecialtyPicks, LinearLimits],
                          Field(discriminator="type")]
 
 
@@ -882,6 +984,13 @@ def evaluate_creation_rules(rules: list[CreationRule], values: dict[str, Any], l
             problem = _specialty_problem(rule, values, granted)
             if problem:
                 violations.append(Violation(rule_id=rule.id, label=rule.label, fields=[rule.collection], message=f"{rule.label}: {problem}"))
+            continue
+        if isinstance(rule, LinearLimits):
+            broken = [(check, message) for check in rule.checks if (message := linear_check_violated(check, values))]
+            if broken:
+                cited = list(dict.fromkeys(term.field or term.collection for check, _ in broken for term in check.terms))
+                violations.append(Violation(rule_id=rule.id, label=rule.label, fields=cited,
+                                            message=f"{rule.label}: {'; '.join(message for _, message in broken)}"))
             continue
         numbers = [_number(values, field_id) for field_id in rule.fields]
         if any(number is None for number in numbers):

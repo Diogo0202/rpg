@@ -20,12 +20,13 @@ export function toggleDie(selected: number[], index: number, limit = 3): number[
 export type TableRole = "owner" | "master" | "player" | "guest" | null | undefined;
 export const canNarrate = (role: TableRole): boolean => role === "owner" || role === "master";
 
-export type GameSystem = "vampire-v3" | "vampire-v5" | "hunter" | null;
+export type GameSystem = "vampire-v3" | "vampire-v5" | "hunter" | "shadowlords" | null;
 /** Which table screens a sheet gets: the starter key first, then the old system label. */
 export function gameSystem(systemKey: string | null | undefined, values: Record<string, unknown>): GameSystem {
-  if (systemKey === "vampire-v3" || systemKey === "vampire-v5" || systemKey === "hunter") return systemKey;
+  if (systemKey === "vampire-v3" || systemKey === "vampire-v5" || systemKey === "hunter" || systemKey === "shadowlords") return systemKey;
   if (values.sistema === "Vampiro V3" || ("ant_geracao" in values && ("trilha" in values || "forca_vontade" in values))) return "vampire-v3";
   if (values.sistema === "Caçador: A Revanche" || "em_desespero" in values) return "hunter";
+  if (values.sistema === "Shadowlords") return "shadowlords";
   if (values.sistema === "Vampiro V5" || (typeof values.fome === "number" && "potencia_sangue" in values)) return "vampire-v5";
   return null;
 }
@@ -273,7 +274,7 @@ type FieldLike = { id: string; label: string; kind: string; max?: number | null 
 export function advanceTraitOptions(fields: FieldLike[], allowed?: ReadonlySet<string> | null): Array<{ id: string; label: string; collection: boolean; max: number }> {
   return fields
     .filter((field) => (field.kind === "number" || field.kind === "collection") && field.id !== XP_FIELD && (!allowed || allowed.has(field.id)))
-    .map((field) => ({ id: field.id, label: field.label, collection: field.kind === "collection", max: Math.min(10, typeof field.max === "number" && field.max > 0 ? field.max : field.kind === "collection" ? 5 : 10) }));
+    .map((field) => ({ id: field.id, label: field.label, collection: field.kind === "collection", max: Math.min(20, typeof field.max === "number" && field.max > 0 ? field.max : field.kind === "collection" ? 5 : 10) }));
 }
 
 export function canAffordQuote(quote: ServerQuote): boolean {

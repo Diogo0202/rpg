@@ -12,7 +12,7 @@ import {
 } from "../../../shared/rules/creation-grants";
 import { lockedFieldIds, priorityPatch, priorityRules, tallyPriority } from "../../../shared/rules/priority-points";
 import { checkCreation, type CreationReport } from "../../lib/sheet-adjustments";
-import { describeMissing, firstInvalidTarget } from "./wizard-model";
+import { describeMissing, firstInvalidTarget, violationsForStep } from "./wizard-model";
 
 export type WizardStep = { key: string; title: string; fields: SheetField[]; kind: "template" | "identity" | "group" | "portrait" | "review" };
 
@@ -108,7 +108,7 @@ export function useSheetWizard(input: WizardInput) {
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const isLast = step.kind === "review";
   const stepFieldIds = new Set(step.fields.map((field) => field.id));
-  const stepViolations = (report?.violations ?? []).filter((violation) => isLast || violation.fields.some((id) => stepFieldIds.has(id)));
+  const stepViolations = violationsForStep(template, report?.violations ?? [], stepFieldIds, isLast);
   const rulesBlockFinish = report !== null && !report.valid;
 
   // Distribution modes chosen per rule; a draft that already fits a mode opens on it.
@@ -137,27 +137,39 @@ export function useSheetWizard(input: WizardInput) {
   }
 
   /**
-   * Grava um campo e o que ele arrasta: dependentes que somem, pacotes de clã e predador,
+   * Grava campos e o que eles arrastam: dependentes que somem, pacotes de clã e predador,
    * e campos de prioridade que seguem a base. Uma escolha com bônus em aberto abre o diálogo.
    */
-  function changeField(field: SheetField, value: FieldValue) {
+  function changeValues(patch: Record<string, FieldValue>) {
     if (busy) return;
-    const reconciled = reconcileDependentValues(template, { ...values, [field.id]: value });
-    onValueChange(field.id, value);
+    const reconciled = reconcileDependentValues(template, { ...values, ...patch });
+    for (const [id, value] of Object.entries(patch)) onValueChange(id, value);
     for (const id of reconciled.removedIds) onValueChange(id, undefined);
     const granted = applyGrants(template, values, reconciled.values);
     for (const [id, next] of Object.entries(granted)) onValueChange(id, next);
     const priority = priorityPatch(template, values, { ...reconciled.values, ...granted });
     for (const [id, next] of Object.entries(priority)) onValueChange(id, next);
-    const opened = grantRules(template).find((rule) => rule.field === field.id && (selectedCase(rule, reconciled.values)?.choices?.length ?? 0) > 0);
+    const opened = grantRules(template).find((rule) => rule.field in patch && (selectedCase(rule, reconciled.values)?.choices?.length ?? 0) > 0);
     if (opened) setGrantDialog(opened.id);
-    clearError(field.id);
+    for (const id of Object.keys(patch)) clearError(id);
     clearError("$rules");
     if (reconciled.removedIds.length) {
       setErrors((current) => without(current, reconciled.removedIds));
       setCollectionDrafts((current) => without(current, reconciled.removedIds));
       setDependencyAnnouncement("Os campos dependentes foram atualizados conforme a escolha controladora.");
     } else setDependencyAnnouncement("");
+  }
+
+  const changeField = (field: SheetField, value: FieldValue) => changeValues({ [field.id]: value });
+
+  /** Resultado de um botão "Rolar": o nome vai para o campo do nome, o resto segue a digitação manual. */
+  function applyRoll(rolled: Record<string, FieldValue>) {
+    if (busy) return;
+    const patch = Object.fromEntries(Object.entries(rolled).filter(([id]) => template.fields.some((field) => field.id === id)));
+    const rolledName = nameField ? patch[nameField.id] : undefined;
+    if (typeof rolledName === "string") setName(rolledName);
+    if (nameField) delete patch[nameField.id];
+    if (Object.keys(patch).length) changeValues(patch);
   }
 
   function stepRuleMessages(): string[] {
@@ -209,7 +221,7 @@ export function useSheetWizard(input: WizardInput) {
   return {
     steps, step, stepIndex, isLast, errors, clearError, dependencyAnnouncement, report, reportError, stepViolations, rulesBlockFinish,
     nameField, identities, grants, priorityTallies, priorityOpen, stepPools, stepRules, tallies, hiddenFieldIds, chosenOption, chooseOption,
-    changeField, advance, back, setName,
+    changeField, applyRoll, advance, back, setName,
     fieldContext: {
       template, values, busy, errors, enforcedNumbers, lockedItems, pickRules, pointRules, fieldLabels, masterGranted, collectionDrafts,
       setCollectionDraft: (fieldId: string, text: string) => setCollectionDrafts((current) => ({ ...current, [fieldId]: text })),

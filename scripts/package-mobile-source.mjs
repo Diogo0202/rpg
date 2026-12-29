@@ -11,8 +11,15 @@ const sources = [
   ...["types", "merge", "store", "engine", "transport", "index"].map((name) => `mobile/src/lib/mobile-sync/${name}.ts`),
   // system-starters imports the per-system creation data files, so they travel with it.
   // Web and mobile import the same rules from shared/rules.
-  ...["sheet-template", "sheet-creation", "system-starters", "hunter-creation-data", "v3-creation-data", "v5-creation-data", "sotdl-creation-data", "step-help"].map((name) => `shared/rules/${name}.ts`),
+  ...["sheet-template", "sheet-creation", "system-starters", "hunter-creation-data", "v3-creation-data", "v5-creation-data", "sotdl-creation-data", "step-help", "mm-creation-data", "mm-types", "mm-advance", "mm-rolls", "linear-limits", "collection-editors", "mm-power-data", "mm-powers", "mm-advantages-data", "mm-conditions", "creation-grants", "creation-checks", "priority-points", "shadowlords-creation-data", "creation-rolls", "shadowlords-catalog", "shadowlords-bestiary", "inventory-presets", "system-credits"].map((name) => `shared/rules/${name}.ts`),
+  "shared/dice3d/shadowlords.ts",
   "frontend/lib/sheet-backup.ts",
+  // State animations and what they import.
+  ...["types", "engine", "draw", "catalog", "sheets", "loop", "match"].map((name) => `shared/state-fx/${name}.ts`),
+  ...["types", "catalog"].map((name) => `shared/condition-fx/${name}.ts`),
+  ...["corpo", "corpo-estado", "corpo-lesoes", "mente", "mente-sentidos", "elemento", "magia", "sombra", "sistema"].map((name) => `shared/state-fx/effects/${name}.ts`),
+  ...["support", "random"].map((name) => `shared/dice3d/${name}.ts`),
+  ...["one-ring-rules", "v3-rules", "v5-blood", "shadowlords-derived"].map((name) => `shared/rules/${name}.ts`),
 ];
 const manifest = [];
 for (const source of sources) {

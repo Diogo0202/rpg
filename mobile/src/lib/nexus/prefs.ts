@@ -78,3 +78,29 @@ export async function prefUpdateKeys<T>(keys: string[], update: (values: unknown
     tx.onabort = () => reject(failure ?? tx.error);
   });
 }
+
+export async function prefEntries<T>(prefix: string): Promise<Array<[string, T]>> {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const found: Array<[string, T]> = [];
+    const tx = db.transaction(STORE, "readonly");
+    const req = tx.objectStore(STORE).openCursor();
+    req.onsuccess = () => { const cursor = req.result; if (!cursor) return; if (String(cursor.key).startsWith(prefix)) found.push([String(cursor.key), cursor.value as T]); cursor.continue(); };
+    tx.oncomplete = () => resolve(found);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/** Deletes one key; with `match`, only while the stored value still satisfies it. */
+export async function prefDelete<T>(key: string, match?: (value: T) => boolean): Promise<void> {
+  const db = await open();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    const store = tx.objectStore(STORE);
+    const req = store.get(key);
+    req.onsuccess = () => { if (req.result !== undefined && (!match || match(req.result as T))) store.delete(key); };
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}

@@ -4,14 +4,24 @@ import type { ChangeEvent, ReactNode } from "react";
 
 import { fieldOptions } from "../../../shared/rules/sheet-creation";
 import type { FieldValue, PowerPicksRule, SheetField } from "../../../shared/rules/sheet-template";
+import { collectionEditor, type CollectionEditor } from "../../../shared/rules/collection-editors";
 import { collectionPointStatus, powerItem, powerStatus } from "../../../shared/rules/creation-grants";
 import { specialtyRules, specialtyStatus } from "../../../shared/rules/creation-checks";
 import { describeV5Power, v5PowerMetadata } from "../../../shared/rules/v5-creation-data";
 import styles from "../sheet-creation-wizard.module.css";
+import { MmAdvantagePicker } from "./mm-advantage-picker";
+import { MmConditionPicker } from "./mm-condition-picker";
+import { MmPowerEditor, type MmEditorProps } from "./mm-power-editor";
 import type { FieldContext } from "./use-sheet-wizard";
 import { stringItems } from "./wizard-model";
 
 type Props = { ctx: FieldContext; field: SheetField };
+
+const COLLECTION_EDITORS: Record<CollectionEditor, (props: MmEditorProps) => ReactNode> = {
+  "mm-powers": MmPowerEditor,
+  "mm-advantages": MmAdvantagePicker,
+  "mm-conditions": MmConditionPicker,
+};
 
 function ReadonlyField({ label, tag, children, outputId, note }: { label: string; tag: string; children: ReactNode; outputId?: string; note?: ReactNode }) {
   return <div className={`${styles.field} ${styles.readonly}`}><span className={styles.label}>{label}<span className={styles.readonlyTag}>{tag}</span></span><output id={outputId}>{children}</output>{note}</div>;
@@ -130,6 +140,11 @@ export function WizardField({ ctx, field }: Props) {
         </label>;
       })}</div>{errorNode}
     </fieldset>;
+  }
+  const editor = field.kind === "collection" ? collectionEditor(template.system_key, field.id) : null;
+  if (editor) {
+    const Editor = COLLECTION_EDITORS[editor];
+    return <Editor id={inputId} label={label} items={stringItems(value)} busy={busy} errorNode={errorNode} onChange={change} />;
   }
   if (field.kind === "collection") return <CollectionField ctx={ctx} field={field} common={common} label={label} errorNode={errorNode} />;
   return <label className={styles.field}>{label}<input {...common} type={field.kind === "number" ? "number" : "text"} maxLength={field.kind === "text" ? field.max_length ?? undefined : undefined} min={field.kind === "number" ? field.min ?? undefined : undefined} max={field.kind === "number" ? field.max ?? undefined : undefined} value={typeof value === "number" || typeof value === "string" ? value : ""} onChange={(event) => change(field.kind === "number" ? event.target.value === "" ? "" : Number(event.target.value) : event.target.value)} />{errorNode}</label>;

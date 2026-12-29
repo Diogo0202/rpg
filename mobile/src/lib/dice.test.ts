@@ -1,5 +1,17 @@
-import { describe, expect, it } from "vitest";
-import { DICE_LIMITS, parseDice, randomInt, rollExpression, rollHunter, rollPool, rollSotdl, type DiceTerm } from "./dice";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  DICE_LIMITS,
+  parseDice,
+  randomInt,
+  rollExpression,
+  rollHunter,
+  rollMm,
+  rollPool,
+  rollShadowlords,
+  rollShadowlordsOracle,
+  rollSotdl,
+  type DiceTerm,
+} from "./dice";
 
 describe("parseDice", () => {
   it("returns the real dice/constant union for valid terms", () => {
@@ -101,5 +113,130 @@ describe("rollHunter", () => {
     expect(rollHunter(5, 3, false, 4).terms[1]!.rolls).toHaveLength(0);
     expect(() => rollHunter(31, 0, false, 1)).toThrow();
     expect(() => rollHunter(1, 6, true, 1)).toThrow();
+  });
+});
+
+describe("rollMm", () => {
+  const fix = (face: number) => vi.spyOn(crypto, "getRandomValues").mockImplementation((array) => {
+    (array as Uint32Array)[0] = face - 1;
+    return array;
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("aplica as regras ao d20 sorteado e guarda as parcelas que somam o total", () => {
+    fix(8);
+    const roll = rollMm({ kind: "check", request: { bonus: 5, dc: 15, circumstance: -2, hero_point: true } });
+    expect(roll.mm).toMatchObject({ d20: 8, total: 21, success: true, degrees: 2 });
+    expect(roll.terms[0]!.rolls).toEqual([8]);
+    expect(roll.terms.reduce((sum, term) => sum + term.subtotal, 0)).toBe(21);
+  });
+
+  it("na rotina vale 10, sem dado", () => {
+    fix(20);
+    const roll = rollMm({ kind: "attack", request: { bonus: 7, defense: 17, rank: 6, effect: "damage", routine: true } });
+    expect(roll.mm).toMatchObject({ total: 17, hit: true, critical: false, resistance_dc: 21 });
+    expect(roll.terms.flatMap((term) => term.rolls)).toEqual([]);
+  });
+
+  it("desconta a penalidade no salvamento contra Dano", () => {
+    fix(10);
+    const roll = rollMm({ kind: "resistance", request: { bonus: 4, rank: 5, effect: "damage", penalty: 3 } });
+    expect(roll.mm).toMatchObject({ total: 11, dc: 20, conditions: ["tonto"] });
+    expect(roll.terms.reduce((sum, term) => sum + term.subtotal, 0)).toBe(11);
+  });
+});
+
+/** Feeds d6 faces to randomInt, in order. */
+function faces(...values: number[]) {
+  return vi.spyOn(crypto, "getRandomValues").mockImplementation((buffer) => {
+    (buffer as Uint32Array)[0] = values.shift()! - 1;
+    return buffer;
+  });
+}
+
+describe("rollShadowlords", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("adds modifier, skill, boons and banes and reports what is missing", () => {
+    faces(2, 3, 4);
+    const roll = rollShadowlords({ modifier: 1, skilled: true, boons: 2, banes: 1, target: 13 });
+    expect(roll.total).toBe(12);
+    expect(roll.shadowlords).toMatchObject({
+      skill_bonus: 1,
+      situational: 1,
+      success: false,
+      missing: 1,
+      curse: null,
+      damage_total: null,
+      potential_damage: null,
+      damage_dice: [],
+    });
+    faces(4, 4, 4);
+    expect(rollShadowlords({ modifier: 1 }).shadowlords).toMatchObject({
+      success: true,
+      missing: 0,
+    });
+    faces(6, 6, 5);
+    expect(rollShadowlords({ target: 18 }).shadowlords).toMatchObject({
+      success: false,
+      missing: 1,
+    });
+  });
+
+  it("rolls damage with the attack, keeps it outside the total and never below 1", () => {
+    faces(1, 1, 1, 2, 3);
+    const failed = rollShadowlords({ target: 13, damageDice: 2, damageModifier: 1 });
+    expect(failed.total).toBe(3);
+    expect(failed.shadowlords).toMatchObject({
+      damage_dice: [2, 3],
+      damage_total: null,
+      potential_damage: 6,
+    });
+    faces(6, 6, 6, 1);
+    expect(rollShadowlords({ damageDice: 1, damageModifier: -6 }).shadowlords).toMatchObject({
+      damage_total: 1,
+      potential_damage: 1,
+    });
+  });
+
+  it("draws a d66 Curse only on a failed spell, without damage", () => {
+    faces(1, 1, 1, 6, 6);
+    const failed = rollShadowlords({ spell: true, damageDice: 3 });
+    expect(failed.shadowlords).toMatchObject({
+      kind: "spell",
+      potential_damage: null,
+      curse: { roll: 66, min: 65, max: 66 },
+    });
+    faces(6, 6, 6);
+    expect(rollShadowlords({ spell: true }).shadowlords).toMatchObject({
+      success: true,
+      curse: null,
+    });
+  });
+
+  it("validates the API limits", () => {
+    expect(() => rollShadowlords({ modifier: 11 })).toThrow("modificador");
+    expect(() => rollShadowlords({ boons: 4 })).toThrow("Dádivas");
+    expect(() => rollShadowlords({ target: 0 })).toThrow("alvo");
+    expect(() => rollShadowlords({ damageDice: 7 })).toThrow("dano");
+  });
+
+  it("answers the oracle: 1 to 3 is yes, the Golden Rule only shows the face", () => {
+    faces(3);
+    expect(rollShadowlordsOracle("yes_no").shadowlords).toMatchObject({
+      die: 3,
+      verdict: "Sim",
+      outcome: "yes",
+    });
+    faces(4);
+    expect(rollShadowlordsOracle("yes_no").shadowlords).toMatchObject({
+      verdict: "Não",
+      outcome: "no",
+    });
+    faces(5);
+    expect(rollShadowlordsOracle("golden").shadowlords).toMatchObject({
+      verdict: "Saiu 5",
+      outcome: "face",
+    });
   });
 });

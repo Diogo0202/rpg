@@ -47,6 +47,13 @@ def rpc_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict]]:
     return calls
 
 
+def test_content_generate_returns_shadowlords_block_without_initiative() -> None:
+    response = client.post("/api/v1/content/generate", json={"kind": "enemy", "seed": 5, "combat_system": "shadowlords", "difficulty": "fraco"})
+    assert response.status_code == 200
+    block = response.json()["details"]["combat_block"]
+    assert block["system"] == "shadowlords" and block["initiative"] == 0 and block["needs_book_check"] is True
+
+
 def test_content_generate_returns_combat_block_for_selected_system() -> None:
     response = client.post("/api/v1/content/generate", json={"kind": "enemy", "seed": 5, "combat_system": "sotdl", "difficulty": "chefe"})
     assert response.status_code == 200

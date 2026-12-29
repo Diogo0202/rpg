@@ -7,7 +7,9 @@ import {
   getExperienceSettings, listAdvances, purchaseAdvance, quoteServerAdvance, refundAdvance, reviewAdvance, setExperienceApproval,
   type AdvanceRequest, type AdvanceStatus, type CharacterAdvance, type ServerQuote,
 } from "../lib/experience-advances";
-import { calculateExperienceCost, isExperienceSystem, purchasableTraits, quoteAdvance, type ExperienceKind } from "../../shared/rules/experience-math";
+import {
+  calculateExperienceCost, isExperienceSystem, purchasableTraits, quoteAdvance, remainingItems, shadowlordsAdvanceNote, type ExperienceKind,
+} from "../../shared/rules/experience-math";
 import type { SheetTemplate } from "../../shared/rules/sheet-template";
 import { browserDb } from "../lib/data/browser";
 import { sheetContext, templateSchema } from "../lib/data/sheets";
@@ -22,7 +24,7 @@ const legacyKinds: Record<ExperienceKind, string> = {
   attribute: "Atributo", skill: "Habilidade", discipline: "Disciplina de clã", outOfClanDiscipline: "Disciplina externa", bloodPotency: "Potência de Sangue",
 };
 const statusLabels: Record<AdvanceStatus, string> = { pending: "Aguardando o narrador", applied: "Aplicado", rejected: "Recusado", refunded: "Estornado" };
-const systemLabels: Record<string, string> = { "vampire-v5": "Vampiro V5", "vampire-v3": "Vampiro V3", hunter: "Caçador" };
+const systemLabels: Record<string, string> = { "vampire-v5": "Vampiro V5", "vampire-v3": "Vampiro V3", hunter: "Caçador", shadowlords: "Shadowlords" };
 
 function legacyKey(viewerId: string, characterId: string): string {
   return `rpg-nexus:experience:v1:${encodeURIComponent(viewerId)}:${encodeURIComponent(characterId)}`;
@@ -70,7 +72,7 @@ export function ExperiencePanel({ viewerId, canManage = false }: { viewerId: str
   const [advances, setAdvances] = useState<CharacterAdvance[]>([]);
   const [requiresApproval, setRequiresApproval] = useState(false);
   const [trait, setTrait] = useState("");
-  const [target, setTarget] = useState(1);
+  const [picked, setTarget] = useState(0); // 0 = próximo nível
   const [itemName, setItemName] = useState("");
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
@@ -83,7 +85,7 @@ export function ExperiencePanel({ viewerId, canManage = false }: { viewerId: str
   }, []);
 
   useEffect(() => {
-    setContext(null); setAdvances([]); setPending(null); setMessage(""); setTrait(""); setLegacy([]);
+    setContext(null); setAdvances([]); setPending(null); setMessage(""); setTrait(""); setTarget(0); setItemName(""); setLegacy([]);
     if (!characterId) return;
     setLegacy(readLegacy(legacyKey(viewerId, characterId)));
     let active = true;
@@ -109,6 +111,10 @@ export function ExperiencePanel({ viewerId, canManage = false }: { viewerId: str
   const labels = useMemo(() => new Map((template?.fields ?? []).map((field) => [field.id, field.label])), [template]);
   const field = template?.fields.find((entry) => entry.id === trait);
   const isCollection = field?.kind === "collection";
+  const current = character && typeof character.values[trait] === "number" ? character.values[trait] as number : 0;
+  const target = picked || (isCollection ? 1 : current + 1);
+  const options = template && character ? remainingItems(template, character.values, trait) : null;
+  const note = template && character ? shadowlordsAdvanceNote(template, character.values, trait, target) : null;
   const xpField = template?.experience_field ?? null;
   const xpAvailable = character && xpField && typeof character.values[xpField] === "number" ? character.values[xpField] as number : 0;
   const estimate = useMemo(() => {
@@ -146,7 +152,7 @@ export function ExperiencePanel({ viewerId, canManage = false }: { viewerId: str
       setMessage(result.advance.status === "pending"
         ? `Pedido enviado ao narrador: ${result.advance.cost} XP serão descontados na aprovação.`
         : `${labels.get(result.advance.trait) ?? result.advance.trait} comprado por ${result.advance.cost} XP.`);
-      setPending(null); setItemName(""); setReason("");
+      setPending(null); setTarget(0); setItemName(""); setReason("");
       await refreshHistory(context.sheetId);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Não foi possível comprar o avanço.");
@@ -187,12 +193,12 @@ export function ExperiencePanel({ viewerId, canManage = false }: { viewerId: str
     <header className={styles.header}>
       <div><p className={styles.eyebrow}>EXPERIÊNCIA{template?.system_key && systemLabels[template.system_key] ? ` · ${systemLabels[template.system_key]}` : ""}</p>
         <h2 id="experience-title">Comprar avanço</h2>
-        <p>O servidor recalcula o custo pela tabela do sistema, desconta o XP e sobe o traço na mesma gravação. Os custos ainda estão em conferência com o livro.</p></div>
+        <p>O servidor recalcula o custo pela tabela do sistema, desconta o XP e sobe o traço na mesma gravação.{template?.system_key === "shadowlords" ? "" : " Os custos ainda estão em conferência com o livro."}</p></div>
       <span className={styles.character}>{character.name} · {xpAvailable} XP</span>
     </header>
     <p className={styles.notice} role="status" aria-live="polite">{message || (!context ? "Lendo o modelo da ficha…" : "")}</p>
 
-    {context && !supported && <p className={styles.empty}>Este modelo não tem tabela de custos de XP (sistemas com compra: Vampiro V5, Vampiro V3 e Caçador) ou não declara o campo de experiência.</p>}
+    {context && !supported && <p className={styles.empty}>Este modelo não tem tabela de custos de XP (sistemas com compra: Vampiro V5, Vampiro V3, Caçador e Shadowlords) ou não declara o campo de experiência.</p>}
 
     {canManage && context && <label className={styles.toggle}>
       <input type="checkbox" checked={requiresApproval} disabled={busy} onChange={(event) => void toggleApproval(event.target.checked)} />
@@ -201,21 +207,26 @@ export function ExperiencePanel({ viewerId, canManage = false }: { viewerId: str
 
     {supported && mayBuy && <div className={styles.form}>
       <label>Traço
-        <select value={trait} onChange={(event) => { setTrait(event.target.value); setPending(null); setTarget(1); }}>
+        <select value={trait} onChange={(event) => { setTrait(event.target.value); setPending(null); setTarget(0); setItemName(""); }}>
           {traits.map((id) => <option key={id} value={id}>{labels.get(id) ?? id}</option>)}
         </select>
       </label>
       {isCollection && <label>Nome do item
-        <input value={itemName} maxLength={120} onChange={(event) => { setItemName(event.target.value); setPending(null); }} placeholder="Ex.: Investigação (Cenas de crime)" />
+        {options ? <select value={itemName} onChange={(event) => { setItemName(event.target.value); setPending(null); }}>
+          <option value="">Escolha…</option>
+          {options.map((name) => <option key={name} value={name}>{name}</option>)}
+        </select>
+          : <input value={itemName} maxLength={120} onChange={(event) => { setItemName(event.target.value); setPending(null); }} placeholder="Ex.: Investigação (Cenas de crime)" />}
       </label>}
-      <label>{isCollection ? "Nível / pontos" : "Nível desejado"}
+      {!options && <label>{isCollection ? "Nível / pontos" : "Nível desejado"}
         <select value={target} onChange={(event) => { setTarget(Number(event.target.value)); setPending(null); }}>
-          {Array.from({ length: Math.min(10, typeof field?.max === "number" ? field.max : isCollection ? 5 : 10) }, (_, index) => index + 1)
+          {Array.from({ length: Math.min(20, typeof field?.max === "number" ? field.max : isCollection ? 5 : 10) }, (_, index) => index + 1)
             .map((value) => <option key={value} value={value}>{value}</option>)}
         </select>
-      </label>
+      </label>}
       <div className={styles.cost} aria-live="polite"><span>{estimate.label || "Estimativa"}{!isCollection && estimate.value !== null ? ` · atual ${estimate.from}` : ""}</span>
-        <strong>{estimate.value ?? "—"} XP</strong>{estimate.error && <small>{estimate.error}</small>}</div>
+        <strong>{estimate.value ?? "—"} XP</strong>{estimate.error && <small>{estimate.error}</small>}
+        {note && <small>{note.text}</small>}{note?.warning && <small className={styles.warning}>{note.warning}</small>}</div>
       <button type="button" disabled={busy || estimate.value === null || Boolean(pending)} onClick={() => void review()}>Ver custo</button>
     </div>}
 

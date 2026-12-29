@@ -7,6 +7,7 @@ import { kitForSystem } from "../../../../frontend/lib/map-kits";
 import type { CanvasPointer } from "../../../../frontend/components/map-editor/map-canvas";
 import { getSupabaseAuth } from "@/lib/nexus/auth";
 import { useNexus, type Entity } from "@/lib/nexus/store";
+import { DEVICE_PORTRAIT_KEY, useSheetPortraits, useSignedPortraits } from "@/lib/nexus/portraits";
 import type { JsonValue } from "@/lib/mobile-sync/index.ts";
 import { Btn, Empty, Panel } from "./ui";
 
@@ -25,6 +26,16 @@ function editable(entity: Entity<MapRecord>, campaignId: string): EditableMap {
     shared_with_players: entity.data.shared_with_players === true,
     updated_at: entity.data.updated_at ?? "",
   };
+}
+
+/** A chave `device:` só vale neste aparelho e não entra no documento gravado. */
+function withoutDeviceKeys(document: MapDocumentV2): MapDocumentV2 {
+  if (!document.pins?.some((pin) => pin.portrait_path?.startsWith(DEVICE_PORTRAIT_KEY))) return document;
+  return { ...document, pins: document.pins.map((pin) => {
+    if (!pin.portrait_path?.startsWith(DEVICE_PORTRAIT_KEY)) return pin;
+    const { portrait_path: _local, ...rest } = pin;
+    return rest;
+  }) };
 }
 
 export function MapPanel() {
@@ -66,13 +77,21 @@ export function MapPanel() {
 
   useEffect(() => { void reloadManagerMaps(); }, [reloadManagerMaps]);
 
+  const portraitOf = useSheetPortraits();
+  const portraitUrls = Object.fromEntries(sheets.flatMap((sheet) => {
+    const { path, url } = portraitOf(sheet.id);
+    return path && url ? [[path, url]] : [];
+  }));
+  const portraitKey = JSON.stringify(portraitUrls);
+
   const localData = useMemo<MapEditorData>(() => ({
-    portraitUrls: {},
-    async loadReferences(id) {
-      const sheets = list<Record<string, unknown>>("character_sheets").filter((item) => item.data.campaign_id === id || mode === "local");
+    portraitUrls,
+    async loadReferences() {
+      // The open partition only holds this campaign; connected records carry no campaign_id.
+      const sheets = list<Record<string, unknown>>("character_sheets");
       const entities = list<Record<string, unknown>>("world_entities");
       return {
-        sheets: sheets.map((item) => ({ id: item.id, name: String(item.data.name ?? "Ficha"), portrait_path: null, owner_id: null })),
+        sheets: sheets.map((item) => ({ id: item.id, name: String(item.data.name ?? "Ficha"), portrait_path: portraitOf(item.id).path ?? null, owner_id: null })),
         entities: entities.filter((item) => item.data.kind === "npc" || item.data.kind === "item").map((item) => ({ id: item.id, name: String(item.data.name ?? "Entidade"), kind: item.data.kind as "npc" | "item" })),
       };
     },
@@ -80,7 +99,8 @@ export function MapPanel() {
       const id = await create("world_entities", { kind, name, description: "", tags: [] });
       return { id, name, kind };
     },
-    async saveMap(map, patch) {
+    async saveMap(map, input) {
+      const patch = { ...input, document: withoutDeviceKeys(input.document) };
       if (mode === "connected" && client && navigator.onLine) {
         const { data, error: saveError } = await client.from("maps").update(patch)
           .eq("id", map.id).eq("campaign_id", campaignId).eq("version", map.version)
@@ -95,7 +115,8 @@ export function MapPanel() {
       await update("maps", map.id, sets);
       return { ...map, ...patch, version: map.version + 1, updated_at: new Date().toISOString() };
     },
-  }), [campaignId, client, create, list, mode, update]);
+    // portraitKey stands for portraitUrls, which is a new object on every render.
+  }), [campaignId, client, create, list, mode, update, portraitOf, portraitKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const maps = mode === "connected" && manager ? remoteMaps : localMaps;
   const activeMap = maps.find((map) => map.id === selected) ?? null;
@@ -212,6 +233,8 @@ function PlayerMaps({ campaignId, viewerId }: { campaignId: string; viewerId: st
     return { data: result.data as unknown, error: result.error ? { message: result.error.message } : null };
   }, [auth]);
 
+  const portraitUrls = useSignedPortraits(loaded?.document.pins.map((pin) => pin.portrait_path) ?? []);
+
   const onPointer = (event: CanvasPointer) => {
     if (!loaded || !auth) return;
     if (event.kind === "down") {
@@ -243,7 +266,7 @@ function PlayerMaps({ campaignId, viewerId }: { campaignId: string; viewerId: st
     {message && <p role="status" aria-live="polite" className="mb-3 text-sm text-ink-muted">{message}</p>}
     {!maps.length ? <Empty>Nenhum mapa compartilhado pelo narrador.</Empty> : loaded && <>
       <div className="overflow-hidden rounded-lg border border-border touch-pan-y">
-        <MapCanvas document={loaded.document} kit={kitForSystem(loaded.system_key ?? loaded.document.system_key)} portraitUrls={{}} mode="player" movablePinIds={movable} label={`Mapa ${loaded.name}`} onPointer={onPointer} />
+        <MapCanvas document={loaded.document} kit={kitForSystem(loaded.system_key ?? loaded.document.system_key)} portraitUrls={portraitUrls} mode="player" movablePinIds={movable} label={`Mapa ${loaded.name}`} onPointer={onPointer} />
       </div>
       {ActionsPanel && <ActionsPanel key={`${campaignId}:${loaded.id}:${viewerId}`} mapId={loaded.id} campaignId={campaignId} viewerId={viewerId} canManage={false} document={loaded.document} rpc={rpc} sheets={ownSheets} onChanged={() => setRefresh((value) => value + 1)} />}
     </>}

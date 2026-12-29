@@ -10,15 +10,16 @@ import { apiBase, sessionJson, sessionSend, type SessionMessages } from "../lib/
 import { combatBlockOf, narratorOnlyDetails, publicGeneratedEntry } from "../lib/generated-content";
 import { buildSystemFields, fieldsToRows, SYSTEM_FIELD_LIMITS, type SystemFieldRow } from "../lib/generation-fields";
 import { buildMapGenerationRequest, MAP_GENERATION_LIMITS, roomCapacity } from "../lib/map-generation";
+import { getBiomeOrDefault, worldProfileForSystem, WORLD_SYSTEM_OPTIONS } from "../lib/map-world";
 
-const combatSystems = [["v5", "Vampiro V5"], ["v3", "Vampiro V3"], ["hunter", "Caçador"], ["one_ring", "O Um Anel"], ["sotdl", "Shadow of the Demon Lord"]] as const;
+const combatSystems = [["v5", "Vampiro V5"], ["v3", "Vampiro V3"], ["hunter", "Caçador"], ["one_ring", "O Um Anel"], ["sotdl", "Shadow of the Demon Lord"], ["shadowlords", "Shadowlords"]] as const;
 const combatTiers = [["fraco", "Fraco"], ["padrao", "Padrão"], ["perigoso", "Perigoso"], ["chefe", "Chefe"]] as const;
 type CombatSystem = typeof combatSystems[number][0];
 type CombatTier = typeof combatTiers[number][0];
 type ActiveCombat = { id: string; title: string };
 
-type MapCell = { x: number; y: number; kind: "room" | "corridor" | "wall" };
-type GeneratedMap = { seed: number | string; width: number; height: number; layers: Array<{ id: string; cells?: MapCell[] }> };
+type MapCell = { x: number; y: number; kind: "room" | "corridor" | "wall" | "water" | "forest" | "mountain" };
+type GeneratedMap = { seed: number | string; width: number; height: number; biome?: string; system_key?: string | null; layers: Array<{ id: string; cells?: MapCell[] }> };
 type GeneratedEntry = { kind: string; name: string; summary: string; details: Record<string, unknown>; seed: number; system?: { name: string; fields: Record<string, unknown> } | null; ai?: boolean };
 
 const GENERATION_MESSAGES: SessionMessages = {
@@ -46,6 +47,12 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
   const [mapHeight, setMapHeight] = useState("24");
   const [mapRooms, setMapRooms] = useState("8");
   const [mapSeed, setMapSeed] = useState("");
+  const [mapSystem, setMapSystem] = useState("one-ring");
+  const [mapBiome, setMapBiome] = useState("condado_verde");
+  const [mapVariation, setMapVariation] = useState("Hobbits do Condado");
+  const [mapIntensity, setMapIntensity] = useState(0.35);
+  const worldProfile = worldProfileForSystem(mapSystem);
+  const activeBiome = getBiomeOrDefault(worldProfile, mapBiome);
   const capacity = roomCapacity(Number(mapWidth) || 0, Number(mapHeight) || 0);
   const [combatSystem, setCombatSystem] = useState<CombatSystem | "">("");
   const [difficulty, setDifficulty] = useState<CombatTier>("padrao");
@@ -155,7 +162,19 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
     setLoading(true);
     setMessage("");
     try {
-      const built = buildMapGenerationRequest({ width: mapWidth, height: mapHeight, rooms: mapRooms, seed: mapSeed });
+      const built = buildMapGenerationRequest({
+        width: mapWidth,
+        height: mapHeight,
+        rooms: mapRooms,
+        seed: mapSeed,
+        systemKey: worldProfile.systemKey,
+        biome: activeBiome.id,
+        variationValue: mapVariation,
+        intensity: mapIntensity,
+        relief: activeBiome.recipe.relief,
+        wetness: activeBiome.recipe.wetness,
+        waterLevel: activeBiome.recipe.seaLevel,
+      });
       if (!built.request) throw new Error(built.error);
       setMap(await generationPost<GeneratedMap>("/api/v1/maps/generate", built.request, {
         detailPrefix: "A API recusou os parâmetros: ",
@@ -208,6 +227,20 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
           <label htmlFor="map-height">Altura (células)<input id="map-height" type="number" inputMode="numeric" min={MAP_GENERATION_LIMITS.minDimension} max={MAP_GENERATION_LIMITS.maxDimension} value={mapHeight} onChange={(event) => setMapHeight(event.target.value)} /></label>
           <label htmlFor="map-rooms">Salas{capacity > 0 ? ` (até ${Math.min(capacity, MAP_GENERATION_LIMITS.maxRooms)})` : ""}<input id="map-rooms" type="number" inputMode="numeric" min={MAP_GENERATION_LIMITS.minRooms} max={Math.max(1, Math.min(capacity, MAP_GENERATION_LIMITS.maxRooms))} value={mapRooms} onChange={(event) => setMapRooms(event.target.value)} /></label>
           <label htmlFor="map-seed">Seed do mapa<input id="map-seed" value={mapSeed} maxLength={MAP_GENERATION_LIMITS.maxSeedLength} onChange={(event) => setMapSeed(event.target.value)} placeholder="Número ou texto; vazio sorteia" /></label>
+          <label htmlFor="map-system">Sistema do terreno<select id="map-system" value={mapSystem} onChange={(event) => {
+            const nextProfile = worldProfileForSystem(event.target.value);
+            setMapSystem(nextProfile.systemKey);
+            setMapBiome(nextProfile.biomes[0].id);
+            setMapVariation(nextProfile.variation.defaultOption);
+            setMapIntensity(nextProfile.variation.defaultIntensity);
+          }}>{WORLD_SYSTEM_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
+          <label htmlFor="map-biome">Bioma<select id="map-biome" value={activeBiome.id} onChange={(event) => setMapBiome(event.target.value)}>
+            {worldProfile.biomes.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select></label>
+          <label htmlFor="map-variation">{worldProfile.variation.label}<select id="map-variation" value={mapVariation} onChange={(event) => setMapVariation(event.target.value)}>
+            {worldProfile.variation.options.map((option) => <option key={option} value={option}>{option}</option>)}
+          </select></label>
+          <label htmlFor="map-intensity">{worldProfile.variation.intensityLabel} ({Math.round(mapIntensity * 100)}%)<input id="map-intensity" type="range" min={0} max={100} step={5} value={Math.round(mapIntensity * 100)} onChange={(event) => setMapIntensity(Number(event.target.value) / 100)} /></label>
         </fieldset>
         <div className="generation-actions">
           <button className="primary" type="button" onClick={generateMap} disabled={loading}>{loading ? "Gerando…" : "Gerar mapa tático"}</button>
@@ -265,7 +298,7 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
               {(() => { const block = combatBlockOf(entry.details); return block && <div className="generation-secret" aria-label="Bloco de combate">
                 <strong>Bloco de combate · {block.system_label} · {block.tier_label} (só para você)</strong>
                 <dl className="generated-details">
-                  <div><dt>Iniciativa</dt><dd>{block.initiative}</dd></div>
+                  {block.system !== "shadowlords" && <div><dt>Iniciativa</dt><dd>{block.initiative}</dd></div>}
                   <div><dt>{block.health_label}</dt><dd>{block.health}</dd></div>
                   <div><dt>{block.defense_label}</dt><dd>{block.defense}</dd></div>
                   <div><dt>Ataque</dt><dd>{block.attack}</dd></div>

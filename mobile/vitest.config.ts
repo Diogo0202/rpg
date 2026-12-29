@@ -13,6 +13,8 @@ export default defineConfig({
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
   },
   resolve: {
+    // Telas de ../frontend usam o mesmo React do app, como no build de produção.
+    dedupe: ["react", "react-dom"],
     alias: { "@": path.resolve(__dirname, "./src"), "@dice3d": path.resolve(__dirname, "../shared/dice3d") },
   },
 });

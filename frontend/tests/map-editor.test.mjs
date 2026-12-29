@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import {
   clampPoint, closedOutline, nearestOnPolyline, pointAlongPolyline, pointInPolygon, rectanglePoints, snapAngle, snapToGrid, snapToPoints,
 } from "../lib/map-geometry.ts";
@@ -92,6 +93,14 @@ test("kits follow the system: O Um Anel is medieval, V5 and Hunter are the moder
     assert.ok(kit.floors.some((floor) => floor.id === kit.background));
     assert.ok(kit.floors.some((floor) => floor.id === kit.houseFloor));
     assert.notEqual(kit.houseFloor, kit.background, "new houses stand out from the outdoor ground");
+  }
+});
+
+test("Shadowlords uses the medieval kit and appears in both system dropdowns", () => {
+  assert.equal(kitForSystem("shadowlords"), MEDIEVAL_KIT);
+  assert.equal(validateMapDocument(createEmptyDocument("shadowlords")), "");
+  for (const file of ["../components/saved-maps-panel.tsx", "../components/map-editor/editor-model.ts"]) {
+    assert.match(readFileSync(new URL(file, import.meta.url), "utf8"), /id: "shadowlords", label: "Shadowlords/);
   }
 });
 
