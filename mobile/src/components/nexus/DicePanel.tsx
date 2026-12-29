@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Dices } from "lucide-react";
+import { MM_LABEL } from "../../../../shared/rules/mm-types";
 import type { DiceRoll } from "@/lib/dice";
 import type { RollContext } from "@/lib/dice-roller";
 import { NexusContext } from "@/lib/nexus/context";
@@ -8,12 +9,13 @@ import { estimateV5Probabilities } from "@/lib/v5-probability";
 import { Btn, Panel, Tag } from "./ui";
 import { DiceRollStage } from "./DiceRollStage";
 import { DiceTray3D, canShowTray } from "./DiceTray3D";
-import { INITIAL_INPUTS, LABEL_LIMIT, ROLL_MODES, readIntegers, rollFor, type DiceInputs, type RollMode } from "./dice/dice-model";
+import { INITIAL_INPUTS, LABEL_LIMIT, ROLL_MODES, mmSheetTraits, readIntegers, rollFor, type DiceInputs, type RollMode } from "./dice/dice-model";
 import {
   ExpressionFields,
   HistoryPanel,
   HunterFields,
   LocalChances,
+  MmFields,
   SheetChances,
   SotdlFields,
   V5Fields,
@@ -60,6 +62,20 @@ export function DicePanel() {
     if (linkedId) setInputs((prior) => ({ ...prior, hunger: String(linkedHunger) }));
   }, [linkedId, linkedHunger]);
 
+  const [mmSheetId, setMmSheetId] = useState("");
+  const [mmTraitId, setMmTraitId] = useState("");
+  // As rolagens de M&M são locais, então a ficha serve mesmo sem conexão.
+  const mmSheets = nexus?.list<SheetData>("character_sheets").filter((sheet) => sheet.data.values?.sistema === MM_LABEL) ?? [];
+  const mmSheet = mmSheets.find((sheet) => sheet.id === mmSheetId);
+  const mmTraits = mmSheet ? mmSheetTraits(mmSheet.data.values, inputs.mmAction) : [];
+  const mmFill = JSON.stringify(mmTraits.find((trait) => trait.id === mmTraitId)?.fill ?? null);
+
+  // Reaplica quando a escolha ou a ficha mudam; o que o jogador digita depois fica.
+  useEffect(() => {
+    const fill = JSON.parse(mmFill) as Partial<DiceInputs> | null;
+    if (fill) setInputs((prior) => ({ ...prior, ...fill }));
+  }, [mmFill]);
+
   const sheetChances = useSheetProbability({
     enabled: mode === "v5",
     sheetId: linkedId,
@@ -103,6 +119,15 @@ export function DicePanel() {
     }
   };
 
+  const attack = mode === "mm" && lastRoll?.roll.mm?.kind === "attack" && lastRoll.roll.mm.hit ? lastRoll.roll.mm : null;
+  // O salvamento recebe a graduação e o crítico, nunca a CD pronta, para o +5 entrar uma vez só.
+  // O alvo é outro personagem: nada do salvamento anterior sobra.
+  const passToResistance = () => {
+    if (!attack) return;
+    setMmTraitId("");
+    setInputs((prior) => ({ ...prior, mmAction: "resistance", mmBonus: "0", mmRank: String(attack.rank), mmCritical: attack.critical, mmPenalty: "0", mmStaggered: false, mmMinion: false, mmHeroPoint: false }));
+  };
+
   const linkedV5 = mode === "v5" && Boolean(selectedSheet);
 
   return (
@@ -123,6 +148,9 @@ export function DicePanel() {
           {mode === "expression" && <ExpressionFields inputs={inputs} set={set} />}
           {mode === "sotdl" && <SotdlFields inputs={inputs} set={set} />}
           {mode === "hunter" && <HunterFields inputs={inputs} set={set} />}
+          {mode === "mm" && (
+            <MmFields inputs={inputs} set={set} sheets={mmSheets} selectedSheetId={mmSheetId} onSelectSheet={setMmSheetId} traits={mmTraits} selectedTraitId={mmTraitId} onSelectTrait={setMmTraitId} />
+          )}
           {mode === "v5" && (
             <V5Fields inputs={inputs} set={set} sheets={connectedSheets} selectedSheetId={selectedSheetId} onSelectSheet={setSelectedSheetId} contextTag={contextTag} onContextTag={setContextTag} />
           )}
@@ -155,6 +183,9 @@ export function DicePanel() {
             context={lastRoll.context}
             reducedMotion={trayRoll === lastRoll.roll ? true : undefined}
           />
+        )}
+        {attack && inputs.mmAction === "attack" && (
+          <Btn type="button" variant="outline" className="mt-3" onClick={passToResistance}>Preparar salvamento do alvo</Btn>
         )}
         {lastRoll && (
           <ShadowlordsAftermath

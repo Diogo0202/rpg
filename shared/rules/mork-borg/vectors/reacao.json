@@ -1,0 +1,14 @@
+{"leia": "personagem = base + os campos do caso (abilities é mesclado). saida é parcial. dados na ordem de sorteio; sobra = a quantidade consumida não é conferida.",
+ "casos": [
+  {"id": "total-2", "pagina": 31, "funcao": "rollReaction", "entrada": {}, "saida": {"total": 2, "kind": "matar"}, "dados": [1, 1]},
+  {"id": "total-3", "pagina": 31, "funcao": "rollReaction", "entrada": {}, "saida": {"total": 3, "kind": "matar"}, "dados": [1, 2]},
+  {"id": "total-4", "pagina": 31, "funcao": "rollReaction", "entrada": {}, "saida": {"total": 4, "kind": "irritado"}, "dados": [2, 2]},
+  {"id": "total-5", "pagina": 31, "funcao": "rollReaction", "entrada": {}, "saida": {"total": 5, "kind": "irritado"}, "dados": [2, 3]},
+  {"id": "total-6", "pagina": 31, "funcao": "rollReaction", "entrada": {}, "saida": {"total": 6, "kind": "irritado"}, "dados": [3, 3]},
+  {"id": "total-7", "pagina": 31, "funcao": "rollReaction", "entrada": {}, "saida": {"total": 7, "kind": "indiferente"}, "dados": [3, 4]},
+  {"id": "total-8", "pagina": 31, "funcao": "rollReaction", "entrada": {}, "saida": {"total": 8, "kind": "indiferente"}, "dados": [4, 4]},
+  {"id": "total-9", "pagina": 31, "funcao": "rollReaction", "entrada": {}, "saida": {"total": 9, "kind": "quase-amigavel"}, "dados": [4, 5]},
+  {"id": "total-10", "pagina": 31, "funcao": "rollReaction", "entrada": {}, "saida": {"total": 10, "kind": "quase-amigavel"}, "dados": [5, 5]},
+  {"id": "total-11", "pagina": 31, "funcao": "rollReaction", "entrada": {}, "saida": {"total": 11, "kind": "prestativo"}, "dados": [5, 6]},
+  {"id": "total-12", "pagina": 31, "funcao": "rollReaction", "entrada": {}, "saida": {"total": 12, "kind": "prestativo"}, "dados": [6, 6]}
+ ]}

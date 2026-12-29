@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { MM_CONDITIONS } from "../../shared/rules/mm-conditions.ts";
 import { SYSTEM_STARTERS } from "../../shared/rules/system-starters.ts";
-import { stateFxForLabel, statesOf } from "../../shared/state-fx/match.ts";
+import { SEVERITY, stateFxForLabel, statesOf } from "../../shared/state-fx/match.ts";
 
 const IDS = ("sangrando envenenado doente ferido debilitado cansado lento caido morrendo morto curado "
   + "surdo membro_quebrado olho_perdido armadura_avariada sobrecarregado infeccionado nauseado sufocando alucinando "
@@ -12,7 +13,7 @@ const IDS = ("sangrando envenenado doente ferido debilitado cansado lento caido 
 
 test("reconhece nomes de condições digitados pelo jogador", () => {
   const table = {
-    sangrando: ["Sangrando", "SANGRAMENTO leve", "Hemorragia", "Bleeding"],
+    sangrando: ["Sangrando", "SANGRAMENTO leve", "Bleeding"],
     envenenado: ["envenenada", "Envenenados", "Veneno de cobra", "Poisoned"],
     doente: ["Doente", "Febre alta", "Diseased"],
     ferido: ["Ferida", "Ferimentos graves", "Wounded"],
@@ -23,15 +24,15 @@ test("reconhece nomes de condições digitados pelo jogador", () => {
     morrendo: ["Morrendo", "Quase morto", "À beira da morte", "Dying"],
     morto: ["Morta", "Morte Final", "Dead"],
     curado: ["Cura", "Curado de veneno", "Healing"],
-    surdo: ["Surda", "Surdez", "Sem audição", "Deafened"],
-    membro_quebrado: ["Braço quebrado", "Perna fraturada", "Fratura exposta", "Broken limb"],
-    olho_perdido: ["Perdeu um olho", "Caolha", "Lost eye"],
-    armadura_avariada: ["Armadura quebrada", "Armadura danificada", "Broken armor"],
+    armadura_avariada: ["Armadura avariada", "Armadura quebrada", "Armadura danificada", "Broken armor"],
+    membro_quebrado: ["Membro quebrado", "Braço quebrado", "Fratura exposta", "Perna fraturada", "Broken limb"],
+    olho_perdido: ["Olho perdido", "Perdeu um olho", "Caolha", "Lost eye"],
+    surdo: ["Surdo", "Surdez", "Surda", "Sem audição", "Deafened"],
     sobrecarregado: ["Sobrecarregada", "Excesso de peso", "Encumbered"],
-    infeccionado: ["Ferida infeccionada", "Infecção", "Infectada", "Infected"],
-    nauseado: ["Náusea", "Enjoada", "Vômito", "Nauseous"],
-    sufocando: ["Sufocada", "Sem ar", "Afogando", "Suffocating"],
-    alucinando: ["Alucinação", "Alucinações", "Hallucinating"],
+    alucinando: ["Alucinando", "Alucinações", "Alucinação", "Hallucinating"],
+    infeccionado: ["Infeccionado", "Ferida infeccionada", "Infecção", "Infectada", "Infected"],
+    nauseado: ["Vomitando", "Náusea", "Enjoada", "Vômito", "Nauseous"],
+    sufocando: ["Sufocando", "Asfixiada", "Sufocada", "Sem ar", "Afogando", "Suffocating"],
     atordoado: ["Atordoada", "Stunned"],
     assustado: ["Assustado", "Medo de fogo", "Pânico", "Frightened"],
     confuso: ["Confusão", "Confused"],
@@ -65,6 +66,9 @@ test("reconhece nomes de condições digitados pelo jogador", () => {
     ultimo_alento: ["Último Alento", "Last stand"],
   };
   assert.deepEqual(Object.keys(table).sort(), [...IDS].sort());
+  Object.assign(table, {
+    dazed: ["Zonzo", "Tonta"], hemorrhage: ["Hemorragia"], prone: ["Derrubado"], restrained: ["Restrito"],
+  });
   for (const [id, labels] of Object.entries(table)) {
     for (const label of labels) assert.equal(stateFxForLabel(label), id, label);
   }
@@ -73,8 +77,8 @@ test("reconhece nomes de condições digitados pelo jogador", () => {
 test("não confunde negação, resistência nem pedaços de palavra", () => {
   for (const label of [
     "", "Vantagem em Briga", "Sem medo", "Imune a veneno", "Imunidade a doenças", "Resistência a fogo",
-    "Resistente ao gelo", "À prova de fogo", "Não está morto", "Livre de maldição", "Curandeiro", "Morto-vivo",
-    "Ver o invisível", "Cegonha", "Sonoro", "Fogueira", "Lentilha", "Medonho", "Absurdo", "Armadura de placas", "Imune a náusea", "Resistência a infecção",
+    "Resistente ao gelo", "Absurdo", "Pronto", "Sem náusea", "À prova de fogo", "Não está morto", "Livre de maldição", "Curandeiro", "Morto-vivo",
+    "Ver o invisível", "Cegonha", "Sonoro", "Fogueira", "Lentilha", "Medonho", "Armadura de placas", "Imune a náusea", "Resistência a infecção",
   ]) assert.equal(stateFxForLabel(label), null, label);
   assert.equal(stateFxForLabel("sem medo, envenenado"), "envenenado");
   assert.equal(stateFxForLabel("Cura Envenenamento"), "curado");
@@ -134,6 +138,13 @@ test("Shadowlords: PV até zero é morte e ajuste negativo é Maldição", () =>
   assert.deepEqual(statesOf("shadowlords", { pv_atual: -2 }).map((state) => state.id), ["morto"]);
 });
 
+test("Mutantes & Malfeitores: cada condição do livro mostra a própria animação", () => {
+  for (const { name, fx } of MM_CONDITIONS) assert.deepEqual(read("mutantes-malfeitores", { condicoes: [name] }), [fx], name);
+  assert.deepEqual(read("mutantes-malfeitores", { condicoes: ["impedido", "Moribundo", "Em chamas"] }), ["dying", "em_chamas", "hindered"]);
+  assert.equal(statesOf(null, { sistema: "Mutantes & Malfeitores", condicoes: ["Vulnerável"] })[0].id, "vulnerable");
+  assert.deepEqual(statesOf("vampire-v5", { condicoes: ["Vulnerável"] }), []);
+});
+
 test("usa o campo sistema quando falta a chave e ignora ficha vazia", () => {
   assert.equal(statesOf(null, { sistema: "Vampiro V5", fome: 5 })[0].id, "faminto");
   assert.deepEqual(statesOf(undefined, undefined, null), []);
@@ -153,9 +164,11 @@ test("junta efeitos e ficha, sem repetir, do mais grave ao mais leve", () => {
   ]);
 });
 
-test("o catálogo tem os 51 estados, e cada nome volta ao próprio id", async () => {
+test("o catálogo tem 51 estados de partículas e 27 de folha, todos com gravidade, e cada nome volta ao próprio id", async () => {
   const { STATE_FX, STATE_FX_LIST } = await import("../../shared/state-fx/catalog.ts");
-  assert.deepEqual(STATE_FX_LIST.map((fx) => fx.id).sort(), [...IDS].sort());
+  assert.deepEqual(STATE_FX_LIST.filter((fx) => !fx.sheet).map((fx) => fx.id).sort(), [...IDS].sort());
+  assert.equal(STATE_FX_LIST.length, 78);
+  assert.deepEqual([...SEVERITY].sort(), STATE_FX_LIST.map((fx) => fx.id).sort());
   for (const id of IDS) {
     const fx = STATE_FX[id];
     assert.ok(fx.group && fx.label && fx.icon, id);

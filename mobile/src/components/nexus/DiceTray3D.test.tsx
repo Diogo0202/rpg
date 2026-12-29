@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   rollExpression,
   rollHunter,
+  rollMm,
   rollPool,
   rollShadowlords,
   rollShadowlordsOracle,
@@ -92,5 +93,14 @@ describe("DiceTray3D", () => {
     expect(requests.map((die) => die.role)).toEqual(["hunger", "hunger", "hunger", "main", "main", "main", "main", "main"]);
     expect(requests.every((die) => die.kind === "d10")).toBe(true);
     expect(trayRequests(rollPool(16, 2))).toBeNull();
+  });
+
+  it("throws the single d20 of an M&M roll and none for a routine check", () => {
+    const roll = rollMm({ kind: "check", request: { bonus: 4, dc: 12 } });
+    expect(trayRequests(roll)).toEqual([{ kind: "d20", value: roll.terms[0]!.rolls[0], role: "main" }]);
+    const result = trayResult(roll);
+    expect(result).toMatchObject({ total: roll.total, against: { label: "CD", value: 12 }, verdict: roll.mm!.verdict });
+    expect(result.parts.reduce((sum, part) => sum + part.value, 0)).toBe(roll.total);
+    expect(trayRequests(rollMm({ kind: "check", request: { bonus: 4, dc: 12, routine: true } }))).toBeNull();
   });
 });

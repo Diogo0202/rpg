@@ -1,0 +1,15 @@
+{"leia": "personagem = base + os campos do caso (abilities é mesclado). saida é parcial. dados na ordem de sorteio; sobra = a quantidade consumida não é conferida.",
+ "casos": [
+  {"id": "novo-d100", "pagina": 16, "funcao": "newCalendar", "entrada": {"die": 100}, "saida": {"die": 100, "active": [], "ended": false}},
+  {"id": "novo-d20", "pagina": 16, "funcao": "newCalendar", "entrada": {"die": 20}, "saida": {"die": 20, "active": [], "ended": false}},
+  {"id": "novo-d10", "pagina": 16, "funcao": "newCalendar", "entrada": {"die": 10}, "saida": {"die": 10, "active": [], "ended": false}},
+  {"id": "novo-d6", "pagina": 16, "funcao": "newCalendar", "entrada": {"die": 6}, "saida": {"die": 6, "active": [], "ended": false}},
+  {"id": "novo-d2", "pagina": 16, "funcao": "newCalendar", "entrada": {"die": 2}, "saida": {"die": 2, "active": [], "ended": false}},
+  {"id": "sem-miseria", "pagina": 16, "funcao": "dawn", "entrada": {"calendario": {"die": 20, "day": 0, "active": [], "ended": false}}, "saida": {"roll": 7, "misery": null, "calendar": {"die": 20, "day": 1, "active": [], "ended": false}}, "dados": [7]},
+  {"id": "primeira", "pagina": 16, "funcao": "dawn", "entrada": {"calendario": {"die": 100, "day": 4, "active": [], "ended": false}}, "saida": {"roll": 1, "misery": "3:5", "calendar": {"die": 100, "day": 5, "active": ["3:5"], "ended": false}}, "dados": [1, 3, 5]},
+  {"id": "repetida-sorteia-de-novo", "pagina": 16, "funcao": "dawn", "entrada": {"calendario": {"die": 6, "day": 9, "active": ["3:5"], "ended": false}}, "saida": {"roll": 1, "misery": "2:4", "calendar": {"die": 6, "day": 10, "active": ["3:5", "2:4"], "ended": false}}, "dados": [1, 3, 5, 2, 4], "nossa": true},
+  {"id": "mesmo-salmo-outro-verso", "pagina": 16, "funcao": "dawn", "entrada": {"calendario": {"die": 10, "day": 1, "active": ["3:5"], "ended": false}}, "saida": {"roll": 1, "misery": "3:6", "calendar": {"die": 10, "day": 2, "active": ["3:5", "3:6"], "ended": false}}, "dados": [1, 3, 6]},
+  {"id": "sexta", "pagina": 16, "funcao": "dawn", "entrada": {"calendario": {"die": 2, "day": 8, "active": ["1:1", "2:2", "3:3", "4:4", "5:5"], "ended": false}}, "saida": {"roll": 1, "misery": "6:6", "calendar": {"die": 2, "day": 9, "active": ["1:1", "2:2", "3:3", "4:4", "5:5", "6:6"], "ended": false}}, "dados": [1, 6, 6]},
+  {"id": "setima-sem-d66", "pagina": 17, "funcao": "dawn", "entrada": {"calendario": {"die": 2, "day": 11, "active": ["1:1", "2:2", "3:3", "4:4", "5:5", "6:6"], "ended": false}}, "saida": {"roll": 1, "misery": "7:7", "calendar": {"die": 2, "day": 12, "active": ["1:1", "2:2", "3:3", "4:4", "5:5", "6:6", "7:7"], "ended": true}}, "dados": [1]},
+  {"id": "seis-ativas-sem-um", "pagina": 16, "funcao": "dawn", "entrada": {"calendario": {"die": 2, "day": 11, "active": ["1:1", "2:2", "3:3", "4:4", "5:5", "6:6"], "ended": false}}, "saida": {"roll": 2, "misery": null, "calendar": {"die": 2, "day": 12, "active": ["1:1", "2:2", "3:3", "4:4", "5:5", "6:6"], "ended": false}}, "dados": [2]}
+ ]}

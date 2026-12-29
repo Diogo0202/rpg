@@ -12,7 +12,7 @@ import {
 } from "../../../shared/rules/creation-grants";
 import { lockedFieldIds, priorityPatch, priorityRules, tallyPriority } from "../../../shared/rules/priority-points";
 import { checkCreation, type CreationReport } from "../../lib/sheet-adjustments";
-import { describeMissing, firstInvalidTarget } from "./wizard-model";
+import { describeMissing, firstInvalidTarget, violationsForStep } from "./wizard-model";
 
 export type WizardStep = { key: string; title: string; fields: SheetField[]; kind: "template" | "identity" | "group" | "portrait" | "review" };
 
@@ -108,7 +108,7 @@ export function useSheetWizard(input: WizardInput) {
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const isLast = step.kind === "review";
   const stepFieldIds = new Set(step.fields.map((field) => field.id));
-  const stepViolations = (report?.violations ?? []).filter((violation) => isLast || violation.fields.some((id) => stepFieldIds.has(id)));
+  const stepViolations = violationsForStep(template, report?.violations ?? [], stepFieldIds, isLast);
   const rulesBlockFinish = report !== null && !report.valid;
 
   // Distribution modes chosen per rule; a draft that already fits a mode opens on it.

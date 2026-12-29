@@ -4,6 +4,7 @@ import type { FieldValue, SheetTemplate, StoredTemplate } from "../../shared/rul
 import { stepHelp } from "../../shared/rules/step-help";
 import { AiSheetRequest } from "./ai-assistance-panel";
 import { PortraitPicker } from "./portrait-picker";
+import { LinearBudget } from "./sheet-wizard/linear-budget";
 import { CreationRollButtons } from "./sheet-wizard/creation-roll-buttons";
 import { useSheetWizard, type SheetWizardState } from "./sheet-wizard/use-sheet-wizard";
 import { WizardField } from "./sheet-wizard/wizard-field";
@@ -80,6 +81,7 @@ export function SheetCreationWizard(props: Props) {
     <article className={styles.card}>
       <div className={styles.stepHeading}><span className={styles.stepNumber}>{String(stepIndex + 1).padStart(2, "0")}</span><div><p className={styles.eyebrow}>ETAPA {stepIndex + 1} DE {steps.length}</p><h3>{step.title}</h3></div></div>
       {help && <p className={styles.intro}>{help}</p>}
+      {step.kind !== "template" && step.kind !== "portrait" && <LinearBudget template={template} values={values} />}
 
       {loading ? <p className={styles.empty}>Carregando modelos da campanha…</p> : null}
       {!loading && step.kind === "template" && <div className={styles.templateGrid}>

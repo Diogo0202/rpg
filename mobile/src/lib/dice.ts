@@ -1,3 +1,6 @@
+import { resolveAttack, resolveCheck, resolveResistance, type MmAttackRequest, type MmCheckRequest, type MmResistanceRequest } from "../../../shared/rules/mm-rolls.ts";
+import type { MmRollResult } from "../../../shared/rules/mm-types.ts";
+
 /**
  * Local dice roller. Resolves NdM terms and integer modifiers with
  * crypto.getRandomValues (rejection sampling). No eval/Function.
@@ -23,6 +26,7 @@ export type DiceRoll = {
   label?: string;
   pool?: { successes: number; tens: number; hungerDice: number[] };
   sotdl?: { target: number; success: boolean; critical: boolean };
+  mm?: MmRollResult;
   shadowlords?: ShadowlordsOutcome;
   hunter?: {
     difficulty: number;
@@ -167,6 +171,37 @@ export function rollSotdl(attribute: number, boons = 0, banes = 0, target = 10, 
     total,
     createdAt: Date.now(),
     sotdl: { target, success, critical: success && total >= 20 && total - target >= 5 },
+    ...(label ? { label } : {}),
+  };
+}
+
+export type MmRollInput =
+  | { kind: "check"; request: MmCheckRequest }
+  | { kind: "attack"; request: MmAttackRequest }
+  | { kind: "resistance"; request: MmResistanceRequest };
+
+/** Mutantes & Malfeitores sem internet: sorteia o d20 e aplica as mesmas regras do servidor. */
+export function rollMm(input: MmRollInput, label?: string): DiceRoll {
+  // Na rotina o d20 sorteado é ignorado pela regra.
+  const d20 = randomInt(20);
+  const result = input.kind === "check" ? resolveCheck(input.request, d20)
+    : input.kind === "attack" ? resolveAttack(input.request, d20)
+    : resolveResistance(input.request, d20);
+  const routine = result.kind !== "resistance" && result.routine;
+  const terms: DiceRoll["terms"] = [routine ? { label: "rotina", rolls: [], subtotal: 10 } : { label: "1d20", rolls: [d20], subtotal: d20 }];
+  const add = (name: string, value: number) => { if (value) terms.push({ label: `${name} ${value > 0 ? "+" : ""}${value}`, rolls: [], subtotal: value }); };
+  if (result.kind !== "attack" && result.hero_point && d20 <= 10) add("ponto heroico", 10);
+  add("bônus", result.bonus);
+  if (result.kind === "resistance") add("penalidade", -result.penalty);
+  else add("circunstância", result.circumstance);
+  const against = result.kind === "attack" ? `defesa ${result.defense}` : `CD ${result.dc}`;
+  return {
+    id: crypto.randomUUID(),
+    expression: `${routine ? "rotina" : "d20"} contra ${against}`,
+    terms,
+    total: result.total,
+    createdAt: Date.now(),
+    mm: result,
     ...(label ? { label } : {}),
   };
 }

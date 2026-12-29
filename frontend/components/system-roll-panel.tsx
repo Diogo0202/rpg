@@ -18,6 +18,8 @@ import { HunterCellsPanel } from "./hunter-cells-panel";
 import { HunterConsequencesCard, useHunterState, type HunterRoll } from "./hunter-roll-card";
 import styles from "./system-roll-panel.module.css";
 import { isV3Sheet } from "../../shared/rules/v3-rules";
+import { MM_LABEL } from "../../shared/rules/mm-types";
+import { MmRollPanel } from "./mm-roll-panel";
 import { V3VampirePanel } from "./v3-vampire-panel";
 import { isShadowlordsSheet } from "../lib/shadowlords-rolls";
 import { ShadowlordsRollPanel } from "./shadowlords-roll-panel";
@@ -166,13 +168,14 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
   }, [character?.id]);
 
   const values = (character?.values ?? {}) as Record<string, FieldValue>;
+  const isMm = values.sistema === MM_LABEL;
   // Shadowlords se declara em `sistema`; decide antes das heurísticas por campos.
   const isShadowlords = isShadowlordsSheet(values);
   const isSotdl = values.sistema === SOTDL_LABEL || ("agilidade" in values && "corrupcao" in values);
   // F4: v4 sheets have no `desespero` (Desperation lives in the cell); the Despair state marks them.
   const isHunter = values.sistema === "Caçador: A Revanche" || "em_desespero" in values || "desespero" in values || "desperation" in values;
   const isOneRing = "vigor_marcha" in values || "carga" in values;
-  const system = isShadowlords ? null : isSotdl ? "shadow-demon-lord" : isHunter ? "hunter" : isOneRing ? "one-ring" : null;
+  const system = isMm || isShadowlords ? null : isSotdl ? "shadow-demon-lord" : isHunter ? "hunter" : isOneRing ? "one-ring" : null;
   const attributeChoices = choices(system === "shadow-demon-lord" ? SOTDL_ATTRIBUTES : system === "hunter" ? HUNTER_ATTRIBUTES : RING_ATTRIBUTES, values);
   const skillChoices = system === "shadow-demon-lord" ? [] : choices(system === "hunter" ? HUNTER_SKILLS : RING_SKILLS, values);
   const selectedAttribute = attributeChoices.find((item) => item.id === attributeId) ?? attributeChoices[0];
@@ -326,6 +329,8 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
   const title = "Roladores de Caçador, O Um Anel, Shadow of the Demon Lord e Shadowlords";
   const cells = campaignId ? <HunterCellsPanel campaignId={campaignId} canManage={canManage} /> : null;
   if (!character) return <><section className={`content ${styles.panel}`}><h2>{title}</h2><p>Selecione uma ficha da sessão.</p></section>{cells}</>;
+  // Mutantes & Malfeitores: rolador próprio.
+  if (isMm) return <MmRollPanel character={character} campaignId={campaignId} />;
   if (isShadowlords) return <section className={`content ${styles.panel}`}><ShadowlordsRollPanel character={character} campaignId={campaignId} onSheet={acceptSavedCharacter} /></section>;
   // Vampiro V3 (frente F3): its own roller and sheet actions.
   if (!system && isV3Sheet(values)) return <section className={`content ${styles.panel}`}><h2>Rolador de Vampiro V3</h2><V3VampirePanel key={character.id} character={character} campaignId={campaignId} canManage={canManage} onSheet={(nextValues, version) => acceptSavedCharacter({ ...character, version: version ?? character.version, values: nextValues })} /></section>;

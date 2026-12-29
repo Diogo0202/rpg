@@ -2,13 +2,20 @@
  * Effects as data, modelled on Effekseer's node tree.
  * Space: origin at the centre, 1 = half of the shorter side, y grows downwards. Seconds and radians.
  */
-export type StateFxId =
+import type { CONDITION_FX } from "../condition-fx/catalog.ts";
+import type { ConditionFx } from "../condition-fx/types.ts";
+
+/** States drawn with particles. */
+export type ParticleFxId =
   | "sangrando" | "envenenado" | "doente" | "ferido" | "debilitado" | "cansado" | "lento" | "caido" | "morrendo" | "morto" | "curado"
   | "surdo" | "membro_quebrado" | "olho_perdido" | "armadura_avariada" | "sobrecarregado" | "infeccionado" | "nauseado" | "sufocando" | "alucinando"
   | "atordoado" | "assustado" | "confuso" | "enfeiticado" | "enfurecido" | "insano" | "adormecido" | "cego" | "silenciado" | "desesperado"
   | "em_chamas" | "congelado" | "eletrizado" | "enredado" | "paralisado" | "petrificado"
   | "amaldicoado" | "abencoado" | "protegido" | "invisivel" | "fortalecido" | "metamorfoseado" | "corrompido" | "apodrecendo"
   | "faminto" | "frenesi" | "rotschreck" | "torpor" | "atormentado" | "sombrio" | "ultimo_alento";
+/** States drawn as a sprite sheet by scripts/condition-fx. */
+export type SheetFxId = (typeof CONDITION_FX)[number]["id"];
+export type StateFxId = ParticleFxId | SheetFxId;
 
 export type Range = number | readonly [min: number, max: number];
 export type Curve = readonly (readonly [at: number, value: number])[];
@@ -67,5 +74,7 @@ export type StateFx = {
   icon: SpriteShape;
   loop: boolean;
   duration: number;
+  /** Empty when `sheet` draws the state. */
   nodes: readonly FxNode[];
+  sheet?: ConditionFx;
 };

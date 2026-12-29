@@ -2,6 +2,8 @@
 
 Atualizado em **15/10/2026**, com base no código de `D:\rpg-github`, na [comparação com o RPG Atlas](COMPARACAO_RPG_ATLAS.md) e nas verificações locais desta sessão.
 
+**Nota de 28/12/2026:** Mutantes & Malfeitores 3ª edição entrou no projeto. O escopo e o que falta conferir estão no [checklist do sistema](docs/CHECKLIST_MM.md) e no [guia de criação](docs/MM_CRIACAO_GUIADA.md). Os percentuais abaixo não incluem esse sistema.
+
 **Nota de 27/10/2026:** os itens abaixo estão desatualizados para Vampiro V5, Vampiro V3 e Caçador. O estado atual e os limites ficam no [checklist final](CHECKLIST_IMPLEMENTACAO_FINAL.md). Têm código completo e testes locais, faltando conferência no livro e validação no ambiente real:
 - FIC-15 e FIC-16, nos trechos de V5, V3 e Caçador.
 - GUI-02.
@@ -202,7 +204,7 @@ Evidências: [painel do grupo](frontend/components/party-status-panel.tsx) e [mi
 - **MOD-05 | 75% | Em processo:** estado de personagem compartilhado com Zustand por campanha, ligado ao rolador, aos campos de rolagem da ficha e à previsão V5.
 - **MOD-06 | 75% | Em processo:** explicação dos bônus e penalidades na interface, com limites recalculados no servidor antes da rolagem.
 - **MOD-07 | 75% | Em processo:** trilhas visuais de dano superficial/agravado com ajustes persistidos e penalidades automáticas no contexto físico ou mental. Rolagem e previsão compartilham o cálculo. Conversão automática do excesso de dano e teste remoto pendentes.
-- **MOD-08 | 75% | Em processo:** 51 animações de estados em Canvas 2D (`shared/state-fx/`), com ideias de emissor do Effekseer e desenho próprio. Aparecem nas etiquetas e no retrato da ficha, na web e no celular, e param com movimento reduzido. Galeria em `/dev/state-fx`. Falta ver o painel do grupo com login real.
+- **MOD-08 | 75% | Em processo:** 78 animações de estados em Canvas 2D (`shared/state-fx/`): 51 de partículas, com ideias de emissor do Effekseer e desenho próprio, e 27 folhas geradas por `scripts/condition-fx`. Aparecem nas etiquetas e no retrato da ficha, na web e no celular, e param com movimento reduzido. Galeria em `/dev/state-fx`. Falta ver o painel do grupo com login real.
 
 Evidências: [motor de modificadores](backend/app/domain/modifiers.py), [rotas](backend/app/adapters/inbound/http/modifiers.py), [painel](frontend/components/character-effects-panel.tsx), [estado da sessão](frontend/lib/character-session.tsx) e [migration de efeitos](supabase/migrations/20261014141000_character_effects.sql).
 

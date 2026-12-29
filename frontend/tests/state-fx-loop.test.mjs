@@ -25,6 +25,15 @@ globalThis.IntersectionObserver = class {
   set(isIntersecting) { this.callback([{ isIntersecting }]); }
 };
 
+/** Sheet image: loads only when the test says so. */
+const loading = [];
+globalThis.Image = class {
+  constructor() { this.complete = false; this.naturalWidth = 0; this.on = {}; loading.push(this); }
+  addEventListener(type, fn) { (this.on[type] ??= []).push(fn); }
+  load() { this.complete = true; this.naturalWidth = 1728; this.on.load?.forEach((fn) => fn()); }
+};
+const loadAll = () => loading.splice(0).forEach((image) => image.load());
+
 /** Counts draws: each repaint starts with one clearRect. */
 function canvas() {
   const gradient = { addColorStop() {} };
@@ -33,7 +42,8 @@ function canvas() {
       if (key in target) return target[key];
       if (key === "clearRect") return () => { target.draws++; };
       if (key === "createRadialGradient") return () => gradient;
-      if (key === "fill" || key === "stroke" || key === "drawImage") return () => { target.painted++; };
+      if (key === "drawImage") return (...args) => { target.painted++; target.lastImage = args; };
+      if (key === "fill" || key === "stroke") return () => { target.painted++; };
       return () => {};
     },
     set(target, key, value) { target[key] = value; return true; },
@@ -167,6 +177,35 @@ test("desmontar para o laço e solta observadores e ouvintes, também ao montar 
   assert.equal(listeners.visibility.size + listeners.motion.size, 0);
 });
 
+test("a folha aparece quando a imagem chega, anda com o tempo e para no quadro representativo", () => {
+  media.matches = true;
+  const { sheet } = STATE_FX.dazed;
+  const { front } = mount("dazed");
+  assert.equal(front.context.painted, 0);
+  loadAll();
+  assert.equal(front.context.lastImage[1], sheet.still * sheet.frameW);
+  reduce(false);
+  step();
+  const start = front.context.lastImage[1];
+  run(2, 0.05);
+  assert.notEqual(front.context.lastImage[1], start);
+  assert.ok(front.context.lastImage[1] < sheet.frames * sheet.frameW);
+  reduce(true);
+  assert.equal(front.context.lastImage[1], sheet.still * sheet.frameW);
+});
+
+test("a folha cabe inteira no canvas, na etiqueta e no retrato", () => {
+  const badge = mount("dazed");
+  const portrait = mount("dazed", { back: canvas(), front: canvas() });
+  loadAll();
+  step();
+  for (const { front } of [badge, portrait]) {
+    const [, , , , , x, y, width, height] = front.context.lastImage;
+    assert.ok(x >= 0 && y >= 0 && x + width <= 128 && y + height <= 128);
+  }
+  assert.equal(portrait.back.context.painted, 0);
+});
+
 test("sem canvas 2D ou com estado desconhecido não faz nada", () => {
   mountFx({ front: { getContext: () => null } }, "sangrando", { size: 64 })();
   mountFx({ front: { getContext: () => { throw new Error("jsdom"); } } }, "sangrando", { size: 64 })();
@@ -178,6 +217,7 @@ test("sem canvas 2D ou com estado desconhecido não faz nada", () => {
 test("todos os estados montam e animam", () => {
   for (const fx of STATE_FX_LIST) {
     const item = mount(fx.id);
+    loadAll();
     run(30, 0.05);
     assert.ok(item.front.context.painted > 0, fx.id);
     item.dispose();

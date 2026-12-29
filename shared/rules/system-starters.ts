@@ -10,6 +10,8 @@ import { SOTDL_AFFLICTIONS, SOTDL_ANCESTRIES, SOTDL_ANCESTRY_BASE, SOTDL_ANCESTR
 import { SHADOWLORDS_ATTRIBUTES, SHADOWLORDS_OCCUPATIONS, SHADOWLORDS_ORIGINS, SHADOWLORDS_SKILLS } from "./shadowlords-creation-data.ts";
 import { SHADOWLORDS_INVENTORY_SCHEMA } from "./shadowlords-catalog.ts";
 import { DEMON_ABILITY_GROUPS, DEMON_ATTRIBUTE_GROUPS, DEMON_BACKGROUNDS, DEMON_HOUSES, DEMON_LORES, DEMON_PRIMARY_LORE_CASES, DEMON_PRIORITY_RULE, DEMON_TORMENT_CASES, DEMON_VIRTUES } from "./demon-fallen-creation-data.ts";
+import { MM_CREATION_RULES, MM_EXPERIENCE_LABEL, MM_FIELDS, MM_META_CURRENCIES, MM_STEPS, MM_TEMPLATE_NAME } from "./mm-creation-data.ts";
+import { MM_LABEL, MM_SYSTEM_KEY } from "./mm-types.ts";
 
 /**
  * Proveniência: contratos estruturados no RPG Atlas, checkout local
@@ -28,7 +30,7 @@ import { DEMON_ABILITY_GROUPS, DEMON_ATTRIBUTE_GROUPS, DEMON_BACKGROUNDS, DEMON_
 export type StarterValue = string | number | boolean | string[];
 export type StarterField = SheetField;
 export type SystemStarter = {
-  id: "vampire-v5" | "vampire-v3" | "hunter" | "one-ring" | "shadow-demon-lord" | "demon-the-fallen" | "shadowlords";
+  id: "vampire-v5" | "vampire-v3" | "hunter" | "one-ring" | "shadow-demon-lord" | "demon-the-fallen" | "shadowlords" | "mutantes-malfeitores";
   label: string;
   template: SheetTemplate;
   values: Record<string, StarterValue>;
@@ -367,6 +369,13 @@ sotdl.template.creation_rules = [
     fields: SOTDL_ANCESTRY_FIELDS, base: SOTDL_ANCESTRY_BASE, cases: SOTDL_ANCESTRY_CASES },
 ];
 
+// Mutantes & Malfeitores 3ª edição: tudo sai de um orçamento de pontos e os limites seguem o Nível de Poder.
+const mm = makeStarter(MM_SYSTEM_KEY, MM_LABEL, MM_TEMPLATE_NAME, MM_FIELDS, MM_META_CURRENCIES);
+// Aqui o campo de avanço guarda o total ganho e nunca é descontado.
+mm.template.fields = mm.template.fields.map((item) => item.id === "experiencia"
+  ? { ...item, label: MM_EXPERIENCE_LABEL, min: 0, max: 9999 } : item);
+mm.template.creation_rules = MM_CREATION_RULES;
+
 // Shadowlords Mini System 3ª Edição (shared/rules/shadowlords-creation-data.ts, CC BY-NC-SA 4.0).
 // Occupation and origin grant skills and weapons; the origin gives 1 + Sabedoria modifier picks;
 // XP purchases, damage and curses are locked at 0 at creation.
@@ -438,7 +447,7 @@ shadowlords.template.creation_rules = [
   slExtraPick(1, 12), slExtraPick(2, 15),
 ];
 
-export const SYSTEM_STARTERS: SystemStarter[] = [vampire, vampireV3, hunter, oneRing, sotdl, demon, shadowlords];
+export const SYSTEM_STARTERS: SystemStarter[] = [vampire, vampireV3, hunter, oneRing, sotdl, demon, shadowlords, mm];
 
 type StarterMetadata = {
   identity: string[];
@@ -499,6 +508,7 @@ const starterMetadata: Record<SystemStarter["id"], StarterMetadata> = {
     story: ["forma_apocaliptica", "rituais", "pactos", "historia", "notas", "segredos"],
     identities: { casa: "clan" },
   },
+  "mutantes-malfeitores": { ...MM_STEPS, identities: {} },
   shadowlords: {
     identity: ["nome", "conceito"],
     attributes: [...SHADOWLORDS_ATTRIBUTES.map(([id]) => id), ...SHADOWLORDS_ATTRIBUTES.map(([id]) => `mod_${id}`)],

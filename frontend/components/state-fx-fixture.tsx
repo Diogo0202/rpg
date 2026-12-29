@@ -6,6 +6,7 @@ import { seedFrom } from "../../shared/dice3d/random";
 import { STATE_FX_LIST } from "../../shared/state-fx/catalog";
 import { drawFx, drawIcon } from "../../shared/state-fx/draw";
 import { createFx, stepFx, warmupFx, type FxInstance } from "../../shared/state-fx/engine";
+import { drawSheet, sheetImage } from "../../shared/state-fx/sheets";
 import type { StateFx } from "../../shared/state-fx/types";
 
 /**
@@ -17,7 +18,7 @@ type Options = { only: string[] | null; t: number | null; bare: boolean };
 const THEMES = [{ name: "claro", background: "#faf9f4", text: "#172020", portrait: "#c9c4b5" }, { name: "escuro", background: "#161d1c", text: "#edf0e6", portrait: "#46534f" }] as const;
 const SIZES = [64, 160] as const;
 
-function paint(canvas: HTMLCanvasElement, instance: FxInstance, size: number, portrait: string | null) {
+function paint(canvas: HTMLCanvasElement, instance: FxInstance, size: number, portrait: string | null, image: HTMLImageElement | null) {
   const context = canvas.getContext("2d");
   if (!context) return;
   const ratio = canvas.width / size;
@@ -40,6 +41,7 @@ function paint(canvas: HTMLCanvasElement, instance: FxInstance, size: number, po
     context.restore();
   }
   drawFx(context, instance, "front", { size, pixelRatio: ratio });
+  if (instance.fx.sheet) drawSheet(context, instance.fx.sheet, image, instance.time, canvas.width, portrait !== null);
 }
 
 function Badge({ fx, size, portrait, options }: { fx: StateFx; size: number; portrait: string; options: Options }) {
@@ -50,11 +52,12 @@ function Badge({ fx, size, portrait, options }: { fx: StateFx; size: number; por
     canvas.width = canvas.height = Math.round(size * window.devicePixelRatio);
     const fill = options.bare ? null : portrait;
     const instance = createFx(fx, seedFrom(fx.id));
+    warmupFx(instance, options.t ?? undefined);
+    const image = fx.sheet ? sheetImage(fx.sheet, () => paint(canvas, instance, size, fill, image)) : null;
     if (options.t !== null) {
-      paint(canvas, warmupFx(instance, options.t), size, fill);
+      paint(canvas, instance, size, fill, image);
       return;
     }
-    warmupFx(instance);
     let frame = 0;
     let last = performance.now();
     let visible = true;
@@ -63,7 +66,7 @@ function Badge({ fx, size, portrait, options }: { fx: StateFx; size: number; por
     const tick = (now: number) => {
       if (visible) {
         stepFx(instance, (now - last) / 1000);
-        paint(canvas, instance, size, fill);
+        paint(canvas, instance, size, fill, image);
       }
       last = now;
       frame = requestAnimationFrame(tick);

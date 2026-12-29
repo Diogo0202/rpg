@@ -7,6 +7,7 @@ import { prefersReducedMotion } from "../dice3d/support.ts";
 import { STATE_FX } from "./catalog.ts";
 import { drawFx, type DrawContext } from "./draw.ts";
 import { MAX_PARTICLES, createFx, fxDone, stepFx, warmupFx, type FxInstance } from "./engine.ts";
+import { drawSheet, sheetImage } from "./sheets.ts";
 import type { FxNode, StateFx, StateFxId } from "./types.ts";
 
 export const MAX_SCREEN_PARTICLES = 400;
@@ -23,6 +24,7 @@ type Entry = {
   back: DrawContext | null;
   front: DrawContext;
   instance: FxInstance;
+  image: HTMLImageElement | null;
   /** Most particles the effect can ever have alive: what it reserves from the screen ceiling. */
   cost: number;
   visible: boolean;
@@ -51,6 +53,10 @@ function draw(entry: Entry) {
   const options = { size: entry.size, pixelRatio: entry.pixelRatio };
   front.clearRect(0, 0, side, side);
   back?.clearRect(0, 0, side, side);
+  if (entry.fx.sheet) {
+    drawSheet(front, entry.fx.sheet, entry.image, entry.running ? instance.time : null, side, back !== null);
+    return;
+  }
   // Without a back canvas the back layer goes under the front one.
   drawFx(back ?? front, instance, "back", options);
   drawFx(front, instance, "front", options);
@@ -99,6 +105,7 @@ function listen(): () => void {
   const motion = () => {
     if (prefersReducedMotion()) {
       for (const entry of entries) {
+        entry.running = false;
         entry.instance = warmupFx(createFx(entry.fx, entry.seed));
         draw(entry);
       }
@@ -128,11 +135,13 @@ export function mountFx(target: FxTarget, id: StateFxId, { size, seed = 1 }: { s
   const entry: Entry = {
     fx, seed, size, side, pixelRatio: side / size, back, front,
     instance: warmupFx(createFx(fx, seed)),
-    cost: Math.min(MAX_PARTICLES, peak(fx.nodes)),
+    cost: Math.min(MAX_PARTICLES, Math.max(1, peak(fx.nodes))),
+    image: null,
     visible: typeof IntersectionObserver !== "function",
     running: false,
     rest: 0,
   };
+  if (fx.sheet) entry.image = sheetImage(fx.sheet, () => { if (entries.has(entry)) draw(entry); });
   draw(entry);
   if (!entries.size) unlisten = listen();
   entries.add(entry);

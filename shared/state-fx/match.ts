@@ -1,37 +1,40 @@
 /** Turns condition labels and sheet fields into state effects. Pure: web, mobile and node import it. */
 import { oneRingStates } from "../rules/one-ring-rules.ts";
+import { MM_CONDITIONS } from "../rules/mm-conditions.ts";
+import { MM_LABEL, MM_SYSTEM_KEY } from "../rules/mm-types.ts";
 import { shadowlordsDerived } from "../rules/shadowlords-derived.ts";
 import type { FieldValue } from "../rules/sheet-template.ts";
 import { v3HealthPenalty } from "../rules/v3-rules.ts";
 import { HUNGER_MAX } from "../rules/v5-blood.ts";
-import type { StateFxId } from "./types.ts";
+import type { ParticleFxId, SheetFxId, StateFxId } from "./types.ts";
 
 export type SheetState = { id: StateFxId; label: string; source: "effect" | "sheet" };
 export type StateEffect = { label: string; enabled?: boolean; remaining_scenes?: number | null };
 
 // Regex sources over text without accents or punctuation; "@" is the gender and plural ending of an -o word.
-const TERMS: Record<StateFxId, string> = {
-  sangrando: "sangrando|sangramentos?|hemorragias?|sangrad@|bleed|bleeding",
+// Sheets missing here are near repeats of a particle state: only the Mutantes & Malfeitores list names them.
+const TERMS: Record<ParticleFxId, string> & Partial<Record<SheetFxId, string>> = {
+  sangrando: "sangrando|sangramentos?|sangrad@|bleed|bleeding",
   envenenado: "envenenad@|envenenamentos?|venenos?|intoxicad@|intoxicacao|poison|poisoned",
   doente: "doentes?|doencas?|enferm@|enfermidades?|febre|praga|sick|diseased?",
   ferido: "ferid@|ferimentos?|machucad@|lesionad@|wounded|wounds?|hurt|injured",
   debilitado: "debilitad@|enfraquecid@|fragilizad@|fraqueza|sem forcas|weakened|debilitated",
   cansado: "cansad@|cansaco|exaust@|exaustao|fatigad@|fadiga|tired|fatigued?|exhausted|exhaustion|weary",
   lento: "lent@|lentidao|retardad@|desacelerad@|slow|slowed",
-  caido: "caid@|derrubad@|no chao|inconscientes?|desmaiad@|incapacitad@|prone|unconscious|knocked (?:down|out)|incapacitated",
+  caido: "caid@|no chao|inconscientes?|desmaiad@|incapacitad@|prone|unconscious|knocked (?:down|out)|incapacitated",
   morrendo: "morrendo|moribund@|agonizando|agonizante|a beira da morte|quase mort@|dying",
   morto: "mort@|falecid@|obito|morte final|dead",
   curado: "curad@|cura|curando|regenerando|regeneracao|recuperando|healed|healing|cure",
-  surdo: "surd@|surdez|ensurdecid@|sem audicao|nao (?:ouve|pode ouvir)|deafened|deaf|deafness",
+  armadura_avariada: "armaduras? (?:avariad@|quebrad@|danificad@|destruid@|rachad@)|broken armou?r",
   membro_quebrado: "(?:membro|braco|perna|osso|pe|mao|costela)s? (?:quebrad@|fraturad@)|fraturas?|fraturad@|(?:broken|fractured) (?:limb|arm|leg|bone)|fracture",
   olho_perdido: "olhos? (?:perdid@|arrancad@)|perdeu (?:um|o) olho|caolh@|lost (?:an )?eye",
-  armadura_avariada: "armaduras? (?:avariad@|quebrad@|danificad@|destruid@|rachad@)|broken armou?r",
+  surdo: "surd@|surdez|ensurdecid@|sem audicao|nao (?:ouve|pode ouvir)|deafened|deaf|deafness",
   sobrecarregado: "sobrecarregad@|sobrecarga|excesso de (?:carga|peso)|encumbered|overloaded|overburdened",
+  alucinando: "alucinando|alucinad@|alucinacao|alucinacoes|hallucinating|hallucinations?",
   infeccionado: "infeccionad@|infectad@|infeccao|infeccoes|infected|infection",
   nauseado: "nausead@|nauseas?|enjoad@|enjoo|vomitando|vomitos?|nauseous|nauseated|nausea|vomiting",
   sufocando: "sufocando|sufocad@|sufocamento|asfixiad@|asfixia|asfixiando|afogando|afogad@|engasgad@|sem ar|sem folego|suffocating|suffocated|choking|drowning",
-  alucinando: "alucinando|alucinad@|alucinacao|alucinacoes|hallucinating|hallucinations?",
-  atordoado: "atordoad@|atordoamento|zonz@|desorientad@|stunned|stun|dazed",
+  atordoado: "atordoad@|atordoamento|desorientad@|stunned|stun",
   assustado: "assustad@|assustador|amedrontad@|aterrorizad@|apavorad@|medo|panico|terror|frightened|feared|fear|scared|afraid",
   confuso: "confus@|confusao|perplex@|confused|confusion",
   enfeiticado: "enfeiticad@|encantad@|encantamento|fascinad@|seduzid@|dominad@|hipnotizad@|charmed|enchanted|dominated|mesmerized",
@@ -62,6 +65,10 @@ const TERMS: Record<StateFxId, string> = {
   atormentado: "atormentad@|tormento|assombrad@|tormented|torment|haunted",
   sombrio: "sombri@|sombra|sombras|trevas|surto de sombra|shadow|shadowed",
   ultimo_alento: "ultimo alento|ultimo suspiro|last breath|last stand",
+  dazed: "zonz@|tont@|tontura|dazed|dizzy",
+  hemorrhage: "hemorragias?|hemorrhage",
+  prone: "derrubad@",
+  restrained: "restrit@",
 };
 
 /** Longer phrases that name no state and hide the shorter word inside them. */
@@ -94,12 +101,16 @@ export function stateFxForLabel(label: string): StateFxId | null {
 }
 
 /** Most severe first: a portrait shows only the first two. */
-const SEVERITY: readonly StateFxId[] = [
-  "morto", "morrendo", "sufocando", "torpor", "caido", "petrificado", "paralisado", "atordoado", "adormecido", "ultimo_alento",
+export const SEVERITY: readonly StateFxId[] = [
+  "morto", "morrendo", "dying", "torpor", "incapacitated", "caido", "petrificado", "paralisado", "sufocando", "hemorrhage", "atordoado", "reeling",
+  "adormecido", "asleep", "ultimo_alento", "debilitated", "controlled", "defenseless", "bound", "staggered", "disabled",
   "frenesi", "rotschreck", "em_chamas", "congelado", "eletrizado", "sangrando", "envenenado", "apodrecendo", "infeccionado", "doente",
-  "olho_perdido", "membro_quebrado", "ferido",
-  "enredado", "cego", "surdo", "silenciado", "nauseado", "enfeiticado", "insano", "alucinando", "confuso", "assustado", "desesperado", "enfurecido",
-  "amaldicoado", "corrompido", "sombrio", "atormentado", "debilitado", "sobrecarregado", "cansado", "lento", "faminto", "armadura_avariada",
+  "membro_quebrado", "olho_perdido", "ferido",
+  "immobile", "restrained", "enredado", "transformed", "entranced", "compelled", "cego", "silenciado", "enfeiticado", "insano", "alucinando",
+  "confuso", "assustado", "frightened", "desesperado", "enfurecido",
+  "amaldicoado", "corrompido", "sombrio", "atormentado", "armadura_avariada", "nauseado", "exhausted",
+  "debilitado", "weakened", "cansado", "dazed", "surdo", "prone", "surprised", "unaware", "vulnerable", "sobrecarregado", "lento",
+  "faminto", "fatigued", "impaired", "hindered",
   "metamorfoseado", "invisivel", "protegido", "fortalecido", "abencoado", "curado",
 ];
 
@@ -107,7 +118,15 @@ const SEVERITY: readonly StateFxId[] = [
 const SYSTEM_LABELS: Record<string, string> = {
   "Vampiro V5": "vampire-v5", "Vampiro V3": "vampire-v3", "Caçador: A Revanche": "hunter", "O Um Anel": "one-ring",
   "Shadow of the Demon Lord": "shadow-demon-lord", "Demônio: A Queda": "demon-the-fallen", "Shadowlords": "shadowlords",
+  [MM_LABEL]: MM_SYSTEM_KEY,
 };
+
+const plain = (label: string) => label.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+const MM_FX = new Map(MM_CONDITIONS.map((condition) => [plain(condition.name), condition.fx]));
+
+/** Mutantes & Malfeitores names 28 conditions of its own; any other text follows the general terms. */
+const fxInSystem = (system: string | undefined, label: string) =>
+  (system === MM_SYSTEM_KEY ? MM_FX.get(plain(label)) : undefined) ?? stateFxForLabel(label);
 
 const number = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : 0;
 
@@ -121,9 +140,10 @@ function sheetStates(system: string | undefined, values: Record<string, unknown>
   flag("em_desespero", "desesperado", "Desespero");
   flag("ultimo_alento_usado", "ultimo_alento", "Último Alento");
   flag("ferido", "ferido", "Ferido");
-  if (Array.isArray(values.aflicoes)) {
-    for (const item of values.aflicoes) {
-      const id = typeof item === "string" ? stateFxForLabel(item) : null;
+  for (const list of [values.aflicoes, system === MM_SYSTEM_KEY ? values.condicoes : null]) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      const id = typeof item === "string" ? fxInSystem(system, item) : null;
       if (id) found.push([id, item as string]);
     }
   }
@@ -185,7 +205,7 @@ export function statesOf(
   }
   for (const effect of effects ?? []) {
     if (effect.enabled === false || effect.remaining_scenes === 0) continue;
-    const id = stateFxForLabel(effect.label);
+    const id = fxInSystem(system, effect.label);
     if (id && !byId.has(id)) byId.set(id, { id, label: effect.label, source: "effect" });
   }
   return [...byId.values()].sort((a, b) => SEVERITY.indexOf(a.id) - SEVERITY.indexOf(b.id));
