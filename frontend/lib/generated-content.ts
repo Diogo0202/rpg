@@ -3,7 +3,7 @@
  * every campaign member, so these keys never reach the saved body. The hooks
  * repeat the secret or the weakness in their text, so they go too.
  */
-export const NARRATOR_ONLY_DETAILS = ["secret", "story_hook", "weakness", "encounter_hook", "combat_block"] as const;
+export const NARRATOR_ONLY_DETAILS = ["secret", "story_hook", "weakness", "encounter_hook", "hook", "combat_block"] as const;
 
 /** GER-05: bloco de combate genérico devolvido pela API (números a conferir no livro). */
 export type CombatBlock = {
@@ -28,4 +28,26 @@ export function narratorOnlyDetails(details: Record<string, unknown>): Record<st
 export function publicGeneratedEntry<T extends { details: Record<string, unknown> }>(entry: T): T {
   const details = Object.fromEntries(Object.entries(entry.details).filter(([key]) => !(NARRATOR_ONLY_DETAILS as readonly string[]).includes(key)));
   return { ...entry, details };
+}
+
+// Chaves do gerador (content_generator.py) e dos rascunhos de IA (DRAFT_MODELS).
+const DETAIL_LABELS: Record<string, string> = {
+  role: "Função", goal: "Objetivo", secret: "Segredo", mannerism: "Maneirismo", first_impression: "Primeira impressão",
+  story_hook: "Gancho", threat_level: "Ameaça (escala própria do gerador, 1 a 5)", tactic: "Tática", weakness: "Fraqueza",
+  durability: "Durabilidade", pressure: "Pressão", mobility: "Mobilidade", encounter_hook: "Gancho do encontro",
+  item_type: "Tipo", quality: "Qualidade", effect: "Efeito", cost_or_limit: "Custo ou limite", appearance: "Aparência",
+  motivation: "Motivação", voice: "Voz", hook: "Gancho", threat: "Ameaça", tactics: "Táticas", origin: "Origem",
+  narrative_effect: "Efeito narrativo",
+};
+
+export type DetailRow = { key: string; label: string; value: string };
+
+/** Linhas da prévia: abre combat_profile e deixa o bloco de combate para o quadro dele. */
+export function detailRows(details: Record<string, unknown>, kind: string): DetailRow[] {
+  return Object.entries(details).flatMap(([key, value]): DetailRow[] => {
+    if (key === "combat_block" || value === null || value === undefined) return [];
+    if (typeof value === "object") return detailRows(value as Record<string, unknown>, kind);
+    const label = key === "role" && kind === "npc" ? "Ofício" : DETAIL_LABELS[key] ?? key;
+    return [{ key, label, value: String(value) }];
+  });
 }
