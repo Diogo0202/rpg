@@ -494,7 +494,10 @@ async function main() {
     assert.deepEqual(await sync(mestre, [restored]), ["duplicate"]);
   });
   await check("FIC-17 celular: jogador com a marca é recusado, sem gravar", async () => {
-    assert.deepEqual(await sync(jogador, [marked("fica-jogador", 5, true)]), ["invalid"]);
+    const result = await api(jogador.token, `/api/v1/campaigns/${gate.id}/sync/push`, {
+      method: "POST", body: { protocol_version: 1, device_id: device, mutations: [marked("fica-jogador", 5, true)] },
+    });
+    assert.deepEqual([result.body.results[0].status, result.body.results[0].message], ["invalid", "creation rules violated: forca"]);
     assert.deepEqual(await stored("fica-jogador"), []);
     assert.deepEqual(await sync(jogador, [marked("fica-jogador-valida", 2, true)]), ["applied"]);
   });
