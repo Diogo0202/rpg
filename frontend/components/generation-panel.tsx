@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { browserDb } from "../lib/data/browser";
-import { listActiveCombats } from "../lib/data/combat";
 import { createGeneratedMap } from "../lib/data/maps";
-import { createEntity } from "../lib/data/world";
-import { objectBody } from "../lib/api/http";
+import { ensureOk, objectBody } from "../lib/api/http";
 import { apiBase, sessionJson, sessionSend, type SessionMessages } from "../lib/api/session";
-import { combatBlockOf, narratorOnlyDetails, publicGeneratedEntry } from "../lib/generated-content";
-import { buildSystemFields, fieldsToRows, SYSTEM_FIELD_LIMITS, type SystemFieldRow } from "../lib/generation-fields";
+import { CombatBlockCard } from "./combat-block-card";
+import { generationLimitMessage } from "../lib/generation-limit";
+import { combatBlockOf, detailRows, narratorOnlyDetails, publicGeneratedEntry } from "../lib/generated-content";
+import { buildContentRequest, buildSystemFields, fieldsToRows, SYSTEM_FIELD_LIMITS, type SystemFieldRow } from "../lib/generation-fields";
+import { createOrderKeys, orderSignature, withSystemFields } from "../lib/generation-orders";
+import { AutoInsertOptions, CombatInsertActions, PendingInsertNotice, useCombatInsert } from "./generation-combat-insert";
 import { buildMapGenerationRequest, MAP_GENERATION_LIMITS, roomCapacity } from "../lib/map-generation";
 import { getBiomeOrDefault, worldProfileForSystem, WORLD_SYSTEM_OPTIONS } from "../lib/map-world";
 
@@ -16,11 +18,13 @@ const combatSystems = [["v5", "Vampiro V5"], ["v3", "Vampiro V3"], ["hunter", "C
 const combatTiers = [["fraco", "Fraco"], ["padrao", "Padrão"], ["perigoso", "Perigoso"], ["chefe", "Chefe"]] as const;
 type CombatSystem = typeof combatSystems[number][0];
 type CombatTier = typeof combatTiers[number][0];
-type ActiveCombat = { id: string; title: string };
 
 type MapCell = { x: number; y: number; kind: "room" | "corridor" | "wall" | "water" | "forest" | "mountain" };
 type GeneratedMap = { seed: number | string; width: number; height: number; biome?: string; system_key?: string | null; layers: Array<{ id: string; cells?: MapCell[] }> };
 type GeneratedEntry = { kind: string; name: string; summary: string; details: Record<string, unknown>; seed: number; system?: { name: string; fields: Record<string, unknown> } | null; ai?: boolean };
+
+// Id usado até o banco confirmar o mapa: repetir não cria um segundo registro.
+const mapIds = createOrderKeys();
 
 const GENERATION_MESSAGES: SessionMessages = {
   missingApi: "Configure NEXT_PUBLIC_API_URL para acessar a API.",
@@ -31,11 +35,20 @@ function generationPost<T>(path: string, body: unknown, messages: SessionMessage
   return sessionJson<T>(path, { method: "POST", body }, { ...GENERATION_MESSAGES, ...messages });
 }
 
+/** Geração de mapa e de conteúdo: o 429 ganha um aviso com a regra e o prazo. */
+async function quotaPost<T>(path: string, body: unknown, messages: SessionMessages): Promise<T> {
+  const merged = { ...GENERATION_MESSAGES, ...messages };
+  const response = await sessionSend(path, { method: "POST", body }, merged);
+  if (response.status === 429) throw new Error(generationLimitMessage(response));
+  return ensureOk(response, merged).body as T;
+}
+
 export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:string;viewerId:string;canManage:boolean}) {
   const [map, setMap] = useState<GeneratedMap | null>(null);
   const [entry, setEntry] = useState<GeneratedEntry | null>(null);
   const [kind, setKind] = useState<"npc" | "enemy" | "item">("npc");
   const [seed, setSeed] = useState("");
+  const [systemName, setSystemName] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [mapName,setMapName]=useState("");
@@ -56,9 +69,8 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
   const capacity = roomCapacity(Number(mapWidth) || 0, Number(mapHeight) || 0);
   const [combatSystem, setCombatSystem] = useState<CombatSystem | "">("");
   const [difficulty, setDifficulty] = useState<CombatTier>("padrao");
-  const [combats, setCombats] = useState<ActiveCombat[]>([]);
-  const [combatId, setCombatId] = useState("");
-  const [alsoSaveEntity, setAlsoSaveEntity] = useState(true);
+  const combatInsert = useCombatInsert({ campaignId, viewerId, canManage, setMessage, setLoading, systemName });
+  const savedMaps = useRef(new Set<string>());
   const [fieldRows, setFieldRows] = useState<SystemFieldRow[]>([]);
   const [entryRows, setEntryRows] = useState<SystemFieldRow[]>([]);
 
@@ -76,36 +88,6 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
       </div>)}
       <button className="quiet" type="button" id={`${idPrefix}-add`} disabled={rows.length >= SYSTEM_FIELD_LIMITS.maxKeys} onClick={() => setRows((current) => [...current, { key: "", value: "" }])}>Adicionar campo</button>
     </fieldset>;
-  }
-
-  useEffect(() => {
-    if (!canManage) return;
-    let active = true;
-    listActiveCombats(browserDb(), campaignId)
-      .then(({ data, error }) => {
-        if (!active) return;
-        const rows = error ? [] : (data ?? []) as ActiveCombat[];
-        setCombats(rows);
-        setCombatId((current) => rows.some((row) => row.id === current) ? current : rows[0]?.id ?? "");
-      });
-    return () => { active = false; };
-  }, [campaignId, canManage]);
-
-  /** GER-06: a API regenera o conteúdo pela seed e insere o bloco no combate ativo. */
-  async function insertIntoCombat() {
-    if (!canManage || !entry || entry.ai || entry.kind === "item" || !combatBlockOf(entry.details) || !combatId) return;
-    const block = combatBlockOf(entry.details)!;
-    setLoading(true); setMessage("");
-    try {
-      const payload = await generationPost<{ application?: { participant_name?: string } } | null>(
-        `/api/v1/campaigns/${encodeURIComponent(campaignId)}/content/apply`,
-        { kind: entry.kind, seed: entry.seed, combat_system: block.system, difficulty: block.tier, combat_id: combatId, save_entity: alsoSaveEntity, idempotency_key: crypto.randomUUID() },
-        { rejected: "Não foi possível inserir no combate." },
-      );
-      setMessage(`${payload?.application?.participant_name ?? entry.name} entrou no combate${alsoSaveEntity ? " e foi salvo no mundo" : ""}.`);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Falha ao inserir no combate.");
-    } finally { setLoading(false); }
   }
 
   useEffect(() => {
@@ -139,21 +121,24 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
 
   async function saveGenerated(target:"map"|"entry") {
     if(!canManage)return;
-    let savedEntry = entry;
-    if (target === "entry" && entry) {
-      const built = buildSystemFields(entryRows);
-      if (built.errors.length) { setMessage(built.errors[0]); return; }
-      const hasFields = Object.keys(built.fields).length > 0;
-      savedEntry = { ...entry, system: hasFields || entry.system ? { name: entry.system?.name ?? "Personalizado", fields: built.fields } : entry.system };
+    if (target === "entry") {
+      if (!entry) return;
+      const edited = withSystemFields(entry, entryRows, systemName);
+      if (edited.error) { setMessage(edited.error); return; }
+      await combatInsert.saveEntry(edited.entry);
+      return;
     }
+    if (!map) return;
+    const signature = orderSignature(campaignId, [mapName.trim(), map]);
+    if (savedMaps.current.has(signature)) { setMessage("Este mapa já foi salvo. Abra Mapas para editá-lo."); return; }
     setLoading(true);setMessage("");
     try {
-      const db=browserDb();
-      const result=target==="map"&&map
-        ?await createGeneratedMap(db,{campaignId,name:mapName.trim()||`Mapa ${map.seed}`,document:map,createdBy:viewerId})
-        :savedEntry?await createEntity(db,{campaignId,kind:savedEntry.kind==="item"?"item":"npc",name:savedEntry.name,createdBy:viewerId,body:{description:savedEntry.summary,generated:publicGeneratedEntry(savedEntry),role:savedEntry.kind==="enemy"?"antagonist":"neutral",source:savedEntry.ai?"Rascunho de IA revisado pelo narrador":"Gerador original RPG-Atlas"}}):null;
-      if(!result||result.error||!result.data)throw new Error("Falha ao gravar. Confira suas permissões e as migrations.");
-      setMessage(target==="map"?"Mapa salvo. Abra Mapas para editar seus marcadores.":"Conteúdo salvo na biblioteca do mundo.");
+      const result=await createGeneratedMap(browserDb(),{id:mapIds.keyFor(signature),campaignId,name:mapName.trim()||`Mapa ${map.seed}`,document:map,createdBy:viewerId});
+      // 23505: a tentativa anterior gravou, mas a resposta se perdeu.
+      if(result.error&&result.error.code!=="23505")throw new Error("Falha ao gravar. Confira suas permissões e as migrations.");
+      mapIds.confirm(signature);
+      savedMaps.current.add(signature);
+      setMessage("Mapa salvo. Abra Mapas para editar seus marcadores.");
     } catch(error){setMessage(error instanceof Error?error.message:"Não foi possível gravar.");}
     finally{setLoading(false);}
   }
@@ -176,7 +161,7 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
         waterLevel: activeBiome.recipe.seaLevel,
       });
       if (!built.request) throw new Error(built.error);
-      setMap(await generationPost<GeneratedMap>("/api/v1/maps/generate", built.request, {
+      setMap(await quotaPost<GeneratedMap>("/api/v1/maps/generate", built.request, {
         detailPrefix: "A API recusou os parâmetros: ",
         rejected: "A API recusou os parâmetros do mapa.",
       }));
@@ -191,22 +176,15 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
     setLoading(true);
     setMessage("");
     try {
-      const payload: { kind: string; seed?: number; combat_system?: CombatSystem; difficulty?: CombatTier; system_fields?: Record<string, string | number | boolean> } = { kind };
-      const builtFields = buildSystemFields(fieldRows);
-      if (builtFields.errors.length) throw new Error(builtFields.errors[0]);
-      if (Object.keys(builtFields.fields).length) payload.system_fields = builtFields.fields;
-      if (kind !== "item" && combatSystem) { payload.combat_system = combatSystem; payload.difficulty = difficulty; }
-      if (seed.trim()) {
-        const parsedSeed = Number(seed);
-        if (!Number.isSafeInteger(parsedSeed) || parsedSeed < 0) throw new Error("Use uma seed numérica não negativa.");
-        payload.seed = parsedSeed;
-      }
-      const generated = await generationPost<GeneratedEntry>("/api/v1/content/generate", payload, {
+      const built = buildContentRequest({ kind, seed, system: systemName, rows: fieldRows, combatSystem, difficulty });
+      if (!built.request) throw new Error(built.error);
+      const generated = await quotaPost<GeneratedEntry>("/api/v1/content/generate", built.request, {
         useDetail: false,
         rejected: "Não foi possível criar esse conteúdo.",
       });
       setEntry(generated);
       setEntryRows(fieldsToRows(generated.system?.fields));
+      await combatInsert.autoInsert(generated);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Falha ao gerar conteúdo.");
     } finally {
@@ -256,6 +234,8 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
           </select>
           <button className="quiet" type="button" onClick={generateEntry} disabled={loading}>Gerar</button>
         </div>
+        <label htmlFor="generation-system">Nome do sistema (opcional)</label>
+        <input id="generation-system" value={systemName} maxLength={120} onChange={(event) => setSystemName(event.target.value)} placeholder="Vazio grava como Personalizado" />
         {renderFieldEditor("generation-fields", fieldRows, setFieldRows, "Campos do sistema (opcional)")}
         {kind !== "item" && <div className="generation-actions">
           <label className="select-label" htmlFor="combat-system">Bloco de combate</label>
@@ -268,6 +248,7 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
             {combatTiers.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </div>}
+        {canManage && kind !== "item" && <AutoInsertOptions insert={combatInsert} />}
         {canManage && <div className="generation-ai">
           <label htmlFor="generation-brief">Pedido para a IA{aiEnabled ? "" : " (desativada nesta instalação)"}</label>
           <textarea id="generation-brief" rows={3} maxLength={1000} value={brief} disabled={!aiEnabled} onChange={(event) => setBrief(event.target.value)}
@@ -278,6 +259,7 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
           <button className="primary" type="button" onClick={() => void generateWithAi()} disabled={loading || !aiEnabled}>{loading ? "Gerando…" : "Gerar com IA"}</button>
         </div>}
         {message && <p className="auth-message" role="status">{message}</p>}
+        {entry && <PendingInsertNotice insert={combatInsert} entry={entry} disabled={loading||!canManage} />}
       </article>
 
       <div className="generation-results">
@@ -292,31 +274,12 @@ export function GenerationPanel({campaignId,viewerId,canManage}:{campaignId:stri
         <article className="generation-card">
           <div className="panel-title"><h3>Conteúdo da cena</h3>{entry && <small>{entry.ai ? "Rascunho de IA" : `Seed ${entry.seed}`}</small>}</div>
           {entry?.ai && secret && <p className="generation-secret"><strong>Segredo (só para você):</strong> {secret} Ele não é salvo no mundo, porque os jogadores leem a biblioteca.</p>}
-          {entry && !entry.ai && Object.keys(narratorOnlyDetails(entry.details)).length > 0 && <div className="generation-secret"><strong>Só para você (não é salvo no mundo, porque os jogadores leem a biblioteca):</strong><dl className="generated-details">{Object.entries(narratorOnlyDetails(entry.details)).filter(([, value]) => typeof value !== "object").map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{String(value)}</dd></div>)}</dl></div>}
+          {entry && detailRows(narratorOnlyDetails(entry.details), entry.kind).length > 0 && <div className="generation-secret"><strong>Só para você (não é salvo no mundo, porque os jogadores leem a biblioteca):</strong><dl className="generated-details">{detailRows(narratorOnlyDetails(entry.details), entry.kind).map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl></div>}
           {entry ? (
-            <><h2 className="generated-name">{entry.name}</h2><p>{entry.summary}</p><dl className="generated-details">{Object.entries(publicGeneratedEntry(entry).details).filter(([key, value]) => typeof value === "string" || typeof value === "number").map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{String(value)}</dd></div>)}</dl>{!entry.ai && renderFieldEditor("entry-fields", entryRows, setEntryRows, `Campos do sistema${entry.system?.name ? ` · ${entry.system.name}` : ""} (editáveis antes de salvar)`)}<button className="primary" type="button" disabled={loading||!canManage} onClick={()=>void saveGenerated("entry")}>Salvar no mundo</button>
-              {(() => { const block = combatBlockOf(entry.details); return block && <div className="generation-secret" aria-label="Bloco de combate">
-                <strong>Bloco de combate · {block.system_label} · {block.tier_label} (só para você)</strong>
-                <dl className="generated-details">
-                  {block.system !== "shadowlords" && <div><dt>Iniciativa</dt><dd>{block.initiative}</dd></div>}
-                  <div><dt>{block.health_label}</dt><dd>{block.health}</dd></div>
-                  <div><dt>{block.defense_label}</dt><dd>{block.defense}</dd></div>
-                  <div><dt>Ataque</dt><dd>{block.attack}</dd></div>
-                  <div><dt>Dano</dt><dd>{block.damage}</dd></div>
-                  {Object.entries(block.stats).map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{String(value)}</dd></div>)}
-                </dl>
-                <p>{block.initiative_rule} {block.review_note}</p>
-                {canManage && !entry.ai && <div className="generation-actions">
-                  {combats.length ? <>
-                    <label className="select-label" htmlFor="generation-combat">Combate ativo</label>
-                    <select id="generation-combat" value={combatId} onChange={(event) => setCombatId(event.target.value)}>
-                      {combats.map((combat) => <option key={combat.id} value={combat.id}>{combat.title}</option>)}
-                    </select>
-                    <label><input type="checkbox" checked={alsoSaveEntity} onChange={(event) => setAlsoSaveEntity(event.target.checked)} /> Também salvar no mundo</label>
-                    <button className="primary" type="button" disabled={loading || !combatId} onClick={() => void insertIntoCombat()}>Inserir no combate</button>
-                  </> : <p>Abra uma cena em Modo cena para inserir este bloco no combate.</p>}
-                </div>}
-              </div>; })()}</>
+            <><h2 className="generated-name">{entry.name}</h2><p>{entry.summary}</p><dl className="generated-details">{detailRows(publicGeneratedEntry(entry).details, entry.kind).map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>{!entry.ai && renderFieldEditor("entry-fields", entryRows, setEntryRows, `Campos do sistema${entry.system?.name ? ` · ${entry.system.name}` : ""} (editáveis antes de salvar)`)}<button className="primary" type="button" disabled={loading||!canManage} onClick={()=>void saveGenerated("entry")}>Salvar no mundo</button>
+              {(() => { const block = combatBlockOf(entry.details); return block && <CombatBlockCard block={block}>
+                {canManage && !entry.ai && <CombatInsertActions insert={combatInsert} disabled={loading} onInsert={() => void combatInsert.insert(entry, entryRows)} />}
+              </CombatBlockCard>; })()}</>
           ) : <p className="generator-empty">O resultado aparece aqui e pode ser repetido pela seed.</p>}
         </article>
       </div>

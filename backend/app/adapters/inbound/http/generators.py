@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import Any, Literal
 from uuid import UUID
 
@@ -21,7 +20,6 @@ router = APIRouter(
     prefix="/api/v1", tags=["generation"], route_class=DomainErrorRoute, dependencies=[Depends(require_signed_in_user)],
 )
 MAX_SEED = 2**64
-MAX_SYSTEM_FIELDS_BYTES = 8192
 
 
 def generator_service(supabase: SupabaseRest = Depends(supabase_session)) -> GeneratorService:
@@ -56,16 +54,9 @@ class ContentGenerationRequest(BaseModel):
     kind: Literal["npc", "enemy", "item"]
     seed: StrictInt | None = Field(default=None, ge=0, lt=MAX_SEED)
     system: str | None = Field(default=None, max_length=120)
-    system_fields: dict[str, Any] | None = Field(default=None, max_length=40)
+    system_fields: dict[str, Any] | None = None  # limites em app.domain.system_fields
     combat_system: CombatSystem | None = None
     difficulty: CombatTier = "padrao"
-
-    @field_validator("system_fields")
-    @classmethod
-    def bound_system_fields(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
-        if value is not None and len(json.dumps(value, ensure_ascii=False)) > MAX_SYSTEM_FIELDS_BYTES:
-            raise ValueError("campos do sistema excedem 8 KB")
-        return value
 
 
 class ContentApplyRequest(BaseModel):
@@ -78,6 +69,8 @@ class ContentApplyRequest(BaseModel):
     save_entity: StrictBool = True
     combat_id: UUID | None = None
     idempotency_key: UUID
+    system: str | None = Field(default=None, max_length=120)
+    system_fields: dict[str, Any] | None = None  # limites no serviço, para o erro sair em texto
 
     @model_validator(mode="after")
     def coherent_target(self) -> ContentApplyRequest:
@@ -90,6 +83,7 @@ class ContentApplyRequest(BaseModel):
     def order(self) -> ContentApplyOrder:
         return ContentApplyOrder(
             self.kind, self.seed, self.combat_system, self.difficulty, self.save_entity, self.combat_id, self.idempotency_key,
+            self.system, self.system_fields,
         )
 
 

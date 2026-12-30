@@ -32,7 +32,8 @@ const violations = (on, values) => creationRuleViolations(on, values).map((rule)
 
 /** Brujah Blood Leech with valid attribute and skill spreads; the same build backend/tests/test_creation_grants.py accepts. */
 function brujah(on = template, start = base()) {
-  let values = { ...start };
+  // V5 creation asks for at least one Conviction (v5_conviccoes).
+  let values = { ...start, conviccao_1: "Nunca abandonar a célula", pedra_toque_1: "Meu irmão" };
   Object.assign(values, Object.fromEntries(["forca", "destreza", "vigor", "carisma", "manipulacao", "autocontrole", "inteligencia", "raciocinio", "resolucao"]
     .map((id, index) => [id, [4, 3, 3, 3, 2, 2, 2, 2, 1][index]])));
   Object.assign(values, Object.fromEntries(["atletismo", "briga", "conducao", "furtividade", "ladroagem", "oficios", "sobrevivencia", "armas_brancas", "armas_de_fogo", "etiqueta"]
