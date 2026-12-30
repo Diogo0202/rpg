@@ -222,7 +222,7 @@ async function main() {
   });
 
   await check("INV-02: nos Recursos a aquisição conclui sem desconto", async () => {
-    const solo = await sheet("v5", "jogador", "ficc-Solo");
+    const solo = await sheet("vampire-v5", "jogador", "ficc-Solo");
     await insert(solo.id, [{ name: "Único", acquired: true }, { name: "Outro", acquired: false, sort_order: 1 }]);
     await openArea(page, campaign.id, "Inventário", "ficc-Solo");
     await inventoryCard(page).getByText("1 adquirido · 1 pendente.", { exact: true }).waitFor();
@@ -444,7 +444,7 @@ async function main() {
     await openArea(owner, campaign.id, "Cofre local");
     await owner.getByRole("region", { name: "Fichas visíveis nesta campanha" }).getByRole("listitem").filter({ hasText: "ficc-Lia" }).getByRole("button", { name: "Copiar para cofre local" }).click();
     await status(owner, "Cópia local de “ficc-Lia” salva.");
-    const copy = owner.getByRole("region", { name: "Minhas copias" }).getByRole("listitem").filter({ has: owner.locator("strong", { hasText: "ficc-Lia" }) });
+    const copy = owner.getByRole("region", { name: "Minhas cópias" }).getByRole("listitem").filter({ has: owner.locator("strong", { hasText: "ficc-Lia" }) });
     const [file] = await Promise.all([owner.waitForEvent("download"), copy.getByRole("button", { name: "Exportar JSON" }).click()]);
     const exported = JSON.parse(readFileSync(await file.path(), "utf8"));
     const before = (await inventoryOf(lia.id, "name,companion")).filter((item) => item.companion);
@@ -455,7 +455,10 @@ async function main() {
     assert.deepEqual(vault.documents[0].inventory.find((entry) => entry.name === "Corvo").data.companion, before.find((item) => item.name === "Corvo").companion);
     // O modelo V5 base exige retrato na restauração.
     const photo = copy.locator('input[type="file"]');
-    if (await photo.count()) await photo.setInputFiles({ name: "retrato.png", mimeType: "image/png", buffer: await owner.screenshot({ clip: { x: 0, y: 0, width: 400, height: 400 } }) });
+    if (await photo.count()) {
+      await photo.setInputFiles({ name: "retrato.png", mimeType: "image/png", buffer: await owner.screenshot({ clip: { x: 0, y: 0, width: 400, height: 400 } }) });
+      await copy.getByRole("button", { name: "Confirmar enquadramento" }).click();
+    }
     await copy.locator('button:not([disabled])', { hasText: "Restaurar cópia na campanha" }).waitFor();
     await copy.getByRole("button", { name: "Restaurar cópia na campanha" }).click();
     await owner.getByRole("status").filter({ hasText: /Nova ficha restaurada|foi criada|recusada/ }).waitFor();
