@@ -13,7 +13,7 @@ let browser;
 let master;
 let owner;
 
-const section = (page, name) => page.locator(`section[aria-labelledby$="${name}-title"]`);
+const section = (page, name) => page.locator(`section[aria-labelledby$="${name ? `${name}-` : "-"}title"]`);
 const field = (page, name) => page.locator(`[id$="-${name}"]`);
 const notice = (page, text) => page.locator('[role="status"]', { hasText: text }).waitFor();
 
@@ -117,6 +117,114 @@ async function main() {
   });
 
   await ruptureCases(campaign, rows);
+  await cueCases(campaign, rows);
+}
+
+/** Um WAV mínimo, para o clique em reproduzir ter o que baixar. */
+const silence = () => {
+  const data = Buffer.alloc(44 + 8000);
+  data.write("RIFF", 0); data.writeUInt32LE(36 + 8000, 4); data.write("WAVEfmt ", 8);
+  data.writeUInt32LE(16, 16); data.writeUInt16LE(1, 20); data.writeUInt16LE(1, 22);
+  data.writeUInt32LE(8000, 24); data.writeUInt32LE(8000, 28); data.writeUInt16LE(1, 32); data.writeUInt16LE(8, 34);
+  data.write("data", 36); data.writeUInt32LE(8000, 40); data.fill(128, 44);
+  return data;
+};
+
+async function cueCases(campaign, rows) {
+  const host = "https://audio.example.test";
+  const requested = [];
+  const watch = async (page) => page.context().route(`${host}/**`, (route) => {
+    requested.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: "audio/wav", body: silence() });
+  });
+  await watch(master);
+  await watch(owner);
+  const panel = (page) => section(page, "").filter({ has: page.locator("h2", { hasText: "Ambientação musical" }) });
+  const cue = (page, title) => panel(page).locator("li").filter({ has: page.locator("h3", { hasText: title }) });
+  const form = (page) => panel(page).locator("form");
+  const save = (page) => form(page).getByRole("button", { name: /Salvar (referência|alterações)/ }).click();
+  const open = async (page) => {
+    await openArea(page, campaign.id, "Música");
+    await panel(page).getByText(/referência\(s\)/).waitFor();
+    await panel(page).getByText("Carregando referências").waitFor({ state: "detached" });
+  };
+  const stored = () => rows("campaign_music_cues").then((list) => list.filter((item) => item.title !== "Portão"));
+  const create = async (page, { title, session, url }) => {
+    await form(page).getByLabel("Título").fill(title);
+    if (session) await form(page).getByLabel("Sessão").selectOption({ label: session });
+    if (url) await form(page).getByLabel("URL de áudio HTTPS").fill(url);
+    await save(page);
+  };
+  await world.must("service", `campaign_music_cues?campaign_id=eq.${campaign.id}`, { method: "DELETE" });
+  let sessions = await rows("campaign_sessions");
+  if (!sessions.length) {
+    await world.must(world.accounts.mestre.token, "campaign_sessions", { method: "POST", body: { campaign_id: campaign.id, sequence: 1, title: "Chegada" } });
+    sessions = await rows("campaign_sessions");
+  }
+  const session = sessions.find((item) => item.sequence === 1);
+  const sessionLabel = `Sessão 1: ${session.title}`;
+
+  await check("ATL-03 o mestre cria, filtra, edita e exclui a cue, e o banco acompanha", async () => {
+    await open(master);
+    await create(master, { title: "Vento no cais", session: sessionLabel, url: `${host}/vento.wav` });
+    await cue(master, "Vento no cais").waitFor();
+    await panel(master).getByText("Referência musical salva.").waitFor();
+    await create(master, { title: "Sino rachado" });
+    await cue(master, "Sino rachado").waitFor();
+    assert.deepEqual((await stored()).map((item) => [item.title, item.session_id, item.audio_url]).sort(), [["Sino rachado", null, null], ["Vento no cais", session.id, `${host}/vento.wav`]]);
+    await panel(master).getByLabel("Filtrar por sessão").selectOption(session.id);
+    assert.deepEqual(await panel(master).locator("li h3").allTextContents(), ["Vento no cais"]);
+    await panel(master).getByLabel("Filtrar por sessão").selectOption("all");
+    await cue(master, "Sino rachado").getByRole("button", { name: "Editar" }).click();
+    await form(master).getByLabel("Duração em segundos").fill("300");
+    await save(master);
+    await panel(master).getByText("Referência musical atualizada.").waitFor();
+    await open(master);
+    assert.equal(await cue(master, "Sino rachado").getByText("5m 0s").count(), 1);
+    assert.equal((await stored()).find((item) => item.title === "Sino rachado").duration_seconds, 300);
+    master.once("dialog", (dialog) => dialog.accept());
+    await cue(master, "Sino rachado").getByRole("button", { name: "Excluir" }).click();
+    await panel(master).getByText("Referência musical removida.").waitFor();
+    assert.deepEqual((await stored()).map((item) => item.title), ["Vento no cais"]);
+    const duplicated = await master.evaluate(() => [...document.querySelectorAll("[id]")].map((node) => node.id).filter((id, index, all) => all.indexOf(id) !== index));
+    assert.deepEqual(duplicated, []);
+  });
+
+  await check("ATL-03 a segunda edição da mesma cue mostra o conflito e a primeira fica", async () => {
+    await open(master);
+    await open(owner);
+    for (const page of [master, owner]) await cue(page, "Vento no cais").getByRole("button", { name: "Editar" }).click();
+    await form(master).getByLabel("Notas").fill("Nota do mestre");
+    await save(master);
+    await panel(master).getByText("Referência musical atualizada.").waitFor();
+    await form(owner).getByLabel("Notas").fill("Nota do dono");
+    await save(owner);
+    await panel(owner).getByText("A gravação falhou ou a referência mudou").waitFor();
+    await owner.waitForTimeout(1500);
+    assert.equal(await panel(owner).getByText("A gravação falhou ou a referência mudou").count(), 1, "a releitura apagou o aviso");
+    assert.equal((await stored())[0].notes, "Nota do mestre");
+  });
+
+  await check("ATL-03 nenhum pedido de áudio sai antes do clique em reproduzir", async () => {
+    requested.length = 0;
+    await open(master);
+    const audio = cue(master, "Vento no cais").locator("audio");
+    await audio.scrollIntoViewIfNeeded();
+    await master.waitForTimeout(2500);
+    assert.deepEqual(requested, []);
+    const box = await audio.boundingBox();
+    await audio.click({ position: { x: 24, y: box.height / 2 } });
+    for (let attempt = 0; attempt < 40 && !requested.length; attempt += 1) await master.waitForTimeout(150);
+    assert.ok(requested.length && requested.every((url) => url === `${host}/vento.wav`), `pedidos: ${requested}`);
+  });
+
+  await check("ATL-03 a interface recusa endereço sem HTTPS e nada é gravado", async () => {
+    await open(master);
+    const before = await stored();
+    await create(master, { title: "Sem cadeado", url: "http://audio.example.test/a.mp3" });
+    await panel(master).getByText("Informe uma URL HTTPS válida").waitFor();
+    assert.deepEqual(await stored(), before);
+  });
 }
 
 /** Conta os tons gerados pelo Web Audio, sem depender de saída de som na máquina. */

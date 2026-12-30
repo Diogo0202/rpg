@@ -126,6 +126,30 @@ async function main() {
       outsider.client.realtime.disconnect();
     }
   });
+
+  await check("ATL-03 membros leem a cue, só dono e mestre gravam, e o banco recusa endereço sem HTTPS", async () => {
+    const body = { title: "Portão", scene_type: "arrival", duration_seconds: 90, audio_url: "https://audio.example.test/a.mp3" };
+    const [cue] = await world.must(mestre.token, "campaign_music_cues", { method: "POST", body: { campaign_id: campaign.id, ...body } });
+    for (const account of [dono, mestre, jogador, convidado]) {
+      assert.deepEqual((await world.rest(account.token, `campaign_music_cues?${scope}&select=id`)).body, [{ id: cue.id }]);
+    }
+    assert.deepEqual((await world.rest(fora.token, `campaign_music_cues?${scope}&select=id`)).body, []);
+    const before = await rows("campaign_music_cues");
+    for (const account of [jogador, convidado, fora]) {
+      assert.ok(denied(await insert(account.token, "campaign_music_cues", body)));
+      assert.ok(denied(await world.rest(account.token, `campaign_music_cues?id=eq.${cue.id}`, { method: "PATCH", body: { title: "Tomada" } })));
+      assert.ok(denied(await world.rest(account.token, `campaign_music_cues?id=eq.${cue.id}`, { method: "DELETE" })));
+    }
+    for (const audio_url of ["http://audio.example.test/a.mp3", "ftp://audio.example.test/a.mp3", "//audio.example.test/a.mp3", "javascript:alert(1)", "https://pessoa:senha@audio.example.test/a.mp3"]) {
+      const inserted = await insert(mestre.token, "campaign_music_cues", { ...body, audio_url });
+      assert.equal(inserted.body.code, "23514", audio_url);
+      const patched = await world.rest(dono.token, `campaign_music_cues?id=eq.${cue.id}`, { method: "PATCH", body: { audio_url } });
+      assert.equal(patched.body.code, "23514", audio_url);
+    }
+    assert.deepEqual(await rows("campaign_music_cues"), before);
+    const stale = await world.rest(dono.token, `campaign_music_cues?id=eq.${cue.id}&version=eq.${cue.version + 1}`, { method: "PATCH", body: { title: "Atrasada" } });
+    assert.deepEqual(stale.body, []);
+  });
 }
 
 try { await main(); } catch (error) { await check("preparação", () => { throw error; }); }
