@@ -138,7 +138,9 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
 
   useEffect(() => {
     history.reset(initial.document); setName(map.name); setShared(map.shared_with_players);
-    setSelectedId(null); setDraftPoints([]); setRect(null); setPinDraft(null); setMessage(initial.error);
+    setSelectedId(null); setDraftPoints([]); setRect(null); setPinDraft(null);
+    // Salvar recarrega o mapa; a confirmação precisa continuar na tela.
+    if (initial.error) setMessage(initial.error);
   }, [initial, map.name, map.shared_with_players]);
 
   useEffect(() => {
@@ -387,8 +389,10 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
     if (!document || selectedIds.length < 2) return;
     const first = findRoom(document, selectedIds[0]), second = findRoom(document, selectedIds[1]);
     if (!first || !second) { setMessage("Selecione duas salas pelo piso ou muro."); return; }
-    commit(connectRooms(document, first, second, corridorWidth));
-    setMessage("Corredor criado, com vãos abertos nas duas paredes.");
+    const next = connectRooms(document, first, second, corridorWidth);
+    if (next === document) { setMessage("Selecione duas salas diferentes."); return; }
+    commit(next);
+    setMessage("Corredor criado, com porta aberta em cada muro do caminho.");
   }
 
   function duplicateRooms() {

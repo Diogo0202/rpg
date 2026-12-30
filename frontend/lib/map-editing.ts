@@ -1,5 +1,5 @@
-import { closedOutline, type Point } from "./map-geometry.ts";
-import { newMapId, type MapDocumentV2, type MapStructure, type WallStructure } from "./map-document.ts";
+import { closedOutline, pointInPolygon, polylineLength, type Point } from "./map-geometry.ts";
+import { newMapId, type AreaStructure, type DoorStructure, type MapDocumentV2, type MapStructure, type WallStructure } from "./map-document.ts";
 
 export type Room = { areaId: string; wallId: string; doorIds: string[] };
 
@@ -55,31 +55,109 @@ export function duplicateSelection(document: MapDocumentV2, ids: Set<string>, dx
   return { document: { ...document, structures: [...document.structures, ...structures] }, ids: structures.map((item) => item.id) };
 }
 
-/** Makes a floor strip with open door gaps in the nearest walls at both ends. */
-export function connectRooms(document: MapDocumentV2, first: Room, second: Room, width: number): MapDocumentV2 {
-  const areas = [first, second].map((room) => document.structures.find((item) => item.id === room.areaId));
-  if (areas.some((area) => area?.type !== "area")) return document;
-  const centers = areas.map((area) => {
-    const points = (area as Extract<MapStructure, { type: "area" }>).points;
-    return [points.reduce((sum, p) => sum + p[0], 0) / points.length, points.reduce((sum, p) => sum + p[1], 0) / points.length] as Point;
-  });
-  const [a, b] = centers;
-  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  if (length < width) return document;
-  const nx = -(b[1] - a[1]) / length * width / 2, ny = (b[0] - a[0]) / length * width / 2;
-  const area = { id: newMapId(), type: "area" as const, points: [[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny],[b[0]-nx,b[1]-ny],[a[0]-nx,a[1]-ny]] as Point[], material: "stone" };
-  const doors: MapStructure[] = [first, second].map((room, index) => {
-    const wall = document.structures.find((item) => item.id === room.wallId) as WallStructure;
-    const hit = nearestOnWall(wall.points, centers[index]);
-    return { id: newMapId(), type: "door", wall_id: wall.id, at: hit.at, width: Math.min(1500, Math.max(50, width)), style: "door", state: "open" };
-  });
-  return { ...document, structures: [...document.structures, area, ...doors] };
+/** A point inside the room: the centroid, or the middle of the widest span when the shape is concave. */
+export function interiorPoint(area: Point[]): Point {
+  const centroid: Point = [area.reduce((sum, p) => sum + p[0], 0) / area.length, area.reduce((sum, p) => sum + p[1], 0) / area.length];
+  if (pointInPolygon(centroid, area)) return centroid;
+  const levels = [...new Set(area.map((p) => p[1]))].sort((a, b) => a - b);
+  let best = { point: centroid, span: 0 };
+  for (let index = 1; index < levels.length; index++) {
+    const y = (levels[index - 1] + levels[index]) / 2;
+    const crossings = area.flatMap(([x1, y1], i) => {
+      const [x2, y2] = area[(i + 1) % area.length];
+      return (y1 > y) !== (y2 > y) ? [x1 + (y - y1) * (x2 - x1) / (y2 - y1)] : [];
+    }).sort((a, b) => a - b);
+    for (let i = 0; i + 1 < crossings.length; i += 2) {
+      const span = crossings[i + 1] - crossings[i];
+      if (span > best.span) best = { point: [(crossings[i] + crossings[i + 1]) / 2, y], span };
+    }
+  }
+  return best.point;
 }
 
-function nearestOnWall(points: Point[], point: Point): { at: number } {
-  let best = { at: 0, distance: Infinity }, total = 0;
-  const lengths = points.slice(1).map((p, i) => Math.hypot(p[0]-points[i][0], p[1]-points[i][1]));
-  const full = lengths.reduce((sum, value) => sum + value, 0);
-  for (let i=0;i<lengths.length;i++) { const [x1,y1]=points[i], [x2,y2]=points[i+1], dx=x2-x1,dy=y2-y1; const t=Math.max(0,Math.min(1,((point[0]-x1)*dx+(point[1]-y1)*dy)/(lengths[i]**2||1))); const d=Math.hypot(point[0]-x1-t*dx,point[1]-y1-t*dy); if(d<best.distance)best={at:(total+t*lengths[i])/(full||1),distance:d}; total+=lengths[i]; }
-  return best;
+/** Where the corridor centerline crosses a wall, as distances along the wall. */
+function crossings(path: Point[], wall: Point[]): number[] {
+  const found: number[] = [];
+  let walked = 0;
+  for (let i = 1; i < wall.length; i++) {
+    const [ax, ay] = wall[i - 1];
+    const ex = wall[i][0] - ax, ey = wall[i][1] - ay;
+    const length = Math.hypot(ex, ey);
+    for (let j = 1; j < path.length; j++) {
+      const [px, py] = path[j - 1];
+      const dx = path[j][0] - px, dy = path[j][1] - py;
+      const cross = dx * ey - dy * ex;
+      if (cross === 0) continue;
+      const t = ((ax - px) * ey - (ay - py) * ex) / cross;
+      const u = ((ax - px) * dy - (ay - py) * dx) / cross;
+      if (t >= -1e-9 && t <= 1 + 1e-9 && u >= -1e-9 && u <= 1 + 1e-9) found.push(walked + Math.max(0, Math.min(1, u)) * length);
+    }
+    walked += length;
+  }
+  return found;
+}
+
+/** Straight when the two rooms face each other; otherwise the L that opens fewer walls of other rooms. */
+function corridorPath(document: MapDocumentV2, first: Point[], second: Point[], width: number, own: Set<string>): Point[] {
+  const a = interiorPoint(first), b = interiorPoint(second);
+  for (const axis of [1, 0] as const) {
+    const low = Math.max(Math.min(...first.map((p) => p[axis])), Math.min(...second.map((p) => p[axis])));
+    const high = Math.min(Math.max(...first.map((p) => p[axis])), Math.max(...second.map((p) => p[axis])));
+    if (high - low < width) continue;
+    const middle = Math.round((low + high) / 2);
+    const from: Point = axis === 1 ? [a[0], middle] : [middle, a[1]];
+    const to: Point = axis === 1 ? [b[0], middle] : [middle, b[1]];
+    if (pointInPolygon(from, first) && pointInPolygon(to, second)) return [from, to];
+  }
+  const others = document.structures.filter((item): item is WallStructure => item.type === "wall" && !own.has(item.id));
+  const cost = (path: Point[]) => others.reduce((sum, wall) => sum + crossings(path, wall.points).length, 0);
+  const horizontalFirst: Point[] = [a, [b[0], a[1]], b], verticalFirst: Point[] = [a, [a[0], b[1]], b];
+  const path = cost(verticalFirst) < cost(horizontalFirst) ? verticalFirst : horizontalFirst;
+  return path.filter((point, index) => index === 0 || point[0] !== path[index - 1][0] || point[1] !== path[index - 1][1]);
+}
+
+/** One floor strip per leg, extended at the corner so the elbow has no notch. */
+function strips(path: Point[], width: number, height: number): Point[][] {
+  return path.slice(1).map((end, index) => {
+    const start = path[index];
+    const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
+    const ux = (end[0] - start[0]) / length, uy = (end[1] - start[1]) / length;
+    const nx = -uy * width / 2, ny = ux * width / 2;
+    const head = index > 0 ? width / 2 : 0, tail = index < path.length - 2 ? width / 2 : 0;
+    const s: Point = [start[0] - ux * head, start[1] - uy * head], e: Point = [end[0] + ux * tail, end[1] + uy * tail];
+    return ([[s[0] + nx, s[1] + ny], [e[0] + nx, e[1] + ny], [e[0] - nx, e[1] - ny], [s[0] - nx, s[1] - ny]] as Point[])
+      .map(([x, y]) => [Math.max(0, Math.min(10000, x)), Math.max(0, Math.min(height, y))] as Point);
+  });
+}
+
+/**
+ * Makes a floor corridor between two rooms and opens a door on every wall the corridor crosses,
+ * including a third room on the way. A door already at the crossing is opened instead of doubled.
+ */
+export function connectRooms(document: MapDocumentV2, first: Room, second: Room, width: number): MapDocumentV2 {
+  const areas = [first, second].map((room) => document.structures.find((item) => item.id === room.areaId));
+  if (first.areaId === second.areaId || areas.some((area) => area?.type !== "area")) return document;
+  const [from, to] = areas.map((area) => (area as AreaStructure).points);
+  const path = corridorPath(document, from, to, width, new Set([first.wallId, second.wallId]));
+  if (path.length < 2) return document;
+  const gap = Math.min(1500, Math.max(50, width));
+  const opened = new Set<string>();
+  const doors: MapStructure[] = [];
+  for (const wall of document.structures) {
+    if (wall.type !== "wall") continue;
+    const existing = document.structures.filter((item): item is DoorStructure => item.type === "door" && item.wall_id === wall.id);
+    const total = polylineLength(wall.points);
+    const placed: number[] = [];
+    for (const along of crossings(path, wall.points)) {
+      const door = existing.find((item) => Math.abs(item.at * total - along) <= item.width / 2);
+      if (door) { opened.add(door.id); continue; }
+      if (placed.some((other) => Math.abs(other - along) <= gap / 2)) continue;
+      placed.push(along);
+      doors.push({ id: newMapId(), type: "door", wall_id: wall.id, at: total ? along / total : 0, width: gap, style: "door", state: "open" });
+    }
+  }
+  // O piso segue o da primeira sala: um material fora do kit seria desenhado como o chão externo.
+  const floors: MapStructure[] = strips(path, width, document.height).map((points) => ({ id: newMapId(), type: "area", points, material: (areas[0] as AreaStructure).material }));
+  const structures = document.structures.map((item) => opened.has(item.id) ? { ...item, state: "open" } as MapStructure : item);
+  return { ...document, structures: [...structures, ...floors, ...doors] };
 }
