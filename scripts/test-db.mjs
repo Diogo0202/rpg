@@ -73,6 +73,9 @@ async function loadSystemStarters(db) {
     grant usage on schema test_fixtures to authenticated;
     grant select on test_fixtures.system_starters to authenticated;
   `);
+  // Casos que a API, o editor e o banco precisam responder do mesmo jeito (SIS-03).
+  await db.exec("create table test_fixtures.mm_advance_cases (document jsonb not null); grant select on test_fixtures.mm_advance_cases to authenticated;");
+  await db.query("insert into test_fixtures.mm_advance_cases values ($1::jsonb)", [await readFile(path.join(root, "shared/rules/mm-advance-cases.json"), "utf8")]);
   for (const starter of SYSTEM_STARTERS) {
     await db.query("insert into test_fixtures.system_starters (id, template) values ($1, $2::jsonb)", [starter.id, JSON.stringify(starter.template)]);
   }

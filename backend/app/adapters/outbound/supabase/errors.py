@@ -16,6 +16,16 @@ from app.domain.errors import Conflict, DomainError, Forbidden, InvalidInput, No
 ErrorSpec = tuple[type[DomainError], str]
 NOT_ALLOWED = "operação não permitida nesta campanha"
 INVALID_SESSION: ErrorSpec = (Unauthenticated, "sessão inválida")
+# HINT dos gatilhos cuja mensagem já é o texto da regra para a pessoa ler.
+RULE_HINT = "rpg.rule"
+
+
+def rule_message(body: Any) -> str | None:
+    """Texto de uma recusa de regra do banco, ou None quando o erro é de outro tipo."""
+    if not isinstance(body, dict) or body.get("hint") != RULE_HINT:
+        return None
+    message = body.get("message")
+    return message if isinstance(message, str) and message else None
 
 
 @dataclass(frozen=True)
@@ -37,6 +47,9 @@ class RpcErrors:
     with_database_message: frozenset[str] = frozenset()
 
     def translate(self, status: int, body: Any) -> ErrorSpec:
+        rule = rule_message(body)
+        if rule:
+            return InvalidInput, rule
         code = body.get("code") if isinstance(body, dict) else None
         if code in self.by_code:
             error_type, detail = self.by_code[code]
