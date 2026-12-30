@@ -49,6 +49,8 @@ async function main() {
   const template = templateSchema("Noturno", 1);
   const text = (id, label, extra = {}) => ({ id, label, kind: "text", required: false, options: [], expression: null, ...extra });
   template.fields.push(text("ambicao", "Ambição"), text("compulsao_atual", "Compulsão atual", { private: true }), text("segredos", "Segredos", { private: true }));
+  // Modelo vindo do marketplace grava as chaves opcionais com null.
+  template.fields = template.fields.map((field) => ({ depends_on: null, ...field }));
   const formula = (id, label, expression) => ({ id, label, kind: "formula", required: false, options: [], expression });
   template.fields.push({ id: "reserva", label: "Reserva", kind: "number", required: false, options: [], expression: null, private: true },
     formula("soma_oculta", "Soma oculta", "forca + reserva"), formula("sem_dado", "Sem dado", "bonus + 1"),

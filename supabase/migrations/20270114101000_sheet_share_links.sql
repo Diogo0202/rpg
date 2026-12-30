@@ -71,8 +71,10 @@ as $$
         'expression', coalesce(field -> 'expression', 'null'::jsonb))
       -- Os limites que o backup v1 carrega; nada mais do modelo sai daqui.
       || coalesce((select jsonb_object_agg(extra.key, extra.value) from jsonb_each(field) as extra
-                    where extra.key in ('depends_on', 'min', 'max', 'max_length', 'min_items', 'max_items', 'item_options')
+                    where extra.key in ('min', 'max', 'max_length', 'min_items', 'max_items', 'item_options')
                        or (extra.key = 'paired_with' and (extra.value #>> '{}') not in (select id from hidden))), '{}'::jsonb)
+      -- Modelo do marketplace traz depends_on nulo, que o validador do backup recusa.
+      || case when jsonb_typeof(field -> 'depends_on') = 'object' then jsonb_build_object('depends_on', field -> 'depends_on') else '{}'::jsonb end
       order by position), '[]'::jsonb)
     from fields
    where field ->> 'id' not in (select id from hidden);
@@ -189,6 +191,7 @@ declare
   v_sheet public.character_sheets;
   v_template public.system_templates;
   v_fields jsonb;
+  v_name_field text;
 begin
   if p_token is null or p_token !~ '^[A-Za-z0-9_-]{43}$' then return null; end if;
   select * into v_link from public.sheet_share_links
@@ -200,11 +203,20 @@ begin
   update public.sheet_share_links set access_count = access_count + 1, last_access_at = now() where id = v_link.id;
 
   v_fields := private.shared_template_fields(v_template.schema -> 'fields');
+  -- Campo que recebe o nome na criação da ficha: o marcado como character_name ou o texto "nome".
+  select item.field ->> 'id' into v_name_field
+    from jsonb_array_elements(coalesce(v_template.schema -> 'fields', '[]'::jsonb)) with ordinality as item(field, position)
+   where item.field ->> 'character_name' = 'true' or (item.field ->> 'id' = 'nome' and item.field ->> 'kind' = 'text')
+   order by (item.field ->> 'character_name' = 'true') desc nulls last, item.position
+   limit 1;
   -- Backup v1: o visitante pode baixar e importar o que vê.
   return jsonb_build_object(
       'format', 'rpg-nexus-sheet',
       'format_version', 1,
-      'name', v_sheet.name,
+      -- Escondido esse campo, o nome também fica de fora. O neutro cumpre o backup v1.
+      'name', case when v_name_field is null or exists (select 1 from jsonb_array_elements(v_fields) as visible(field)
+                                                        where visible.field ->> 'id' = v_name_field)
+                   then v_sheet.name else 'Ficha compartilhada' end,
       'template', jsonb_build_object('name', v_template.name, 'version', v_template.version, 'fields', v_fields),
       -- Só o que o modelo declara e não é private; chave desconhecida também fica.
       'values', coalesce((select jsonb_object_agg(item.key, item.value)

@@ -1,5 +1,5 @@
 begin;
-select plan(42);
+select plan(48);
 
 insert into auth.users (id, aud, role, email) values
   ('15000000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'share-owner@example.test'),
@@ -147,6 +147,40 @@ select throws_ok($$select public.create_sheet_share_link('45000000-0000-0000-000
 reset role;
 delete from public.character_sheets where id = '45000000-0000-0000-0000-000000000001';
 select is((select count(*)::integer from public.sheet_share_links where sheet_id = '45000000-0000-0000-0000-000000000001'), 0, 'links go away with the sheet');
+
+-- Modelo do marketplace traz depends_on nulo, e o backup v1 só aceita objeto ou ausência.
+select is(private.shared_template_fields('[{"id":"nome","label":"Nome","kind":"text","depends_on":null}]'::jsonb) -> 0 ? 'depends_on', false,
+  'a null dependency leaves the public template');
+select is(private.shared_template_fields('[{"id":"a_um","label":"A","kind":"select","options":["x"]},{"id":"b_dois","label":"B","kind":"select","depends_on":{"field_id":"a_um","cases":[]}}]'::jsonb) -> 1 -> 'depends_on' ->> 'field_id', 'a_um',
+  'a real dependency stays');
+
+-- Nome da ficha: o campo que recebe o nome, quando escondido, não vaza pelo link.
+create function pg_temp.shared_name(p_case integer, p_fields jsonb) returns text language plpgsql as $$
+declare
+  v_template uuid := ('36000000-0000-0000-0000-' || lpad(p_case::text, 12, '0'))::uuid;
+  v_sheet uuid := ('46000000-0000-0000-0000-' || lpad(p_case::text, 12, '0'))::uuid;
+  v_token text := rpad('nome' || p_case, 43, 'x');
+begin
+  insert into public.system_templates (id, campaign_id, owner_id, name, status, version, schema)
+  values (v_template, '25000000-0000-0000-0000-000000000001', '15000000-0000-0000-0000-000000000002', 'Nome ' || p_case, 'approved', 1,
+    jsonb_build_object('name', 'Nome ' || p_case, 'version', 1, 'fields', p_fields));
+  insert into public.character_sheets (id, campaign_id, template_id, owner_id, name, values)
+  values (v_sheet, '25000000-0000-0000-0000-000000000001', v_template, '15000000-0000-0000-0000-000000000001', 'Nome Verdadeiro', '{}');
+  insert into public.sheet_share_links (token_hash, sheet_id, campaign_id, created_by, expires_at)
+  values (sha256(convert_to(v_token, 'UTF8')), v_sheet, '25000000-0000-0000-0000-000000000001', '15000000-0000-0000-0000-000000000001', now() + interval '1 hour');
+  return public.get_shared_sheet(v_token) ->> 'name';
+end;
+$$;
+select is(pg_temp.shared_name(1, '[{"id":"alcunha","label":"Alcunha","kind":"text","required":false,"options":[],"expression":null,"character_name":true,"private":true}]'),
+  'Ficha compartilhada', 'a private character_name field hides the sheet name');
+select is(pg_temp.shared_name(2, '[{"id":"nome","label":"Nome","kind":"text","required":false,"options":[],"expression":null,"private":true}]'),
+  'Ficha compartilhada', 'a private "nome" field hides the sheet name when no field is marked');
+select is(pg_temp.shared_name(3, '[{"id":"casa","label":"Casa","kind":"select","required":false,"options":["a"],"expression":null,"private":true},
+  {"id":"titulo","label":"Título","kind":"select","required":false,"options":[],"expression":null,"character_name":true,"depends_on":{"field_id":"casa","cases":[{"equals":"a","options":["b"]}]}}]'),
+  'Ficha compartilhada', 'a name field hidden by dependency hides the sheet name');
+select is(pg_temp.shared_name(4, '[{"id":"nome","label":"Nome","kind":"text","required":false,"options":[],"expression":null,"private":true},
+  {"id":"alcunha","label":"Alcunha","kind":"text","required":false,"options":[],"expression":null,"character_name":true}]'),
+  'Nome Verdadeiro', 'the marked field wins over a private "nome"');
 
 select * from finish();
 rollback;
