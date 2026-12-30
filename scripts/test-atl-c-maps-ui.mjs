@@ -1,10 +1,11 @@
-// SIS-08 na tela: corredor, cópia com pins entre campanhas. Next real, login real e Supabase local.
+// SIS-08 na tela: corredor, cópia com pins entre campanhas, edição e pedido sem conexão no celular.
+// Next e app do celular reais, login real e Supabase local.
 // Uso: as mesmas variáveis de test:fichas:api. ATL_SHOTS grava capturas.
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
 import { createSheet, createTemplate, createWorld, environment } from "./lib/fichas-local.mjs";
-import { loginWeb, startStack, webBase } from "./lib/atl-c-ui.mjs";
+import { loginMobile, loginWeb, startStack, webBase } from "./lib/atl-c-ui.mjs";
 import { createEmptyDocument, houseStructures } from "../frontend/lib/map-document.ts";
 import { rectanglePoints } from "../frontend/lib/map-geometry.ts";
 
@@ -63,7 +64,7 @@ async function main() {
   const source = await saveMap(campaign, "Duas salas", document);
   const target = await saveMap(other, "Vazio", createEmptyDocument("one-ring"));
 
-  stack = await startStack(config);
+  stack = await startStack(config, { mobile: true });
   const page = await loginWeb(stack.browser, config, world.accounts.dono);
   let version = source.version;
 
@@ -122,6 +123,63 @@ async function main() {
     forged.pins.push({ id: "x", kind: "character", label: "x", x: 1, y: 1, gm_only: false, sheet_id: sheet.id });
     const result = await world.rest(world.accounts.dono.token, `maps?id=eq.${target.id}`, { method: "PATCH", body: { document: forged } });
     assert.equal(result.body?.code, "22023", JSON.stringify(result.body));
+  });
+
+  // Celular -------------------------------------------------------------------------------
+  const chestDocument = createEmptyDocument("one-ring");
+  chestDocument.structures.push({ id: "bau", type: "prop", kind: "chest", x: 2000, y: 2000, rotation: 0, scale: 1 });
+  chestDocument.pins.push({ id: "pin-b", kind: "character", label: "Heroína", x: 1800, y: 2000, gm_only: false, sheet_id: sheet.id });
+  const chestMap = await saveMap(campaign, "Porão", chestDocument);
+  await world.must(world.accounts.dono.token, `maps?id=eq.${chestMap.id}`, { method: "PATCH", body: { shared_with_players: true } });
+  await world.must(world.accounts.dono.token, "rpc/save_map_object", { method: "POST", body: { p_map_id: chestMap.id, p_element_id: "bau", p_config: { kind: "clue", label: "Bilhete", reach_cells: 2, clue_text: "A chave está no poço." } } });
+
+  const openWorld = async (phone) => {
+    const link = phone.getByRole("link", { name: "Mundo", exact: true });
+    if (!await link.count()) await phone.getByRole("link", { name: "Mais", exact: true }).first().click();
+    await link.first().click();
+  };
+
+  await check("celular sem conexão: o narrador edita o mapa sincronizado e a edição chega depois", async () => {
+    const phone = await loginMobile(stack.browser, world.accounts.dono, campaign.name);
+    await openWorld(phone);
+    await phone.getByRole("button", { name: "Porão" }).click();
+    await phone.getByLabel("Nome do mapa").waitFor();
+    await phone.context().setOffline(true);
+    await phone.getByRole("button", { name: "Porão" }).click();
+    await phone.getByLabel("Nome do mapa").fill("Porão alagado");
+    await phone.getByRole("button", { name: "Salvar mapa" }).click();
+    await phone.getByText("Edição guardada na fila persistente.").waitFor();
+    await phone.getByRole("button", { name: "Porão alagado" }).waitFor();
+    assert.equal((await world.must(world.accounts.dono.token, `maps?id=eq.${chestMap.id}&select=name`))[0].name, "Porão");
+    await phone.context().setOffline(false);
+    await openWorld(phone).catch(() => undefined);
+    await phone.getByRole("link", { name: "Mais", exact: true }).first().click();
+    await phone.getByRole("button", { name: "Configurações", exact: true }).click();
+    await phone.getByRole("button", { name: "Sincronizar agora" }).click();
+    let row;
+    for (let attempt = 0; attempt < 40 && row?.name !== "Porão alagado"; attempt += 1) {
+      await phone.waitForTimeout(500);
+      [row] = await world.must(world.accounts.dono.token, `maps?id=eq.${chestMap.id}&select=name,shared_with_players`);
+    }
+    assert.deepEqual(row, { name: "Porão alagado", shared_with_players: true });
+    await phone.context().close();
+  });
+
+  await check("celular sem conexão: o pedido do jogador fica na fila e chega uma vez", async () => {
+    const phone = await loginMobile(stack.browser, world.accounts.jogador, campaign.name);
+    await openWorld(phone);
+    await phone.getByRole("combobox", { name: "Mapa" }).selectOption(chestMap.id);
+    await phone.getByLabel("Objeto revelado").selectOption({ label: "Bilhete" });
+    await phone.context().setOffline(true);
+    await phone.getByRole("button", { name: "Pedir exame" }).click();
+    await phone.getByText("Pedido na fila deste aparelho.").waitFor();
+    if (shots) await phone.screenshot({ path: join(shots, "mapa-fila-celular.png"), fullPage: true });
+    const sent = () => world.must("service", `map_action_requests?map_id=eq.${chestMap.id}&select=status`);
+    assert.equal((await sent()).length, 0);
+    await phone.context().setOffline(false);
+    await phone.getByText("1 pedido(s) da fila enviados ao narrador.").waitFor();
+    assert.deepEqual(await sent(), [{ status: "pending" }]);
+    await phone.context().close();
   });
 }
 
