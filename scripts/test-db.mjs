@@ -36,6 +36,8 @@ export const SUPABASE_FIXTURE = `
     alter table storage.objects enable row level security;
     grant usage on schema storage to authenticated;
     grant select,insert,update,delete on storage.objects to authenticated;
+    -- O Supabase concede EXECUTE em toda função nova de public; revogar só de PUBLIC não basta.
+    alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
     -- Supabase supplies this publication before application migrations.
     create publication supabase_realtime;
 `;
