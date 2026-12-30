@@ -112,8 +112,8 @@ export function HunterConsequencesCard({ latest, state, canManage, onRoll, onCha
     </>}
     <ul className={styles.stateList}>
       <li data-on={despair}>Em Aflição{despair ? ": sem dados de Desesperação" : ""}</li>
-      <li data-on={Boolean(edges.length) && !despair}>Triunfos: {edges.join(", ") || "nenhum"}</li>
-      <li data-on={Boolean(perks.length) && !despair}>Distinções: {perks.join(", ") || "nenhuma"}</li>
+      <li data-on={Boolean(edges.length)}>Triunfos: {edges.join(", ") || "nenhum"}</li>
+      <li data-on={Boolean(perks.length)}>Distinções: {perks.join(", ") || "nenhuma"}</li>
     </ul>
     <p className={styles.poolLine}>Ímpeto <b>{String(values.impulso ?? "—")}</b> · Redenção: {String(values.redencao || "não registrada")}</p>
     {despair && !state?.pending_redemption && <>

@@ -330,7 +330,7 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
   }
 
   const title = "Roladores de Caçador, O Um Anel, Shadow of the Demon Lord, Shadowlords e MÖRK BORG";
-  const cells = campaignId ? <HunterCellsPanel campaignId={campaignId} canManage={canManage} /> : null;
+  const cells = campaignId ? <HunterCellsPanel campaignId={campaignId} canManage={canManage} refreshKey={hunterRevision} onChanged={() => setHunterRevision((value) => value + 1)} /> : null;
   if (!character) return <><section className={`content ${styles.panel}`}><h2>{title}</h2><p>Selecione uma ficha da sessão.</p></section>{cells}</>;
   // Mutantes & Malfeitores: rolador próprio.
   if (isMm) return <MmRollPanel character={character} campaignId={campaignId} />;
@@ -369,7 +369,7 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
             : "Sem célula vinculada"}{hunterDespair ? " · em Desespero" : ""}.</p>
           <div className={styles.checks}><label><input type="checkbox" checked={useDesperation && !hunterDespair} disabled={hunterDespair || !hunterState?.cell?.desperation} onChange={(event) => setUseDesperation(event.target.checked)} /> Somar {hunterState?.cell?.desperation ?? 0} dado(s) de Desesperação</label></div>
           <label>Triunfo usado<select value={hunterEdge} disabled={!hunterEdges.length} onChange={(event) => setHunterEdge(event.target.value)}><option value="">Nenhum</option>{hunterEdges.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-          <p className={styles.note}>Dados de Desesperação são adicionais e opcionais, quando a ação corresponde ao Credo ({String(values.credo ?? "sem credo")}); o servidor lê o valor da célula. Um 1 neles pede a escolha da mesa. Em Desespero, nem dados de Desesperação nem Triunfos.</p>
+          <p className={styles.note}>Dados de Desesperação são adicionais e opcionais, quando a ação corresponde ao Credo ({String(values.credo ?? "sem credo")}); o servidor lê o valor da célula. Um 1 neles em um sucesso pede a escolha do jogador; em uma falha, o caçador entra em Aflição. Em Aflição não entram dados de Desesperação (Triunfos e Distinções continuam disponíveis).</p>
         </> : <>
           <div className={styles.selectGrid}>
             <label>TN<input type="number" min={1} max={99} value={target} onChange={(event) => setTarget(Number(event.target.value))} /></label>
