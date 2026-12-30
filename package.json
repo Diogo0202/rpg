@@ -24,6 +24,8 @@
     "test:mobile:integration": "node --experimental-strip-types scripts/test-mobile-integration.mjs",
     "test:fichas:api": "node scripts/test-fichas-api.mjs",
     "test:atl-b:ritos": "node scripts/test-atl-b-ritos-api.mjs",
+    "test:atl-b:mapa": "node scripts/test-atl-b-mapa-api.mjs",
+    "test:atl-b:ui": "node scripts/test-atl-b-ui.mjs",
     "test:atl-b:anel": "node --experimental-strip-types scripts/test-atl-b-anel-api.mjs",
     "test:fichas:ui": "node scripts/test-fichas-ui.mjs",
     "test:cofre:ui": "node --experimental-strip-types scripts/test-cofre-restore-ui.mjs"

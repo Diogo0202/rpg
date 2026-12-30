@@ -33,9 +33,10 @@ import { AffiliateLinks } from "./affiliate-links";
 import { clearOfflineAccount } from "../lib/one-ring-offline";
 import { OneRingCompanyPanel } from "./one-ring-company-panel";
 import { OneRingRitesPanel } from "./one-ring-rites-panel";
+import { NarrativeMapPanel } from "./narrative-map-panel";
 import { MarketplaceImportsPanel } from "./marketplace-imports-panel";
 
-type Area = "companhia" | "biblioteca" | "regras" | "compendio" | "grupo" | "si" | "cronica" | "efeitos" | "fichas" | "marketplace" | "cofre" | "inventario" | "acoes" | "sangue" | "vinculos" | "sistemas" | "diario" | "experiencia" | "musica" | "mundo" | "mapa" | "mesa" | "geracao" | "v5" | "ai" | "participantes";
+type Area = "companhia" | "biblioteca" | "regras" | "compendio" | "grupo" | "si" | "cronica" | "efeitos" | "fichas" | "marketplace" | "cofre" | "inventario" | "acoes" | "sangue" | "vinculos" | "sistemas" | "diario" | "experiencia" | "musica" | "mundo" | "mapa" | "narrativo" | "mesa" | "geracao" | "v5" | "ai" | "participantes";
 type Book = { name: string; kind: string; state: "Pronto" | "Em revisão" | "Na fila" };
 
 const initialBooks: Book[] = [];
@@ -62,6 +63,7 @@ const areas: Array<{ id: Area; label: string; detail: string }> = [
   { id: "musica", label: "Música", detail: "Playlists e trilhas de sessão" },
   { id: "mundo", label: "Mundo", detail: "Entidades e consequências" },
   { id: "mapa", label: "Mapas", detail: "Muros, casas, portas e pins" },
+  { id: "narrativo", label: "Mapa narrativo", detail: "Regiões, encontros e bênçãos de Shadowlords" },
   { id: "mesa", label: "Mesa", detail: "Iniciativa e turnos" },
   { id: "geracao", label: "Geração", detail: "Mapas, personagens e itens" },
   { id: "v5", label: "V5: risco", detail: "Fome, críticos e Vontade" },
@@ -127,6 +129,7 @@ function Workbench({ campaignId, campaignName, viewerId, isOwner, canManageTempl
           </section>
         )}
 
+        {area === "narrativo" && <NarrativeMapPanel campaignId={campaignId} canManage={canManageTemplates} />}
         {area === "companhia" && <><OneRingCompanyPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} viewerRole={canManageTemplates ? "narrator" : canEditSheets ? "player" : "guest"} /><OneRingRitesPanel campaignId={campaignId} canManage={canManageTemplates} canFavorite={canManageTemplates || canEditSheets} /></>}
         {area === "fichas" && <SheetBuilder campaignId={campaignId} viewerId={viewerId} canManageTemplates={canManageTemplates} canEditSheets={canEditSheets} />}
         {area === "marketplace" && canManageTemplates && <MarketplaceImportsPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} onOpenSheets={() => setArea("fichas")} />}
