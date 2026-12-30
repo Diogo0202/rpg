@@ -116,6 +116,20 @@ async function pick(page, value) {
   await page.getByRole("application", { name: "Área de recorte da foto" }).waitFor({ state: "visible" });
 }
 
+/** Segura os pedidos do método até `release()`, para agir enquanto o envio ou a gravação corre. */
+async function hold(page, pattern, method) {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  await page.route(pattern, async (route) => {
+    if (route.request().method() === method) await gate;
+    await route.continue();
+  });
+  return release;
+}
+const UPLOADS = /\/storage\/v1\/object\/character-portraits\//;
+const SHEET_ROWS = /\/rest\/v1\/character_sheets/;
+const sheetSelect = (page) => page.locator('.sheet-template-card label:has-text("Ficha existente") select').first();
+
 async function main() {
   apiServer = await startApi(config, { webOrigin: webBase });
   webServer = await startWeb(config, apiServer.base);
@@ -250,6 +264,89 @@ async function main() {
     await page.unroute(/-1024\.webp/);
     assert.deepEqual(await waitList(campaign.id, jogador.id, before.length), before);
     await cropper(page).getByRole("button", { name: "Cancelar" }).click();
+  });
+
+  await check("durante o envio o quadro ignora arraste, teclado e Escape", async () => {
+    await openSheet(page, campaign.id, hero.id);
+    const before = await listFolder(campaign.id, jogador.id);
+    await pick(page, file("larga.png", wide));
+    await page.getByLabel("Zoom").fill("2");
+    const release = await hold(page, UPLOADS, "POST");
+    try {
+      const area = page.getByRole("application", { name: "Área de recorte da foto" });
+      const drawn = () => area.evaluate((canvas) => canvas.toDataURL());
+      await confirmButton(page).click();
+      await page.getByText("Preparando e enviando a foto").waitFor();
+      const frozen = await drawn();
+      for (const pressed of ["ArrowLeft", "Shift+ArrowUp", "+", "-"]) await area.press(pressed);
+      const box = await area.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x, box.y, { steps: 4 });
+      await page.mouse.up();
+      await area.press("Escape");
+      assert.equal(await cropper(page).count(), 1, "o Escape fechou o quadro durante o envio");
+      assert.equal(await drawn(), frozen, "o enquadramento mudou durante o envio");
+    } finally { release(); }
+    await cropper(page).waitFor({ state: "detached" });
+    await page.unroute(UPLOADS);
+    await sheetSelect(page).selectOption("");
+    await waitList(campaign.id, jogador.id, before.length);
+  });
+
+  await check("foto sem confirmação ou em envio não passa para outra ficha", async () => {
+    await openSheet(page, campaign.id, hero.id);
+    const before = await listFolder(campaign.id, jogador.id);
+    await pick(page, file("larga.png", wide));
+    await sheetSelect(page).selectOption("");
+    assert.equal(await cropper(page).count(), 0, "o recorte da ficha anterior continuou aberto");
+
+    await openSheet(page, campaign.id, hero.id);
+    await pick(page, file("larga.png", wide));
+    const release = await hold(page, UPLOADS, "POST");
+    // O envio atrasado termina e a tela apaga o que subiu.
+    const removed = page.waitForResponse((response) => response.request().method() === "DELETE" && response.url().includes("/storage/v1/object/character-portraits"));
+    removed.catch(() => undefined);
+    try {
+      await confirmButton(page).click();
+      await page.getByText("Preparando e enviando a foto").waitFor();
+      await sheetSelect(page).selectOption("");
+    } finally { release(); }
+    await removed;
+    assert.deepEqual(await waitList(campaign.id, jogador.id, before.length), before);
+    await page.unroute(UPLOADS);
+    assert.equal(await page.getByRole("img", { name: /^Retrato de/ }).count(), 0, "a ficha nova recebeu a foto da outra");
+  });
+
+  await check("foto que chega durante a gravação não apaga a que está sendo gravada", async () => {
+    await openSheet(page, campaign.id, hero.id);
+    const before = await listFolder(campaign.id, jogador.id);
+    await pick(page, file("larga.png", wide));
+    await confirm(page);
+    const withA = await waitList(campaign.id, jogador.id, before.length + 3);
+    const a = withA.find((name) => !before.includes(name) && !/-(128|1024)\.webp$/.test(name));
+    await pick(page, file("larga.png", wide));
+    const releaseUpload = await hold(page, UPLOADS, "POST");
+    const releaseSave = await hold(page, SHEET_ROWS, "PATCH");
+    try {
+      await confirmButton(page).click();
+      await page.getByText("Preparando e enviando a foto").waitFor();
+      await page.getByRole("button", { name: "Salvar ficha" }).click();
+      releaseUpload();
+      await cropper(page).waitFor({ state: "detached" });
+    } finally { releaseUpload(); releaseSave(); }
+    await page.getByText("Ficha salva e selecionada").waitFor();
+    await page.unroute(UPLOADS);
+    await page.unroute(SHEET_ROWS);
+    assert.equal(await stored(), a);
+    assert.ok((await listFolder(campaign.id, jogador.id)).includes(a), "a foto gravada foi apagada");
+    // A segunda foto continua pendente e entra na gravação seguinte. O aviso da anterior ainda está na tela.
+    await Promise.all([
+      page.waitForResponse((response) => response.request().method() === "PATCH" && SHEET_ROWS.test(response.url())),
+      page.getByRole("button", { name: "Salvar ficha" }).click(),
+    ]);
+    assert.notEqual(await stored(), a);
+    assert.ok((await listFolder(campaign.id, jogador.id)).includes(await stored()));
   });
 
   await check("toque e pinça em 390 px aproximam e enquadram", async () => {

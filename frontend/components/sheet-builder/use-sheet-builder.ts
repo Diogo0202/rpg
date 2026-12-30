@@ -64,7 +64,11 @@ export function useSheetBuilder({ campaignId, viewerId, canManageTemplates, canE
   const [portraitPath, setPortraitPath] = useState<string | null>(null);
   // Foto já enviada que nenhuma ficha gravou ainda; descartar apaga as três imagens.
   const pendingPortrait = useRef<string | null>(null);
-  const savingSheet = useRef(false);
+  // Caminho que a gravação em andamento está levando para a ficha; não pode ser apagado até ela terminar.
+  const savingPortrait = useRef<string | null>(null);
+  // Conta as trocas de ficha ou de modelo: um envio confirmado antes da troca não vale para a seleção nova.
+  const selection = useRef(0);
+  const renderedSelection = selection.current;
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -98,7 +102,7 @@ export function useSheetBuilder({ campaignId, viewerId, canManageTemplates, canE
 
   useEffect(() => {
     if (character && character.id !== sheetId && sheets.some((sheet) => sheet.id === character.id)) chooseSheet(character.id);
-    else if (!character && sheetId) { setSheetId(""); setSheetName(""); setSheetVersion(0); setValues({}); setCalculated({}); }
+    else if (!character && sheetId) { selection.current += 1; setSheetId(""); setSheetName(""); setSheetVersion(0); setValues({}); setCalculated({}); }
     // chooseSheet reads the latest sheets/templates; the selection is what drives this effect.
   }, [character?.id, sheets, templates]);
 
@@ -117,21 +121,24 @@ export function useSheetBuilder({ campaignId, viewerId, canManageTemplates, canE
 
   function discardPendingPortrait(keep: string | null = null) {
     const pending = pendingPortrait.current;
-    if (!pending || pending === keep) return;
+    if (!pending || pending === keep || pending === savingPortrait.current) return;
     pendingPortrait.current = null;
     void removePortrait(pending);
   }
 
-  function changePortrait(path: string) {
+  function changePortrait(path: string): boolean {
+    if (renderedSelection !== selection.current) { void removePortrait(path); return false; }
     discardPendingPortrait(path);
     pendingPortrait.current = path;
     setPortraitPath(path);
+    return true;
   }
 
-  // Sair da tela durante a gravação não apaga: a ficha pode estar recebendo a foto.
-  useEffect(() => () => { if (!savingSheet.current) discardPendingPortrait(); }, []);
+  // Sair da tela durante a gravação não apaga a foto que a ficha pode estar recebendo.
+  useEffect(() => () => discardPendingPortrait(), []);
 
   function clearSheet() {
+    selection.current += 1;
     setSheetId(""); setSheetName(""); setSheetVersion(0);
   }
 
@@ -164,6 +171,7 @@ export function useSheetBuilder({ campaignId, viewerId, canManageTemplates, canE
     if (!stored) { selectCharacter(null); clearSheet(); discardPendingPortrait(); setPortraitPath(null); setValues({}); return; }
     const source = templates.find((item) => item.id === stored.template_id);
     if (!source) { setFeedback("O modelo desta ficha não está disponível."); return; }
+    selection.current += 1;
     setTemplate(source.schema);
     setTemplateId(source.id);
     setSheetId(stored.id);
@@ -232,7 +240,9 @@ export function useSheetBuilder({ campaignId, viewerId, canManageTemplates, canE
       return;
     }
     setBusy(true);
-    savingSheet.current = true;
+    const wasPending = pendingPortrait.current === portraitPath;
+    savingPortrait.current = portraitPath;
+    let saved = false;
     const isCurrent = snapshot();
     try {
       const collected = submittedValues ?? collectSheetValues(template, values, sheetName) as Record<string, FieldValue>;
@@ -246,7 +256,8 @@ export function useSheetBuilder({ campaignId, viewerId, canManageTemplates, canE
           { name, values: payloadValues, portrait_path: portraitPath });
         if (error || !data) throw new Error(error?.message ?? "A ficha mudou em outra sessão. Reabra antes de salvar.");
         // Só depois de gravada a ficha nova a foto anterior sai.
-        pendingPortrait.current = null;
+        saved = true;
+        if (pendingPortrait.current === portraitPath) pendingPortrait.current = null;
         if (stored?.portrait_path && stored.portrait_path !== portraitPath) void removePortrait(stored.portrait_path);
         setSheets((current) => current.map((item) => item.id === data.id ? data as StoredSheet : item));
         if (!isCurrent()) return;
@@ -260,7 +271,8 @@ export function useSheetBuilder({ campaignId, viewerId, canManageTemplates, canE
           template_id: templateId, name, values: payloadValues, ...(portraitPath ? { portrait_path: portraitPath } : {}),
         }) as StoredSheet;
         data.effects ??= [];
-        pendingPortrait.current = null;
+        saved = true;
+        if (pendingPortrait.current === portraitPath) pendingPortrait.current = null;
         setSheets((current) => [...current, data]);
         if (!isCurrent()) return;
         setSheetId(data.id);
@@ -273,7 +285,13 @@ export function useSheetBuilder({ campaignId, viewerId, canManageTemplates, canE
     } catch (error) {
       if (isCurrent()) setFeedback(errorText(error, "Não foi possível salvar a ficha."));
       if (submittedValues) throw error;
-    } finally { savingSheet.current = false; setBusy(false); }
+    } finally {
+      savingPortrait.current = null;
+      // A gravação falhou e outra foto já tomou o lugar desta: sem ficha que a use, ela sai.
+      // Se a ficha tiver gravado apesar do erro, o Storage recusa a exclusão.
+      if (!saved && wasPending && portraitPath && pendingPortrait.current !== portraitPath) void removePortrait(portraitPath);
+      setBusy(false);
+    }
   }
 
   // FIC-11: only campaign managers may delete (RLS); the API checks the version.

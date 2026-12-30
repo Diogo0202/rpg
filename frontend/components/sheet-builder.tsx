@@ -41,8 +41,8 @@ function SheetPickerCard({ builder, campaignId, viewerId, canManageTemplates, ca
     </label>
     {templateId && canEditSheets && sheetId && !portraitPath && !portraitOptional
       ? <p className="sheet-feedback" role="alert">Esta ficha está sem retrato. Envie a foto abaixo para voltar a salvar a ficha.</p> : null}
-    {templateId && canEditSheets && <PortraitPicker campaignId={campaignId} uploaderId={viewerId} value={portraitPath} name={sheetName}
-      required={!sheetId || (!portraitPath && !portraitOptional)} disabled={busy} onChange={(path) => { builder.changePortrait(path); builder.setFeedback(sheetId ? "Novo retrato enviado. Salve a ficha para aplicá-lo." : ""); }} />}
+    {templateId && canEditSheets && <PortraitPicker key={`${campaignId}-${viewerId}-${sheetId}`} campaignId={campaignId} uploaderId={viewerId} value={portraitPath} name={sheetName}
+      required={!sheetId || (!portraitPath && !portraitOptional)} disabled={busy} onChange={(path) => { if (builder.changePortrait(path)) builder.setFeedback(sheetId ? "Novo retrato enviado. Salve a ficha para aplicá-lo." : ""); }} />}
     <div className="actions">
       <button className="primary" type="button" onClick={() => void builder.saveSheet()} disabled={busy || !templateId || !canEditSheets}>Salvar ficha</button>
       <button className="quiet" type="button" onClick={() => { builder.chooseTemplate(templateId); builder.setMode("guided"); }}>Nova ficha</button>

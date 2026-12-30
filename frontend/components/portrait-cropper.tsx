@@ -67,7 +67,8 @@ export function PortraitCropper({ file, initial = DEFAULT_FRAMING, busy, onConfi
 
   function move(event: React.PointerEvent<HTMLCanvasElement>) {
     const previous = pointers.current.get(event.pointerId);
-    if (!previous) return;
+    // Depois do Confirmar o envio usa o enquadramento confirmado: o quadro fica parado.
+    if (!previous || busy) return;
     const next = { x: event.clientX, y: event.clientY };
     const other = [...pointers.current.entries()].find(([id]) => id !== event.pointerId)?.[1];
     pointers.current.set(event.pointerId, next);
@@ -77,6 +78,7 @@ export function PortraitCropper({ file, initial = DEFAULT_FRAMING, busy, onConfi
   }
 
   function key(event: React.KeyboardEvent<HTMLCanvasElement>) {
+    if (busy) return;
     const step = (view.current?.getBoundingClientRect().width || VIEW) * (event.shiftKey ? 0.2 : 0.05);
     // A seta leva o recorte; por isso o sinal é o contrário do arraste da foto.
     const moves: Record<string, [number, number]> = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
@@ -95,6 +97,7 @@ export function PortraitCropper({ file, initial = DEFAULT_FRAMING, busy, onConfi
       <canvas ref={view} className={styles.view} width={VIEW} height={VIEW} tabIndex={0} role="application" aria-label="Área de recorte da foto"
         aria-describedby={helpId}
         onPointerDown={(event) => {
+          if (busy) return;
           event.currentTarget.setPointerCapture?.(event.pointerId);
           pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
         }}
