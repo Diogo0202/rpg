@@ -1,6 +1,6 @@
 /**
  * INV-05: perfil tipado de animal, montaria e veículo. Espelha
- * private.valid_companion no banco (20261230172000): chaves fechadas, todas
+ * private.valid_companion no banco (20270114112000): chaves fechadas, todas
  * opcionais, e dano sofrido nunca acima da vitalidade.
  */
 export type CompanionProfile = {

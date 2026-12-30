@@ -1,5 +1,5 @@
 -- COF-08 + INV-05: o link de leitura leva o perfil de animal, montaria e veículo.
--- A coluna nasce em 20261230172000. O perfil só sai quando o item tem um.
+-- A coluna nasce em 20270114112000. O perfil só sai quando o item tem um.
 -- A observação do item é texto livre da mesa e nunca sai no link. A chave fica,
 -- vazia, porque o validador do backup v1 exige texto.
 create or replace function private.shared_inventory_item(item public.character_inventory)

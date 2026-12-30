@@ -11,7 +11,7 @@ Escrito em 30/12/2026, sobre a branch do PR #26 (`8b728fd`). Antes de qualquer m
 - Todo teste novo precisa falhar quando a regra coberta é removida. O relatório informa como isso foi conferido.
 - Nada de `skip`, asserção afrouxada ou teste apagado. As suítes existentes continuam verdes.
 - Nenhuma gravação vai para o Supabase remoto.
-- As migrations novas vêm depois de `20261230120000`, já ocupada pela branch de geração. Faixas: frente A `20261230130000` a `20261230135959`, frente B `20261230140000` a `20261230165959`, frente C `20261230170000` a `20261230205959`.
+- As migrations novas vêm depois de `20270113100000`, a última já presente no banco de destino.
 
 ## O que o PR #26 já cobre
 
