@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(28);
 
 insert into auth.users (id, aud, role, email) values
   ('1e000000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'voice-owner@example.test'),
@@ -102,6 +102,8 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '1e000000-0000-0000-0000-000000000005', true);
 select throws_ok($$select * from public.close_campaign_voice_session('2e000000-0000-0000-0000-000000000001')$$,
   '42501', null, 'guest cannot close the voice room');
+select throws_ok($$select * from public.request_campaign_voice_session('2e000000-0000-0000-0000-000000000001')$$,
+  '42501', null, 'guest cannot request the voice room');
 select set_config('request.jwt.claim.sub', '1e000000-0000-0000-0000-000000000001', true);
 select is((select channel_id from public.close_campaign_voice_session('2e000000-0000-0000-0000-000000000001') where closing),
   '123456789012345678', 'owner closes and receives the channel');
