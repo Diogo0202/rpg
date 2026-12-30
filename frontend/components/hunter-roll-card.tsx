@@ -8,6 +8,7 @@ import type { FieldValue } from "../../shared/rules/sheet-template";
 import { browserDb } from "../lib/data/browser";
 import { hunterSheetState } from "../lib/data/hunter";
 import { findSheetById } from "../lib/data/sheets";
+import { sessionSend } from "../lib/api/session";
 import { authenticatedPost } from "./character-effects-panel";
 import styles from "./system-roll-panel.module.css";
 
@@ -26,7 +27,10 @@ export type HunterRoll = {
   difficulty: number; success: boolean; critical_pairs: number; critical: boolean; desperation_consequence: "despair" | "table_choice" | null;
   resolution: "overreach" | "despair" | null; choices: Array<"overreach" | "despair">; can_reroll: boolean; verdict: string;
   cell?: HunterCell | null;
+  /** Só na pendência lida do banco: quem rolou, e se a pessoa atual pode decidir. */
+  is_author?: boolean; can_resolve?: boolean;
 };
+export const HUNTER_CARD_ID = "hunter-consequences";
 
 const CHOICE_LABEL = { overreach: "Forçar a Barra: manter sucesso, Perigo +1 por cada 1", despair: "Falhar e entrar em Aflição" };
 
@@ -42,6 +46,28 @@ export function useHunterState(sheetId: string | null | undefined, revision: num
     return () => { active = false; };
   }, [sheetId, revision]);
   return sheetId && state?.id === sheetId ? state.value : null;
+}
+
+/**
+ * A rolagem da ficha que ainda espera a escolha, lida do banco (GET /sheets/{id}/pending): volta depois de
+ * recarregar, trocar de ficha ou abrir outra aba. Quem não pode rolar pela ficha recebe nulo.
+ */
+export function useHunterPending(sheetId: string | null | undefined, revision: number) {
+  const [state, setState] = useState<{ id: string; value: HunterRoll | null } | null>(null);
+  useEffect(() => {
+    if (!sheetId) return;
+    let active = true;
+    void sessionSend(`/api/v1/hunter/sheets/${sheetId}/pending`, { method: "GET" })
+      .then((response) => { if (active) setState({ id: sheetId, value: response.ok ? (response.body as { pending?: HunterRoll | null }).pending ?? null : null }); })
+      .catch(() => { if (active) setState({ id: sheetId, value: null }); });
+    return () => { active = false; };
+  }, [sheetId, revision]);
+  const pending = sheetId && state?.id === sheetId ? state.value : null;
+  /** Depois de decidir ou rerrolar: a resposta vale até a próxima leitura. */
+  const settle = (updated: HunterRoll) => setState((current) => current?.value?.roll_id === updated.roll_id
+    ? { id: current.id, value: updated.choices.length ? { ...current.value, ...updated } : null }
+    : current);
+  return [pending, settle] as const;
 }
 
 export function HunterConsequencesCard({ latest, state, canManage, onRoll, onChanged }: {
@@ -95,12 +121,16 @@ export function HunterConsequencesCard({ latest, state, canManage, onRoll, onCha
   });
   const toggleDie = (index: number) => setSelected((current) => current.includes(index) ? current.filter((item) => item !== index) : current.length >= 3 ? current : [...current, index]);
 
-  return <article className={styles.card} aria-label="Consequências do Caçador">
+  return <article className={styles.card} id={HUNTER_CARD_ID} tabIndex={-1} aria-label="Consequências do Caçador">
     <h3>Célula e consequências</h3>
     <p className={styles.poolLine}>{state?.cell
       ? <>Célula <b>{state.cell.name}</b>: Desesperação <b>{state.cell.desperation}</b> · Perigo <b>{state.cell.danger}</b></>
       : "Ficha sem célula vinculada: o narrador inclui a ficha no painel de células."}</p>
     {latest && <>
+      {latest.is_author === false && <p className={styles.note}>{latest.can_resolve
+        ? "Quem rolou perdeu o acesso a esta ficha. Decida para liberar novas rolagens."
+        : "Outra pessoa rolou e ainda não escolheu. A ficha fica sem novas rolagens até a escolha."}</p>}
+      {latest.is_author !== undefined && <p className={styles.note}>Escolha pendente: {latest.successes} sucesso(s), dificuldade {latest.difficulty}, {latest.desperation_ones} dado(s) de Desesperação em 1.</p>}
       {latest.resolution && <p className={styles.note}>{latest.resolution === "overreach" ? "Jogador escolheu Forçar a Barra." : "O caçador entrou em Aflição."}</p>}
       {latest.choices.length > 0 && <div className={styles.checks}>{latest.choices.map((choice) =>
         <button key={choice} className={styles.rollButton} type="button" disabled={busy} onClick={() => resolve(choice)}>{CHOICE_LABEL[choice]}</button>)}</div>}

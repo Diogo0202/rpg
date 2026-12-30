@@ -2,6 +2,7 @@
 // Uso: set -a; . env-a; set +a; FICHAS_API_PORT=8111 node scripts/test-atl-a-cacador.mjs
 // (ATL_ONLY filtra pelo rótulo, ATL_SHOTS grava telas).
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
 import { apiClient, createWorld, environment, startApi } from "./lib/fichas-local.mjs";
@@ -210,7 +211,90 @@ async function apiCases() {
     assert.equal(await danger(), 2);
   });
 
+  const pendingOf = async (role, sheetId) => api(accounts[role].token, `/api/v1/hunter/sheets/${sheetId}/pending`);
+  const calm = async (sheetId) => {
+    await world.must(mestre.token, `character_sheets?id=eq.${sheetId}`, { method: "PATCH", body: { values: { ...(await sheetValues(sheetId)), em_desespero: false } } });
+    await world.must(mestre.token, `hunter_cells?id=eq.${cellId}`, { method: "PATCH", body: { desperation: 5, danger: 0 } });
+  };
+
+  await check("ATL-05 API escolha pendente: o banco recusa nova rolagem, quem não rolou não decide, repetir não sobe o Perigo", async () => {
+    await calm(mine());
+    assert.deepEqual((await pendingOf("jogador", mine())).body, { pending: null });
+    const result = await openChoice("jogador", mine());
+    const found = (await pendingOf("jogador", mine())).body.pending;
+    assert.deepEqual([found.roll_id, found.choices, found.can_reroll], [result.roll_id, ["overreach", "despair"], true]);
+    for (const role of ["jogador", "mestre", "dono"]) {
+      const refused = await roll(role, mine(), { base_pool: 2, difficulty: 1, use_desperation: false });
+      assert.equal(refused.status, 409, `${role}: ${JSON.stringify(refused.body)}`);
+      assert.match(refused.body.detail, /pendente/);
+    }
+    const direct = await world.rest(accounts.jogador.token, "rpc/record_hunter_roll", { method: "POST", body: { p_sheet_id: mine(), p_base_pool: 2, p_difficulty: 1 } });
+    assert.equal(direct.body.code, "HU001", JSON.stringify(direct.body));
+    const seen = (await pendingOf("mestre", mine())).body.pending;
+    assert.deepEqual([seen.roll_id, seen.choices, seen.can_reroll], [result.roll_id, [], false]);
+    for (const role of ["jogador2", "convidado", "fora"]) assert.equal((await pendingOf(role, mine())).status, 403, role);
+    for (const role of ["mestre", "dono", "jogador2", "convidado", "fora"]) {
+      assert.equal((await post(role, `rolls/${result.roll_id}/resolve`, { choice: "despair" })).status, 403, role);
+    }
+    for (let i = 0; i < 2; i += 1) assert.equal((await post("jogador", `rolls/${result.roll_id}/resolve`, { choice: "overreach" })).status, 200);
+    assert.equal(await danger(), Math.min(5, result.desperation_ones));
+    assert.deepEqual((await pendingOf("jogador", mine())).body, { pending: null });
+    assert.equal((await roll("jogador", mine(), { base_pool: 2, difficulty: 1, use_desperation: false })).status, 200);
+  });
+
+  await check("ATL-05 API rolagem simultânea espera a primeira e é recusada", async () => {
+    await calm(mine());
+    const first = holdFirstRoll(accounts.jogador.id, mine());
+    await first.started;
+    const second = await roll("jogador", mine(), { base_pool: 2, difficulty: 1, use_desperation: false });
+    await first.done;
+    assert.equal(second.status, 409, `a segunda rolagem passou: ${JSON.stringify(second.body)}`);
+    const found = (await pendingOf("jogador", mine())).body.pending;
+    assert.equal((await post("jogador", `rolls/${found.roll_id}/resolve`, { choice: "overreach" })).status, 200);
+    for (let round = 0; round < 5; round += 1) {
+      await calm(mine());
+      const before = (await service(`hunter_roll_records?sheet_id=eq.${mine()}&select=id&resolution=is.null&blocks_until_resolved=is.true`)).length;
+      await Promise.all(Array.from({ length: 6 }, () => roll("jogador", mine(), { base_pool: 8, difficulty: 1, use_desperation: true })));
+      const open = (await service(`hunter_roll_records?sheet_id=eq.${mine()}&select=id,outcome&resolution=is.null&blocks_until_resolved=is.true`))
+        .filter((row) => row.outcome.desperation_ones > 0);
+      assert.ok(open.length <= 1, `${open.length} escolhas abertas (antes: ${before})`);
+      for (const row of open) await post("jogador", `rolls/${row.id}/resolve`, { choice: "overreach" });
+    }
+  });
+
   await world.must(mestre.token, `hunter_cells?id=eq.${cellId}`, { method: "DELETE" });
+}
+
+/** Rola até abrir uma escolha; para no primeiro sucesso com 1. */
+const openChoice = (role, sheetId) => rollUntil(role, sheetId, { base_pool: 10, difficulty: 1, use_desperation: true }, (body) => body.success && body.desperation_ones > 0);
+
+/**
+ * Uma transação do próprio banco rola até abrir a escolha e só grava 3 s depois, como uma rolagem lenta.
+ * `started` resolve quando a rolagem já está feita e ainda não gravada.
+ */
+function holdFirstRoll(userId, sheetId) {
+  const sql = `begin;
+select set_config('request.jwt.claim.sub', '${userId}', true);
+do $$ begin
+  for attempt in 1..80 loop
+    perform public.record_hunter_roll('${sheetId}', 10, 1, true);
+    exit when private.hunter_pending_roll_id('${sheetId}') is not null;
+  end loop;
+end $$;
+\\echo rolled
+select pg_sleep(3);
+commit;
+`;
+  const child = spawn("docker", ["exec", "-i", process.env.ATL_DB_CONTAINER || "supabase_db_atl-a", "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1"]);
+  let out = "";
+  let errors = "";
+  let begun;
+  const started = new Promise((resolve) => { begun = resolve; });
+  child.stdout.on("data", (chunk) => { out += chunk; if (out.includes("rolled")) begun(); });
+  child.stderr.on("data", (chunk) => { errors += chunk; });
+  const done = new Promise((resolve, reject) => child.on("close", (code) => { begun(); if (code) reject(new Error(errors)); else resolve(); }));
+  child.stdin.end(sql);
+  return { started, done };
 }
 
 const panel = (page) => page.locator('section[aria-label="Células de caçadores"]');
@@ -381,6 +465,59 @@ async function uiCases() {
     await card().getByRole("button", { name: /Rerrolar/ }).waitFor({ state: "detached" });
     assert.equal((await sheetValues(sheets.jogador.id)).vontade_superficial, 1);
     await shot(player(), "atl05-jogador");
+  });
+
+  const resolveButton = () => card().getByRole("button", { name: /Forçar a Barra/ });
+  const rollButton = () => player().getByRole("button", { name: "Rolar", exact: true });
+  const openRows = async (sheetId) => (await service(`hunter_roll_records?sheet_id=eq.${sheetId}&resolution=is.null&blocks_until_resolved=is.true&select=id,outcome`))
+    .filter((row) => row.outcome.desperation_ones > 0);
+
+  await check("ATL-05 tela a pendência volta ao recarregar, ao trocar de ficha e em outra aba; repetir não sobe o Perigo", async () => {
+    const extra = await sheet(campaign.id, (await one(`character_sheets?id=eq.${sheets.jogador.id}&select=template_id`)).template_id, "mestre", "jogador", "Mara reserva");
+    const current = await stored();
+    await world.must(mestre.token, `hunter_cells?id=eq.${current.id}`, { method: "PATCH", body: { danger: 0, desperation: 5 } });
+    const result = await openChoice("jogador", sheets.jogador.id);
+    await rollerPage();
+    await resolveButton().waitFor();
+    await player().reload({ waitUntil: "networkidle" });
+    await rollerPage();
+    await resolveButton().waitFor();
+    await card().getByText("Escolha pendente:").waitFor();
+    await player().getByLabel("Personagem da sessão").selectOption(extra.id);
+    await resolveButton().waitFor({ state: "detached" });
+    await player().getByLabel("Personagem da sessão").selectOption(sheets.jogador.id);
+    await resolveButton().waitFor();
+    const tab = await player().context().newPage();
+    await openArea(tab, campaign.id, AREA);
+    await tab.getByLabel("Personagem da sessão").selectOption(sheets.jogador.id);
+    const tabButton = tab.locator('article[aria-label="Consequências do Caçador"]').getByRole("button", { name: /Forçar a Barra/ });
+    await tabButton.waitFor();
+    await resolveButton().click();
+    await card().getByText("Jogador escolheu Forçar a Barra.").waitFor();
+    await tabButton.click();
+    await tabButton.waitFor({ state: "detached" });
+    await tab.close();
+    assert.equal((await stored()).danger, Math.min(5, result.desperation_ones), "a repetição subiu o Perigo");
+    assert.equal((await openRows(sheets.jogador.id)).length, 0);
+  });
+
+  await check("ATL-05 tela rolagem recusada explica e leva à pendência; o mestre vê sem decidir", async () => {
+    await rollerPage();
+    await resolveButton().waitFor({ state: "detached" });
+    await openChoice("jogador", sheets.jogador.id);
+    await rollButton().click();
+    await player().getByText("Há uma escolha de Desesperação pendente nesta ficha. Decida").waitFor();
+    await resolveButton().waitFor();
+    await player().waitForFunction(() => document.activeElement?.id === "hunter-consequences");
+    await player().getByRole("button", { name: "Ir para a pendência" }).click();
+    assert.equal((await openRows(sheets.jogador.id)).length, 1, "a recusa gravou rolagem");
+    await openArea(master, campaign.id, AREA);
+    await master.getByLabel("Personagem da sessão").selectOption(sheets.jogador.id);
+    const seen = master.locator('article[aria-label="Consequências do Caçador"]');
+    await seen.getByText("Outra pessoa rolou e ainda não escolheu.").waitFor();
+    assert.equal(await seen.getByRole("button", { name: /Forçar a Barra|Falhar|Rerrolar/ }).count(), 0);
+    await resolveButton().click();
+    await card().getByText("Jogador escolheu Forçar a Barra.").waitFor();
   });
 
   await check("ATL-05 tela falha com 1 leva à Aflição e o texto não nega os Triunfos", async () => {
