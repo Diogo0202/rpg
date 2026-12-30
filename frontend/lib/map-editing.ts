@@ -18,27 +18,43 @@ export function findRoom(document: MapDocumentV2, structureId: string): Room | n
   return { areaId: area.id, wallId: wall.id, doorIds: document.structures.filter((item) => item.type === "door" && item.wall_id === wall.id).map((item) => item.id) };
 }
 
+/** Mantém cada vão no mesmo lado da sala, na mesma fração dele, quando o contorno muda de comprimento. */
+function keepOpening(before: Point[], after: Point[], at: number): number {
+  const lengths = (points: Point[]) => points.slice(1).map((point, i) => Math.hypot(point[0] - points[i][0], point[1] - points[i][1]));
+  const old = lengths(before), next = lengths(after);
+  const total = next.reduce((sum, value) => sum + value, 0);
+  let along = at * old.reduce((sum, value) => sum + value, 0), walked = 0;
+  for (let i = 0; i < old.length; i++) {
+    if (along <= old[i] || i === old.length - 1) return total ? Math.min(1, (walked + (old[i] ? along / old[i] : 0) * next[i]) / total) : at;
+    along -= old[i];
+    walked += next[i];
+  }
+  return at;
+}
+
 export function editRoomVertex(document: MapDocumentV2, room: Room, index: number, point: Point): MapDocumentV2 {
   const area = document.structures.find((item) => item.id === room.areaId);
   const wall = document.structures.find((item) => item.id === room.wallId);
   if (area?.type !== "area" || wall?.type !== "wall" || index >= area.points.length) return document;
   const points = area.points.map((value, i) => i === index ? point : value);
   const outline = closedOutline(points);
-  return { ...document, structures: document.structures.map((item) => item.id === room.areaId ? { ...item, points } : item.id === room.wallId ? { ...item, points: outline } : item) };
+  return { ...document, structures: document.structures.map((item) => item.id === room.areaId ? { ...item, points }
+    : item.id === room.wallId ? { ...item, points: outline }
+      : item.type === "door" && item.wall_id === room.wallId ? { ...item, at: keepOpening(wall.points, outline, item.at) } : item) };
 }
 
 export function moveSelection(document: MapDocumentV2, ids: Set<string>, dx: number, dy: number): MapDocumentV2 {
-  const expanded = new Set(ids);
-  for (const id of ids) { const room = findRoom(document, id); if (room) [room.areaId, room.wallId, ...room.doorIds].forEach((child) => expanded.add(child)); }
-  const walls = new Map(document.structures.filter((item): item is WallStructure => item.type === "wall").map((item) => [item.id, item]));
+  const expanded = expandRooms(document, ids);
+  const structures = document.structures.filter((item) => expanded.has(item.id));
+  const pins = document.pins.filter((pin) => expanded.has(pin.id));
+  const [mx, my] = fitOffset({ mapId: "", structures, pins }, document.height, dx, dy);
   return { ...document,
     structures: document.structures.map((item): MapStructure => {
-      if (!expanded.has(item.id)) return item;
-      if (item.type === "prop") return { ...item, x: Math.max(0, Math.min(10000, item.x + dx)), y: Math.max(0, Math.min(document.height, item.y + dy)) };
-      if (item.type === "door") return expanded.has(item.wall_id) ? item : item;
-      return { ...item, points: item.points.map(([x, y]) => [Math.max(0, Math.min(10000, x + dx)), Math.max(0, Math.min(document.height, y + dy))] as Point) };
+      if (!expanded.has(item.id) || item.type === "door") return item;
+      if (item.type === "prop") return { ...item, x: item.x + mx, y: item.y + my };
+      return { ...item, points: item.points.map(([x, y]) => [x + mx, y + my] as Point) };
     }),
-    pins: document.pins.map((pin) => expanded.has(pin.id) ? { ...pin, x: Math.max(0, Math.min(10000, pin.x + dx)), y: Math.max(0, Math.min(document.height, pin.y + dy)) } : pin),
+    pins: document.pins.map((pin) => expanded.has(pin.id) ? { ...pin, x: pin.x + mx, y: pin.y + my } : pin),
   };
 }
 
