@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCharacterSession } from "../lib/character-session";
 import { browserDb, currentUserId } from "../lib/data/browser";
 import * as inventory from "../lib/data/inventory";
@@ -51,8 +51,6 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
   const [payments,setPayments]=useState<Record<string,string>>({});
   // Uma operação por item e valor: repetir o envio depois de uma falha não cobra duas vezes.
   const operations=useRef<Record<string,{amount:number;id:string}>>({});
-  const focusMove=useRef<{id:string;direction:"up"|"down"}|null>(null);
-  const list=useRef<HTMLDivElement>(null);
 
   useEffect(()=>{
     let active=true;setFavorites([]);
@@ -154,7 +152,6 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
     const ids=items.map(value=>value.id);
     const next=moveId(ids,item.id,ids.indexOf(item.id)+(direction==="up"?-1:1));
     if(next===ids)return;
-    focusMove.current={id:item.id,direction};
     void applyOrder(next,item.id);
   }
 
@@ -190,13 +187,6 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
     const ids=items.map(item=>item.id);
     void applyOrder(moveId(ids,dragged,ids.indexOf(over)),dragged);
   });
-  // O botão usado continua em foco depois que o item muda de lugar.
-  useLayoutEffect(()=>{
-    const target=focusMove.current;
-    if(!target)return;
-    list.current?.querySelector<HTMLButtonElement>(`[data-drag-id="${target.id}"] [data-move="${target.direction}"]`)?.focus();
-    if(!busy)focusMove.current=null;
-  },[items,busy]);
 
   if(!character)return <section className="content generation-card"><h2>Inventário e lista de compras</h2><p>Selecione uma ficha salva na barra da sessão.</p></section>;
   const filtered=items.filter(item=>(category==="all"||item.category===category)&&(!onlyPending||!item.acquired)&&`${item.name} ${item.notes}`.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")));
@@ -222,11 +212,11 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
       <button type="button" className="quiet" onClick={()=>setRevision(value=>value+1)} disabled={busy}>Atualizar</button>
       {money&&<p>Saldo da ficha: {balance} em {money.label}. O valor pago é o combinado na mesa.</p>}
       {filtering&&items.length>1&&<p className="notice">Limpe a busca e os filtros para reordenar o inventário.</p>}
-      <div className="inventory-items" ref={list}>{filtered.map((item,index)=><article className={`inventory-item${drag?.id===item.id?" is-dragging":""}${drag&&drag.overId===item.id&&drag.id!==item.id?" is-drop-target":""}`} key={item.id} data-drag-id={item.id}>
+      <div className="inventory-items">{filtered.map((item,index)=><article className={`inventory-item${drag?.id===item.id?" is-dragging":""}${drag&&drag.overId===item.id&&drag.id!==item.id?" is-drop-target":""}`} key={item.id} data-drag-id={item.id}>
         <h3>{canReorder&&<span className="inventory-drag" aria-hidden="true" title={`Arrastar ${item.name}`} onPointerDown={event=>start(item.id,event)}>⠿</span>}{item.name} {item.equipped&&<small>Equipado</small>}</h3>
         {canReorder&&items.length>1&&<div className="inventory-move">
-          <button type="button" className="quiet" data-move="up" aria-disabled={busy||index===0} onClick={()=>{if(!busy)move(item,"up");}} aria-label={`Mover ${item.name} para cima`}>↑ Mover para cima</button>
-          <button type="button" className="quiet" data-move="down" aria-disabled={busy||index===filtered.length-1} onClick={()=>{if(!busy)move(item,"down");}} aria-label={`Mover ${item.name} para baixo`}>↓ Mover para baixo</button>
+          <button type="button" className="quiet" aria-disabled={busy||index===0} onClick={()=>{if(!busy)move(item,"up");}} aria-label={`Mover ${item.name} para cima`}>↑ Mover para cima</button>
+          <button type="button" className="quiet" aria-disabled={busy||index===filtered.length-1} onClick={()=>{if(!busy)move(item,"down");}} aria-label={`Mover ${item.name} para baixo`}>↓ Mover para baixo</button>
         </div>}
         <p>{categories[item.category]} · Quantidade {item.quantity} · Recursos {item.resource_cost} · {item.acquired?"Adquirido":"Pendente"}</p>
         {resources!==null&&item.resource_cost>resources&&<p className="notice">Custo acima de Recursos {resources} da ficha.</p>}

@@ -585,7 +585,7 @@ async function main() {
     }
   });
 
-  if (shots) {
+  if (shots && !only) {
     await openArea(page, campaign.id, "Inventário", "ficc-Lia");
     await itemCard(page, "Espada").waitFor();
     await shot(page, "inventario-final");
