@@ -23,32 +23,36 @@ export function profileFromDraft(draft: Draft): CompanionProfile | null {
 }
 
 export function CompanionPanel({ item, owner, canEdit, busy, onSave }: {
-  item: { name: string; category: string; notes: string; companion?: CompanionProfile | null };
+  item: { name: string; category: string; notes: string; version: number; companion?: CompanionProfile | null };
   owner: string;
   canEdit: boolean;
   busy: boolean;
-  /** Grava com a versão lida do item; a recusa aparece no inventário. */
-  onSave: (patch: { companion: CompanionProfile | null; notes?: string }, message: string) => void;
+  /** Grava com a versão lida do item; a recusa aparece no inventário e devolve `false`. */
+  onSave: (patch: { companion: CompanionProfile | null; notes?: string }, message: string) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
+  // Versão do item quando o rascunho foi aberto: o rascunho não vale para outra.
+  const [draftVersion, setDraftVersion] = useState(0);
   const [error, setError] = useState("");
   const companion = item.companion ?? null;
   const conversion = companion ? null : companionFromNotes(item.notes);
   const health = companion?.health ?? 0;
   const damage = companion?.damage_taken ?? 0;
   const blocked = busy || !canEdit;
+  const stale = draft !== null && item.version !== draftVersion;
 
   function setDamage(next: number) {
     if (blocked || !companion || next < 0 || next > health) return;
-    onSave({ companion: { ...companion, damage_taken: next } }, `Vitalidade de ${item.name}: ${health - next} de ${health}.`);
+    void onSave({ companion: { ...companion, damage_taken: next } }, `Vitalidade de ${item.name}: ${health - next} de ${health}.`);
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft) return;
+    if (!draft || stale) return;
     try {
-      onSave({ companion: profileFromDraft(draft) }, `Perfil de ${item.name} salvo.`);
-      setDraft(null); setError("");
+      const profile = profileFromDraft(draft);
+      setError("");
+      if (await onSave({ companion: profile }, `Perfil de ${item.name} salvo.`)) setDraft(null);
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Perfil inválido."); }
   }
 
@@ -68,17 +72,18 @@ export function CompanionPanel({ item, owner, canEdit, busy, onSave }: {
       <span>{health - damage} de {health}</span>
     </div>}
     <div className="actions">
-      <button type="button" className="quiet" disabled={blocked} aria-expanded={draft !== null} onClick={() => { setDraft(draft ? null : toDraft(companion)); setError(""); }}>Editar perfil de {item.name}</button>
+      <button type="button" className="quiet" disabled={blocked} aria-expanded={draft !== null} onClick={() => { setDraft(draft ? null : toDraft(companion)); setDraftVersion(item.version); setError(""); }}>Editar perfil de {item.name}</button>
       {companion && <button type="button" className="quiet" onClick={print}>Imprimir {item.name}</button>}
-      {conversion && <button type="button" className="quiet" disabled={blocked} onClick={() => onSave(conversion, `Perfil das notas de ${item.name} convertido.`)}>Converter perfil das notas</button>}
+      {conversion && <button type="button" className="quiet" disabled={blocked} onClick={() => void onSave(conversion, `Perfil das notas de ${item.name} convertido.`)}>Converter perfil das notas</button>}
     </div>
     {draft && <form className="inventory-form" onSubmit={save}>
       {COMPANION_TEXTS.map(([key, label, limit]) => <label key={key}>{label}<input maxLength={limit} value={draft[key] ?? ""} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} /></label>)}
       <div className="companion-numbers">{COMPANION_NUMBERS.map(([key, label]) => <label key={key}>{label}<input type="number" min={0} max={COMPANION_MAX_NUMBER} step={1} value={draft[key] ?? ""} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} /></label>)}</div>
       <label>Traços, um por linha<textarea rows={3} value={draft.traits ?? ""} onChange={(event) => setDraft({ ...draft, traits: event.target.value })} /></label>
+      {stale && <p role="alert" className="notice">O item mudou depois que a edição começou. Cancele e abra o perfil de novo para não apagar a mudança.</p>}
       {error && <p role="alert" className="notice">{error}</p>}
       <div className="actions">
-        <button type="submit" className="primary" disabled={blocked}>Salvar perfil</button>
+        <button type="submit" className="primary" disabled={blocked || stale}>Salvar perfil</button>
         <button type="button" className="quiet" onClick={() => setDraft(null)}>Cancelar</button>
       </div>
     </form>}

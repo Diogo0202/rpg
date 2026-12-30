@@ -14,18 +14,21 @@ export function moveId(ids: readonly string[], id: string, to: number): readonly
 /**
  * Arrastar com Pointer Events (mouse, caneta e toque). Os itens marcam
  * `data-drag-id`; a lista só muda ao soltar, para o ponteiro não perder o alvo.
+ * `scope` identifica a lista: se ele muda no meio do arraste, nada é solto.
  */
-export function useDragOrder(onDrop: (id: string, overId: string) => void) {
+export function useDragOrder(onDrop: (id: string, overId: string) => void, scope?: string) {
   const [drag, setDrag] = useState<{ id: string; overId: string } | null>(null);
   const stop = useRef<(() => void) | null>(null);
-  useEffect(() => () => stop.current?.(), []);
+  useEffect(() => () => { stop.current?.(); setDrag(null); }, [scope]);
 
   function start(id: string, event: ReactPointerEvent) {
     if (event.button !== 0 || stop.current) return;
     event.preventDefault();
     let overId = id;
+    const { pointerId } = event;
     setDrag({ id, overId });
     const move = (moved: PointerEvent) => {
+      if (moved.pointerId !== pointerId) return;
       // Listas longas: rola a página quando o ponteiro chega à borda.
       if (moved.clientY < 60) window.scrollBy(0, -16);
       else if (moved.clientY > window.innerHeight - 60) window.scrollBy(0, 16);
@@ -37,8 +40,8 @@ export function useDragOrder(onDrop: (id: string, overId: string) => void) {
       setDrag(null);
       if (commit && overId !== id) onDrop(id, overId);
     };
-    const up = () => finish(true);
-    const cancel = () => finish(false);
+    const up = (released: PointerEvent) => { if (released.pointerId === pointerId) finish(true); };
+    const cancel = (cancelled: PointerEvent) => { if (cancelled.pointerId === pointerId) finish(false); };
     const key = (pressed: KeyboardEvent) => { if (pressed.key === "Escape") finish(false); };
     stop.current = () => {
       window.removeEventListener("pointermove", move);
