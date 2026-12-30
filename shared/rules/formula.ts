@@ -25,10 +25,12 @@ function tokenize(expr: string): Token[] {
       continue;
     }
     if (/[0-9.]/.test(ch)) {
-      let j = i;
-      while (j < expr.length && /[0-9.]/.test(expr[j]!)) j++;
-      const raw = expr.slice(i, j);
-      if (!/^\d+(\.\d+)?$/.test(raw)) throw new Error(`Número inválido: ${raw}`);
+      // Formas do Python: 5, 5., .5, 1e2, 2.5E-1.
+      const literal = /(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?/y;
+      literal.lastIndex = i;
+      const raw = literal.exec(expr)?.[0] ?? ch;
+      const j = i + raw.length;
+      if (!/\d/.test(raw) || /[a-z0-9_.]/i.test(expr[j] ?? "")) throw new Error(`Número inválido: ${expr.slice(i, j + 1)}`);
       const value = Number(raw);
       if (!Number.isFinite(value) || Math.abs(value) > MAX_ABS_RESULT)
         throw new Error("Valor numérico fora do limite permitido.");
@@ -72,6 +74,20 @@ const PRECEDENCE: Record<string, number> = {
   "**": 4,
 };
 
+/** `//` e `%` como o float_divmod do CPython: 1 // 0.1 é 9 e 1 % 0.1 é quase 0.1. */
+function floorDivMod(left: number, right: number): [number, number] {
+  let mod = left % right;
+  let div = (left - mod) / right;
+  if (mod === 0) mod = right < 0 ? -0 : 0;
+  else if (right < 0 !== mod < 0) {
+    mod += right;
+    div -= 1;
+  }
+  let quotient = Math.floor(div);
+  if (div - quotient > 0.5) quotient += 1;
+  return [quotient, mod];
+}
+
 export function evaluateFormula(
   expr: string,
   vars: Record<string, number | undefined>,
@@ -104,8 +120,8 @@ export function evaluateFormula(
         else if (op === "-") left = bounded(left - right);
         else if (op === "*") left = bounded(left * right);
         else if (op === "/") left = bounded(left / right);
-        else if (op === "//") left = bounded(Math.floor(left / right));
-        else if (op === "%") left = bounded(left - Math.floor(left / right) * right);
+        else if (op === "//") left = bounded(floorDivMod(left, right)[0]);
+        else if (op === "%") left = bounded(floorDivMod(left, right)[1]);
         else left = bounded(left ** right);
       }
       return left;
@@ -164,7 +180,7 @@ export function resolveFormulas(
     if (visiting.has(id)) return { ok: false, error: "Dependência circular entre campos calculados." };
     visiting.add(id);
     const expression = formulas.get(id)!;
-    for (const dependency of new Set(expression.match(/[a-z_][a-z0-9_]*/g) ?? [])) {
+    for (const dependency of new Set(expression.match(/(?<![\w.])[a-z_][a-z0-9_]*/g) ?? [])) {
       if (!formulas.has(dependency)) continue;
       const value = resolve(dependency);
       if (!value.ok) {
