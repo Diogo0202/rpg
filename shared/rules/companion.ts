@@ -21,10 +21,15 @@ export const COMPANION_TEXTS = [["species", "Espécie ou modelo", 120], ["speed"
 export const COMPANION_MAX_NUMBER = 100;
 export const COMPANION_MAX_TRAITS = 20;
 export const COMPANION_MAX_TRAIT_LENGTH = 160;
+/** `octet_length(companion::text)` aceito pelo banco. */
+export const COMPANION_MAX_BYTES = 8192;
 
 export function isCompanionCategory(category: unknown): boolean {
   return (COMPANION_CATEGORIES as readonly unknown[]).includes(category);
 }
+
+/** Conta pontos de código, como o char_length do Postgres. */
+const length = (text: string) => [...text].length;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
@@ -37,12 +42,16 @@ export function validateCompanion(value: unknown, label = "Perfil"): CompanionPr
     if (numbers.has(key)) {
       if (!Number.isInteger(item) || (item as number) < 0 || (item as number) > COMPANION_MAX_NUMBER) throw new Error(`${label}: ${key} deve ser um inteiro de 0 a ${COMPANION_MAX_NUMBER}.`);
     } else if (texts.has(key)) {
-      if (typeof item !== "string" || item.length > texts.get(key)!) throw new Error(`${label}: ${key} deve ser um texto de até ${texts.get(key)} caracteres.`);
+      if (typeof item !== "string" || length(item) > texts.get(key)!) throw new Error(`${label}: ${key} deve ser um texto de até ${texts.get(key)} caracteres.`);
     } else if (key === "traits") {
-      if (!Array.isArray(item) || item.length > COMPANION_MAX_TRAITS || item.some((trait) => typeof trait !== "string" || !trait.length || trait.length > COMPANION_MAX_TRAIT_LENGTH)) throw new Error(`${label}: traços inválidos (até ${COMPANION_MAX_TRAITS}).`);
+      if (!Array.isArray(item) || item.length > COMPANION_MAX_TRAITS || item.some((trait) => typeof trait !== "string" || !trait.length || length(trait) > COMPANION_MAX_TRAIT_LENGTH)) throw new Error(`${label}: traços inválidos (até ${COMPANION_MAX_TRAITS}).`);
     } else throw new Error(`${label}: campo ${key.slice(0, 40)} não existe no perfil.`);
   }
   if (((value.damage_taken as number | undefined) ?? 0) > ((value.health as number | undefined) ?? 0)) throw new Error(`${label}: o dano sofrido passa da vitalidade.`);
+  // O texto do jsonb é o JSON compacto mais um espaço depois de cada ":" e de cada ",".
+  const traits = (value.traits as string[] | undefined)?.length ?? 0;
+  const spaces = Object.keys(value).length * 2 - 1 + Math.max(0, traits - 1);
+  if (new TextEncoder().encode(JSON.stringify(value)).length + spaces > COMPANION_MAX_BYTES) throw new Error(`${label}: o perfil passa de 8.192 bytes.`);
   return structuredClone(value) as CompanionProfile;
 }
 

@@ -19,6 +19,27 @@ test("o contrato do perfil recusa o que o banco recusa", () => {
   }
 });
 
+test("tamanho dos textos conta ponto de código, como o char_length do banco", () => {
+  const wolves = "🐺";
+  assert.doesNotThrow(() => validateCompanion({ species: wolves.repeat(120), speed: wolves.repeat(160), attack: wolves.repeat(300), traits: [wolves.repeat(160)] }));
+  for (const bad of [{ species: wolves.repeat(121) }, { speed: wolves.repeat(161) }, { attack: wolves.repeat(301) }, { traits: [wolves.repeat(161)] }]) assert.throws(() => validateCompanion(bad));
+});
+
+test("perfil acima dos 8.192 bytes do jsonb é recusado", () => {
+  const traits = Array(20).fill("界".repeat(160));
+  assert.throws(() => validateCompanion({ species: "x", traits }), /8\.192/);
+  // Texto do jsonb: {"species": "x", "traits": ["…", "…"]}. O limite vale com os espaços.
+  const sized = (bytes) => {
+    const profile = { species: "x", traits: Array(17).fill("界".repeat(157)) };
+    const length = () => Buffer.byteLength(JSON.stringify(profile)) + 2 * 2 - 1 + profile.traits.length - 1;
+    profile.traits.push("a".repeat(bytes - length() - 4));
+    assert.equal(length(), bytes);
+    return profile;
+  };
+  assert.doesNotThrow(() => validateCompanion(sized(8192)));
+  assert.throws(() => validateCompanion(sized(8193)), /8\.192/);
+});
+
 test("todo perfil do arsenal vira perfil tipado, com o preço à parte", () => {
   const animals = atlas.filter((item) => item.animal_profile);
   assert.equal(animals.length, 9);
