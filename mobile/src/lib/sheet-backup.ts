@@ -90,8 +90,7 @@ export type SheetBackup = {
 };
 
 export type BackupInventoryItem = {
-  /** Perfil de animal, montaria ou veículo; cópias antigas não têm a chave. */
-  /** `null` apaga o perfil no servidor quando o item deixa de ser companheiro. */
+  /** Perfil de animal, montaria ou veículo. Cópias antigas não têm a chave; `null` apaga o perfil no servidor quando o item deixa de ser companheiro. */
   companion?: CompanionProfile | null;
   custom_values?: Record<string, string | number | boolean | string[]>;
   name: string;
