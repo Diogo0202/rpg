@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { PRINT_THEMES, printableSheetHtml } from "../lib/printable-sheet.ts";
 import { toBackupFields } from "../lib/sheet-backup.ts";
 import { SYSTEM_STARTERS } from "../../shared/rules/system-starters.ts";
+import { ONE_RING_CATALOG } from "../../shared/one-ring/catalog.ts";
 
 function backup(inventory) {
   return {
@@ -101,4 +102,49 @@ test("texto importado continua escapado dentro das seções temáticas", () => {
   const html = printableSheetHtml(backup, { id: "mork-borg" });
   assert.ok(!html.includes("<script>x()") && !html.includes("<b>h</b>"));
   assert.match(html, /&lt;script&gt;x\(\)&lt;\/script&gt;/);
+});
+
+test("campo sem subgrupo nunca aparece debaixo do título de outro grupo", () => {
+  for (const { id } of SYSTEM_STARTERS) {
+    const html = printableSheetHtml(starterBackup(id), { id });
+    for (const [, step, body] of html.matchAll(/<section class="(\w+)"><h2>[^<]*<\/h2>(.*?)<\/section>/g)) {
+      const first = body.indexOf("<h3>");
+      if (first < 0) continue;
+      assert.doesNotMatch(body.slice(first), /<\/dl><dl/, `${id}/${step}: lista sem título depois de um grupo`);
+    }
+  }
+});
+
+test("O Um Anel separa as proficiências de combate das perícias de Astúcia", () => {
+  const html = printableSheetHtml(starterBackup("one-ring"), { id: "one-ring" });
+  const skills = html.slice(html.indexOf('<section class="skills">'), html.indexOf('<section class="traits">'));
+  const after = (title) => skills.split(`<h3>${title}</h3>`)[1].split("<h3>")[0];
+  assert.match(after("Proficiências de combate"), /data-field="machados".*data-field="espadas"/);
+  assert.doesNotMatch(after("Astúcia"), /data-field="(machados|arcos|lancas|espadas|pericias_favorecidas)"/);
+  assert.match(after("Força"), /data-field="awe"/);
+});
+
+test("códigos da criação de O Um Anel saem com o rótulo, e o desconhecido fica como está", () => {
+  const backup = starterBackup("one-ring");
+  Object.assign(backup.values, {
+    linhagem: "Anões do Povo de Durin", anel_atributos: "1", anel_favorecida_cultura: "awe", anel_favorecidas_chamado: ["scan", "codigo_novo"],
+    anel_recompensa: "keen", anel_recompensa_alvo: "dagger", anel_armas: ["axe"], anel_armadura: "none", anel_escudo: "buckler",
+    anel_virtude: "aptitude", anel_dom_atributo: "corpo", anel_combate_principal: "machados", anel_itens_uteis: ["awe: Amuleto"], pericias_favorecidas: ["Presença"],
+  });
+  const html = printableSheetHtml(backup, { id: "one-ring" });
+  const name = (list, id) => ONE_RING_CATALOG[list].find((item) => item.id === id).name;
+  assert.equal(cell(html, "anel_favorecida_cultura"), "Fascínio");
+  assert.equal(cell(html, "anel_favorecidas_chamado"), "Busca, codigo_novo");
+  assert.equal(cell(html, "anel_recompensa"), name("rewards", "keen"));
+  assert.equal(cell(html, "anel_recompensa_alvo"), name("weapons", "dagger"));
+  assert.equal(cell(html, "anel_armas"), name("weapons", "axe"));
+  assert.equal(cell(html, "anel_armadura"), name("armor", "none"));
+  assert.equal(cell(html, "anel_escudo"), name("shields", "buckler"));
+  assert.equal(cell(html, "anel_virtude"), name("virtues", "aptitude"));
+  assert.equal(cell(html, "anel_dom_atributo"), "Força");
+  assert.equal(cell(html, "anel_combate_principal"), "Machados");
+  assert.equal(cell(html, "anel_itens_uteis"), "Fascínio: Amuleto");
+  assert.equal(cell(html, "pericias_favorecidas"), "Fascínio");
+  assert.equal(cell(html, "anel_atributos"), "1: Força 7, Coração 2, Astúcia 5");
+  assert.equal(cell(printableSheetHtml({ ...backup, values: { ...backup.values, anel_recompensa: "outra" } }, { id: "one-ring" }), "anel_recompensa"), "outra");
 });

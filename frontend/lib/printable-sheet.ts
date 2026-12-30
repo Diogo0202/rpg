@@ -1,5 +1,7 @@
 import { resolveFormulas } from "../../shared/rules/formula.ts";
-import { ONE_RING_SKILL_GROUPS, ONE_RING_ATTRIBUTES } from "../../shared/rules/one-ring-rules.ts";
+import { ONE_RING_CATALOG } from "../../shared/one-ring/catalog.ts";
+import { oneRingChoiceLabel } from "../../shared/one-ring/labels.ts";
+import { ONE_RING_SKILL_GROUPS } from "../../shared/rules/one-ring-rules.ts";
 import { SYSTEM_STARTERS, type SystemStarter } from "../../shared/rules/system-starters.ts";
 import { creationSteps, type CreationStep } from "../../shared/rules/sheet-template.ts";
 import { damageTypeLabel } from "./damage-types.ts";
@@ -54,8 +56,10 @@ export function printableStarter(backup: SheetBackup, origin?: { id: string }): 
 function groupLabels(starter: SystemStarter): Map<string, string> {
   const labels = new Map<string, string>();
   if (starter.id === "one-ring") {
-    const attributes = new Map(ONE_RING_ATTRIBUTES);
+    // O título é o rótulo do próprio atributo: o campo `corpo` aparece como Força.
+    const attributes = new Map(starter.template.fields.map((field) => [field.id, field.label]));
     for (const group of ONE_RING_SKILL_GROUPS) for (const [id] of group.skills) labels.set(id, attributes.get(group.attribute)!);
+    for (const { id } of ONE_RING_CATALOG.proficiencies) labels.set(id, "Proficiências de combate");
   }
   for (const rule of starter.template.creation_rules ?? []) {
     if (rule.type !== "priority_points") continue;
@@ -64,7 +68,9 @@ function groupLabels(starter: SystemStarter): Map<string, string> {
   return labels;
 }
 
-function fieldHtml(field: BackupField, backup: SheetBackup, derived: ReturnType<typeof resolveFormulas>): string {
+type Labeller = (fieldId: string, code: string) => string;
+
+function fieldHtml(field: BackupField, backup: SheetBackup, derived: ReturnType<typeof resolveFormulas>, labelOf: Labeller): string {
   const value = backup.values[field.id];
   let shown: string;
   let kind: string = field.kind;
@@ -72,16 +78,17 @@ function fieldHtml(field: BackupField, backup: SheetBackup, derived: ReturnType<
     const result = derived[field.id];
     shown = result?.ok ? String(result.value) : "pendente";
   } else if (field.kind === "roll") shown = field.expression ?? "";
-  else if (Array.isArray(value)) shown = value.join(", ");
+  else if (Array.isArray(value)) shown = value.map((item) => labelOf(field.id, item)).join(", ");
   else if (typeof value === "boolean") shown = value ? "Sim" : "Não";
-  else shown = value === undefined ? "" : String(value);
+  else shown = value === undefined ? "" : labelOf(field.id, String(value));
   if (kind === "text" && shown.length > 60 || kind === "collection") kind += " wide";
   return `<div class="f ${kind}" data-field="${escapeHtml(field.id)}"><dt>${escapeHtml(field.label)}${field.kind === "formula" ? " <small>calculado</small>" : ""}</dt><dd>${escapeHtml(shown)}</dd></div>`;
 }
 
 function sectionsHtml(backup: SheetBackup, starter: SystemStarter | undefined): string {
   const derived = resolveFormulas(backup.template.fields, backup.values);
-  const list = (fields: BackupField[], columns: number) => `<dl style="--cols:${columns}">${fields.map((field) => fieldHtml(field, backup, derived)).join("")}</dl>`;
+  const labelOf: Labeller = starter?.id === "one-ring" ? (fieldId, code) => oneRingChoiceLabel(fieldId, code, backup.values.linhagem) : (_, code) => code;
+  const list = (fields: BackupField[], columns: number) => `<dl style="--cols:${columns}">${fields.map((field) => fieldHtml(field, backup, derived, labelOf)).join("")}</dl>`;
   if (!starter) return backup.template.fields.length ? `<section><h2>Ficha</h2>${list(backup.template.fields, 2)}</section>` : "";
   const steps = new Map(starter.template.fields.map((field) => [field.id, field.creation_step ?? "other"]));
   const labels = groupLabels(starter);
@@ -94,7 +101,8 @@ function sectionsHtml(backup: SheetBackup, starter: SystemStarter | undefined): 
       const label = labels.get(field.id) ?? "";
       groups.set(label, [...(groups.get(label) ?? []), field]);
     }
-    const body = [...groups].map(([label, members]) => `${label ? `<h3>${escapeHtml(label)}</h3>` : ""}${list(members, COLUMNS[step])}`).join("");
+    // Campos sem subgrupo vêm antes dos títulos, para não parecerem parte do último grupo.
+    const body = [...groups].sort(([a], [b]) => Number(Boolean(a)) - Number(Boolean(b))).map(([label, members]) => `${label ? `<h3>${escapeHtml(label)}</h3>` : ""}${list(members, COLUMNS[step])}`).join("");
     return `<section class="${step}"><h2>${STEP_TITLES[step]}</h2>${body}</section>`;
   }).join("");
 }
