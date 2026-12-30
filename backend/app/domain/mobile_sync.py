@@ -36,6 +36,10 @@ ENTITY_FIELDS: dict[str, frozenset[str]] = {
 
 READ_ONLY_ENTITIES = frozenset()
 
+# Marcas que valem só na criação, com valor true, e não são colunas. "restore" pede ao
+# banco que aceite a ficha como restauração (FIC-17); quem decide é o papel na campanha.
+CREATE_MARKS: dict[str, frozenset[str]] = {"character_sheets": frozenset({"restore"})}
+
 JSON_FIELDS: dict[str, frozenset[str]] = {
     "character_sheets": frozenset({"values"}),
     "system_templates": frozenset({"schema"}),
@@ -145,6 +149,10 @@ class SyncMutation(BaseModel):
         json_fields = JSON_FIELDS.get(self.entity_type, frozenset())
         for change in self.changes:
             root = change.path[0]
+            if root in CREATE_MARKS.get(self.entity_type, frozenset()):
+                if self.action != "create" or len(change.path) != 1 or change.before.exists or change.after.value is not True:
+                    raise ValueError("marca de criação inválida")
+                continue
             if root not in allowed:
                 raise ValueError("campo não permitido para esta entidade")
             if len(change.path) > 1 and root not in json_fields:

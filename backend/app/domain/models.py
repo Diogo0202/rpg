@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.domain.creation_rules import CollectionPoints, CreationRule, LinearLimits, PowerPicks, PriorityPoints, SelectGrants, SelectRanges, SpecialtyPicks
+from app.domain.creation_rules import CollectionPoints, CreationRule, LinearLimits, MinFilled, PowerPicks, PriorityPoints, SelectGrants, SelectRanges, SpecialtyPicks
 from app.domain.modifiers import Effect, ModifierPreview, Tag
 from app.domain.roll_activity import RollChronicleContext
 from app.domain.system_document import DocumentPart, EventKind, SourceRef, check_system_document
@@ -186,7 +186,18 @@ class TemplateDraft(BaseModel):
                 raise ValueError(f"regra {rule.label} cita campos que não são numéricos: {', '.join(missing)}")
             if isinstance(rule, CollectionPoints):
                 expect(rule.collection, FieldKind.collection, rule.label)
-            if isinstance(rule, SelectGrants):
+                if rule.points_by:
+                    expect(rule.points_by.field, FieldKind.number, rule.label)
+                if rule.set_aside:
+                    expect(rule.set_aside.field, FieldKind.select, rule.label)
+                    if rule.set_aside.same_count_as and not any(
+                            isinstance(other, CollectionPoints) and other.id == rule.set_aside.same_count_as and other.set_aside
+                            for other in self.creation_rules):
+                        raise ValueError(f"regra {rule.label}: same_count_as precisa citar outra collection_points com set_aside")
+            if isinstance(rule, MinFilled):
+                for field_id in rule.targets:
+                    expect(field_id, FieldKind.text, rule.label)
+            elif isinstance(rule, SelectGrants):
                 expect(rule.field, FieldKind.select, rule.label)
                 if rule.base_by:
                     expect(rule.base_by.field, FieldKind.number, rule.label)

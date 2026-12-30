@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createSheetBackup, mechanicallyEquivalentFields, parseBackupText, validateBackup } from "../lib/sheet-backup.ts";
+import { createSheetBackup, mechanicallyEquivalentFields, parseBackupText, toBackupFields, validateBackup, validateInventory } from "../lib/sheet-backup.ts";
+import { evaluateOneRing } from "../../shared/one-ring/creation.ts";
+import { SYSTEM_STARTERS } from "../../shared/rules/system-starters.ts";
+import { fromUniversalText, toUniversal } from "../lib/universal-sheet.ts";
+import { ringInput } from "./one-ring-fixture.mjs";
 
 const field = { id: "nome", label: "Nome", kind: "text", required: true, options: [], expression: null };
 
@@ -46,4 +50,21 @@ test("backup v1 legado mantém seis chaves por campo e continua importável", ()
   assert.deepEqual(Object.keys(legacy.template.fields[0]).sort(), ["expression", "id", "kind", "label", "options", "required"]);
   assert.deepEqual(parseBackupText(JSON.stringify(legacy)), [legacy]);
   assert.deepEqual(validateBackup(legacy).template.fields, [field]);
+});
+
+test("O Um Anel equipa armadura, elmo, escudo e itens úteis; os outros mantêm um por categoria", () => {
+  const starter = SYSTEM_STARTERS.find((item) => item.id === "one-ring").template;
+  const hero = evaluateOneRing({ ...ringInput(), anel_elmo: true, anel_escudo: "buckler", anel_itens_uteis: ["awe:Amuleto de família"] });
+  const inventory = hero.inventory.map((item, index) => ({ ...item, resource_cost: 0, damage_type: "superficial", notes: "", sort_order: index }));
+  assert.equal(inventory.filter((item) => item.equipped && item.category === "armor").length, 2);
+  assert.ok(inventory.some((item) => item.equipped && item.category === "equipment"));
+  const backup = (template) => createSheetBackup({ name: "Herói", template: { name: template.name, version: template.version, fields: toBackupFields(template.fields) }, values: Object.fromEntries(Object.entries(hero.values).filter(([id]) => template.fields.some((field) => field.id === id))), effects: [], inventory });
+  assert.equal(backup(starter).inventory.length, inventory.length);
+  assert.equal(validateInventory(inventory, true).length, inventory.length);
+  const [again] = fromUniversalText(JSON.stringify(toUniversal(backup(starter))));
+  assert.deepEqual(again.backup, backup(starter));
+  assert.throws(() => validateInventory(inventory, false), /único por categoria/);
+  assert.throws(() => backup({ ...starter, version: 2 }), /único por categoria/);
+  assert.throws(() => backup({ ...starter, fields: starter.fields.filter((field) => field.id !== "anel_elmo") }), /único por categoria/);
+  assert.throws(() => validateInventory([{ ...inventory[0], acquired: false }], true), /adquirid/);
 });

@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Só no `next dev`: o Spotify recusa "localhost" no retorno, então o teste local abre por 127.0.0.1.
   allowedDevOrigins: ["127.0.0.1"],
-  // O motor de dados 3D vive em ../shared/dice3d e � usado tamb�m pelo app mobile.
+  // O motor de dados 3D vive em ../shared/dice3d e é usado também pelo app mobile.
   turbopack: { root: path.join(import.meta.dirname, "..") },
 };
 

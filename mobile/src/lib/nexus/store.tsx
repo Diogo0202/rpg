@@ -279,13 +279,16 @@ export function NexusProvider({ children }: { children: ReactNode }) {
     const mutation = await active.enqueue({
       entityType: remote.entityType,
       action: "create",
-      changes: creationChanges(remote.data),
+      // A marca só viaja quando o servidor a anuncia, o que ele faz para quem administra a campanha.
+      changes: creationChanges(connected && opts?.restore && capabilities?.entity_fields[remote.entityType]?.includes("restore")
+        ? { ...remote.data, restore: true }
+        : remote.data),
       dependsOn,
       ...(opts?.id ? { entityId: opts.id } : {}),
     });
     await load(active);
     return mutation.entity_id;
-  }, [load, requireEngine]);
+  }, [capabilities, load, requireEngine]);
 
   const update = useCallback<Ctx["update"]>(async (type, id, sets) => {
     const active = requireEngine();

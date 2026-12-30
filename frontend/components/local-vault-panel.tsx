@@ -2,6 +2,10 @@
 
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 
+import { convertAtlasText, type AtlasRecord } from "../lib/atlas-import";
+import { AtlasImportReport } from "./atlas-import-report";
+import { UniversalPreservedList, type PreservedRow } from "./universal-preserved-list";
+import { fromUniversalText, isNexusSystem, readDocument, toUniversal, toUniversalVault, type UniversalDocument, type UniversalSystem } from "../lib/universal-sheet";
 import { browserDb } from "../lib/data/browser";
 import { listBackupItems } from "../lib/data/inventory";
 import { listApprovedTemplates, listBackupSheets, restoreSheetBackup, updateSheetPortrait } from "../lib/data/sheets";
@@ -14,6 +18,7 @@ import {
   mechanicallyEquivalentFields,
   MAX_VAULT_DOCUMENTS,
   parseBackupText,
+  toBackupFields,
   validateBackup,
   type SheetBackup,
 } from "../lib/sheet-backup";
@@ -27,7 +32,7 @@ type Props = {
   canManageTemplates: boolean;
 };
 
-type StoredCopy = { id: string; createdAt: string; updatedAt: string; backup: SheetBackup; metadata?: VaultMetadata };
+type StoredCopy = { id: string; createdAt: string; updatedAt: string; backup: SheetBackup; metadata?: VaultMetadata; origin?: UniversalSystem };
 type RemoteTemplate = { id: string; name: string; version: number; schema: unknown };
 type RemoteSheet = { id: string; name: string; template_id: string; values: unknown; effects: unknown; version?: number };
 type RemoteInventory = {
@@ -45,6 +50,31 @@ function portraitOptional(template: RemoteTemplate): boolean {
 function vaultKey(viewerId: string): string {
   return `rpg-nexus:vault:v1:${encodeURIComponent(viewerId)}`;
 }
+function preservedKey(viewerId: string): string { return `rpg-nexus:vault-universal:v1:${encodeURIComponent(viewerId)}`; }
+function fileName(name: string): string { return `${name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.universal.json`; }
+
+function preservedRow(document: unknown, id: string = crypto.randomUUID()): PreservedRow {
+  const result = readDocument(document);
+  return result.kind === "preserved"
+    ? { id, document: result.document, reason: result.reason, warnings: result.warnings }
+    // Guardada por uma versão que não lia o bloco; o arquivo continua o mesmo.
+    : { id, document: document as UniversalDocument, reason: "Exporte e importe de novo para abrir como ficha.", warnings: [] };
+}
+
+/** Sistema e perfil de regras que o backup v1 não guarda. */
+function storedSystem(value: unknown): UniversalSystem | undefined {
+  if (value === undefined) return undefined;
+  const row = value as { id?: unknown; rulesProfileVersion?: unknown } | null;
+  if (!row || typeof row.id !== "string" || !isNexusSystem(row.id) || (row.rulesProfileVersion !== undefined && !Number.isSafeInteger(row.rulesProfileVersion))) throw new Error("O cofre local contém metadados inválidos.");
+  return { id: row.id, ...(row.rulesProfileVersion === undefined ? {} : { rulesProfileVersion: row.rulesProfileVersion as number }) };
+}
+
+function templateSystem(template: RemoteTemplate): UniversalSystem | undefined {
+  const schema = template.schema as { system_key?: unknown; rules_profile_version?: unknown } | null;
+  if (typeof schema?.system_key !== "string" || !isNexusSystem(schema.system_key)) return undefined;
+  return { id: schema.system_key, ...(Number.isSafeInteger(schema.rules_profile_version) ? { rulesProfileVersion: schema.rules_profile_version as number } : {}) };
+}
+
 function filtersKey(viewerId: string): string { return `rpg-nexus:vault-filters:v1:${encodeURIComponent(viewerId)}`; }
 
 function downloadJson(name: string, value: unknown): void {
@@ -60,11 +90,9 @@ function downloadJson(name: string, value: unknown): void {
 
 function makeRemoteBackup(sheet: RemoteSheet, template: RemoteTemplate, inventory: RemoteInventory[]): SheetBackup {
   const rawTemplate = template.schema as { fields?: unknown } | null;
-  const fields = Array.isArray(rawTemplate?.fields) ? rawTemplate.fields.map((field) => {
-    if (!field || typeof field !== "object") return field;
-    const row = field as Record<string, unknown>;
-    return { id: row.id, label: row.label, kind: row.kind, required: row.required, options: row.options ?? [], expression: row.expression ?? null, ...(row.depends_on ? { depends_on: row.depends_on } : {}) };
-  }) : rawTemplate?.fields;
+  const fields = Array.isArray(rawTemplate?.fields)
+    ? rawTemplate.fields.map((field) => field && typeof field === "object" ? toBackupFields([field])[0] : field)
+    : rawTemplate?.fields;
   const effects = Array.isArray(sheet.effects) ? sheet.effects.map((effect) => {
     if (!effect || typeof effect !== "object") return effect;
     const row = effect as Record<string, unknown>;
@@ -86,6 +114,13 @@ function makeRemoteBackup(sheet: RemoteSheet, template: RemoteTemplate, inventor
       equipped: item.equipped, sort_order: item.sort_order, ...(item.custom_values===undefined?{}:{custom_values:item.custom_values}),
     })),
   });
+}
+
+/** Retrato do Atlas (data URL já validado pelo adaptador) como arquivo para o envio na restauração. */
+function portraitFile(dataUrl: string): File {
+  const [head, body] = dataUrl.split(",");
+  const type = head.slice(5, head.indexOf(";"));
+  return new File([Uint8Array.from(atob(body), (char) => char.charCodeAt(0))], `retrato-atlas.${type.split("/")[1]}`, { type });
 }
 
 function makeStoredCopy(backup: SheetBackup, name = backup.name): StoredCopy {
@@ -117,11 +152,15 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
   const [notice, setNotice] = useState("");
   const [importText, setImportText] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [atlasSource, setAtlasSource] = useState("");
   // Fotos escolhidas por cópia; só existem em memória e não entram no cofre nem no backup.
   const [photos, setPhotos] = useState<Record<string, File>>({});
   const mayCopy = canEditSheets || canManageTemplates;
   const key = vaultKey(viewerId);
   const copiesRef=useRef(copies);copiesRef.current=copies;
+  const [preserved, setPreserved] = useState<PreservedRow[]>([]);
+  const preservedRef=useRef(preserved);preservedRef.current=preserved;
+  const total = copies.length + preserved.length;
   const liveContext=useRef({key,campaignId});liveContext.current={key,campaignId};
 
   useEffect(() => {
@@ -131,8 +170,11 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     setTagDrafts({});
     setRenameDrafts({});
     setPhotos({});
+    setAtlasSource("");
     setCopies([]);
     copiesRef.current=[];
+    setPreserved([]);
+    preservedRef.current=[];
     try {
       const raw = window.localStorage.getItem(key);
       if (raw) {
@@ -143,9 +185,20 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
           if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("O cofre local contém um registro inválido.");
           const row = item as Record<string, unknown>;
           if (typeof row.id !== "string" || typeof row.createdAt !== "string" || typeof row.updatedAt !== "string") throw new Error("O cofre local contém metadados inválidos.");
-          return { id: row.id, createdAt: row.createdAt, updatedAt: row.updatedAt, backup: validateBackup(row.backup), metadata: row.metadata === undefined ? { ...EMPTY_VAULT_METADATA } : validateVaultMetadata(row.metadata) };
+          return { id: row.id, createdAt: row.createdAt, updatedAt: row.updatedAt, backup: validateBackup(row.backup), metadata: row.metadata === undefined ? { ...EMPTY_VAULT_METADATA } : validateVaultMetadata(row.metadata), ...(row.origin === undefined ? {} : { origin: storedSystem(row.origin) }) };
         });
         if (active) { setCopies(recovered);copiesRef.current=recovered; }
+      }
+      const rawPreserved = window.localStorage.getItem(preservedKey(viewerId));
+      if (rawPreserved) {
+        const parsed: unknown = JSON.parse(rawPreserved);
+        if (!Array.isArray(parsed) || parsed.length > MAX_VAULT_DOCUMENTS) throw new Error("A lista de fichas guardadas está inválida.");
+        const recovered = parsed.map((item) => {
+          const row = item as { id?: unknown; document?: unknown } | null;
+          if (!row || typeof row.id !== "string") throw new Error("A lista de fichas guardadas está inválida.");
+          return preservedRow(row.document, row.id);
+        });
+        if (active) { setPreserved(recovered);preservedRef.current=recovered; }
       }
       if (active) setNotice("");
       if (active) setLoaded(true);
@@ -153,7 +206,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
       if (active) setNotice(`Não foi possível ler o cofre local: ${error instanceof Error ? error.message : "acesso ao armazenamento recusado"}`);
     }
     return () => { active = false; };
-  }, [key]);
+  }, [key, viewerId]);
 
   const namedFiltersKey = filtersKey(viewerId);
   useEffect(() => {
@@ -198,19 +251,29 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     return () => { active = false; };
   }, [campaignId, viewerId]);
 
-  function commit(next: StoredCopy[], successMessage: string) {
+  function commit(next: StoredCopy[], successMessage: string, nextPreserved = preservedRef.current) {
     if (!loaded) {
       setNotice("Aguarde a leitura do cofre local antes de alterá-lo.");
       return false;
     }
-    if (next.length > MAX_VAULT_DOCUMENTS) {
+    if (next.length + nextPreserved.length > MAX_VAULT_DOCUMENTS) {
       setNotice("O cofre aceita até 50 fichas.");
       return false;
     }
     try {
-      window.localStorage.setItem(key, JSON.stringify(next));
+      // As duas listas são gravadas juntas: se a segunda falhar, a primeira volta.
+      const previous = window.localStorage.getItem(preservedKey(viewerId));
+      if (nextPreserved !== preservedRef.current) window.localStorage.setItem(preservedKey(viewerId), JSON.stringify(nextPreserved.map(({ id, document }) => ({ id, document }))));
+      try { window.localStorage.setItem(key, JSON.stringify(next)); }
+      catch (error) {
+        if (previous === null) window.localStorage.removeItem(preservedKey(viewerId));
+        else window.localStorage.setItem(preservedKey(viewerId), previous);
+        throw error;
+      }
       copiesRef.current=next;
       setCopies(next);
+      preservedRef.current=nextPreserved;
+      setPreserved(nextPreserved);
       setNotice(successMessage);
       return true;
     } catch (error) {
@@ -230,7 +293,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
       if(liveContext.current.key!==requestedKey||liveContext.current.campaignId!==campaignId)return;
       if (inventoryResult.error) throw new Error("Não foi possível ler o equipamento conforme as permissões da campanha.");
       const backup = makeRemoteBackup(sheet, template, (inventoryResult.data ?? []) as RemoteInventory[]);
-      const row = makeStoredCopy(backup);
+      const row = { ...makeStoredCopy(backup), origin: templateSystem(template) };
       commit([...copiesRef.current, row], `Cópia local de “${row.backup.name}” salva.`);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "A ficha não pôde ser copiada.");
@@ -247,6 +310,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
   function duplicateCopy(row: StoredCopy) {
     const duplicate = makeStoredCopy(row.backup, `${row.backup.name.slice(0,112)} (cópia)`);
     duplicate.metadata = validateVaultMetadata(row.metadata ?? EMPTY_VAULT_METADATA);
+    duplicate.origin = row.origin;
     commit([...copiesRef.current, duplicate], "Cópia duplicada no cofre local.");
   }
 
@@ -331,11 +395,53 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     finally{if(current())setBusy(false);}
   }
 
+  function importAtlas(records: AtlasRecord[]) {
+    if (copiesRef.current.length + preservedRef.current.length + records.length > MAX_VAULT_DOCUMENTS) { setNotice("O cofre não tem espaço para todas as fichas do arquivo. Nada foi importado."); return; }
+    try {
+      const chosen: Record<string, File> = {};
+      const rows = records.map((record) => {
+        const row = { ...makeStoredCopy(record.backup!), metadata: record.metadata };
+        // O adaptador só devolve retrato que passa em validatePortraitFile.
+        if (record.portrait) chosen[row.id] = portraitFile(record.portrait);
+        return row;
+      });
+      if (commit([...copiesRef.current, ...rows], `${rows.length} ficha(s) do Atlas importada(s) para o cofre local.`)) {
+        setPhotos((current) => ({ ...current, ...chosen }));
+        setAtlasSource("");
+        setImportText("");
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "O arquivo do Atlas não pôde ser importado.");
+    }
+  }
+
   function importCopies() {
     try {
+      // Arquivo do Atlas: primeiro o relatório; só o botão dele grava no cofre.
+      if (convertAtlasText(importText)) {
+        setAtlasSource(importText);
+        setNotice("Arquivo do RPG Atlas reconhecido. Confira o relatório antes de importar.");
+        return;
+      }
+      const universal = fromUniversalText(importText);
+      if (universal) {
+        const rows: StoredCopy[] = [];
+        const kept: PreservedRow[] = [];
+        for (const result of universal) {
+          if (result.kind === "sheet") rows.push({ ...makeStoredCopy(result.backup), origin: result.system });
+          else kept.push({ id: crypto.randomUUID(), document: result.document, reason: result.reason, warnings: result.warnings });
+        }
+        const warnings = kept.flatMap((row) => row.warnings.map((warning) => `${row.document.name}: ${warning}`));
+        const message = [
+          `Formato universal: ${rows.length} ficha(s) aberta(s) e ${kept.length} guardada(s) sem alteração, só neste cofre local.`,
+          ...warnings,
+        ].join(" ");
+        if (commit([...copiesRef.current, ...rows], message, [...preservedRef.current, ...kept])) setImportText("");
+        return;
+      }
       const backups = parseBackupText(importText);
       if (backups.length === 0) throw new Error("O arquivo não contém fichas.");
-      if (copies.length + backups.length > MAX_VAULT_DOCUMENTS) throw new Error("A importação ultrapassa o limite de 50 fichas.");
+      if (total + backups.length > MAX_VAULT_DOCUMENTS) throw new Error("A importação ultrapassa o limite de 50 fichas.");
       const imported = backups.map((backup) => makeStoredCopy(backup));
       if (commit([...copies, ...imported], `${imported.length} ficha(s) importada(s) apenas para este cofre local.`)) setImportText("");
     } catch (error) {
@@ -348,7 +454,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     event.target.value = "";
     if (!file) return;
     if (file.size > 50 * 1_048_576) { setNotice("O arquivo ultrapassa o limite de 50 MB."); return; }
-    try { setImportText(await file.text()); setNotice("Arquivo carregado. Revise e importe para o cofre local."); }
+    try { setImportText(await file.text()); setAtlasSource(""); setNotice("Arquivo carregado. Revise e importe para o cofre local."); }
     catch { setNotice("Não foi possível ler o arquivo selecionado."); }
   }
 
@@ -373,7 +479,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     <header className={styles.header}>
       <div><p className={styles.eyebrow}>DADOS DESTE NAVEGADOR</p><h2 id="local-vault-title">Cofre local de fichas</h2>
         <p>As copias ficam isoladas pela conta atual. Nivel, conceito, tags e filtros ficam somente neste navegador e nao sao exportados no backup JSON v1. Restaurar uma copia na campanha cria uma nova ficha usando um modelo aprovado com os mesmos campos.</p></div>
-      <span className={styles.count}>{copies.length}/{MAX_VAULT_DOCUMENTS}</span>
+      <span className={styles.count}>{total}/{MAX_VAULT_DOCUMENTS}</span>
     </header>
     <p className={styles.notice} role="status" aria-live="polite">{notice || (!loaded ? "Lendo cofre local…" : busy ? "Consultando fichas permitidas nesta campanha…" : "")}</p>
 
@@ -381,7 +487,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
       <div className={styles.sectionHeading}><h3 id="remote-vault-title">Fichas visíveis nesta campanha</h3><span>Templates aprovados pela campanha</span></div>
       {sheets.length === 0 ? <p className={styles.muted}>{busy ? "Carregando…" : "Nenhuma ficha visível pelas permissões atuais."}</p> : <ul className={styles.remoteList}>
         {sheets.map((sheet) => <li key={sheet.id}><span><strong>{sheet.name}</strong><small>{templates.find((item) => item.id === sheet.template_id)?.name ?? "Modelo não disponível"}</small></span>
-          <button type="button" disabled={!mayCopy || !loaded || copies.length >= MAX_VAULT_DOCUMENTS} onClick={() => copyRemote(sheet)}>Copiar para cofre local</button></li>)}
+          <button type="button" disabled={!mayCopy || !loaded || total >= MAX_VAULT_DOCUMENTS} onClick={() => copyRemote(sheet)}>Copiar para cofre local</button></li>)}
       </ul>}
     </section>
 
@@ -407,22 +513,34 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
           <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { choosePhoto(row.id, event.target.files?.[0]); event.target.value = ""; }} />
           <small>{photos[row.id] ? `Foto escolhida: ${photos[row.id].name}` : "Nenhuma foto escolhida."}</small>
         </label> : null}
-        <div className={styles.actions}><button type="button" disabled={busy || !loaded} onClick={() => renameCopy(row)}>Salvar nome</button><button type="button" onClick={() => duplicateCopy(row)} disabled={busy || !loaded || copies.length >= MAX_VAULT_DOCUMENTS}>Duplicar</button>
-          <button type="button" disabled={busy} onClick={() => downloadJson(`${row.backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.json`, row.backup)}>Exportar JSON</button><button type="button" disabled={busy} onClick={() => openPrintable(row.backup)}>Abrir versão de impressão / salvar PDF</button>
+        <div className={styles.actions}><button type="button" disabled={busy || !loaded} onClick={() => renameCopy(row)}>Salvar nome</button><button type="button" onClick={() => duplicateCopy(row)} disabled={busy || !loaded || total >= MAX_VAULT_DOCUMENTS}>Duplicar</button>
+          <button type="button" disabled={busy} onClick={() => downloadJson(`${row.backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.json`, row.backup)}>Exportar JSON</button><button type="button" disabled={busy} onClick={() => {
+            try { downloadJson(fileName(row.backup.name), toUniversal(row.backup, row.origin)); setNotice("Arquivo no formato universal preparado para baixar."); }
+            catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o arquivo."); }
+          }}>Exportar formato universal</button><button type="button" disabled={busy} onClick={() => openPrintable(row.backup)}>Abrir versão de impressão / salvar PDF</button>
           <button type="button" disabled={busy||!mayCopy||!compatibleTemplate(row.backup)||(!photos[row.id]&&!portraitOptional(compatibleTemplate(row.backup)!))} onClick={()=>void restoreRemote(row)}>Restaurar cópia na campanha</button>
           <button type="button" className={styles.danger} disabled={busy || !loaded} onClick={() => commit(copies.filter((item) => item.id !== row.id), "Cópia removida apenas do cofre local.")}>Excluir</button></div>
       </li>)}</ul>}
     </section>
+
+    <UniversalPreservedList rows={preserved} busy={busy || !loaded}
+      onExport={(document) => downloadJson(fileName(document.name), document)}
+      onDelete={(id) => commit(copiesRef.current, "Ficha guardada removida apenas do cofre local.", preservedRef.current.filter((row) => row.id !== id))} />
 
     <section className={styles.portability} aria-labelledby="vault-transfer-title">
       <h3 id="vault-transfer-title">Portabilidade JSON</h3>
       <div className={styles.actions}><button type="button" disabled={copies.length === 0} onClick={() => {
         try { downloadJson("rpg-nexus-cofre.json", createVaultBackup(copies.map((row) => row.backup))); setNotice("Backup completo do cofre preparado para baixar."); }
         catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o backup."); }
-      }}>Exportar cofre completo</button></div>
+      }}>Exportar cofre completo</button><button type="button" disabled={total === 0} onClick={() => {
+        try { downloadJson("rpg-nexus-cofre.universal.json", toUniversalVault([...copies.map((row) => toUniversal(row.backup, row.origin)), ...preserved.map((row) => row.document)])); setNotice("Cofre no formato universal preparado para baixar."); }
+        catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o arquivo."); }
+      }}>Exportar cofre no formato universal</button></div>
       <label className={styles.fileInput}>Selecionar arquivo JSON<input disabled={busy} type="file" accept="application/json,.json" onChange={(event) => void readImportFile(event)} /></label>
-      <label className={styles.importLabel}>Ou cole o conteúdo JSON<textarea disabled={busy} value={importText} onChange={(event) => setImportText(event.target.value)} rows={6} maxLength={50 * 1_048_576} placeholder="Backup de uma ficha ou do cofre completo" /></label>
-      <div className={styles.actions}><button type="button" onClick={importCopies} disabled={busy || !loaded || !importText.trim() || copies.length >= MAX_VAULT_DOCUMENTS}>Validar e importar para cofre local</button></div>
+      <label className={styles.importLabel}>Ou cole o conteúdo JSON<textarea disabled={busy} value={importText} onChange={(event) => { setImportText(event.target.value); setAtlasSource(""); }} rows={6} maxLength={50 * 1_048_576} placeholder="Backup de uma ficha ou do cofre completo" /></label>
+      <div className={styles.actions}><button type="button" onClick={importCopies} disabled={busy || !loaded || !importText.trim() || total >= MAX_VAULT_DOCUMENTS}>Validar e importar para cofre local</button></div>
+      {atlasSource && <AtlasImportReport key={atlasSource} source={atlasSource} busy={busy || !loaded} onImport={importAtlas} onCancel={() => { setAtlasSource(""); setNotice("Importação do Atlas cancelada. Nada foi salvo."); }} />}
+      <p className={styles.muted}>Aceita backups do RPG Nexus, arquivos no formato universal e arquivos JSON do RPG Atlas (Vampiro V5, Caçador e O Um Anel).</p>
       <p className={styles.muted}>O arquivo individual aceita até 1 MB. O backup completo aceita até 50 fichas e 50 MB. Expressões de fórmula e rolagem são texto, nunca executado durante a importação.</p>
     </section>
   </section>;

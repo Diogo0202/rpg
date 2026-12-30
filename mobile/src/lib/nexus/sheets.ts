@@ -1,7 +1,7 @@
 import { ONE_RING_SEEDS,ONE_RING_CREATION_RULES,ONE_RING_META_CURRENCIES } from "../../../../shared/rules/one-ring-rules.ts";
 import { SYSTEM_STARTERS, type SystemStarter } from "../../../../shared/rules/system-starters.ts";
 import type { FieldValue, SheetField, SheetTemplate } from "../../../../shared/rules/sheet-template.ts";
-import { createSheetBackup, mechanicallyEquivalentFields, type BackupField, type BackupInventoryItem, type SheetBackup } from "@/lib/sheet-backup.ts";
+import { backupLimitKeys, createSheetBackup, mechanicallyEquivalentFields, toBackupFields, type BackupField, type BackupInventoryItem, type SheetBackup } from "@/lib/sheet-backup.ts";
 import { evaluateFormula, type FormulaResult } from "@/lib/formula";
 import type { JsonValue } from "@/lib/mobile-sync/index.ts";
 import { characterNameField, reconcileDependentValues, validateFields } from "../../../../shared/rules/sheet-creation.ts";
@@ -87,13 +87,6 @@ export function storableValues(template: SheetTemplate, values: Record<string, F
   return out;
 }
 
-export function toBackupFields(fields: SheetField[]): BackupField[] {
-  return fields.map((f) => ({
-    id: f.id, label: f.label, kind: f.kind, required: f.required, options: [...(f.options ?? [])], expression: f.expression ?? null,
-    ...(f.depends_on ? { depends_on: f.depends_on } : {}),
-  }));
-}
-
 export function exportSheet(sheet: SheetData, items: InventoryData[]): SheetBackup {
   const template = templateFor(sheet);
   return createSheetBackup({
@@ -106,11 +99,13 @@ export function exportSheet(sheet: SheetData, items: InventoryData[]): SheetBack
 }
 
 /**
- * Backup format v1 carries only the BackupField keys, so the template side is projected
- * the same way: limits, private, item_options and paired_with stay with the template.
+ * Older v1 backups carry no field limits (min, max, item_options...), newer ones do.
+ * The server revalidates limits on write, so both sides are compared without them.
  */
 export function backupMatchesFields(doc: SheetBackup, fields: SheetField[]): boolean {
-  return mechanicallyEquivalentFields(doc.template.fields, toBackupFields(fields));
+  const mechanics = (list: readonly object[]) => toBackupFields(list).map((field) =>
+    Object.fromEntries(Object.entries(field).filter(([key]) => !(backupLimitKeys as readonly string[]).includes(key))));
+  return mechanicallyEquivalentFields(mechanics(doc.template.fields), mechanics(fields));
 }
 
 export function matchStarter(doc: SheetBackup): SystemStarter | undefined {

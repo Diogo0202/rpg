@@ -248,3 +248,9 @@ test("item names drop points and detail", async () => {
 test("item points read dots or a trailing number", () => {
   assert.deepEqual(["Aliados •••", "Refúgio (2)", "Contatos 1", "Mawla", "Rebanho 2 ou 3"].map(itemPoints), [3, 2, 1, 0, 3]);
 });
+
+test("V3: sangue máximo e por turno de cada geração", async () => {
+  const { V3_BLOOD_BY_GENERATION } = await import("../../shared/rules/v3-creation-data.ts");
+  assert.deepEqual([13, 12, 11, 10, 9, 8, 7, 6, 5, 4].map((generation) => Object.values(V3_BLOOD_BY_GENERATION[generation])),
+    [[10, 1], [11, 1], [12, 1], [13, 1], [14, 2], [15, 3], [20, 5], [30, 6], [40, 8], [50, 10]]);
+});

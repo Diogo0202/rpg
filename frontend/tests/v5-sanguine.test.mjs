@@ -11,8 +11,8 @@ import { validateFields } from "../../shared/rules/sheet-creation.ts";
 const v5 = SYSTEM_STARTERS.find((item) => item.id === "vampire-v5");
 const field = (id) => v5.template.fields.find((item) => item.id === id);
 
-test("V5 v2 grants the source-required distinct starting discipline pair", () => {
-  assert.equal(v5.template.version, 2);
+test("V5 starter grants the source-required distinct starting discipline pair", () => {
+  assert.equal(v5.template.version, 3);
   assert.ok(field("disciplina_inicial"));
   assert.equal(field("caitiff_disciplina_1"), undefined);
   const rules = v5.template.creation_rules;

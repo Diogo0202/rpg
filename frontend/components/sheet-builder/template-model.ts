@@ -107,6 +107,15 @@ export function linesToList(text: string): string[] {
   return text.split("\n").map((item) => item.trim()).filter(Boolean);
 }
 
+/**
+ * Texto de uma área "um item por linha". O rascunho digitado vale enquanto produz a mesma lista;
+ * reescrever a cada tecla engoliria o Enter e o espaço antes da próxima palavra.
+ */
+export function linesDraft(draft: string | null, items: string[]): string {
+  if (draft !== null && JSON.stringify(linesToList(draft)) === JSON.stringify(items)) return draft;
+  return items.join("\n");
+}
+
 export function stringItems(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }

@@ -32,7 +32,8 @@ const violations = (on, values) => creationRuleViolations(on, values).map((rule)
 
 /** Brujah Blood Leech with valid attribute and skill spreads; the same build backend/tests/test_creation_grants.py accepts. */
 function brujah(on = template, start = base()) {
-  let values = { ...start };
+  // V5 creation asks for at least one Conviction (v5_conviccoes).
+  let values = { ...start, conviccao_1: "Nunca abandonar a célula", pedra_toque_1: "Meu irmão" };
   Object.assign(values, Object.fromEntries(["forca", "destreza", "vigor", "carisma", "manipulacao", "autocontrole", "inteligencia", "raciocinio", "resolucao"]
     .map((id, index) => [id, [4, 3, 3, 3, 2, 2, 2, 2, 1][index]])));
   Object.assign(values, Object.fromEntries(["atletismo", "briga", "conducao", "furtividade", "ladroagem", "oficios", "sobrevivencia", "armas_brancas", "armas_de_fogo", "etiqueta"]
@@ -164,7 +165,8 @@ test("tampered values break the same rules the database names", () => {
     [{ especialidades: ["Briga (Membros)", "Atletismo (Corrida)"] }, ["especializacoes"]],
     [{ especialidades: ["Briga (Membros)", "Ofícios (Marcenaria)", "Medicina (Cirurgia)"] }, ["especializacoes"]],
     [{ geracao: 14, potencia_sangue: 1 }, ["cla_geracao"]],
-    [{ cla: "Sangue-Ralo", disc_potencia: 0, disc_presenca: 0, disc_rapidez: 1, disc_alquimia: 0, disciplina_inicial: undefined, disciplinas: ["Rapidez: Graça Felina"], geracao: 14, potencia_sangue: 1 }, ["cla_geracao"]],
+    // Companion p. 66: a thin-blood also needs one to three thin-blood Merits and as many Flaws.
+    [{ cla: "Sangue-Ralo", disc_potencia: 0, disc_presenca: 0, disc_rapidez: 1, disc_alquimia: 0, disciplina_inicial: undefined, disciplinas: ["Rapidez: Graça Felina"], geracao: 14, potencia_sangue: 1 }, ["cla_geracao", "defeitos_pontos", "vantagens_pontos"]],
   ];
   for (const [change, expected] of cases) {
     const values = { ...brujah(), ...change };

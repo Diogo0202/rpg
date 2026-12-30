@@ -31,6 +31,21 @@
 .panel button:focus-visible,.panel input:focus-visible,.panel select:focus-visible,.panel textarea:focus-visible { outline: 3px solid #f0c77f; outline-offset: 2px; }
 .portability p { margin: 0; }
 
+.report,.record { display: grid; gap: .7rem; min-width: 0; padding: .8rem; border: 1px solid #51463b; border-radius: 11px; }
+.report h4,.record h5 { margin: 0; overflow-wrap: anywhere; }
+.record ul { display: grid; gap: .45rem; margin: .5rem 0 0; padding-left: 1.1rem; font-size: .86rem; line-height: 1.45; overflow-wrap: anywhere; }
+.record summary { cursor: pointer; }
+.record q { display: block; color: #c7c0b7; white-space: pre-wrap; }
+.warnings { color: #f0cf9f; }
+.problem { margin: 0; color: #f0aaaa; }
+.choice { display: grid; gap: .35rem; font-size: .86rem; }
+.choice strong { display: block; }
+.choice select { min-width: 0; max-width: 100%; min-height: 2.5rem; padding: .45rem .7rem; border: 1px solid #625747; border-radius: 8px; background: #19181b; color: inherit; font: inherit; }
+.record code { display: inline; margin: 0; padding: .05rem .3rem; font-size: .8rem; }
+.choice > span { font-weight: 400; }
+.confirm { display: flex; align-items: flex-start; gap: .5rem; font-size: .9rem; }
+.confirm input { flex: none; width: 1.1rem; min-width: 0; height: 1.1rem; margin: 0; }
+
 @media (max-width: 680px) {
   .header,.remoteList li { flex-direction: column; }
   .copyList li { grid-template-columns: 1fr; }

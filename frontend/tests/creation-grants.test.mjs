@@ -127,6 +127,18 @@ test("removing a homebrew clan keeps the catalog, range and specialty rules", ()
   for (const id of ["defeitos_pontos", "cla_geracao", "especializacoes"]) assert.ok(ids.includes(id), id);
 });
 
+test("ancilla generations start with 1 less Humanity, on top of the predator (Companion p. 66)", () => {
+  let values = pick(base(), { cla: "Brujah", disciplina_inicial: "Potência 2, Presença 1", geracao: 11 });
+  assert.deepEqual([values.humanidade, values.potencia_sangue], [6, 2]);
+  values = pick(values, { predador: "Sanguessuga" });
+  assert.deepEqual([values.humanidade, values.potencia_sangue], [5, 3]);
+  values = pick(values, { geracao: 12 });
+  assert.deepEqual([values.humanidade, values.potencia_sangue], [6, 2]);
+  const labels = new Map(template.fields.map((field) => [field.id, field.label]));
+  const tampered = grantProblems(template, { ...values, geracao: 10, humanidade: 6, potencia_sangue: 3 }, new Set(["humanidade"]), labels);
+  assert.ok(tampered.includes("Humanidade deve ficar em 5."), tampered.join(" | "));
+});
+
 test("the backend fixture matches the V5 starter", async () => {
   const { readFile } = await import("node:fs/promises");
   const fixture = JSON.parse(await readFile(new URL("../../backend/tests/fixtures/v5_starter.json", import.meta.url), "utf8"));

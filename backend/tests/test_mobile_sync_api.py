@@ -350,3 +350,31 @@ def test_sheet_create_forwards_original_mutation_for_receipt_hash(monkeypatch):
     assert wire_changes["values"] == {"strength": 4, "pool": 7, "attack": 5}
     assert len(calls) == 1
 
+
+
+def sheet_mark(value=True, **kwargs):
+    changes = [
+        {"path": ["name"], "before": {"exists": False}, "after": {"exists": True, "value": "Mara"}},
+        {"path": ["restore"], "before": {"exists": False}, "after": {"exists": True, "value": value}},
+    ]
+    return mutation(changes=changes, entity_type="character_sheets", **kwargs)
+
+
+def test_restore_mark_reaches_the_database_as_sent(monkeypatch):
+    calls = stub_upstream(monkeypatch)
+    response = client.post(f"/api/v1/campaigns/{CAMPAIGN_ID}/sync/push", headers={"Authorization": JWT}, json=push_payload([sheet_mark()]))
+    assert response.status_code == 200, response.text
+    assert calls[0][2]["json"]["p_mutations"][0] == sheet_mark()
+
+
+@pytest.mark.parametrize("sent", [sheet_mark(False), sheet_mark("true"), sheet_mark(action="update", base_version=1)])
+def test_restore_mark_is_only_true_and_only_on_creation(sent):
+    response = client.post(f"/api/v1/campaigns/{CAMPAIGN_ID}/sync/push", headers={"Authorization": JWT}, json=push_payload([sent]))
+    assert response.status_code == 422, response.text
+
+
+@pytest.mark.parametrize(("role", "advertised"), [("owner", True), ("master", True), ("player", False)])
+def test_restore_mark_is_advertised_only_to_managers(role, advertised):
+    from app.application.mobile_sync.service import writable_fields
+
+    assert ("restore" in writable_fields(role)["character_sheets"]) is advertised

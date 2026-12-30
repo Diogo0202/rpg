@@ -39,7 +39,7 @@ PV é um recurso `track` sobre `pv_perdidos`: valor positivo é dano ou gasto, n
 ## Assistente
 
 - A Ocupação (18 opções, p. 46) concede a arma e duas habilidades.
-- A Origem (18 opções, p. 47) concede 1 habilidade, mais o modificador de Sabedoria, sem repetir as da Ocupação. "Nenhuma" preenche as vagas que sobram.
+- A Origem (18 opções, p. 47) concede 1 habilidade, mais o modificador de Sabedoria, sem repetir as da Ocupação (regra da casa). "Nenhuma" preenche as vagas que sobram.
 - Os botões "Rolar" cobrem nome, atributos, Ocupação, Origem, moedas e PV (`shared/rules/creation-rolls.ts`). A digitação manual continua.
 - O servidor valida limites, sem comprovar que o valor salvo saiu do dado.
 
@@ -69,6 +69,8 @@ Os custos estão na migração `20261228120000_shadowlords_experience.sql`. Com 
 
 - Dádiva vale +1 e Perdição -1, somadas. O manual não define os termos.
 - O PV máximo acompanha o modificador, inclusive após XP ou Maldição.
+- A Origem não repete as habilidades da Ocupação. O manual (pp. 46-48) não diz isso.
+- A personagem morre com PV 0 ou menor. O trecho conferido não traz o limiar em frase expressa.
 
 ## Material complementar
 
@@ -76,7 +78,7 @@ Itens com `source: "casa"` no catálogo (equipamento expandido e Bênçãos) nã
 
 ## Aplicação por campanha
 
-O gestor carrega "Shadowlords" no editor de modelos, salva e aprova. Mudanças futuras no starter não alteram modelos já aprovados no Supabase; publique uma nova versão. A migração de XP ainda precisa ser aplicada ao banco de destino.
+O gestor carrega "Shadowlords" no editor de modelos, salva e aprova. Mudanças futuras no starter não alteram modelos já aprovados no Supabase; publique uma nova versão. A migração de XP consta como aplicada no banco de destino.
 
 ## Verificação
 

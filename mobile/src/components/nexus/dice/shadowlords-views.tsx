@@ -3,6 +3,7 @@ import {
   SHADOWLORDS_ATTRIBUTES,
   SHADOWLORDS_OCCUPATIONS,
 } from "../../../../../shared/rules/shadowlords-creation-data.ts";
+import { isShadowlordsValues } from "../../../../../shared/rules/sheet-system.ts";
 import type { DiceRoll } from "@/lib/dice";
 import type { Entity } from "@/lib/nexus/context";
 import { computeFormulas, templateFor, type SheetData } from "@/lib/nexus/sheets";
@@ -11,7 +12,7 @@ import type { DiceInputs, ShadowlordsKind } from "./dice-model";
 import type { InputSetter } from "./dice-views";
 
 export function isShadowlordsSheet(sheet: { data: SheetData }): boolean {
-  return sheet.data.system_key === "shadowlords" || sheet.data.values?.sistema === "Shadowlords";
+  return sheet.data.system_key === "shadowlords" || isShadowlordsValues(sheet.data.values ?? {});
 }
 
 function numberValue(sheet: Entity<SheetData>, id: string): number | null {
