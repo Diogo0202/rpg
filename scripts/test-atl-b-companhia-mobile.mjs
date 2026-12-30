@@ -175,6 +175,14 @@ async function main() {
     await until(async () => (await stored(row.id)).values.nivel === 3, "o nível não chegou");
     const values = (await stored(row.id)).values;
     assert.deepEqual([values.bonus_saude, values.poder, values.talentos, values.forca], [6, 1, ["Elemental Attunement"], 11]);
+    await go(page, `/fichas?ficha=${row.id}`);
+    await page.getByLabel(/^Nível/).first().fill("2");
+    await page.getByRole("button", { name: "Salvar ficha" }).click();
+    await page.getByRole("list", { name: "Avisos do avanço" }).getByText(/desfiz a soma do nível 3/).waitFor();
+    await syncNow(page);
+    await until(async () => (await stored(row.id)).values.nivel === 2, "a descida não chegou");
+    const lowered = (await stored(row.id)).values;
+    assert.deepEqual([lowered.bonus_saude, lowered.poder, lowered.talentos], [4, 0, []]);
     await world.must(dono.token, `character_sheets?id=eq.${row.id}`, { method: "DELETE" });
   });
 

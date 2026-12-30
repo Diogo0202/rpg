@@ -83,6 +83,8 @@ TIER_FIELDS = {"especialista": "trilha_especialista", "mestre": "trilha_mestre"}
 NUMERIC_FIELDS = (("health", "bonus_saude", "Bônus de Saúde"), ("power", "poder", "Poder"),
                   ("perception", "bonus_percepcao", "Bônus de Percepção"), ("speed", "deslocamento", "Deslocamento"),
                   ("corruption", "corrupcao", "Corrupção"))
+# Mínimos dos campos na ficha inicial; a descida nunca passa deles.
+MINIMUMS = {"bonus_saude": -10, "poder": 0, "bonus_percepcao": -10, "deslocamento": 0, "corrupcao": 0}
 
 
 def _key(name: str) -> str:
@@ -107,7 +109,51 @@ def _row_reminders(row: PathRow) -> list[str]:
         notes.append(f"Registre a magia do nível: tradição ou feitiço ({source}).")
     if row.talents is None:
         notes.append(f"Anote os talentos do nível: os nomes ainda não foram conferidos ({source}).")
+    notes.append(f"Se a ficha já esteve no nível {row.level}, confira: o campo pode já conter a soma ({source}).")
     return notes
+
+
+def _rows_for(values: dict[str, Any], level: int) -> list[PathRow]:
+    """Linhas das trilhas escritas na ficha, para um nível."""
+    rows: list[PathRow] = []
+    for tier, field in TIER_FIELDS.items():
+        chosen = values.get(field)
+        if not isinstance(chosen, str) or not chosen.strip():
+            continue
+        rows.extend(row for row in PATH_ROWS
+                    if row.tier == tier and row.level == level and _key(row.path) == _key(chosen))
+    return rows
+
+
+def _undo_level(before: dict[str, Any], after: dict[str, Any], previous: int) -> tuple[dict[str, Any], list[str]]:
+    """Desfaz um nível. As trilhas vêm da ficha gravada, porque a pessoa pode apagar o nome ao descer."""
+    result = dict(after)
+    reminders: list[str] = []
+    rows = _rows_for(before, previous)
+    kept = {name for level in range(1, previous) for row in _rows_for(before, level) for name in row.talents or ()}
+    for row in rows:
+        source = f"{row.path}, {BOOK} p. {row.page}"
+        for attribute, target, label in NUMERIC_FIELDS:
+            amount = getattr(row, attribute)
+            stored = _number(before.get(target))
+            if not amount or stored is None:
+                continue
+            undone = max(MINIMUMS[target], stored - amount)
+            if result.get(target) == stored:
+                result[target] = undone
+            elif result.get(target) != undone:
+                reminders.append(f"{label} foi editado à mão; não tirei o +{amount} ({source}).")
+        talents = result.get("talentos")
+        if isinstance(talents, list):
+            result["talentos"] = [name for name in talents if name in kept or name not in (row.talents or ())]
+        reminders.append(f"O nível desceu: desfiz a soma do nível {previous}; confira se ela tinha sido aplicada ({source}).")
+        if row.attributes or row.languages or row.magic:
+            reminders.append(f"Desfaça à mão o que você escolheu nesse nível: atributos, idioma, profissão ou magia ({source}).")
+        if row.talents is None:
+            reminders.append(f"Apague à mão os talentos desse nível ({source}).")
+    if not rows:
+        reminders.append(f"O nível desceu: não há página conferida para o nível {previous}; ajuste à mão o que você somou.")
+    return result, reminders
 
 
 def advance_sotdl(before: dict[str, Any], after: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
@@ -118,8 +164,10 @@ def advance_sotdl(before: dict[str, Any], after: dict[str, Any]) -> tuple[dict[s
     """
     previous = _number(before.get("nivel", 0))
     level = _number(after.get("nivel", 0))
+    if previous is not None and level is not None and level == previous - 1:
+        return _undo_level(before, after, previous)
     if previous is not None and level is not None and level < previous:
-        return after, ["O nível desceu: o que os níveis somaram continua na ficha; ajuste à mão."]
+        return after, ["O nível desceu mais de um degrau: o que os níveis somaram continua na ficha; ajuste à mão."]
     if previous is None or level is None or level != previous + 1:
         return after, []
     result = dict(after)

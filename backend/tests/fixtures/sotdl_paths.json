@@ -931,7 +931,8 @@
    "reminders": [
     "Escolha 2 atributos e aumente cada um em 1 (Elementalist, Demon Lord's Companion p. 11).",
     "Acrescente um idioma ou uma profissão (Elementalist, Demon Lord's Companion p. 11).",
-    "Registre a magia do nível: tradição ou feitiço (Elementalist, Demon Lord's Companion p. 11)."
+    "Registre a magia do nível: tradição ou feitiço (Elementalist, Demon Lord's Companion p. 11).",
+    "Se a ficha já esteve no nível 3, confira: o campo pode já conter a soma (Elementalist, Demon Lord's Companion p. 11)."
    ]
   },
   {
@@ -982,7 +983,8 @@
    "reminders": [
     "Escolha 2 atributos e aumente cada um em 1 (Elementalist, Demon Lord's Companion p. 11).",
     "Acrescente um idioma ou uma profissão (Elementalist, Demon Lord's Companion p. 11).",
-    "Registre a magia do nível: tradição ou feitiço (Elementalist, Demon Lord's Companion p. 11)."
+    "Registre a magia do nível: tradição ou feitiço (Elementalist, Demon Lord's Companion p. 11).",
+    "Se a ficha já esteve no nível 3, confira: o campo pode já conter a soma (Elementalist, Demon Lord's Companion p. 11)."
    ]
   },
   {
@@ -1034,7 +1036,8 @@
     "Bônus de Saúde foi editado à mão; confira o +2 (Elementalist, Demon Lord's Companion p. 11).",
     "Escolha 2 atributos e aumente cada um em 1 (Elementalist, Demon Lord's Companion p. 11).",
     "Acrescente um idioma ou uma profissão (Elementalist, Demon Lord's Companion p. 11).",
-    "Registre a magia do nível: tradição ou feitiço (Elementalist, Demon Lord's Companion p. 11)."
+    "Registre a magia do nível: tradição ou feitiço (Elementalist, Demon Lord's Companion p. 11).",
+    "Se a ficha já esteve no nível 3, confira: o campo pode já conter a soma (Elementalist, Demon Lord's Companion p. 11)."
    ]
   },
   {
@@ -1280,37 +1283,40 @@
    "reminders": [
     "Escolha 3 atributos e aumente cada um em 1 (Demonologist, Demon Lord's Companion p. 20).",
     "Acrescente um idioma ou uma profissão (Demonologist, Demon Lord's Companion p. 20).",
-    "Registre a magia do nível: tradição ou feitiço (Demonologist, Demon Lord's Companion p. 20)."
+    "Registre a magia do nível: tradição ou feitiço (Demonologist, Demon Lord's Companion p. 20).",
+    "Se a ficha já esteve no nível 7, confira: o campo pode já conter a soma (Demonologist, Demon Lord's Companion p. 20)."
    ]
   },
   {
-   "name": "descer o nível não devolve os números e avisa",
+   "name": "descer um nível desfaz números e talento da linha",
    "before": {
     "nivel": 3,
     "trilha_novato": "Guerreiro",
     "trilha_especialista": "Elementalist",
-    "bonus_saude": 4,
-    "poder": 0,
+    "bonus_saude": 6,
+    "poder": 1,
     "bonus_percepcao": 1,
     "deslocamento": 8,
     "corrupcao": 0,
     "forca": 11,
     "talentos": [
-     "Talento antigo"
+     "Talento antigo",
+     "Elemental Attunement"
     ]
    },
    "after": {
     "nivel": 2,
     "trilha_novato": "Guerreiro",
     "trilha_especialista": "Elementalist",
-    "bonus_saude": 4,
-    "poder": 0,
+    "bonus_saude": 6,
+    "poder": 1,
     "bonus_percepcao": 1,
     "deslocamento": 8,
     "corrupcao": 0,
     "forca": 11,
     "talentos": [
-     "Talento antigo"
+     "Talento antigo",
+     "Elemental Attunement"
     ]
    },
    "expected": {
@@ -1328,7 +1334,300 @@
     ]
    },
    "reminders": [
-    "O nível desceu: o que os níveis somaram continua na ficha; ajuste à mão."
+    "O nível desceu: desfiz a soma do nível 3; confira se ela tinha sido aplicada (Elementalist, Demon Lord's Companion p. 11).",
+    "Desfaça à mão o que você escolheu nesse nível: atributos, idioma, profissão ou magia (Elementalist, Demon Lord's Companion p. 11)."
+   ]
+  },
+  {
+   "name": "descer apagando a trilha também desfaz",
+   "before": {
+    "nivel": 3,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "Elementalist",
+    "bonus_saude": 6,
+    "poder": 1,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo",
+     "Elemental Attunement"
+    ]
+   },
+   "after": {
+    "nivel": 2,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "",
+    "bonus_saude": 6,
+    "poder": 1,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo",
+     "Elemental Attunement"
+    ]
+   },
+   "expected": {
+    "nivel": 2,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "",
+    "bonus_saude": 4,
+    "poder": 0,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo"
+    ]
+   },
+   "reminders": [
+    "O nível desceu: desfiz a soma do nível 3; confira se ela tinha sido aplicada (Elementalist, Demon Lord's Companion p. 11).",
+    "Desfaça à mão o que você escolheu nesse nível: atributos, idioma, profissão ou magia (Elementalist, Demon Lord's Companion p. 11)."
+   ]
+  },
+  {
+   "name": "campo editado na descida fica",
+   "before": {
+    "nivel": 3,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "Elementalist",
+    "bonus_saude": 6,
+    "poder": 1,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo",
+     "Elemental Attunement"
+    ]
+   },
+   "after": {
+    "nivel": 2,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "Elementalist",
+    "bonus_saude": 20,
+    "poder": 1,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo",
+     "Elemental Attunement"
+    ]
+   },
+   "expected": {
+    "nivel": 2,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "Elementalist",
+    "bonus_saude": 20,
+    "poder": 0,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo"
+    ]
+   },
+   "reminders": [
+    "Bônus de Saúde foi editado à mão; não tirei o +2 (Elementalist, Demon Lord's Companion p. 11).",
+    "O nível desceu: desfiz a soma do nível 3; confira se ela tinha sido aplicada (Elementalist, Demon Lord's Companion p. 11).",
+    "Desfaça à mão o que você escolheu nesse nível: atributos, idioma, profissão ou magia (Elementalist, Demon Lord's Companion p. 11)."
+   ]
+  },
+  {
+   "name": "a descida não passa do mínimo do campo",
+   "before": {
+    "nivel": 3,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "Elementalist",
+    "bonus_saude": -9,
+    "poder": 0,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo",
+     "Elemental Attunement"
+    ]
+   },
+   "after": {
+    "nivel": 2,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "Elementalist",
+    "bonus_saude": -9,
+    "poder": 0,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo",
+     "Elemental Attunement"
+    ]
+   },
+   "expected": {
+    "nivel": 2,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "Elementalist",
+    "bonus_saude": -10,
+    "poder": 0,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo"
+    ]
+   },
+   "reminders": [
+    "O nível desceu: desfiz a soma do nível 3; confira se ela tinha sido aplicada (Elementalist, Demon Lord's Companion p. 11).",
+    "Desfaça à mão o que você escolheu nesse nível: atributos, idioma, profissão ou magia (Elementalist, Demon Lord's Companion p. 11)."
+   ]
+  },
+  {
+   "name": "descer vários níveis só avisa",
+   "before": {
+    "nivel": 6,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "Elementalist",
+    "bonus_saude": 6,
+    "poder": 1,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo",
+     "Elemental Attunement"
+    ]
+   },
+   "after": {
+    "nivel": 3,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "Elementalist",
+    "bonus_saude": 6,
+    "poder": 1,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo",
+     "Elemental Attunement"
+    ]
+   },
+   "expected": {
+    "nivel": 3,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "Elementalist",
+    "bonus_saude": 6,
+    "poder": 1,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo",
+     "Elemental Attunement"
+    ]
+   },
+   "reminders": [
+    "O nível desceu mais de um degrau: o que os níveis somaram continua na ficha; ajuste à mão."
+   ]
+  },
+  {
+   "name": "descer nível sem linha avisa",
+   "before": {
+    "nivel": 2,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "Elementalist",
+    "bonus_saude": 6,
+    "poder": 1,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo",
+     "Elemental Attunement"
+    ]
+   },
+   "after": {
+    "nivel": 1,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "Elementalist",
+    "bonus_saude": 6,
+    "poder": 1,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo",
+     "Elemental Attunement"
+    ]
+   },
+   "expected": {
+    "nivel": 1,
+    "trilha_novato": "Guerreiro",
+    "trilha_especialista": "Elementalist",
+    "bonus_saude": 6,
+    "poder": 1,
+    "bonus_percepcao": 1,
+    "deslocamento": 8,
+    "corrupcao": 0,
+    "forca": 11,
+    "talentos": [
+     "Talento antigo",
+     "Elemental Attunement"
+    ]
+   },
+   "reminders": [
+    "O nível desceu: não há página conferida para o nível 2; ajuste à mão o que você somou."
+   ]
+  },
+  {
+   "name": "talento que outra linha também dá continua",
+   "before": {
+    "nivel": 10,
+    "trilha_mestre": "Martial Artist",
+    "bonus_saude": 20,
+    "talentos": [
+     "Danger Sense",
+     "Fists of Fury",
+     "Martial Arts"
+    ]
+   },
+   "after": {
+    "nivel": 9,
+    "trilha_mestre": "Martial Artist",
+    "bonus_saude": 20,
+    "talentos": [
+     "Danger Sense",
+     "Fists of Fury",
+     "Martial Arts"
+    ]
+   },
+   "expected": {
+    "nivel": 9,
+    "trilha_mestre": "Martial Artist",
+    "bonus_saude": 15,
+    "talentos": [
+     "Danger Sense",
+     "Fists of Fury",
+     "Martial Arts"
+    ]
+   },
+   "reminders": [
+    "O nível desceu: desfiz a soma do nível 10; confira se ela tinha sido aplicada (Martial Artist, Demon Lord's Companion p. 21)."
    ]
   }
  ]

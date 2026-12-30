@@ -1,13 +1,15 @@
 # Conferência dos benefícios de trilha do Shadow of the Demon Lord (SIS-04)
 
 Fonte das linhas: *Demon Lord's Companion* (Schwalb Entertainment, 2015, em inglês), PDF do acervo, leitura de texto pelo Drive.
-A página é contada pela quebra de página do texto extraído. A leitura chegou ao fim do livro (p. 51). O conferente deve abrir a página antes de dar a linha como final.
+A página é contada pela quebra de página do texto extraído e a leitura chegou ao fim do livro (p. 51). O revisor comparou as 48 linhas (Saúde, Poder, Percepção, Deslocamento, Corrupção, atributos e idiomas) com o texto do PDF e conferiu as páginas pelos números impressos que aparecem nesse texto: todas conferem.
 
 O livro básico (`dd-5e-shadow-of-the-demon-lord.pdf`, duas cópias no Drive) não foi lido: o download passa do limite de 10 MB e a leitura de texto volta vazia.
 Por isso continuam manuais, com aviso na ficha: as quatro trilhas de novato, as dezesseis de especialista e as de mestre do livro básico, o benefício de ancestralidade do nível 4 e os níveis 1, 2, 5 e 8.
 A edição e a capa do básico também ficam sem confirmação.
 
 Aplicação: ao subir um nível, o app soma Saúde em `bonus_saude`, Percepção em `bonus_percepcao`, Poder, Deslocamento e Corrupção nos campos de mesmo nome e acrescenta os talentos. Campo que a pessoa editou no mesmo salvamento não recebe soma. Nome de trilha precisa ser o do livro em inglês (sem diferença de caixa e acento); outro nome fica manual. "Martial Arts" não se repete na lista de talentos, e a escolha dos talentos marciais é manual.
+
+Descida de um nível: o app tira a soma da linha nos campos que a pessoa não editou no mesmo salvamento, sem passar do mínimo do campo, e tira os talentos que nenhuma outra linha aplicável dá. Descida de vários níveis só avisa. Toda subida com linha lembra que o campo pode já conter a soma, porque a ficha não guarda histórico de níveis. A API continua recusando a descida; web e celular gravam direto.
 
 "Atributos" é a contagem de atributos que o jogador escolhe aumentar em 1. O app avisa e não preenche.
 Bônus condicionais de talento (Defesa de Nimble Defense, Saúde de Enlightened Focus) não são somados.

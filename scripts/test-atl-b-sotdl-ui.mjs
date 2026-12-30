@@ -127,6 +127,26 @@ async function main() {
   assert.equal(back.body.values.bonus_saude, 8);
   assert.deepEqual(back.body.values.talentos, ["Elemental Attunement", "Forceful Attunement"]);
   console.log("ok - a API soma o nível 6 da trilha");
+
+  const refused = await api(jogador.token, `/api/v1/sheets/${sheet.id}`, { method: "PATCH", body: { expected_version: back.body.version, values: { ...back.body.values, nivel: 5 } } });
+  assert.ok(refused.status >= 400, JSON.stringify(refused.body));
+  console.log("ok - a API segue recusando a descida de nível");
+
+  await page.goto(`${webBase}/app/campaign/${campaign.id}`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Fichas e modelos" }).click();
+  await page.locator('.sheet-template-card label:has-text("Ficha existente") select').first().selectOption(sheet.id);
+  await field("Nível").waitFor();
+  await field("Nível").fill("5");
+  await save();
+  await preview.getByText("desfiz a soma do nível 6").waitFor();
+  row = await stored();
+  assert.deepEqual([row.values.bonus_saude, row.values.talentos], [6, ["Elemental Attunement"]]);
+  await field("Nível").fill("6");
+  await save();
+  await preview.getByText("o campo pode já conter a soma").waitFor();
+  row = await stored();
+  assert.deepEqual([row.values.bonus_saude, row.values.talentos], [8, ["Elemental Attunement", "Forceful Attunement"]]);
+  console.log("ok - descer e subir de novo na web não soma duas vezes");
 }
 
 try { await main(); }
