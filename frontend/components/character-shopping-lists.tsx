@@ -6,7 +6,7 @@ import * as inventory from "../lib/data/inventory";
 import { ATLAS_EQUIPMENT, type AtlasEquipment } from "../lib/atlas-equipment";
 
 type ShoppingList = { id: string; name: string; owner_id: string; shared_with_master: boolean; notes: string; version: number; updated_at: string };
-type ShoppingItem = { id: string; list_id: string; catalog_item_id: string | null; name: string; category: string; resource_cost: number; quantity: number; notes: string };
+type ShoppingItem = { id: string; list_id: string; catalog_item_id: string | null; name: string; category: string; resource_cost: number; quantity: number; notes: string; sent_at: string | null };
 type ListTotals = { list_id: string; item_count: number; total_quantity: number; total_resource_cost: number; highest_resource_cost: number };
 
 export type ShoppingSummary = { itemCount: number; totalQuantity: number; totalCost: number; highestCost: number; aboveResources: number };
@@ -27,8 +27,8 @@ export function orderCatalogByFavorites(items: readonly AtlasEquipment[], favori
   return [...items].sort((left, right) => Number(favoriteSet.has(right.id)) - Number(favoriteSet.has(left.id)) || left.name.localeCompare(right.name, "pt-BR"));
 }
 
-export function CharacterShoppingLists({ campaignId, sheetId, canEdit, resources, favorites }: {
-  campaignId: string; sheetId: string; canEdit: boolean; resources: number | null; favorites: readonly string[];
+export function CharacterShoppingLists({ campaignId, sheetId, canEdit, resources, favorites, onInventoryChange }: {
+  campaignId: string; sheetId: string; canEdit: boolean; resources: number | null; favorites: readonly string[]; onInventoryChange?: () => void;
 }) {
   const selected = useRef(sheetId); selected.current = sheetId;
   const [userId, setUserId] = useState<string | null>(null);
@@ -85,6 +85,19 @@ export function CharacterShoppingLists({ campaignId, sheetId, canEdit, resources
     } finally { setBusy(false); }
   }
 
+  async function sendToInventory(list: ShoppingList) {
+    setBusy(true); setMessage("");
+    try {
+      const { data, error } = await inventory.sendShoppingList(browserDb(), list.id);
+      if (error) throw new Error("Não foi possível enviar a lista. Nada foi incluído no inventário.");
+      const sent = Number(data);
+      setRevision((value) => value + 1); onInventoryChange?.();
+      setMessage(sent ? `${sent} ${sent === 1 ? "item enviado" : "itens enviados"} ao inventário como pendentes.` : "Todos os itens desta lista já foram enviados.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Falha ao enviar a lista.");
+    } finally { setBusy(false); }
+  }
+
   function createList(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = newName.trim();
@@ -121,7 +134,7 @@ export function CharacterShoppingLists({ campaignId, sheetId, canEdit, resources
       <p><b>{summary.itemCount}</b> itens · <b>{summary.totalQuantity}</b> unidades · custo total <b>{serverTotals?.total_resource_cost ?? summary.totalCost}</b> em Recursos · maior custo <b>{serverTotals?.highest_resource_cost ?? summary.highestCost}</b></p>
       {resources !== null && summary.aboveResources > 0 && <p className="notice">{summary.aboveResources} item(ns) acima de Recursos {resources} da ficha.</p>}
       <ul className="inventory-items">{activeItems.map((item) => <li className="inventory-item" key={item.id}>
-        <b>{item.name}</b> · {item.quantity}× · Recursos {item.resource_cost} (subtotal {item.resource_cost * item.quantity})
+        <b>{item.name}</b> · {item.quantity}× · Recursos {item.resource_cost} (subtotal {item.resource_cost * item.quantity}){item.sent_at && " · enviado ao inventário"}
         {isAuthor && canEdit && <button type="button" className="quiet" disabled={busy} onClick={() => void run(() => inventory.removeShoppingItem(browserDb(), item.id),"Item removido da lista.")}>Remover {item.name}</button>}
       </li>)}</ul>
       {activeItems.length === 0 && <p>Lista vazia.</p>}
@@ -135,6 +148,7 @@ export function CharacterShoppingLists({ campaignId, sheetId, canEdit, resources
           <button type="submit" className="quiet" disabled={busy}>Adicionar à lista</button>
         </form>
         <div className="actions">
+          <button type="button" className="quiet" disabled={busy || !activeItems.some((item) => !item.sent_at)} onClick={() => void sendToInventory(active)}>Enviar ao inventário como pendentes</button>
           <label className="inline-check"><input type="checkbox" checked={active.shared_with_master} disabled={busy} onChange={(event) => void run(() => inventory.shareShoppingList(browserDb(), active, event.target.checked),event.target.checked ? "Lista compartilhada com o narrador." : "Lista voltou a ser privada.")} />Compartilhar com o narrador</label>
           <button type="button" className="quiet" disabled={busy} onClick={() => void run(() => inventory.deleteShoppingList(browserDb(), active),"Lista excluída.")}>Excluir lista</button>
         </div>
