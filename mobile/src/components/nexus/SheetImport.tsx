@@ -24,11 +24,12 @@ function EntryRow({ entry, disabled, onPick, onRemove }: { entry: Entry; disable
 
 export function SheetImport({ onImported }: { onImported: (id: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
-  const { create, remove, mode, list, accountId, campaignId } = useNexus();
+  const { create, remove, mode, list, accountId, campaignId, capabilities } = useNexus();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [entries, setEntries] = useState<Entry[]>([]);
-  const prepare = (doc: SheetBackup) => importedSheetInput(doc, mode, list<Record<string, JsonValue>>("system_templates"));
+  const canRestore = capabilities?.entity_fields?.character_sheets?.includes("restore") ?? false;
+  const prepare = (doc: SheetBackup) => importedSheetInput(doc, mode, list<Record<string, JsonValue>>("system_templates"), canRestore);
   const ready = entries.length > 0 && entries.every((entry) => entry.optional || entry.photo);
 
   const importDocs = async () => {

@@ -79,6 +79,21 @@ npm run build:mobile
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
+## Importação de herói evoluído pelo celular
+
+Quem mestra a campanha importa, no aplicativo conectado, o JSON de um herói v3 que já evoluiu em jogo. A tela envia a marca `restore`, e o banco só a aceita de quem administra. Valores e itens do arquivo são gravados como estão, sem recalcular a criação nem gerar o inventário inicial. Antes de entrar na fila, o aplicativo confere os limites do modelo (perícias, proficiências, Valor e Sabedoria até 6) e mostra o nome do campo recusado.
+
+Jogador, convidado e servidor antigo não recebem a marca. Nesse caso a tela recusa o arquivo de O Um Anel v3 e orienta quem mestra a sincronizar e tentar de novo. Arquivos com condições continuam restritos ao cofre da web.
+
+Os testes em `scripts/test-fichas-api.mjs` usam contas reais no Supabase local e carregam as funções do aplicativo móvel, por isso exigem as dependências de `mobile/` instaladas. Eles releem a ficha e o inventário no banco, comparam com o arquivo e reenviam a fila.
+
+Limites conhecidos:
+
+- A importação conectada ainda pede uma foto, embora o retrato seja opcional no perfil v3.
+- Os atributos de cada item são conferidos pelo banco no envio, depois que a ficha já entrou na fila.
+- O custo da progressão não é validado.
+- Falta o ensaio em aparelho físico.
+
 ## Etapa hospedada pendente
 
 - [x] Consulta somente de leitura ao projeto Supabase `rpg` (`frrqaqvqomvdydddyjxd`).
