@@ -4,6 +4,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
 import { apiClient, createWorld, environment, PASSWORD, portraitPath, root, startApi, waitFor } from "./lib/fichas-local.mjs";
@@ -26,6 +27,10 @@ const until = async (run, message) => {
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   assert.fail(message);
+};
+const settled = async (read, expected, label) => {
+  let last;
+  await until(async () => isDeepStrictEqual(last = await read(), expected), label).catch(() => assert.deepEqual(last, expected, `${label} não chegou inteira`));
 };
 
 async function startMobile(apiBase) {
@@ -172,18 +177,44 @@ async function main() {
     await page.getByRole("button", { name: "Salvar ficha" }).click();
     await page.getByRole("list", { name: "Avisos do avanço" }).getByText(/Escolha 2 atributos/).waitFor();
     await syncNow(page);
-    await until(async () => (await stored(row.id)).values.nivel === 3, "o nível não chegou");
-    const values = (await stored(row.id)).values;
-    assert.deepEqual([values.bonus_saude, values.poder, values.talentos, values.forca], [6, 1, ["Elemental Attunement"], 11], JSON.stringify(values));
+    // Cada número do avanço sobe num pedido próprio: espera a ficha inteira, não só o nível.
+    const advance = async () => { const v = (await stored(row.id)).values; return [v.nivel, v.bonus_saude, v.poder, v.talentos, v.forca]; };
+    await settled(advance, [3, 6, 1, ["Elemental Attunement"], 11], "a subida");
     await go(page, `/fichas?ficha=${row.id}`);
     await page.getByLabel(/^Nível/).first().fill("2");
     await page.getByRole("button", { name: "Salvar ficha" }).click();
     await page.getByRole("list", { name: "Avisos do avanço" }).getByText(/desfiz a soma do nível 3/).waitFor();
     await syncNow(page);
-    await until(async () => (await stored(row.id)).values.nivel === 2, "a descida não chegou");
-    const lowered = (await stored(row.id)).values;
-    assert.deepEqual([lowered.bonus_saude, lowered.poder, lowered.talentos], [4, 0, []]);
+    await settled(advance, [2, 4, 0, [], 11], "a descida");
     await world.must(dono.token, `character_sheets?id=eq.${row.id}`, { method: "DELETE" });
+  });
+
+  // Revisão do lote 3: a sincronização chega com o editor aberto (vale para a ficha de qualquer sistema).
+  await check("celular: editor aberto acompanha o que outra pessoa gravou e mostra o conflito com os dois valores", async () => {
+    await openHero();
+    const patch = async (values) => {
+      const now = await stored(hero.id);
+      await world.must(dono.token, `character_sheets?id=eq.${hero.id}`, { method: "PATCH", body: { values: { ...now.values, ...values }, version: now.version + 1 } });
+    };
+    await notes().fill("Digitado com o editor aberto");
+    await patch({ conceito: "Arauto" });
+    await until(async () => (await page.getByLabel(/^Conceito/).first().inputValue()) === "Arauto", "o campo intocado não acompanhou o valor novo");
+    await page.getByRole("button", { name: "Salvar ficha" }).click();
+    await page.getByText("Ficha salva neste aparelho.").first().waitFor();
+    await syncNow(page);
+    await settled(async () => { const v = (await stored(hero.id)).values; return [v.conceito, v.notas]; }, ["Arauto", "Digitado com o editor aberto"], "a gravação");
+
+    await openHero();
+    await notes().fill("Minha versão");
+    await patch({ notas: "Versão do dono" });
+    const conflict = page.getByRole("alert").filter({ hasText: "Outra pessoa mudou" });
+    await conflict.waitFor();
+    assert.match(await conflict.innerText(), /Minha versão[\s\S]*Versão do dono/);
+    assert.equal(await notes().inputValue(), "Minha versão");
+    await page.getByRole("button", { name: "Salvar ficha" }).click();
+    assert.equal((await stored(hero.id)).values.notas, "Versão do dono");
+    await conflict.getByRole("button", { name: /^Usar o novo/ }).click();
+    assert.equal(await notes().inputValue(), "Versão do dono");
   });
 
   // Segundo companheiro, criado pela API com as mesmas escolhas.
