@@ -18,6 +18,7 @@ import { V5SanguinePanel } from "./v5-sanguine-panel";
 import { CampaignJournalPanel } from "./campaign-journal-panel";
 import { CharacterInventoryPanel } from "./character-inventory-panel";
 import { WorldLibraryPanel } from "./world-library-panel";
+import { NarratorToolsPanel } from "./narrator-tools-panel";
 import { SavedMapsPanel } from "./saved-maps-panel";
 import { PlayerMapView } from "./player-map-view";
 import { SceneModePanel } from "./scene-mode-panel";
@@ -149,7 +150,7 @@ function Workbench({ campaignId, campaignName, viewerId, isOwner, canManageTempl
           : <PlayerMapView campaignId={campaignId} viewerId={viewerId} />)}
         {area === "mesa" && <SceneModePanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} />}
 
-        {area === "mundo" && <WorldLibraryPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} />}
+        {area === "mundo" && <><WorldLibraryPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} /><NarratorToolsPanel key={campaignId} campaignId={campaignId} canManage={canManageTemplates} /></>}
 
         {area === "geracao" && <GenerationPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} />}
         {area === "v5" && <V5ProbabilityPanel />}

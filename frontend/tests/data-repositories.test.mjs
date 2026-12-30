@@ -119,7 +119,7 @@ test("hunter cell updates are guarded by version and bonds point to one kind of 
   hunter.updateCell(db, { id: "cell", version: 2 }, { danger: 1, desperation: 3, notes: "" });
   hunter.addCellBond(db, { cellId: "cell", campaignId: "c1", fromSheetId: "s1", kind: "confianca", description: "", toSheetId: null, toTargetId: "t1" });
   assert.deepEqual(calls, [
-    [["from", "hunter_cells"], ["update", { danger: 1, desperation: 3, notes: "" }], ["eq", "id", "cell"], ["eq", "version", 2]],
+    [["from", "hunter_cells"], ["update", { danger: 1, desperation: 3, notes: "" }], ["eq", "id", "cell"], ["eq", "version", 2], ["select", "id"]],
     [["from", "hunter_cell_bonds"], ["insert", { cell_id: "cell", campaign_id: "c1", from_sheet_id: "s1", kind: "confianca", description: "", to_sheet_id: null, to_target_id: "t1" }]],
   ]);
 });
