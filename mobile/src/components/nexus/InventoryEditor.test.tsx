@@ -54,7 +54,7 @@ describe("InventoryEditor custom fields", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar item" }));
     await waitFor(() => expect(fixture.update).toHaveBeenCalledWith(
       "character_inventory", "item", expect.arrayContaining([
-        { path: ["custom_values"], value: { peso: 3.5, material: "Madeira" } },
+        expect.objectContaining({ path: ["custom_values"], value: { peso: 3.5, material: "Madeira" } }),
       ]),
     ));
   });
@@ -69,7 +69,7 @@ describe("InventoryEditor custom fields", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar item" }));
     await waitFor(() => expect(fixture.update).toHaveBeenCalledWith(
       "character_inventory", "item", expect.arrayContaining([
-        { path: ["custom_values"], value: { peso: 2, material: "Ferro" } },
+        expect.objectContaining({ path: ["custom_values"], value: { peso: 2, material: "Ferro" } }),
       ]),
     ));
   });
@@ -85,8 +85,8 @@ describe("InventoryEditor custom fields", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar item" }));
     await waitFor(() => expect(fixture.update).toHaveBeenCalledWith(
       "character_inventory", "item", expect.arrayContaining([
-        { path: ["category"], value: "weapon" },
-        { path: ["damage_type"], value: "aggravated" },
+        expect.objectContaining({ path: ["category"], value: "weapon" }),
+        expect.objectContaining({ path: ["damage_type"], value: "aggravated" }),
       ]),
     ));
   });
@@ -114,7 +114,7 @@ describe("InventoryEditor custom fields", () => {
     fireEvent.click(screen.getByLabelText("Equipado"));
     fireEvent.click(screen.getByRole("button", { name: "Salvar item" }));
     await waitFor(() => expect(fixture.update).toHaveBeenCalledWith(
-      "character_inventory", "item", expect.arrayContaining([{ path: ["equipped"], value: true }]),
+      "character_inventory", "item", expect.arrayContaining([expect.objectContaining({ path: ["equipped"], value: true })]),
     ));
   });
 

@@ -42,6 +42,7 @@ import {
 import { fromRemoteRecord, remoteEntityType, toRemoteCreate, toRemotePath } from "./remote-adapter";
 import { useAutoSync } from "./use-auto-sync";
 import { usePortraitFlush } from "./portrait-flush";
+import { applyEditorBase } from "./live-draft";
 import { clearPortraits, deletePortrait } from "./portrait-store";
 import { NexusContext, type Entity, type NexusContextValue as Ctx, type NexusUser, type PathSet } from "./context";
 
@@ -299,7 +300,10 @@ export function NexusProvider({ children }: { children: ReactNode }) {
     const logical = connected ? fromRemoteRecord(type, current).data : current.data;
     const deltas: { fieldId: string; delta: number }[] = [];
     const changes: SyncChange[] = [];
-    for (const set of sets) {
+    let fresh: PathSet[];
+    try { fresh = applyEditorBase(logical, sets); }
+    catch (error) { await load(active); throw error; }
+    for (const set of fresh) {
       if (connected && type === "character_sheets" && set.path.length === 1 && set.path[0] === "values" && isJsonObject(set.value)) {
         const templateId = typeof current.data.template_id === "string" ? current.data.template_id : "";
         const template = templateId ? await active.getRecord("system_templates", templateId) : undefined;
