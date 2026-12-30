@@ -70,7 +70,7 @@ Evidências: [criação de campanha](frontend/app/app/actions.ts), [login](front
 - **FIC-14 | 100% | Implementada:** proteção de modelos aprovados que já tenham fichas, exigindo nova versão para mudar o schema. O trigger foi testado no banco local, inclusive com `service_role`.
 - **FIC-15 | 100% | Implementada:** modelo V5 com 9 atributos e 27 habilidades, Fome, Humanidade, Manchas, campos dramáticos e coleções; calcula Saúde e Vontade máximas. A criação aplica clã, predador, ancilla, Sangue-Ralo e Convicção mínima na web, na API e no banco. O que depende do livro básico está em `docs/REGRAS_V5_CONFERENCIA_20261112.md`.
 - **FIC-16 | 75% | Em processo:** oito modelos iniciais (Vampiro V5, Vampiro V3, Caçador, O Um Anel, Shadow of the Demon Lord, Demônio: A Queda, Mutantes & Malfeitores e Shadowlords), editáveis e sujeitos à aprovação do mestre. Faltam as páginas de criação de V3 e Demônio, além de Caçador, Shadow of the Demon Lord e o básico do V5; veja `docs/CONFERENCIA_MODELOS_FIC16.md`.
-- **FIC-17 | 75% | Em processo:** importar/exportar JSON Nexus com modelo, valores, efeitos e inventário; restauração cria ficha nova com modelo idêntico aprovado. A importação do Atlas e o formato universal d20 funcionam na web, com restauração conferida por login real. Faltam a conferência do bloco de D&D com o SRD 5.2.1 e a importação de herói evoluído de O Um Anel pelo celular conectado.
+- **FIC-17 | 75% | Em processo:** importar/exportar JSON Nexus com modelo, valores, efeitos e inventário; restauração cria ficha nova com modelo idêntico aprovado. A importação do Atlas e o formato universal d20 funcionam na web, com restauração conferida por login real. Quem mestra importa pelo celular conectado um herói evoluído de O Um Anel v3, conferido com contas reais no Supabase local. Faltam a conferência do bloco de D&D com o SRD 5.2.1 e o ensaio em aparelho físico.
 - **FIC-18 | 100% | Implementada:** histórico das últimas 50 versões da ficha, com comparação e restauração, conferido pela interface com contas reais no Supabase local.
 - **FIC-19 | 75% | Em processo:** Shadowlords Mini System 3ª Edição: modelo, criação guiada com rolagens, testes, feitiços, PV e XP, com crédito CC BY-NC-SA 4.0 na ficha. A rolagem com login real foi conferida no Supabase local. Faltam a migração no banco de destino e a autorização dos autores; veja `docs/CHECKLIST_SHADOWLORDS.md`.
 
@@ -287,7 +287,7 @@ Resultados de 29/12/2026, salvo indicação:
 - **Mobile, regras:** 56 aprovados, sem falhas.
 - **Mobile, telas:** 238 aprovados em 29/12/2026, sem falhas. O build padrão e o `build:local` geram `_shell.html` e `sw.js`.
 - **GitHub Actions:** a `main` está aprovada, com testes e build da web e testes da API. O workflow também roda as migrations e o pgTAP em banco local descartável. Ele não cobre o mobile.
-- **Supabase de destino:** as 84 migrations estão aplicadas, com as mesmas versões do repositório, e a verificação “Supabase Preview” passou na `main` em 29/12/2026. As 89 tabelas públicas têm RLS ativa. O banco ainda não tem campanhas nem fichas.
+- **Supabase de destino:** todas as migrations da `main` estão aplicadas, com as mesmas versões do repositório (conferido em 30/12/2026). Cada merge aplica as novas, e a verificação “Supabase Preview” mostra o resultado. Todas as tabelas públicas têm RLS ativa. O banco ainda não tem campanhas nem fichas.
 - Não há registro de teste de ponta a ponta com mestre e jogador em contas reais, nem de instalação em aparelho físico.
 - A varredura de segurança HawkScan está pendente por falta de `HAWK_API_KEY`.
 

@@ -45,9 +45,9 @@ A [comparação com o inventário do RPG Atlas](COMPARACAO_RPG_ATLAS.md) registr
 - Compêndio com Fuse.js, filtros por tipo, nível e tags, detalhes em modal e referências clicáveis na ficha. O acervo inicial contém quatro exemplos originais de homebrew.
 - Site PWA com acesso online e aplicativo complementar em `mobile/`, com IndexedDB, fila offline e sincronização autenticada. O módulo de O Um Anel tem uma entrada offline própria em `/offline/one-ring`, preparada após acesso conectado; os demais painéis do site mantêm seu fluxo atual.
 
-O estado atual é um protótipo em desenvolvimento. Os fluxos de gravação têm código e migrations locais; as migrations desta entrega ainda não foram aplicadas ao Supabase de destino. A persistência e o isolamento precisam de testes com contas reais. A conexão com o Spotify, o controle de reprodução e o acompanhamento do narrador têm código e aguardam o [teste com contas reais](docs/ROTEIRO_TESTE_SPOTIFY.md). A busca de regras ainda não gera resposta por IA e não há fluxo público de envio de PDFs.
+O estado atual é um protótipo em desenvolvimento. Os fluxos de gravação têm código, e as migrations da `main` estão aplicadas no Supabase de destino. A persistência e o isolamento precisam de testes com contas reais. A conexão com o Spotify, o controle de reprodução e o acompanhamento do narrador têm código e aguardam o [teste com contas reais](docs/ROTEIRO_TESTE_SPOTIFY.md). A busca de regras ainda não gera resposta por IA e não há fluxo público de envio de PDFs.
 
-Os efeitos dependem da migration `20261014141000_character_effects.sql`; o painel do grupo depende da publicação Realtime definida em `20261014140000_party_realtime.sql`. Aplique a sequência completa de migrations em um banco de teste antes de conferir os painéis novos. A compatibilidade dos backups com os metadados do assistente depende de `20261017100000_sheet_creation_backup_metadata.sql`, ainda sem execução em banco. Mutantes & Malfeitores depende de `20261229100000_linear_limits.sql`, que passou nos testes locais e ainda precisa ser aplicada ao Supabase. O compêndio contém quatro exemplos originais, sem poderes oficiais V5. As regras completas de criação aguardam material autorizado; o rastreador específico de Vínculo de Sangue também segue pendente. Ressonância pode ser registrada como efeito configurável, com origem e duração definidas pela mesa. JSON do projeto Atlas de referência ainda exige um adaptador; o cofre aceita o contrato de backup atual, sem importar permissões.
+Os efeitos dependem da migration `20261014141000_character_effects.sql`; o painel do grupo depende da publicação Realtime definida em `20261014140000_party_realtime.sql`. Em uma instalação própria, aplique a sequência completa de migrations antes de abrir esses painéis. A compatibilidade dos backups com os metadados do assistente depende de `20261017100000_sheet_creation_backup_metadata.sql`. Mutantes & Malfeitores depende de `20261229100000_linear_limits.sql`. Todas elas já estão no Supabase de destino; falta testar com contas reais. O compêndio contém quatro exemplos originais, sem poderes oficiais V5. As regras completas de criação aguardam material autorizado; o rastreador específico de Vínculo de Sangue também segue pendente. Ressonância pode ser registrada como efeito configurável, com origem e duração definidas pela mesa. JSON do projeto Atlas de referência ainda exige um adaptador; o cofre aceita o contrato de backup atual, sem importar permissões.
 
 ## Tecnologias
 
@@ -149,9 +149,9 @@ Leia a [comparação com a proposta e o procedimento de ativação](docs/NEXUS_L
 
 O [fluxo de modelos do Marketplace](docs/MARKETPLACE_MODELOS.md) inclui publicação a partir de modelo aprovado, cópia para a campanha e revisão pelo narrador em **Modelos importados**. A cópia só fica disponível para criar fichas após a aprovação no banco. A validação local está registrada no documento; a integração remota segue pendente.
 
-A [revisão de segurança de 17/10/2026](SEGURANCA.md) descreve os limites das fichas, a autenticação e as cotas da API, os sinais mínimos de Realtime e a proteção da impressão. Os testes locais de API e frontend foram executados em 18/10/2026; as migrations e os testes pgTAP ainda precisam de execução no banco. O frontend e a migration de notificações Realtime devem ser lançados juntos.
+A [revisão de segurança de 17/10/2026](SEGURANCA.md) descreve os limites das fichas, a autenticação e as cotas da API, os sinais mínimos de Realtime e a proteção da impressão. Os testes locais de API e frontend foram executados em 18/10/2026. As migrations e os testes pgTAP rodam no CI a cada PR, em um banco local descartável. O frontend e a migration de notificações Realtime devem ser lançados juntos.
 
-As migrações estão em `supabase/migrations/`. Elas ainda precisam ser avaliadas e aplicadas ao projeto Supabase de destino. O acesso privado deve continuar protegido por convites e políticas RLS. O bucket da biblioteca deve ser privado antes de receber arquivos.
+As migrações estão em `supabase/migrations/`. A integração do Supabase com o GitHub aplica as novas ao projeto de destino a cada merge na `main`; o check “Supabase Preview” mostra o resultado. Salve os arquivos em UTF-8 sem BOM, porque o Supabase recusa esse caractere. O acesso privado deve continuar protegido por convites e políticas RLS. O bucket da biblioteca é privado e deve continuar assim.
 
 O endpoint de extração de material exige `EXTRACTION_WORKER_TOKEN` no ambiente do backend. Não envie esse valor ao navegador. PDFs e regras de terceiros só devem entrar na biblioteca quando a campanha tiver autorização para armazená-los.
 
@@ -175,7 +175,7 @@ O Dockerfile em `frontend/` cria a versão de produção da interface. O Compose
 
 ## Próximas entregas
 
-1. Aplicar as migrações em um projeto Supabase de teste e verificar as políticas com contas de papéis diferentes; concluir convites.
+1. Verificar as políticas do Supabase de destino com contas de papéis diferentes; concluir convites.
 2. Conferir criação de modelo, ficha, inventário, restauração de backup, mapas e cenas no banco de teste.
 3. Concluir mecânicas específicas de Caçador e O Um Anel e regras de criação a partir de material autorizado, com revisão do narrador.
 4. Preparar a ingestão segura de PDFs autorizados e testar a busca com fontes reais. Adicionar resposta por IA apenas com referências verificáveis.
