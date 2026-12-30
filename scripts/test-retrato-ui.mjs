@@ -141,6 +141,39 @@ async function main() {
     assert.deepEqual(await listFolder(campaign.id, jogador.id), []);
   });
 
+  await check("rótulo, ajuda e campo de arquivo têm contraste de 4,5:1 nos três temas", async () => {
+    await pick(page, file("larga.png", wide));
+    const picker = page.locator("label", { hasText: "Retrato do personagem" }).locator("xpath=..");
+    for (const theme of ["standard", "hunter", "demon-lord"]) {
+      await page.evaluate((mode) => { document.documentElement.dataset.theme = mode; }, theme);
+      // Pior caso de cada texto: as cores translúcidas são compostas até a primeira opaca.
+      const ratios = await picker.evaluate((root) => {
+        const parse = (value) => { const [r, g, b, a = 1] = value.match(/[\d.]+/g).map(Number); return { r, g, b, a }; };
+        const over = (top, base) => ({ r: top.r * top.a + base.r * (1 - top.a), g: top.g * top.a + base.g * (1 - top.a), b: top.b * top.a + base.b * (1 - top.a), a: 1 });
+        const background = (node) => {
+          const layers = [];
+          for (let current = node; current; current = current.parentElement) {
+            const color = parse(getComputedStyle(current).backgroundColor);
+            if (color.a > 0) layers.push(color);
+            if (color.a === 1) break;
+          }
+          return layers.reverse().reduce((base, layer) => over(layer, base), { r: 255, g: 255, b: 255, a: 1 });
+        };
+        const light = ({ r, g, b }) => [r, g, b].map((v) => v / 255).map((v) => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+          .reduce((sum, v, index) => sum + v * [0.2126, 0.7152, 0.0722][index], 0);
+        const ratio = (node) => {
+          const base = background(node);
+          const [high, low] = [light(over(parse(getComputedStyle(node).color), base)), light(base)].sort((x, y) => y - x);
+          return (high + 0.05) / (low + 0.05);
+        };
+        return Object.fromEntries(["label", "small", "input[type=file]"].map((selector) => [selector, ratio(root.querySelector(selector))]));
+      });
+      for (const [name, value] of Object.entries(ratios)) assert.ok(value >= 4.5, `${theme}, ${name}: ${value.toFixed(2)}:1`);
+    }
+    await page.evaluate(() => { document.documentElement.dataset.theme = "standard"; });
+    await cropper(page).getByRole("button", { name: "Cancelar" }).click();
+  });
+
   await check("teclado e controle de zoom escolhem o quadrante; três variantes chegam ao Storage", async () => {
     await pick(page, file("larga.png", wide));
     const area = page.getByRole("application", { name: "Área de recorte da foto" });
@@ -242,7 +275,13 @@ async function main() {
       for (let step = 1; step <= 6; step += 1) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [at(0.95 - step * 0.15, 0.95 - step * 0.15, 1)] });
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     }
-    if (shots) await phone.screenshot({ path: join(shots, "recorte-390.png"), fullPage: false });
+    if (shots) {
+      for (const [theme, name] of [["hunter", "recorte-390-hunter.png"], ["standard", "recorte-390.png"]]) {
+        await phone.evaluate((mode) => { document.documentElement.dataset.theme = mode; }, theme);
+        await input(phone).evaluate((node) => node.scrollIntoView({ block: "center" }));
+        await phone.screenshot({ path: join(shots, name), fullPage: false });
+      }
+    }
     await confirm(phone);
     await save(phone);
     assert.deepEqual((await inspect(phone, await bytesOf(await stored()), [[0.5, 0.5]])).colors, ["amarelo"]);
