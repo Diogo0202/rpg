@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from app.application.mobile_sync.validation import campaign_row, changes_page, push_response, snapshot_page
 from app.domain.errors import Forbidden, InvalidInput, UnexpectedUpstreamResponse
-from app.domain.mobile_sync import ENTITY_FIELDS, PROTOCOL_VERSION, SyncMutation
+from app.domain.mobile_sync import CREATE_MARKS, ENTITY_FIELDS, PROTOCOL_VERSION, SyncMutation
 
 Row = dict[str, Any]
 MAX_VISIBLE_CAMPAIGNS = 500
@@ -58,6 +58,9 @@ def writable_fields(role: str) -> dict[str, list[str]]:
     if manager or role == "player":
         for entity_type in PLAYER_ENTITIES:
             writable[entity_type] = sorted(ENTITY_FIELDS[entity_type])
+    if manager:
+        for entity_type, marks in CREATE_MARKS.items():
+            writable[entity_type] = sorted({*writable[entity_type], *marks})
     return writable
 
 

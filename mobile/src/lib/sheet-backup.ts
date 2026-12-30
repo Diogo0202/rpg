@@ -15,7 +15,49 @@ export type BackupField = {
   options: string[];
   expression: string | null;
   depends_on?: SelectDependency;
+} & BackupFieldLimits;
+
+/** Field constraints of the approved template. Restoring compares them, so the backup carries them. */
+type BackupFieldLimits = {
+  min?: number | null;
+  max?: number | null;
+  max_length?: number | null;
+  min_items?: number | null;
+  max_items?: number | null;
+  item_options?: string[] | null;
+  paired_with?: string | null;
+  private?: boolean;
 };
+
+const numericLimitKeys = ["min", "max", "max_length", "min_items", "max_items"] as const;
+export const backupLimitKeys = [...numericLimitKeys, "item_options", "paired_with", "private"] as const;
+
+/** Project template fields onto the keys a v1 backup may carry. */
+export function toBackupFields(fields: readonly object[]): BackupField[] {
+  return (fields as readonly Record<string, unknown>[]).map((field) => ({
+    id: field.id, label: field.label, kind: field.kind, required: field.required,
+    options: field.options ?? [], expression: field.expression ?? null,
+    ...(field.depends_on ? { depends_on: field.depends_on } : {}),
+    ...Object.fromEntries(backupLimitKeys.filter((key) => field[key] !== undefined).map((key) => [key, field[key]])),
+  }) as BackupField);
+}
+
+function validateLimits(value: Record<string, unknown>, label: string): BackupFieldLimits {
+  const limits: Record<string, unknown> = {};
+  for (const key of numericLimitKeys) {
+    const limit = value[key];
+    if (limit === undefined) continue;
+    if (limit !== null && (typeof limit !== "number" || !Number.isFinite(limit) || Math.abs(limit) > 1_000_000_000)) throw new Error(`${label}: limite ${key} inválido.`);
+    limits[key] = limit;
+  }
+  if (value.item_options !== undefined) limits.item_options = value.item_options === null ? null : stringArray(value.item_options, `${label}: opções de item`, 500, 160);
+  if (value.paired_with !== undefined) limits.paired_with = value.paired_with === null ? null : boundedString(value.paired_with, `${label}: campo pareado`, 64, 2);
+  if (value.private !== undefined) {
+    if (typeof value.private !== "boolean") throw new Error(`${label}: private deve ser booleano.`);
+    limits.private = value.private;
+  }
+  return limits as BackupFieldLimits;
+}
 
 const presentationOnlyFieldKeys = new Set(["creation_step", "identity_kind", "character_name"]);
 
@@ -88,13 +130,13 @@ const inventoryCategories = new Set<BackupInventoryItem["category"]>([
   "weapon", "armor", "equipment", "clothing", "dwelling", "vehicle", "mount", "animal",
 ]);
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }
 
-function assertSafeObjectTree(value: unknown, depth = 0): void {
+export function assertSafeObjectTree(value: unknown, depth = 0): void {
   if (depth > 20) throw new Error("O backup excede a profundidade permitida.");
   if (Array.isArray(value)) {
     if (value.length > 10_000) throw new Error("O backup contém listas grandes demais.");
@@ -108,12 +150,13 @@ function assertSafeObjectTree(value: unknown, depth = 0): void {
   }
 }
 
-function exactKeys(value: Record<string, unknown>, keys: readonly string[], context: string): void {
+export function exactKeys(value: Record<string, unknown>, keys: readonly string[], context: string): void {
   const allowed = new Set(keys);
-  if (Object.keys(value).some((key) => !allowed.has(key))) throw new Error(`${context} contém campos não reconhecidos.`);
+  const unknown = Object.keys(value).filter((key) => !allowed.has(key));
+  if (unknown.length) throw new Error(`${context} contém campos não reconhecidos: ${unknown.slice(0, 5).join(", ").slice(0, 200)}.`);
 }
 
-function boundedString(value: unknown, label: string, max: number, min = 0): string {
+export function boundedString(value: unknown, label: string, max: number, min = 0): string {
   if (typeof value !== "string" || value.length < min || value.length > max) {
     throw new Error(`${label} deve ter entre ${min} e ${max} caracteres.`);
   }
@@ -128,7 +171,7 @@ function stringArray(value: unknown, label: string, maxItems: number, maxLength:
 function validateField(value: unknown, index: number): BackupField {
   const label = `Campo ${index + 1}`;
   if (!isPlainObject(value)) throw new Error(`${label} deve ser um objeto.`);
-  exactKeys(value, ["id", "label", "kind", "required", "options", "expression", "depends_on"], label);
+  exactKeys(value, ["id", "label", "kind", "required", "options", "expression", "depends_on", ...backupLimitKeys], label);
   const id = boundedString(value.id, `${label}: id`, 64, 2);
   if (!/^[a-z][a-z0-9_]{1,63}$/.test(id)) throw new Error(`${label} tem id inválido.`);
   if (!fieldKinds.has(value.kind as BackupField["kind"])) throw new Error(`${label} tem tipo desconhecido.`);
@@ -147,6 +190,7 @@ function validateField(value: unknown, index: number): BackupField {
     options,
     expression,
     ...(dependency ? { depends_on: dependency } : {}),
+    ...validateLimits(value, label),
   };
 }
 
@@ -171,7 +215,7 @@ function validateDependency(value: unknown, label: string): SelectDependency {
   return { field_id, cases };
 }
 
-function validateEffects(value: unknown): BackupEffect[] {
+export function validateEffects(value: unknown): BackupEffect[] {
   if (!Array.isArray(value) || value.length > 30) throw new Error("A lista de efeitos é inválida ou excede 30 itens.");
   const seen = new Set<string>();
   return value.map((item, index) => {
@@ -199,7 +243,7 @@ function validateEffects(value: unknown): BackupEffect[] {
   });
 }
 
-function validateCustomItemValues(value: unknown): Record<string, string | number | boolean | string[]> {
+export function validateCustomItemValues(value: unknown): Record<string, string | number | boolean | string[]> {
   if (!isPlainObject(value) || Object.keys(value).length > 200) throw new Error("Atributos de item inválidos.");
   for (const [key, item] of Object.entries(value)) {
     if (!/^[a-z][a-z0-9_]{1,63}$/.test(key)) throw new Error("Id de atributo inválido.");
@@ -210,37 +254,63 @@ function validateCustomItemValues(value: unknown): Record<string, string | numbe
   return structuredClone(value) as Record<string, string | number | boolean | string[]>;
 }
 
-function validateInventory(value: unknown): BackupInventoryItem[] {
+/** Regras de item que valem em qualquer sistema; as do Nexus ficam em validateInventory. */
+export function validateItemBasics(item: Record<string, unknown>, label: string) {
+  if (!inventoryCategories.has(item.category as BackupInventoryItem["category"])) throw new Error(`${label}: categoria inválida.`);
+  if (!Number.isInteger(item.quantity) || (item.quantity as number) < 1 || (item.quantity as number) > 999) throw new Error(`${label}: quantidade deve ficar entre 1 e 999.`);
+  if (!Number.isInteger(item.sort_order) || (item.sort_order as number) < 0 || (item.sort_order as number) > 9999) throw new Error(`${label}: ordem inválida.`);
+  if (typeof item.acquired !== "boolean" || typeof item.equipped !== "boolean") throw new Error(`${label}: estados de aquisição e uso devem ser booleanos.`);
+  if (item.equipped && !item.acquired) throw new Error(`${label}: item equipado precisa estar adquirido.`);
+  return {
+    name: boundedString(item.name, `${label}: nome`, 160, 1),
+    category: item.category as BackupInventoryItem["category"],
+    quantity: item.quantity as number,
+    notes: boundedString(item.notes, `${label}: observações`, 4000),
+    acquired: item.acquired,
+    equipped: item.equipped,
+    sort_order: item.sort_order as number,
+  };
+}
+
+const ONE_RING_LOADOUT_FIELDS = ["anel_armadura", "anel_escudo", "anel_elmo", "anel_recompensa_alvo"];
+
+/**
+ * O banco deixa O Um Anel v3 equipar qualquer categoria, sem limite (armadura e elmo juntos).
+ * O backup não guarda system_key: o modelo é reconhecido pelos campos de criação.
+ */
+export function isOneRingLoadout(template: { version?: unknown; fields?: unknown }): boolean {
+  const fields = Array.isArray(template.fields) ? template.fields as { id?: unknown }[] : [];
+  return template.version === 3 && ONE_RING_LOADOUT_FIELDS.every((id) => fields.some((field) => field?.id === id));
+}
+
+export function validateInventory(value: unknown, oneRingLoadout = false): BackupInventoryItem[] {
   if (!Array.isArray(value) || value.length > 500) throw new Error("A lista de equipamento excede 500 itens.");
   const equippedCategories=new Set<string>();
   return value.map((item, index) => {
     const label = `Item ${index + 1}`;
     if (!isPlainObject(item)) throw new Error(`${label} deve ser um objeto.`);
     exactKeys(item, ["name", "category", "quantity", "resource_cost", "damage_bonus", "damage_type", "protection", "notes", "acquired", "equipped", "sort_order", "custom_values"], label);
-    if (!inventoryCategories.has(item.category as BackupInventoryItem["category"])) throw new Error(`${label}: categoria inválida.`);
-    if (!Number.isInteger(item.quantity) || (item.quantity as number) < 1 || (item.quantity as number) > 999) throw new Error(`${label}: quantidade deve ficar entre 1 e 999.`);
+    const basics = validateItemBasics(item, label);
     for (const field of ["resource_cost", "damage_bonus", "protection"] as const) {
       if (!Number.isInteger(item[field]) || (item[field] as number) < 0 || (item[field] as number) > 10) throw new Error(`${label}: ${field} deve ficar entre 0 e 10.`);
     }
-    if (!Number.isInteger(item.sort_order) || (item.sort_order as number) < 0 || (item.sort_order as number) > 9999) throw new Error(`${label}: ordem inválida.`);
     if (item.damage_type !== undefined && !damageTypes.has(item.damage_type as string)) throw new Error(`${label}: tipo de dano deve ser superficial ou agravado.`);
-    if (typeof item.acquired !== "boolean" || typeof item.equipped !== "boolean") throw new Error(`${label}: estados de aquisição e uso devem ser booleanos.`);
-    if (item.equipped) {
-      if (!item.acquired || !["weapon","armor"].includes(String(item.category)) || equippedCategories.has(String(item.category))) throw new Error(`${label}: equipamento deve estar adquirido, ser arma ou armadura e ser único por categoria.`);
+    if (item.equipped && !oneRingLoadout) {
+      if (!["weapon","armor"].includes(String(item.category)) || equippedCategories.has(String(item.category))) throw new Error(`${label}: equipamento deve estar adquirido, ser arma ou armadura e ser único por categoria.`);
       equippedCategories.add(String(item.category));
     }
     return {
-      name: boundedString(item.name, `${label}: nome`, 160, 1),
-      category: item.category as BackupInventoryItem["category"],
-      quantity: item.quantity as number,
+      name: basics.name,
+      category: basics.category,
+      quantity: basics.quantity,
       resource_cost: item.resource_cost as number,
       damage_bonus: item.damage_bonus as number,
       damage_type: (item.damage_type ?? "superficial") as "superficial" | "aggravated",
       protection: item.protection as number,
-      notes: boundedString(item.notes, `${label}: observações`, 4000),
-      acquired: item.acquired,
-      equipped: item.equipped,
-      sort_order: item.sort_order as number,
+      notes: basics.notes,
+      acquired: basics.acquired,
+      equipped: basics.equipped,
+      sort_order: basics.sort_order,
       ...(item.custom_values === undefined ? {} : { custom_values: validateCustomItemValues(item.custom_values) }),
     };
   });
@@ -312,7 +382,7 @@ function validateSheetBackup(input: unknown): SheetBackup {
     template: { name: boundedString(input.template.name, "Nome do template", 120, 1), version: input.template.version as number, fields },
     values: effectiveValues,
     effects: validateEffects(input.effects),
-    ...(input.inventory === undefined ? {} : { inventory: validateInventory(input.inventory) }),
+    ...(input.inventory === undefined ? {} : { inventory: validateInventory(input.inventory, isOneRingLoadout(input.template)) }),
   };
 }
 

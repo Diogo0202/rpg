@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deleteCampaignSheet, diffSheetVersions, listSheetVersions, restoreSheetVersion } from "../lib/sheet-history.ts";
+import { deleteCampaignSheet, diffSheetVersions, readableFields, listSheetVersions, restoreSheetVersion } from "../lib/sheet-history.ts";
 
 test("diff lists only changed fields with template labels", () => {
   const changes = diffSheetVersions(
@@ -46,3 +46,15 @@ for (const [status, message] of [[409, /mudou em outra sessão/], [403, /não pe
     await assert.rejects(restoreSheetVersion("https://api.example", "tok", "s1", 2, 4), message);
   });
 }
+
+test("FIC-12: a leitura da mesa mostra só campo preenchido e público", () => {
+  const template = { fields: [
+    { id: "nome", label: "Nome", kind: "text" },
+    { id: "segredo", label: "Segredo", kind: "text", private: true },
+    { id: "ativo", label: "Ativo", kind: "checkbox" },
+    { id: "golpe", label: "Golpe", kind: "roll" },
+    { id: "vazio", label: "Vazio", kind: "text" },
+  ] };
+  assert.deepEqual(readableFields(template, { nome: "Lia", segredo: "x", ativo: false, golpe: 1, vazio: "" }),
+    [{ id: "nome", label: "Nome", value: "Lia" }, { id: "ativo", label: "Ativo", value: "não" }]);
+});

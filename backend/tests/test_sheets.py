@@ -1,5 +1,6 @@
 from uuid import UUID
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -74,3 +75,13 @@ def test_sheet_routes_require_a_supabase_session(monkeypatch) -> None:
     monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "public-test-key")
     response = client.get("/api/v1/campaigns/00000000-0000-0000-0000-000000000001/sheets")
     assert response.status_code == 401
+
+
+@pytest.mark.parametrize(("upstream", "expected"), [(401, 401), (403, 403)])
+def test_recusa_do_rls_nao_vira_sessao_invalida(upstream: int, expected: int) -> None:
+    """403 do PostgREST é falta de permissão: a resposta não pode mandar entrar de novo."""
+    from app.adapters.outbound.supabase.rest_client import _raise_for_table_status
+    from app.domain.errors import Forbidden, Unauthenticated
+
+    with pytest.raises({401: Unauthenticated, 403: Forbidden}[expected]):
+        _raise_for_table_status(httpx.Response(upstream), has_payload=True)

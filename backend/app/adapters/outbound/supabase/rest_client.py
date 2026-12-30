@@ -152,8 +152,9 @@ def _raise_for_table_status(response: httpx.Response, *, has_payload: bool) -> N
     status = response.status_code
     if status < 400:
         return
-    if status in (401, 403):
+    if status == 401:
         raise Unauthenticated("sessão inválida")
+    # 403 com token válido é recusa do RLS: a sessão continua boa.
     if status == 404:
         raise NotFound("registro não encontrado")
     if status == 409:

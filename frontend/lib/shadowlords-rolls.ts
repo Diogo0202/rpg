@@ -1,5 +1,6 @@
 // Decisões do rolador de Shadowlords: PV, plano de ataque e gasto de PV. Funções puras, sem rede.
 import { SHADOWLORDS_SPELLS, SHADOWLORDS_WEAPONS, type ShadowlordsSpell, type ShadowlordsWeapon } from "../../shared/rules/shadowlords-catalog.ts";
+import { isShadowlordsValues } from "../../shared/rules/sheet-system.ts";
 import { shadowlordsDerived } from "../../shared/rules/shadowlords-derived.ts";
 
 export { shadowlordsDerived };
@@ -10,9 +11,7 @@ export const SPELL_ATTRIBUTES = ["inteligencia", "sabedoria", "personalidade"];
 
 type Values = Record<string, unknown>;
 
-export function isShadowlordsSheet(values: Values): boolean {
-  return values.sistema === SHADOWLORDS_SYSTEM;
-}
+export const isShadowlordsSheet = isShadowlordsValues;
 
 const number = (value: unknown, fallback = 0) => typeof value === "number" && Number.isFinite(value) ? value : fallback;
 const texts = (value: unknown): string[] => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.trim() !== "") : [];

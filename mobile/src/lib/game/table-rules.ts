@@ -6,6 +6,7 @@
 
 import { BOND_DEGREE_LABELS, V5_INTENSITIES, V5_RESONANCES } from "../../../../shared/rules/v5-sanguine";
 import { COMPULSION_OPTIONS as V5_BLOOD_COMPULSIONS } from "../../../../shared/rules/v5-blood";
+import { isShadowlordsValues } from "../../../../shared/rules/sheet-system";
 
 // ---------------------------------------------------------------------------------- shared
 export const int = (value: unknown, fallback = 0): number => (typeof value === "number" && Number.isSafeInteger(value) ? value : fallback);
@@ -26,7 +27,7 @@ export function gameSystem(systemKey: string | null | undefined, values: Record<
   if (systemKey === "vampire-v3" || systemKey === "vampire-v5" || systemKey === "hunter" || systemKey === "shadowlords") return systemKey;
   if (values.sistema === "Vampiro V3" || ("ant_geracao" in values && ("trilha" in values || "forca_vontade" in values))) return "vampire-v3";
   if (values.sistema === "Caçador: A Revanche" || "em_desespero" in values) return "hunter";
-  if (values.sistema === "Shadowlords") return "shadowlords";
+  if (isShadowlordsValues(values)) return "shadowlords";
   if (values.sistema === "Vampiro V5" || (typeof values.fome === "number" && "potencia_sangue" in values)) return "vampire-v5";
   return null;
 }

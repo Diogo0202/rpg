@@ -20,7 +20,7 @@ FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "v5_starter_v1.json")
 def test_current_v2_accepts_all_caitiff_pairs_and_keeps_a_bounded_catalog() -> None:
     schema = json.loads((Path(__file__).parent / "fixtures" / "v5_starter.json").read_text(encoding="utf-8"))["template"]
     parsed = TemplateDraft.model_validate(schema)
-    assert parsed.version == 2
+    assert parsed.version == 3
     case = next(case for rule in parsed.creation_rules if rule.id == "cla_disciplinas" for case in rule.cases if case.equals == "Caitiff")
     assert len(case.choices[0].options) == 110
     dependent = next(field for field in schema["fields"] if field["id"] == "disciplina_inicial")
@@ -28,6 +28,21 @@ def test_current_v2_accepts_all_caitiff_pairs_and_keeps_a_bounded_catalog() -> N
     caitiff["options"] = [f"choice{i}" for i in range(129)]
     with pytest.raises(ValidationError, match="at most 128"):
         TemplateDraft.model_validate(schema)
+
+
+@pytest.mark.parametrize("generation, humanity, potency", [(13, 7, 1), (12, 7, 1), (11, 6, 2), (10, 6, 2)])
+def test_current_starter_lowers_ancilla_humanity(generation: int, humanity: int, potency: int) -> None:
+    """V5 Companion p. 66: the ancilla generations (10th-11th) start with 1 less Humanity."""
+    fixture = json.loads((Path(__file__).parent / "fixtures" / "v5_starter.json").read_text(encoding="utf-8"))
+    rules = TemplateDraft.model_validate(fixture["template"]).creation_rules
+    values = {**fixture["values"], "geracao": generation, "humanidade": humanity, "potencia_sangue": potency}
+
+    def messages(changed: dict[str, Any]) -> str:
+        return " ".join(item.message for item in evaluate_creation_rules(rules, changed, {"humanidade": "Humanidade"})
+                        if item.rule_id == "predador_bonus")
+
+    assert "Humanidade" not in messages(values)
+    assert f"Humanidade deve ser {humanity}" in messages({**values, "humanidade": humanity + 1})
 
 
 def stored() -> dict[str, Any]:

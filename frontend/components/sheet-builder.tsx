@@ -5,6 +5,7 @@ import { OneRingCharacterBuilder } from "./one-ring-character-builder";
 import { PortraitPicker } from "./portrait-picker";
 import { SheetCreationWizard } from "./sheet-creation-wizard";
 import { SheetVersionHistory } from "./sheet-version-history";
+import { PartySheets } from "./sheet-builder/party-sheets";
 import { SheetPreview } from "./sheet-builder/sheet-preview";
 import { SystemCredit } from "./system-credit";
 import { TemplateEditor } from "./sheet-builder/template-editor";
@@ -103,6 +104,7 @@ export function SheetBuilder(props: Props) {
         </div>
         <SheetPreview builder={builder} campaignId={campaignId} viewerId={viewerId} />
       </div></fieldset>}
+      {!canManageTemplates && <PartySheets campaignId={campaignId} viewerId={viewerId} templates={builder.templates} />}
       <SystemCredit systemKey={template.system_key} />
       {sheetId && templateId && canEditSheets && ownsSheet && <AiSheetRequest key={sheetId} campaignId={campaignId} templateId={templateId} targetId={sheetId} />}
     </section>

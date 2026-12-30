@@ -18,11 +18,12 @@ Os percentuais são estimativas de conclusão do escopo descrito em cada item. E
 
 ## Resumo
 
-- **67,5% de conclusão do aplicativo**, pela média simples de 156 funcionalidades.
-- **10 implementadas:** 6,4% dos itens.
-- **134 em processo:** 85,9% dos itens; 119 delas estão em 75%.
+- **69,6% de conclusão do aplicativo**, pela média simples de 156 funcionalidades.
+- **23 implementadas:** 14,7% dos itens.
+- **121 em processo:** 77,6% dos itens; 106 delas estão em 75%.
 - **12 não implementadas:** 7,7% dos itens.
-- **Comparação com a versão anterior:** os mesmos 144 itens passaram de 56,9% para 67,4%. Os outros 12 itens cobrem sistemas e módulos que estavam fora da conta. O resumo antigo mostrava 142 itens e 52,6% porque não foi recalculado em novembro.
+- **Fichas modulares:** treze itens (FIC) passaram de 75% para 100% depois dos testes com contas reais no Supabase local. A média era 67,5%.
+- **Comparação com a versão de 15/10/2026, antes dessa mudança:** os mesmos 144 itens passaram de 56,9% para 67,4%. Os outros 12 itens cobrem sistemas e módulos que estavam fora da conta. O resumo antigo mostrava 142 itens e 52,6% porque não foi recalculado em novembro.
 - O número depende desta divisão de funcionalidades. Ele não mede o esforço necessário para lançar o produto, e o item em 75% ainda não foi validado com banco e contas reais.
 
 ## Aplicação web e acesso em diferentes dispositivos
@@ -32,7 +33,7 @@ Os percentuais são estimativas de conclusão do escopo descrito em cada item. E
 - **WEB-03 | 50% | Em processo:** PWA com manifest, ícone e abertura em janela própria. O site só registra service worker na entrada offline de O Um Anel; o aplicativo em `mobile/` tem o seu. Em 28/12/2026, o build do mobile falhou por falta de `_shell.html`. Falta corrigir isso e testar a instalação em Android, iOS e computador.
 - **WEB-04 | 75% | Em processo:** acesso offline a campanhas e fichas pelo aplicativo em `mobile/`, com IndexedDB. No site, só O Um Anel abre sem rede. Falta testar em aparelho real.
 - **WEB-05 | 75% | Em processo:** fila de alterações offline, sincronização autenticada e tratamento de conflitos no mobile, com testes locais. Falta o ensaio em aparelho real e no Supabase de destino.
-- **WEB-06 | 75% | Em processo:** dados compartilhados entre celular e computador pelo Supabase. Campanhas, fichas e playlists têm código de persistência; falta aplicar as migrations e testar duas sessões reais.
+- **WEB-06 | 75% | Em processo:** dados compartilhados entre celular e computador pelo Supabase. Campanhas, fichas e playlists têm código de persistência; as migrations estão no Supabase de destino; falta testar duas sessões reais.
 
 Evidências: [manifest](frontend/app/manifest.ts), [estilos responsivos](frontend/app/globals.css) e [painel da campanha](frontend/components/campaign-workbench.tsx).
 
@@ -42,7 +43,7 @@ Evidências: [manifest](frontend/app/manifest.ts), [estilos responsivos](fronten
 - **CAM-02 | 75% | Em processo:** callback de autenticação e manutenção da sessão nas rotas privadas. Falta teste com conta real.
 - **CAM-03 | 75% | Em processo:** saída da conta. A rota existe; falta conferir o fluxo autenticado completo.
 - **CAM-04 | 75% | Em processo:** criação de campanha com nome e descrição, vinculada ao dono autenticado. Falta validar a gravação no banco de destino.
-- **CAM-05 | 75% | Em processo:** listagem das campanhas acessíveis ao usuário. A consulta depende das políticas RLS ainda não aplicadas remotamente.
+- **CAM-05 | 75% | Em processo:** listagem das campanhas acessíveis ao usuário. As políticas RLS da consulta estão no Supabase de destino; falta testar com contas reais.
 - **CAM-06 | 75% | Em processo:** página própria de cada campanha com validação do identificador e consulta autorizada.
 - **CAM-07 | 75% | Em processo:** papéis de dono, mestre, jogador e convidado, com restrições previstas nas migrations e na interface. Falta testar cada papel contra o banco.
 - **CAM-08 | 75% | Em processo:** convites por e-mail ou código, aceite, troca de papel e remoção de participantes, com pgTAP local. Falta configurar o envio de e-mail e testar com contas reais.
@@ -53,25 +54,25 @@ Evidências: [criação de campanha](frontend/app/app/actions.ts), [login](front
 
 ## Fichas modulares e cálculos
 
-- **FIC-01 | 75% | Em processo:** editor para criar campos e alterar identificador, rótulo, obrigatoriedade e tipo. Falta teste do fluxo completo com mestre autenticado.
-- **FIC-02 | 75% | Em processo:** campos de texto, número, seleção, checkbox e coleção, com opções configuráveis.
+- **FIC-01 | 100% | Implementada:** editor para criar campos e alterar identificador, rótulo, obrigatoriedade e tipo. Conferido na interface com mestre autenticado e releitura no Supabase local.
+- **FIC-02 | 100% | Implementada:** campos de texto, número, seleção, checkbox e coleção, com opções configuráveis. O teste do FIC-01 cobre os cinco tipos.
 - **FIC-03 | 100% | Implementada:** validação de templates no backend, com rejeição de campos e expressões inválidos. Há testes em `test_templates.py`.
 - **FIC-04 | 100% | Implementada:** avaliação restrita de fórmulas, sem execução livre de código, com dependências entre campos. `test_sheet_calculations.py` cobre operadores, encadeamento, ciclos e limites.
-- **FIC-05 | 75% | Em processo:** recálculo automático de valores derivados após alteração da ficha, com espera de 400 ms antes da consulta. Falta validar o uso real na interface autenticada.
+- **FIC-05 | 100% | Implementada:** recálculo automático de valores derivados após alteração da ficha, com espera de 400 ms antes da consulta. Conferido na interface autenticada: uma consulta por rajada de teclas.
 - **FIC-06 | 100% | Implementada:** rolagem comum de dados no backend, com validação da expressão e retorno dos dados, modificador e total.
-- **FIC-07 | 75% | Em processo:** campos de rolagem nas fichas e exibição do resultado na interface.
-- **FIC-08 | 75% | Em processo:** salvamento de modelos aprovados por campanha, reservado ao mestre ou dono. Depende da migration e do teste remoto.
-- **FIC-09 | 75% | Em processo:** seleção de modelos aprovados e criação de fichas vinculadas ao modelo da mesma campanha.
-- **FIC-10 | 75% | Em processo:** criação, leitura e atualização de fichas persistidas. Interface e rotas existem; falta validar a gravação real.
-- **FIC-11 | 75% | Em processo:** exclusão de ficha pela API e pelo editor, respeitando as políticas do banco. Falta validar no Supabase de destino com contas reais.
-- **FIC-12 | 75% | Em processo:** controle de acesso às fichas por dono e mestre, com convidado em leitura. Falta teste com identidades e papéis diferentes.
-- **FIC-13 | 75% | Em processo:** controle de versão para evitar sobrescrever uma ficha alterada em outra sessão.
-- **FIC-14 | 75% | Em processo:** proteção de modelos aprovados que já tenham fichas, exigindo nova versão para mudar o schema. O trigger ainda precisa ser executado e testado no banco.
-- **FIC-15 | 75% | Em processo:** modelo V5 com 9 atributos e 27 habilidades, Fome, Humanidade, Manchas, campos dramáticos e coleções; calcula Saúde e Vontade máximas. Benefícios de criação e regras completas ainda faltam.
-- **FIC-16 | 75% | Em processo:** oito modelos iniciais (Vampiro V5, Vampiro V3, Caçador, O Um Anel, Shadow of the Demon Lord, Demônio: A Queda, Mutantes & Malfeitores e Shadowlords), editáveis e sujeitos à aprovação do mestre. Parte dos números ainda precisa de conferência no livro.
-- **FIC-17 | 75% | Em processo:** importar/exportar JSON Nexus com modelo, valores, efeitos e inventário; restauração cria ficha nova com modelo idêntico aprovado. Compatibilidade direta Atlas e formato universal pendentes.
-- **FIC-18 | 75% | Em processo:** histórico das últimas 50 versões da ficha, com comparação e restauração. Falta validar no Supabase de destino com contas reais.
-- **FIC-19 | 75% | Em processo:** Shadowlords Mini System 3ª Edição: modelo, criação guiada com rolagens, testes, feitiços, PV e XP, com crédito CC BY-NC-SA 4.0 na ficha. Faltam rolagem com login real, migração no banco de destino e autorização dos autores; veja `docs/CHECKLIST_SHADOWLORDS.md`.
+- **FIC-07 | 100% | Implementada:** campos de rolagem nas fichas e exibição de dados, modificador e total na interface, com login real no Supabase local.
+- **FIC-08 | 100% | Implementada:** salvamento de modelos aprovados por campanha, reservado ao mestre ou dono. As recusas aos outros papéis foram conferidas com releitura.
+- **FIC-09 | 100% | Implementada:** seleção de modelos aprovados e criação de fichas vinculadas ao modelo da mesma campanha. O banco recusa modelo de outra campanha ou sem aprovação.
+- **FIC-10 | 100% | Implementada:** criação, leitura e atualização de fichas pela interface, com releitura em sessão nova. O celular conectado grava fichas nos nove modelos base; falta o ensaio em aparelho.
+- **FIC-11 | 100% | Implementada:** exclusão de ficha pela API e pelo editor, por dono e mestre, com conflito quando a versão está desatualizada.
+- **FIC-12 | 100% | Implementada:** mestre e dono da campanha veem todas as fichas; jogador e convidado leem as dos jogadores, sem campos privados e sem escrita. A matriz de papéis foi testada com contas reais no Supabase local. O celular ainda não mostra fichas de outros jogadores.
+- **FIC-13 | 100% | Implementada:** controle de versão para evitar sobrescrever uma ficha alterada em outra sessão. Duas gravações simultâneas produzem um único vencedor.
+- **FIC-14 | 100% | Implementada:** proteção de modelos aprovados que já tenham fichas, exigindo nova versão para mudar o schema. O trigger foi testado no banco local, inclusive com `service_role`.
+- **FIC-15 | 100% | Implementada:** modelo V5 com 9 atributos e 27 habilidades, Fome, Humanidade, Manchas, campos dramáticos e coleções; calcula Saúde e Vontade máximas. A criação aplica clã, predador, ancilla, Sangue-Ralo e Convicção mínima na web, na API e no banco. O que depende do livro básico está em `docs/REGRAS_V5_CONFERENCIA_20261112.md`.
+- **FIC-16 | 75% | Em processo:** oito modelos iniciais (Vampiro V5, Vampiro V3, Caçador, O Um Anel, Shadow of the Demon Lord, Demônio: A Queda, Mutantes & Malfeitores e Shadowlords), editáveis e sujeitos à aprovação do mestre. Faltam as páginas de criação de V3 e Demônio, além de Caçador, Shadow of the Demon Lord e o básico do V5; veja `docs/CONFERENCIA_MODELOS_FIC16.md`.
+- **FIC-17 | 75% | Em processo:** importar/exportar JSON Nexus com modelo, valores, efeitos e inventário; restauração cria ficha nova com modelo idêntico aprovado. A importação do Atlas e o formato universal d20 funcionam na web, com restauração conferida por login real. Faltam a conferência do bloco de D&D com o SRD 5.2.1 e a importação de herói evoluído de O Um Anel pelo celular conectado.
+- **FIC-18 | 100% | Implementada:** histórico das últimas 50 versões da ficha, com comparação e restauração, conferido pela interface com contas reais no Supabase local.
+- **FIC-19 | 75% | Em processo:** Shadowlords Mini System 3ª Edição: modelo, criação guiada com rolagens, testes, feitiços, PV e XP, com crédito CC BY-NC-SA 4.0 na ficha. A rolagem com login real foi conferida no Supabase local. Faltam a migração no banco de destino e a autorização dos autores; veja `docs/CHECKLIST_SHADOWLORDS.md`.
 
 Evidências: [editor de fichas](frontend/components/sheet-builder.tsx), [cálculos](backend/app/domain/sheet_calculations.py), [rotas de fichas](backend/app/adapters/inbound/http/sheets.py), [migration de fichas](supabase/migrations/20261014100000_modular_character_sheets.sql) e [testes](backend/tests/test_sheets.py).
 
@@ -108,7 +109,7 @@ Evidências: [motor de probabilidade](backend/app/domain/v5_probability.py), [te
 - **MAP-03 | 75% | Em processo:** editor visto de cima em SVG no painel Mapas, com zoom, arrasto e pinça. Mapas gerados (v1) abrem como fundo somente leitura. Testado no navegador com dados falsos em `/dev/map-editor` (só em `next dev`; 404 em produção): casa, porta, sombra, objetos, pins de NPC/item/personagem, desfazer e prévia do jogador. Falta o teste com Supabase real (login, envio de foto, RPCs).
 - **MAP-04 | 75% | Em processo:** ferramentas de muro (desenho livre, ímã nas pontas e na grade, Shift em 15°), casa (retângulo ou polígono), porta presa ao muro, sombra, objeto, pin e borracha, com desfazer/refazer. O demo PixiJS foi removido.
 - **MAP-05 | 75% | Em processo:** sombras desenhadas pelo narrador e névoa por jogador, em regiões, com pgTAP local. Falta validar no Supabase de destino com contas reais.
-- **MAP-06 | 75% | Em processo:** documento v2 com até 2000 estruturas e 300 pins, validado no banco (`20261023100000_map_editor_portraits.sql`) e coberto por pgTAP local. Falta aplicar e testar no Supabase remoto.
+- **MAP-06 | 75% | Em processo:** documento v2 com até 2000 estruturas e 300 pins, validado no banco (`20261023100000_map_editor_portraits.sql`) e coberto por pgTAP local. Migration aplicada no Supabase de destino; falta testar com contas reais.
 - **MAP-07 | 75% | Em processo:** kits por sistema: medieval (O Um Anel, Shadow of the Demon Lord) e cidade moderna (Vampiro V5, Caçador) para muros, pisos, portas, objetos e ícones de NPC/item; camadas ocultáveis. Luz por célula pendente.
 - **MAP-08 | 75% | Em processo:** visão do jogador redigida pela RPC `get_player_map`, com linha de visão bloqueada por paredes e portas. Cada jogador move só o pin da própria ficha. Falta validar no Supabase de destino com contas reais.
 - **MAP-09 | 50% | Em processo:** jogadores recebem invalidação por `map_notifications` (Realtime) e recarregam o mapa. Edição simultânea de vários narradores pendente.
@@ -134,7 +135,7 @@ Evidências: [gerador de conteúdo](backend/app/domain/content_generator.py), [r
 - **SI-02 | 50% | Em processo:** pesos e limiares configuráveis para calcular pontuação e nível de alerta.
 - **SI-03 | 75% | Em processo:** respostas de contenção, monitoramento e bloqueio financeiro com estatísticas genéricas, exibidas no painel e aplicáveis à campanha. Falta conferir os números no livro.
 - **SI-04 | 75% | Em processo:** painel exclusivo do narrador para registrar, consultar e retirar confirmações da SI, com pontuação, nível, respostas e JSON. Falta teste autenticado remoto.
-- **SI-05 | 75% | Em processo:** eventos imutáveis com autor e data de confirmação carimbados pelo banco; API reconstrói o estado de todos os eventos e recusa exceder 1000. Falta aplicar e testar a migration.
+- **SI-05 | 75% | Em processo:** eventos imutáveis com autor e data de confirmação carimbados pelo banco; API reconstrói o estado de todos os eventos e recusa exceder 1000. Migration aplicada no Supabase de destino; falta testar com contas reais.
 - **SI-06 | 75% | Em processo:** aplicação das respostas ao mundo ou ao combate, por comando do narrador, com a origem registrada. Falta validar no Supabase de destino com contas reais.
 
 Evidências: [motor da SI](backend/app/domain/second_inquisition.py), [API](backend/app/adapters/inbound/http/second_inquisition.py), [painel](frontend/components/second-inquisition-panel.tsx), [migration](supabase/migrations/20261015120000_second_inquisition.sql) e [testes da API](backend/tests/test_second_inquisition_api.py).
@@ -146,7 +147,7 @@ Evidências: [motor da SI](backend/app/domain/second_inquisition.py), [API](back
 - **DRA-03 | 75% | Em processo:** atributos e habilidades reconhecidos do modelo são comparados ao histórico; o relatório exige amostra mínima e informa insuficiência de dados.
 - **DRA-04 | 75% | Em processo:** relatório conectado com referências de atividade, metas e complicações, com testes de API e motor. Falta fluxo autenticado remoto.
 - **DRA-05 | 75% | Em processo:** API lê fichas, modelos aprovados e atividade estruturada; o servidor registra as rolagens feitas com contexto da crônica. Rolagens com parada manual ficam de fora.
-- **DRA-06 | 75% | Em processo:** painel privado do narrador com relatório e registro de uso de atributos, metas e complicações, além de ameaças a Apoiadores. Limites de 20 fichas e 500 atividades explícitos; migration ainda não aplicada.
+- **DRA-06 | 75% | Em processo:** painel privado do narrador com relatório e registro de uso de atributos, metas e complicações, além de ameaças a Apoiadores. Limites de 20 fichas e 500 atividades explícitos. Migration aplicada no Supabase de destino; falta testar com contas reais.
 
 Evidências: [motor](backend/app/domain/chronicle_gaps.py), [API](backend/app/adapters/inbound/http/chronicle.py), [painel](frontend/components/chronicle-diagnostic-panel.tsx), [migration](supabase/migrations/20261015121000_chronicle_activity.sql) e [testes da API](backend/tests/test_chronicle_api.py).
 
@@ -183,14 +184,14 @@ Evidências: [painel da campanha](frontend/components/campaign-workbench.tsx) e 
 
 - **GRU-01 | 75% | Em processo:** painel exclusivo de dono ou mestre com cards das fichas da campanha e filtro de personagens ativos na sessão. Falta testar com contas e dados reais.
 - **GRU-02 | 75% | Em processo:** Fome com alerta a partir de 4, Vontade disponível, Humanidade e Manchas. Campos ausentes ou inválidos são identificados na interface.
-- **GRU-03 | 75% | Em processo:** assinatura Supabase Realtime para recarregar fichas alteradas, indicador de conexão e atualização manual. A migration da publicação ainda precisa ser aplicada e testada.
+- **GRU-03 | 75% | Em processo:** assinatura Supabase Realtime para recarregar fichas alteradas, indicador de conexão e atualização manual. A migration da publicação está no Supabase de destino; falta testar com contas reais.
 
 Evidências: [painel do grupo](frontend/components/party-status-panel.tsx) e [migration Realtime](supabase/migrations/20261014140000_party_realtime.sql).
 
 ## Condições e modificadores
 
 - **MOD-01 | 100% | Implementada:** motor de soma de bônus e penalidades por tags, com exceções e rejeição de IDs repetidos, valores fora dos limites e campos extras. Há testes de cálculo e de endpoints.
-- **MOD-02 | 75% | Em processo:** cadastro, ativação, desativação e remoção de condições na ficha selecionada, com origem da regra. O banco ainda precisa receber a migration de efeitos.
+- **MOD-02 | 75% | Em processo:** cadastro, ativação, desativação e remoção de condições na ficha selecionada, com origem da regra. A migration de efeitos está no Supabase de destino; falta testar com contas reais.
 - **MOD-03 | 100% | Implementada:** cálculo considera apenas os efeitos habilitados, dentro do escopo da ação e com duração válida; o retorno explica cada aplicação ou descarte.
 - **MOD-04 | 75% | Em processo:** comando de encerrar cena reduz a duração dos efeitos ativos e ignora os que chegam a zero. Falta validar a persistência em duas sessões reais.
 - **MOD-05 | 75% | Em processo:** estado de personagem compartilhado com Zustand por campanha, ligado ao rolador, aos campos de rolagem da ficha e à previsão V5.
@@ -250,8 +251,8 @@ Evidências: [inventário](frontend/components/character-inventory-panel.tsx), [
 
 - **ATL-01 | 75% | Em processo:** sessões com sequência, título, data, resumo e estado; eventos ligados a sessão/facção e exibidos cronologicamente.
 - **ATL-02 | 75% | Em processo:** facções com objetivo, relógio configurável, tensão e consequência de ruptura. Falta teste autenticado e preferências de alerta.
-- **ATL-03 | 75% | Em processo:** cues musicais por sessão, tipo de cena, duração, brief, notas, URL HTTPS e player sem autoplay. Falta executar a migration e conferir o fluxo real.
-- **ATL-04 | 75% | Em processo:** células de Caçador persistidas (nome, Perigo, Desespero, notas, membros, antagonistas/alvos e vínculos) com RLS e painel na área Sistemas; pgTAP local aprovado. Falta aplicar a migration no destino e testar com contas reais.
+- **ATL-03 | 75% | Em processo:** cues musicais por sessão, tipo de cena, duração, brief, notas, URL HTTPS e player sem autoplay. Migration aplicada no Supabase de destino; falta conferir o fluxo real.
+- **ATL-04 | 75% | Em processo:** células de Caçador persistidas (nome, Perigo, Desespero, notas, membros, antagonistas/alvos e vínculos) com RLS e painel na área Sistemas; pgTAP local aprovado. Migration aplicada no Supabase de destino; falta testar com contas reais.
 - **ATL-05 | 75% | Em processo:** rolador autenticado de Caçador com parada base, dificuldade, Desespero adicional opcional e dados separados; informa necessidade de decisão sobre Overreach/Despair. Sem gasto de recursos, controle completo da célula ou aplicação automática de consequências.
 - **ATL-06 | 75% | Em processo:** rolador de O Um Anel com Cansado (Carga + Cansaço), Miserável (Olho de Sauron como falha automática), Ferido, teste de Sombra e eventos de jornada; ficha v2 com Corpo/Coração/Astúcia, TN derivado e bases por cultura. Números marcados para conferência em docs/UM_ANEL_FICHA.md.
 - **ATL-07 | 0% | Não implementada:** mapas narrativos Shadowlords com regiões, rotas, encontros e bênçãos.
@@ -263,7 +264,7 @@ Evidências: [diário](frontend/components/campaign-journal-panel.tsx), [música
 
 ## Sistemas e módulos acrescentados à conta em 29/12/2026
 
-- **SIS-01 | 75% | Em processo:** Mutantes & Malfeitores 3ª edição, ficha guiada com 166 campos, orçamento de pontos de poder, limites por Nível de Poder e calculadora de poderes, na web e no celular. Falta aplicar a migration `20261229100000_linear_limits.sql`.
+- **SIS-01 | 75% | Em processo:** Mutantes & Malfeitores 3ª edição, ficha guiada com 166 campos, orçamento de pontos de poder, limites por Nível de Poder e calculadora de poderes, na web e no celular. Migration `20261229100000_linear_limits.sql` aplicada no Supabase de destino; falta testar com contas reais.
 - **SIS-02 | 75% | Em processo:** Mutantes & Malfeitores, rolagens de teste, ataque e resistência com d20 3D, com uso sem conexão no celular. Falta testar com campanha e login reais.
 - **SIS-03 | 75% | Em processo:** Mutantes & Malfeitores, avanço conferido na API e nos editores. Uma gravação direta no banco não passa por essa conferência.
 - **SIS-04 | 75% | Em processo:** Shadow of the Demon Lord, criação de nível 0, rolador d20 e avanço conferido na API. Faltam os benefícios numéricos de cada nível.
@@ -280,20 +281,20 @@ Evidências: [Mutantes & Malfeitores](docs/CHECKLIST_MM.md), [Shadow of the Demo
 
 Resultados de 29/12/2026, salvo indicação:
 
-- **Web:** 920 testes de domínio aprovados.
-- **API:** 2.422 testes aprovados.
-- **Banco:** 64 arquivos pgTAP e 1.416 asserções sem falha, em banco local descartável.
-- **Mobile, regras:** 55 aprovados e 1 falha, em `v5-probability-parity`, que importa um módulo inexistente.
+- **Web:** 956 testes de domínio aprovados.
+- **API:** 2.445 testes aprovados.
+- **Banco:** 65 arquivos pgTAP e 1.433 asserções sem falha, em banco local descartável.
+- **Mobile, regras:** 56 aprovados, sem falhas.
 - **Mobile, telas:** 238 aprovados em 29/12/2026, sem falhas. O build padrão e o `build:local` geram `_shell.html` e `sw.js`.
-- **GitHub Actions:** a `main` está aprovada, com testes e build da web e testes da API. O workflow não cobre banco nem mobile.
-- Em 12/12/2026, as 82 migrations da época foram aplicadas em um Supabase local. A aplicação no projeto de destino não foi comprovada. Em 29/12/2026, a verificação “Supabase Preview” falhou na `main`: o banco remoto registra versões de migration que não existem no repositório.
+- **GitHub Actions:** a `main` está aprovada, com testes e build da web e testes da API. O workflow também roda as migrations e o pgTAP em banco local descartável. Ele não cobre o mobile.
+- **Supabase de destino:** as 84 migrations estão aplicadas, com as mesmas versões do repositório, e a verificação “Supabase Preview” passou na `main` em 29/12/2026. As 89 tabelas públicas têm RLS ativa. O banco ainda não tem campanhas nem fichas.
 - Não há registro de teste de ponta a ponta com mestre e jogador em contas reais, nem de instalação em aparelho físico.
 - A varredura de segurança HawkScan está pendente por falta de `HAWK_API_KEY`.
 
 ## Próximos passos para concluir os fluxos
 
-1. Reconciliar o histórico de migrations do banco remoto com o repositório. Depois, aplicar as migrations em um Supabase de teste e percorrer login, campanha, modelo aprovado e ficha com dono, mestre, jogador e convidado. É o que mantém a maioria dos itens em 75%.
-2. Corrigir o build e as seis falhas do mobile, depois instalar o aplicativo em um celular.
+1. Percorrer no Supabase de destino login, campanha, modelo aprovado e ficha com dono, mestre, jogador e convidado. É o que mantém a maioria dos itens em 75%.
+2. Instalar o aplicativo em um celular e conferir os fluxos.
 3. Testar MÖRK BORG com campanha e login reais e obter a autorização dos autores de Shadowlords antes de publicar.
 4. Conferir nos livros os números ainda marcados para revisão.
 5. Preparar o envio e a leitura segura de PDFs autorizados, antes da busca semântica e das respostas por IA.
