@@ -1,6 +1,6 @@
 -- INV-02: pagamento e aquisição juntos; listas mandam itens como pendentes.
 begin;
-select plan(27);
+select plan(29);
 
 insert into auth.users (id) values
   ('1e000000-0000-4000-8000-000000000001'), ('1e000000-0000-4000-8000-000000000002'), ('1e000000-0000-4000-8000-000000000003');
@@ -79,6 +79,16 @@ select is(public.send_shopping_list_to_inventory('7e000000-0000-4000-8000-000000
 select results_eq($$select name, quantity, acquired from public.character_inventory where sheet_id='4e000000-0000-4000-8000-000000000004' and name in ('Faca','Cão') order by sort_order$$,
   $$values ('Faca'::text, 2, false), ('Cão'::text, 1, false)$$, 'entram pendentes, na ordem da lista');
 select is((select count(*)::int from public.character_inventory where sheet_id='4e000000-0000-4000-8000-000000000004'), 3, 'sem itens a mais');
+
+-- Posição no teto: as existentes são renumeradas, e a lista entra depois sem empatar.
+update public.character_inventory set sort_order = 9999 where sheet_id='4e000000-0000-4000-8000-000000000004' and name='Carro';
+update public.character_inventory set sort_order = 9998 where sheet_id='4e000000-0000-4000-8000-000000000004' and name in ('Faca','Cão');
+insert into public.character_shopping_list_items (list_id, campaign_id, name, category, sort_order) values
+  ('7e000000-0000-4000-8000-000000000001', '2e000000-0000-4000-8000-000000000001', 'Zarabatana', 'weapon', 2),
+  ('7e000000-0000-4000-8000-000000000001', '2e000000-0000-4000-8000-000000000001', 'Anzol', 'equipment', 3);
+select is(public.send_shopping_list_to_inventory('7e000000-0000-4000-8000-000000000001'), 2, 'envia mesmo sem posição livre');
+select results_eq($$select name from public.character_inventory where sheet_id='4e000000-0000-4000-8000-000000000004' order by sort_order, name$$,
+  $$values ('Cão'::text), ('Faca'), ('Carro'), ('Zarabatana'), ('Anzol')$$, 'a ordem anterior se mantém e a da lista vem depois');
 
 select * from finish();
 rollback;

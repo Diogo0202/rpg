@@ -170,6 +170,15 @@ begin
   perform 1 from public.character_shopping_lists where id = p_list_id for update;
   select coalesce(max(sort_order) + 1, 0) into next_order
     from public.character_inventory where sheet_id = list.sheet_id;
+  -- Sem posição livre até 9999: renumera na ordem em que a tela lista (posição e nome).
+  if next_order + (select count(*) from public.character_shopping_list_items
+                    where list_id = p_list_id and sent_at is null) - 1 > 9999 then
+    update public.character_inventory item set sort_order = ranked.position
+      from (select id, row_number() over (order by sort_order, name, id) - 1 as position
+              from public.character_inventory where sheet_id = list.sheet_id) as ranked
+     where item.id = ranked.id and item.sort_order is distinct from ranked.position;
+    select count(*) into next_order from public.character_inventory where sheet_id = list.sheet_id;
+  end if;
   for entry in
     select * from public.character_shopping_list_items
      where list_id = p_list_id and sent_at is null
@@ -180,7 +189,7 @@ begin
       (sheet_id, campaign_id, name, category, quantity, resource_cost, notes, acquired, sort_order)
     values
       (list.sheet_id, list.campaign_id, entry.name, entry.category, entry.quantity, entry.resource_cost,
-       entry.notes, false, least(next_order + sent, 9999));
+       entry.notes, false, next_order + sent);
     update public.character_shopping_list_items set sent_at = now() where id = entry.id;
     sent := sent + 1;
   end loop;
