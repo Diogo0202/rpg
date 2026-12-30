@@ -43,8 +43,9 @@ as $$
 $$;
 revoke all on function private.can_share_sheet(uuid, uuid) from public, anon, authenticated;
 
--- Campos do modelo que o link mostra: os sem private, e os que não dependem de um
--- campo private (o valor deles revelaria o do controlador).
+-- Campos do modelo que o link mostra. Ficam de fora os private e, em cadeia, o que
+-- revelaria um deles: seleção que depende de campo escondido, e fórmula ou rolagem
+-- que cita o id dele (identificador inteiro, como em shared/rules/formula.ts).
 create or replace function private.shared_template_fields(p_fields jsonb)
 returns jsonb
 language sql
@@ -57,7 +58,10 @@ as $$
   ), hidden(id) as (
     select field ->> 'id' from fields where coalesce((field ->> 'private')::boolean, false)
     union
-    select fields.field ->> 'id' from fields join hidden on fields.field -> 'depends_on' ->> 'field_id' = hidden.id
+    select fields.field ->> 'id' from fields join hidden
+      on fields.field -> 'depends_on' ->> 'field_id' = hidden.id
+      or (fields.field ->> 'kind' in ('formula', 'roll') and hidden.id = any (array(
+            select token[1] from regexp_matches(fields.field ->> 'expression', '[A-Za-z_][A-Za-z0-9_]*', 'g') as token)))
   )
   select coalesce(jsonb_agg(
       jsonb_build_object(

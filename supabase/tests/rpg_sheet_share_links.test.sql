@@ -23,12 +23,17 @@ values ('35000000-0000-0000-0000-000000000001', '25000000-0000-0000-0000-0000000
     {"id":"oculto","label":"Segredos","kind":"text","required":false,"options":[],"expression":null,"private":true},
     {"id":"faccao","label":"Facção","kind":"select","required":false,"options":["Norte","Sul"],"expression":null,"private":true},
     {"id":"posto","label":"Posto","kind":"select","required":false,"options":[],"expression":null,
-      "depends_on":{"field_id":"faccao","cases":[{"equals":"Norte","options":["Batedor"]}]}}
+      "depends_on":{"field_id":"faccao","cases":[{"equals":"Norte","options":["Batedor"]}]}},
+    {"id":"reserva","label":"Reserva","kind":"number","required":false,"options":[],"expression":null,"private":true},
+    {"id":"fo","label":"Fo","kind":"number","required":false,"options":[],"expression":null,"private":true},
+    {"id":"forca_total","label":"Total","kind":"number","required":false,"options":[],"expression":null,"private":true},
+    {"id":"soma_oculta","label":"Soma","kind":"formula","required":false,"options":[],"expression":"forca + reserva"},
+    {"id":"cascata","label":"Cascata","kind":"formula","required":false,"options":[],"expression":"soma_oculta * 2"}
   ]}'::jsonb);
 insert into public.character_sheets (id, campaign_id, template_id, owner_id, name, values, effects) values
   ('45000000-0000-0000-0000-000000000001', '25000000-0000-0000-0000-000000000001', '35000000-0000-0000-0000-000000000001',
    '15000000-0000-0000-0000-000000000001', 'Shared Hero',
-   '{"nome":"Shared Hero","forca":4,"oculto":"segredo-do-jogador","faccao":"Norte","posto":"Batedor"}'::jsonb,
+   '{"nome":"Shared Hero","forca":4,"oculto":"segredo-do-jogador","faccao":"Norte","posto":"Batedor","reserva":7,"fo":1,"forca_total":9}'::jsonb,
    '[{"id":"e1","label":"Ferido","delta":-2,"enabled":true,"applies_to_tags":[],"exempt_tags":[],"remaining_scenes":null,"source_note":"nota-de-origem"}]'::jsonb),
   ('45000000-0000-0000-0000-000000000002', '25000000-0000-0000-0000-000000000001', '35000000-0000-0000-0000-000000000001',
    '15000000-0000-0000-0000-000000000002', 'Master Sheet', '{"nome":"Master Sheet"}'::jsonb, '[]'::jsonb);
@@ -86,8 +91,8 @@ select is((select body ->> 'name' from shared), 'Shared Hero', 'the visitor read
 select is((select body -> 'values' from shared), '{"nome":"Shared Hero","forca":4}'::jsonb,
   'private fields and fields that depend on them are removed from values');
 select is((select array_agg(field ->> 'id' order by field ->> 'id') from shared, jsonb_array_elements(body -> 'template' -> 'fields') field),
-  array['dobro','forca','nome'], 'private fields are removed from the template');
-select ok((select body::text !~* 'segredo|oculto|faccao|Batedor|Norte|nota-de-origem|creation_step|example\.test|15000000-|25000000-|35000000-|45000000-' from shared),
+  array['dobro','forca','nome'], 'private fields, and formulas that cite a hidden field, leave the template; a formula of public fields stays');
+select ok((select body::text !~* 'segredo|oculto|faccao|reserva|forca_total|soma_oculta|cascata|"fo"|Batedor|Norte|nota-de-origem|creation_step|example\.test|15000000-|25000000-|35000000-|45000000-' from shared),
   'no secret, id, e-mail or origin note leaks');
 select is((select array_agg(key order by key) from shared, jsonb_object_keys(body) key),
   array['effects','format','format_version','inventory','name','template','values'], 'the sheet has the backup v1 keys only');
