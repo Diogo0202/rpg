@@ -157,7 +157,7 @@ export function SelectedStructureCard({ editor, document, selected }: Props & { 
     <button type="button" className={`${styles.tool} ${styles.danger}`} onClick={() => selection.removeSelected(selected.id)}>Remover</button>
     {selectedIds.length > 0 && <>
       <p className={styles.hint}>{selectedIds.length} elemento(s) na seleção. Shift + toque/clique adiciona itens.</p>
-      <div className={styles.row}><button type="button" className={styles.tool} onClick={() => selection.moveSelectionBy(250, 0)}>Mover →</button><button type="button" className={styles.tool} onClick={selection.duplicateRooms}>Duplicar conjunto</button></div>
+      <div className={styles.row}><button type="button" className={styles.tool} onClick={() => selection.moveSelectionBy(250, 0)}>Mover →</button></div>
       <label>Largura do corredor ({selection.corridorWidth})<input type="range" min={100} max={1500} step={50} value={selection.corridorWidth} onChange={(event) => selection.setCorridorWidth(Number(event.target.value))} /></label>
       <button type="button" className={styles.tool} disabled={selectedIds.length < 2} onClick={selection.makeCorridor}>Ligar duas salas por corredor</button>
     </>}
@@ -172,6 +172,21 @@ export function SelectedPinCard({ editor, pin }: { editor: MapEditorState; pin: 
       <button type="button" className={styles.tool} onClick={() => editor.pins.setPinDraft({ pin, isNew: false })}>Editar pin</button>
       <button type="button" className={`${styles.tool} ${styles.danger}`} onClick={() => editor.selection.removeSelected(pin.id)}>Remover</button>
     </div>
+  </section>;
+}
+
+/** Vale para estruturas e pins: copiar aqui e colar em outro mapa ou campanha, na mesma aba. */
+export function ClipboardCard({ editor }: { editor: MapEditorState }) {
+  const { chosenCount, clip, copyChosen, pasteCopied, duplicateRooms } = editor.selection;
+  if (!chosenCount && !clip) return null;
+  return <section className={styles.card} aria-label="Copiar e colar">
+    <h4>Copiar e colar</h4>
+    <div className={styles.row}>
+      <button type="button" className={styles.tool} disabled={!chosenCount} onClick={copyChosen} title="Ctrl+C">Copiar seleção</button>
+      <button type="button" className={styles.tool} disabled={!clip} onClick={pasteCopied} title="Ctrl+V">Colar</button>
+      <button type="button" className={styles.tool} disabled={!chosenCount} onClick={duplicateRooms}>Duplicar conjunto</button>
+    </div>
+    {clip && <p className={styles.hint}>Na cópia: {clip.structures.length} estrutura(s) e {clip.pins.length} pin(s).</p>}
   </section>;
 }
 

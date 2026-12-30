@@ -10,6 +10,8 @@ import { useNexus, type Entity } from "@/lib/nexus/store";
 import { DEVICE_PORTRAIT_KEY, useSheetPortraits, useSignedPortraits } from "@/lib/nexus/portraits";
 import type { JsonValue } from "@/lib/mobile-sync/index.ts";
 import { Btn, Empty, Panel } from "./ui";
+import { mapErrorText } from "../../../../frontend/lib/map-interactions";
+import { createMapRequestQueue, isNetworkError } from "../../../../frontend/lib/map-request-queue";
 
 type MapRecord = { name?: string; document?: unknown; system_key?: string | null; shared_with_players?: boolean; updated_at?: string };
 type PlayerMap = { id: string; name: string; version: number; system_key: string | null; updated_at?: string };
@@ -75,7 +77,17 @@ export function MapPanel() {
     setSelected((current) => rows.some((map) => map.id === current) ? current : rows[0]?.id ?? null);
   }, [campaignId, client, manager, mode]);
 
-  useEffect(() => { void reloadManagerMaps(); }, [reloadManagerMaps]);
+  // Sem conexão, a lista vem das cópias sincronizadas neste aparelho. Ao voltar, ou quando a fila
+  // entrega uma edição, os mapas são lidos de novo no servidor.
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
+  }, []);
+  const synced = localMaps.map((map) => `${map.id}:${map.version}`).join();
+  useEffect(() => { if (online) void reloadManagerMaps(); }, [reloadManagerMaps, online, synced]);
 
   const portraitOf = useSheetPortraits();
   const portraitUrls = Object.fromEntries(sheets.flatMap((sheet) => {
@@ -108,6 +120,10 @@ export function MapPanel() {
         if (saveError) throw new Error("O servidor recusou a gravação do mapa.");
         return (data as EditableMap | null) ?? null;
       }
+      // A fila só leva nome e desenho; recusar é melhor que perder a outra mudança sem aviso.
+      if (mode === "connected" && (patch.shared_with_players !== map.shared_with_players || input.document.system_key !== (map.document as Partial<MapDocumentV2>).system_key)) {
+        throw new Error("Sem conexão, o compartilhamento e o sistema do mapa não mudam. Desfaça essa opção ou salve com conexão.");
+      }
       const sets = [
         { path: ["name"], value: patch.name as JsonValue },
         { path: ["document"], value: patch.document as unknown as JsonValue },
@@ -118,7 +134,11 @@ export function MapPanel() {
     // portraitKey stands for portraitUrls, which is a new object on every render.
   }), [campaignId, client, create, list, mode, update, portraitOf, portraitKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const maps = mode === "connected" && manager ? remoteMaps : localMaps;
+  // A sincronização não traz compartilhamento nem sistema; sem rede, vale o que o servidor já tinha informado.
+  const maps = mode !== "connected" || !manager ? localMaps : online ? remoteMaps : localMaps.map((map) => {
+    const known = remoteMaps.find((remote) => remote.id === map.id);
+    return known ? { ...map, shared_with_players: known.shared_with_players, system_key: known.system_key } : map;
+  });
   const activeMap = maps.find((map) => map.id === selected) ?? null;
 
   const newMap = async () => {
@@ -208,6 +228,7 @@ function PlayerMaps({ campaignId, viewerId }: { campaignId: string; viewerId: st
     if (!auth || !selected) { setLoaded(null); return; }
     void auth.rpc("get_player_map", { p_map_id: selected }).then(({ data, error }) => {
       if (!live) return;
+      if (error && isNetworkError(error.message)) { setMessage("Sem conexão. O mapa mostra o que já tinha sido lido."); return; }
       if (error || !data) { setLoaded(null); setMessage("Este mapa não está mais compartilhado."); return; }
       const row = data as PlayerMap & { document: unknown };
       const parsed = parseMapDocument(row.document, row.system_key);
@@ -227,11 +248,20 @@ function PlayerMaps({ campaignId, viewerId }: { campaignId: string; viewerId: st
 
   const movable = useMemo(() => new Set((loaded?.document.pins ?? []).filter((pin) => pin.kind === "character" && pin.sheet_id && ownSheetIds.has(pin.sheet_id)).map((pin) => pin.id)), [loaded, ownSheetIds]);
   const draggingPin = useRef<{ id: string; from: [number, number] } | null>(null);
-  const rpc = useCallback(async (name: string, args: Record<string, unknown>) => {
+  const requests = useMemo(() => createMapRequestQueue(async (name, args) => {
     if (!auth) return { data: null, error: { message: "Configure a conexão da campanha." } };
     const result = await auth.rpc(name, args);
     return { data: result.data as unknown, error: result.error ? { message: result.error.message } : null };
-  }, [auth]);
+  }, { userId: viewerId, campaignId }, window.localStorage, () => navigator.onLine), [auth, campaignId, viewerId]);
+
+  useEffect(() => {
+    const flush = () => void requests.flush().then(({ sent, refused }) => {
+      if (sent || refused.length) setMessage([sent ? `${sent} pedido(s) da fila enviados ao narrador.` : "", ...refused.map((text) => `Pedido da fila recusado: ${mapErrorText(text)}`)].filter(Boolean).join(" "));
+    });
+    flush();
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+  }, [requests]);
 
   const portraitUrls = useSignedPortraits(loaded?.document.pins.map((pin) => pin.portrait_path) ?? []);
 
@@ -268,7 +298,7 @@ function PlayerMaps({ campaignId, viewerId }: { campaignId: string; viewerId: st
       <div className="overflow-hidden rounded-lg border border-border touch-pan-y">
         <MapCanvas document={loaded.document} kit={kitForSystem(loaded.system_key ?? loaded.document.system_key)} portraitUrls={portraitUrls} mode="player" movablePinIds={movable} label={`Mapa ${loaded.name}`} onPointer={onPointer} />
       </div>
-      {ActionsPanel && <ActionsPanel key={`${campaignId}:${loaded.id}:${viewerId}`} mapId={loaded.id} campaignId={campaignId} viewerId={viewerId} canManage={false} document={loaded.document} rpc={rpc} sheets={ownSheets} onChanged={() => setRefresh((value) => value + 1)} />}
+      {ActionsPanel && <ActionsPanel key={`${campaignId}:${loaded.id}:${viewerId}`} mapId={loaded.id} campaignId={campaignId} viewerId={viewerId} canManage={false} document={loaded.document} rpc={requests.rpc} sheets={ownSheets} onChanged={() => setRefresh((value) => value + 1)} />}
     </>}
   </Panel>;
 }

@@ -10,13 +10,18 @@ export function listEntityIds(db: Db, campaignId: string) {
   return db.from("world_entities").select("id").eq("campaign_id", campaignId);
 }
 
+export function findEntity(db: Db, campaignId: string, entityId: string) {
+  return db.from("world_entities").select("id").eq("campaign_id", campaignId).eq("id", entityId).maybeSingle();
+}
+
 /** PdMs e itens que podem virar pins no mapa. */
 export function listMapEntityOptions(db: Db, campaignId: string) {
   return db.from("world_entities").select("id,name,kind").eq("campaign_id", campaignId).in("kind", ["npc", "item"]).order("name");
 }
 
-export function createEntity(db: Db, entity: { campaignId: string; createdBy: string; kind: string; name: string; body: Record<string, unknown> }, columns = "id") {
-  return db.from("world_entities").insert({ campaign_id: entity.campaignId, kind: entity.kind, name: entity.name, body: entity.body, created_by: entity.createdBy }).select(anyColumns(columns)).single();
+/** Com `id`, repetir a gravação esbarra na chave primária em vez de criar outro registro. */
+export function createEntity(db: Db, entity: { id?: string; campaignId: string; createdBy: string; kind: string; name: string; body: Record<string, unknown> }, columns = "id") {
+  return db.from("world_entities").insert({ ...(entity.id ? { id: entity.id } : {}), campaign_id: entity.campaignId, kind: entity.kind, name: entity.name, body: entity.body, created_by: entity.createdBy }).select(anyColumns(columns)).single();
 }
 
 export function insertEntity(db: Db, campaignId: string, createdBy: string, patch: Record<string, unknown>) {

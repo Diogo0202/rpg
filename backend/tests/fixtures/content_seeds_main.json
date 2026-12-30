@@ -1,0 +1,604 @@
+[
+ {
+  "kind": "npc",
+  "seed": 0,
+  "name": "Cora Valença",
+  "details": {
+   "role": "médica de plantão",
+   "goal": "recuperar uma carta que nunca chegou ao destino",
+   "secret": "reconheceu um dos personagens, mas finge que não",
+   "mannerism": "faz pausas longas antes de responder",
+   "first_impression": "Cora Valença faz pausas longas antes de responder enquanto conversa sobre seu trabalho como médica de plantão.",
+   "story_hook": "A busca para recuperar uma carta que nunca chegou ao destino pode revelar que reconheceu um dos personagens, mas finge que não."
+  }
+ },
+ {
+  "kind": "npc",
+  "seed": 1,
+  "name": "Iara Campos",
+  "details": {
+   "role": "dona de uma casa de chá",
+   "goal": "recuperar uma carta que nunca chegou ao destino",
+   "secret": "reconheceu um dos personagens, mas finge que não",
+   "mannerism": "anota nomes em pedaços de papel",
+   "first_impression": "Iara Campos anota nomes em pedaços de papel enquanto conversa sobre seu trabalho como dona de uma casa de chá.",
+   "story_hook": "A busca para recuperar uma carta que nunca chegou ao destino pode revelar que reconheceu um dos personagens, mas finge que não."
+  }
+ },
+ {
+  "kind": "npc",
+  "seed": 2,
+  "name": "Lia Vilar",
+  "details": {
+   "role": "arquivista de bairro",
+   "goal": "recuperar uma carta que nunca chegou ao destino",
+   "secret": "reconheceu um dos personagens, mas finge que não",
+   "mannerism": "fala baixo quando está nervoso",
+   "first_impression": "Lia Vilar fala baixo quando está nervoso enquanto conversa sobre seu trabalho como arquivista de bairro.",
+   "story_hook": "A busca para recuperar uma carta que nunca chegou ao destino pode revelar que reconheceu um dos personagens, mas finge que não."
+  }
+ },
+ {
+  "kind": "npc",
+  "seed": 3,
+  "name": "Bento Salgueiro",
+  "details": {
+   "role": "dona de uma casa de chá",
+   "goal": "provar que um acidente foi provocado",
+   "secret": "altera discretamente os registros do próprio trabalho",
+   "mannerism": "sempre verifica a saída mais próxima",
+   "first_impression": "Bento Salgueiro sempre verifica a saída mais próxima enquanto conversa sobre seu trabalho como dona de uma casa de chá.",
+   "story_hook": "A busca para provar que um acidente foi provocado pode revelar que altera discretamente os registros do próprio trabalho."
+  }
+ },
+ {
+  "kind": "npc",
+  "seed": 5,
+  "name": "Nina Falcão",
+  "details": {
+   "role": "mensageiro fluvial",
+   "goal": "descobrir quem compra os mapas antigos da região",
+   "secret": "recebe cartas com instruções assinadas por um nome falso",
+   "mannerism": "anota nomes em pedaços de papel",
+   "first_impression": "Nina Falcão anota nomes em pedaços de papel enquanto conversa sobre seu trabalho como mensageiro fluvial.",
+   "story_hook": "A busca para descobrir quem compra os mapas antigos da região pode revelar que recebe cartas com instruções assinadas por um nome falso."
+  }
+ },
+ {
+  "kind": "npc",
+  "seed": 7,
+  "name": "Raul Sampaio",
+  "details": {
+   "role": "mecânica de autômatos",
+   "goal": "pagar uma dívida sem envolver a família",
+   "secret": "guarda uma chave que recebeu de uma pessoa desaparecida",
+   "mannerism": "anota nomes em pedaços de papel",
+   "first_impression": "Raul Sampaio anota nomes em pedaços de papel enquanto conversa sobre seu trabalho como mecânica de autômatos.",
+   "story_hook": "A busca para pagar uma dívida sem envolver a família pode revelar que guarda uma chave que recebeu de uma pessoa desaparecida."
+  }
+ },
+ {
+  "kind": "npc",
+  "seed": 8,
+  "name": "Bento Salgueiro",
+  "details": {
+   "role": "guia de vielas",
+   "goal": "pagar uma dívida sem envolver a família",
+   "secret": "altera discretamente os registros do próprio trabalho",
+   "mannerism": "fala baixo quando está nervoso",
+   "first_impression": "Bento Salgueiro fala baixo quando está nervoso enquanto conversa sobre seu trabalho como guia de vielas.",
+   "story_hook": "A busca para pagar uma dívida sem envolver a família pode revelar que altera discretamente os registros do próprio trabalho."
+  }
+ },
+ {
+  "kind": "npc",
+  "seed": 42,
+  "name": "Tomás Neri",
+  "details": {
+   "role": "arquivista de bairro",
+   "goal": "descobrir quem compra os mapas antigos da região",
+   "secret": "altera discretamente os registros do próprio trabalho",
+   "mannerism": "fala baixo quando está nervoso",
+   "first_impression": "Tomás Neri fala baixo quando está nervoso enquanto conversa sobre seu trabalho como arquivista de bairro.",
+   "story_hook": "A busca para descobrir quem compra os mapas antigos da região pode revelar que altera discretamente os registros do próprio trabalho."
+  }
+ },
+ {
+  "kind": "npc",
+  "seed": 99,
+  "name": "Cora Valença",
+  "details": {
+   "role": "médica de plantão",
+   "goal": "manter aberto o abrigo que administra",
+   "secret": "recebe cartas com instruções assinadas por um nome falso",
+   "mannerism": "fala baixo quando está nervoso",
+   "first_impression": "Cora Valença fala baixo quando está nervoso enquanto conversa sobre seu trabalho como médica de plantão.",
+   "story_hook": "A busca para manter aberto o abrigo que administra pode revelar que recebe cartas com instruções assinadas por um nome falso."
+  }
+ },
+ {
+  "kind": "npc",
+  "seed": 1234,
+  "name": "Davi Moura",
+  "details": {
+   "role": "arquivista de bairro",
+   "goal": "recuperar uma carta que nunca chegou ao destino",
+   "secret": "guarda uma chave que recebeu de uma pessoa desaparecida",
+   "mannerism": "faz pausas longas antes de responder",
+   "first_impression": "Davi Moura faz pausas longas antes de responder enquanto conversa sobre seu trabalho como arquivista de bairro.",
+   "story_hook": "A busca para recuperar uma carta que nunca chegou ao destino pode revelar que guarda uma chave que recebeu de uma pessoa desaparecida."
+  }
+ },
+ {
+  "kind": "npc",
+  "seed": 9007199254740991,
+  "name": "Tomás Neri",
+  "details": {
+   "role": "dona de uma casa de chá",
+   "goal": "manter aberto o abrigo que administra",
+   "secret": "altera discretamente os registros do próprio trabalho",
+   "mannerism": "fala baixo quando está nervoso",
+   "first_impression": "Tomás Neri fala baixo quando está nervoso enquanto conversa sobre seu trabalho como dona de uma casa de chá.",
+   "story_hook": "A busca para manter aberto o abrigo que administra pode revelar que altera discretamente os registros do próprio trabalho."
+  }
+ },
+ {
+  "kind": "npc",
+  "seed": 9007199254740993,
+  "name": "Raul Sampaio",
+  "details": {
+   "role": "guia de vielas",
+   "goal": "descobrir quem compra os mapas antigos da região",
+   "secret": "recebe cartas com instruções assinadas por um nome falso",
+   "mannerism": "anota nomes em pedaços de papel",
+   "first_impression": "Raul Sampaio anota nomes em pedaços de papel enquanto conversa sobre seu trabalho como guia de vielas.",
+   "story_hook": "A busca para descobrir quem compra os mapas antigos da região pode revelar que recebe cartas com instruções assinadas por um nome falso."
+  }
+ },
+ {
+  "kind": "npc",
+  "seed": 9223372036854775808,
+  "name": "Cora Valença",
+  "details": {
+   "role": "mecânica de autômatos",
+   "goal": "manter aberto o abrigo que administra",
+   "secret": "recebe cartas com instruções assinadas por um nome falso",
+   "mannerism": "anota nomes em pedaços de papel",
+   "first_impression": "Cora Valença anota nomes em pedaços de papel enquanto conversa sobre seu trabalho como mecânica de autômatos.",
+   "story_hook": "A busca para manter aberto o abrigo que administra pode revelar que recebe cartas com instruções assinadas por um nome falso."
+  }
+ },
+ {
+  "kind": "npc",
+  "seed": 18446744073709551615,
+  "name": "Lia Vilar",
+  "details": {
+   "role": "mecânica de autômatos",
+   "goal": "descobrir quem compra os mapas antigos da região",
+   "secret": "recebe cartas com instruções assinadas por um nome falso",
+   "mannerism": "fala baixo quando está nervoso",
+   "first_impression": "Lia Vilar fala baixo quando está nervoso enquanto conversa sobre seu trabalho como mecânica de autômatos.",
+   "story_hook": "A busca para descobrir quem compra os mapas antigos da região pode revelar que recebe cartas com instruções assinadas por um nome falso."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 0,
+  "name": "Sentinela de Vidro",
+  "details": {
+   "role": "controlador",
+   "threat_level": 5,
+   "tactic": "separa o alvo do grupo antes de atacar",
+   "weakness": "fica vulnerável após uma investida",
+   "combat_profile": {
+    "durability": 6,
+    "pressure": 5,
+    "mobility": 4
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que fica vulnerável após uma investida."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 1,
+  "name": "Cão de Cinza",
+  "details": {
+   "role": "perseguidor",
+   "threat_level": 4,
+   "tactic": "usa o terreno para limitar o movimento dos adversários",
+   "weakness": "luz intensa revela sua posição",
+   "combat_profile": {
+    "durability": 5,
+    "pressure": 4,
+    "mobility": 4
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que luz intensa revela sua posição."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 2,
+  "name": "Vigia do Cais",
+  "details": {
+   "role": "perseguidor",
+   "threat_level": 2,
+   "tactic": "separa o alvo do grupo antes de atacar",
+   "weakness": "fica vulnerável após uma investida",
+   "combat_profile": {
+    "durability": 3,
+    "pressure": 2,
+    "mobility": 3
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que fica vulnerável após uma investida."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 3,
+  "name": "Cão de Cinza",
+  "details": {
+   "role": "guardião",
+   "threat_level": 4,
+   "tactic": "usa o terreno para limitar o movimento dos adversários",
+   "weakness": "evita atravessar água corrente",
+   "combat_profile": {
+    "durability": 5,
+    "pressure": 4,
+    "mobility": 5
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que evita atravessar água corrente."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 5,
+  "name": "Rastejante do Poço",
+  "details": {
+   "role": "emboscador",
+   "threat_level": 5,
+   "tactic": "usa o terreno para limitar o movimento dos adversários",
+   "weakness": "se distrai com sinais de autoridade formal",
+   "combat_profile": {
+    "durability": 6,
+    "pressure": 5,
+    "mobility": 1
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que se distrai com sinais de autoridade formal."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 7,
+  "name": "Cobrador de Máscaras",
+  "details": {
+   "role": "guardião",
+   "threat_level": 1,
+   "tactic": "pressiona quem demonstra hesitação e evita confrontos longos",
+   "weakness": "se distrai com sinais de autoridade formal",
+   "combat_profile": {
+    "durability": 2,
+    "pressure": 1,
+    "mobility": 1
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que se distrai com sinais de autoridade formal."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 8,
+  "name": "Cão de Cinza",
+  "details": {
+   "role": "emboscador",
+   "threat_level": 2,
+   "tactic": "pressiona quem demonstra hesitação e evita confrontos longos",
+   "weakness": "não abandona o território que recebeu ordem de guardar",
+   "combat_profile": {
+    "durability": 3,
+    "pressure": 2,
+    "mobility": 1
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que não abandona o território que recebeu ordem de guardar."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 42,
+  "name": "Batedor da Estrada",
+  "details": {
+   "role": "perseguidor",
+   "threat_level": 3,
+   "tactic": "separa o alvo do grupo antes de atacar",
+   "weakness": "se distrai com sinais de autoridade formal",
+   "combat_profile": {
+    "durability": 4,
+    "pressure": 3,
+    "mobility": 2
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que se distrai com sinais de autoridade formal."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 99,
+  "name": "Sentinela de Vidro",
+  "details": {
+   "role": "controlador",
+   "threat_level": 2,
+   "tactic": "protege a rota de fuga e recua quando fica isolado",
+   "weakness": "evita atravessar água corrente",
+   "combat_profile": {
+    "durability": 3,
+    "pressure": 2,
+    "mobility": 2
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que evita atravessar água corrente."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 1234,
+  "name": "Sentinela de Vidro",
+  "details": {
+   "role": "perseguidor",
+   "threat_level": 5,
+   "tactic": "separa o alvo do grupo antes de atacar",
+   "weakness": "luz intensa revela sua posição",
+   "combat_profile": {
+    "durability": 6,
+    "pressure": 5,
+    "mobility": 1
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que luz intensa revela sua posição."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 9007199254740991,
+  "name": "Vigia do Cais",
+  "details": {
+   "role": "guardião",
+   "threat_level": 1,
+   "tactic": "protege a rota de fuga e recua quando fica isolado",
+   "weakness": "não abandona o território que recebeu ordem de guardar",
+   "combat_profile": {
+    "durability": 2,
+    "pressure": 1,
+    "mobility": 1
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que não abandona o território que recebeu ordem de guardar."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 9007199254740993,
+  "name": "Cobrador de Máscaras",
+  "details": {
+   "role": "emboscador",
+   "threat_level": 1,
+   "tactic": "usa o terreno para limitar o movimento dos adversários",
+   "weakness": "evita atravessar água corrente",
+   "combat_profile": {
+    "durability": 2,
+    "pressure": 1,
+    "mobility": 4
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que evita atravessar água corrente."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 9223372036854775808,
+  "name": "Rastejante do Poço",
+  "details": {
+   "role": "controlador",
+   "threat_level": 5,
+   "tactic": "protege a rota de fuga e recua quando fica isolado",
+   "weakness": "não abandona o território que recebeu ordem de guardar",
+   "combat_profile": {
+    "durability": 6,
+    "pressure": 5,
+    "mobility": 1
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que não abandona o território que recebeu ordem de guardar."
+  }
+ },
+ {
+  "kind": "enemy",
+  "seed": 18446744073709551615,
+  "name": "Vigia do Cais",
+  "details": {
+   "role": "guardião",
+   "threat_level": 2,
+   "tactic": "usa o terreno para limitar o movimento dos adversários",
+   "weakness": "evita atravessar água corrente",
+   "combat_profile": {
+    "durability": 3,
+    "pressure": 2,
+    "mobility": 4
+   },
+   "encounter_hook": "O grupo pode evitar o confronto se descobrir que evita atravessar água corrente."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 0,
+  "name": "Manto de Fibras Azuis",
+  "details": {
+   "item_type": "proteção",
+   "quality": "comum",
+   "effect": "emite um pulso breve quando alguém cruza uma passagem marcada",
+   "cost_or_limit": "o efeito também alcança quem estiver muito perto",
+   "appearance": "Um objeto do tipo proteção, marcado pelo uso e de qualidade comum.",
+   "story_hook": "O efeito de manto de fibras azuis pode expor um segredo ligado ao seu custo: o efeito também alcança quem estiver muito perto."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 1,
+  "name": "Chave de Osso Branco",
+  "details": {
+   "item_type": "instrumento",
+   "quality": "comum",
+   "effect": "emite um pulso breve quando alguém cruza uma passagem marcada",
+   "cost_or_limit": "seu uso deixa um rastro fácil de reconhecer",
+   "appearance": "Um objeto do tipo instrumento, marcado pelo uso e de qualidade comum.",
+   "story_hook": "O efeito de chave de osso branco pode expor um segredo ligado ao seu custo: seu uso deixa um rastro fácil de reconhecer."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 2,
+  "name": "Lanterna de Maré",
+  "details": {
+   "item_type": "ferramenta",
+   "quality": "comum",
+   "effect": "emite um pulso breve quando alguém cruza uma passagem marcada",
+   "cost_or_limit": "funciona uma vez antes de precisar de reparo",
+   "appearance": "Um objeto do tipo ferramenta, marcado pelo uso e de qualidade comum.",
+   "story_hook": "O efeito de lanterna de maré pode expor um segredo ligado ao seu custo: funciona uma vez antes de precisar de reparo."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 3,
+  "name": "Chave de Osso Branco",
+  "details": {
+   "item_type": "instrumento",
+   "quality": "incomum",
+   "effect": "emite um pulso breve quando alguém cruza uma passagem marcada",
+   "cost_or_limit": "o efeito também alcança quem estiver muito perto",
+   "appearance": "Um objeto do tipo instrumento, marcado pelo uso e de qualidade incomum.",
+   "story_hook": "O efeito de chave de osso branco pode expor um segredo ligado ao seu custo: o efeito também alcança quem estiver muito perto."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 5,
+  "name": "Moeda do Último Trem",
+  "details": {
+   "item_type": "consumível",
+   "quality": "raro",
+   "effect": "pode ser desmontado para revelar um compartimento escondido",
+   "cost_or_limit": "seu portador precisa cuidar de uma obrigação ligada ao objeto",
+   "appearance": "Um objeto do tipo consumível, marcado pelo uso e de qualidade raro.",
+   "story_hook": "O efeito de moeda do último trem pode expor um segredo ligado ao seu custo: seu portador precisa cuidar de uma obrigação ligada ao objeto."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 7,
+  "name": "Rádio de Bolso Rachado",
+  "details": {
+   "item_type": "relíquia",
+   "quality": "singular",
+   "effect": "pode ser desmontado para revelar um compartimento escondido",
+   "cost_or_limit": "seu uso deixa um rastro fácil de reconhecer",
+   "appearance": "Um objeto do tipo relíquia, marcado pelo uso e de qualidade singular.",
+   "story_hook": "O efeito de rádio de bolso rachado pode expor um segredo ligado ao seu custo: seu uso deixa um rastro fácil de reconhecer."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 8,
+  "name": "Chave de Osso Branco",
+  "details": {
+   "item_type": "consumível",
+   "quality": "singular",
+   "effect": "mantém seco um pequeno objeto guardado em seu interior",
+   "cost_or_limit": "funciona uma vez antes de precisar de reparo",
+   "appearance": "Um objeto do tipo consumível, marcado pelo uso e de qualidade singular.",
+   "story_hook": "O efeito de chave de osso branco pode expor um segredo ligado ao seu custo: funciona uma vez antes de precisar de reparo."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 42,
+  "name": "Caderno de Folhas Metálicas",
+  "details": {
+   "item_type": "ferramenta",
+   "quality": "comum",
+   "effect": "pode ser desmontado para revelar um compartimento escondido",
+   "cost_or_limit": "atrai a atenção de quem conhece sua origem",
+   "appearance": "Um objeto do tipo ferramenta, marcado pelo uso e de qualidade comum.",
+   "story_hook": "O efeito de caderno de folhas metálicas pode expor um segredo ligado ao seu custo: atrai a atenção de quem conhece sua origem."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 99,
+  "name": "Manto de Fibras Azuis",
+  "details": {
+   "item_type": "proteção",
+   "quality": "incomum",
+   "effect": "mostra marcas recentes que seriam invisíveis a olho nu",
+   "cost_or_limit": "funciona uma vez antes de precisar de reparo",
+   "appearance": "Um objeto do tipo proteção, marcado pelo uso e de qualidade incomum.",
+   "story_hook": "O efeito de manto de fibras azuis pode expor um segredo ligado ao seu custo: funciona uma vez antes de precisar de reparo."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 1234,
+  "name": "Manto de Fibras Azuis",
+  "details": {
+   "item_type": "ferramenta",
+   "quality": "comum",
+   "effect": "aponta para a fonte de um som próximo quando fica em silêncio",
+   "cost_or_limit": "o efeito também alcança quem estiver muito perto",
+   "appearance": "Um objeto do tipo ferramenta, marcado pelo uso e de qualidade comum.",
+   "story_hook": "O efeito de manto de fibras azuis pode expor um segredo ligado ao seu custo: o efeito também alcança quem estiver muito perto."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 9007199254740991,
+  "name": "Lanterna de Maré",
+  "details": {
+   "item_type": "instrumento",
+   "quality": "incomum",
+   "effect": "mantém seco um pequeno objeto guardado em seu interior",
+   "cost_or_limit": "funciona uma vez antes de precisar de reparo",
+   "appearance": "Um objeto do tipo instrumento, marcado pelo uso e de qualidade incomum.",
+   "story_hook": "O efeito de lanterna de maré pode expor um segredo ligado ao seu custo: funciona uma vez antes de precisar de reparo."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 9007199254740993,
+  "name": "Rádio de Bolso Rachado",
+  "details": {
+   "item_type": "consumível",
+   "quality": "raro",
+   "effect": "mostra marcas recentes que seriam invisíveis a olho nu",
+   "cost_or_limit": "seu uso deixa um rastro fácil de reconhecer",
+   "appearance": "Um objeto do tipo consumível, marcado pelo uso e de qualidade raro.",
+   "story_hook": "O efeito de rádio de bolso rachado pode expor um segredo ligado ao seu custo: seu uso deixa um rastro fácil de reconhecer."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 9223372036854775808,
+  "name": "Moeda do Último Trem",
+  "details": {
+   "item_type": "proteção",
+   "quality": "incomum",
+   "effect": "mantém seco um pequeno objeto guardado em seu interior",
+   "cost_or_limit": "o efeito também alcança quem estiver muito perto",
+   "appearance": "Um objeto do tipo proteção, marcado pelo uso e de qualidade incomum.",
+   "story_hook": "O efeito de moeda do último trem pode expor um segredo ligado ao seu custo: o efeito também alcança quem estiver muito perto."
+  }
+ },
+ {
+  "kind": "item",
+  "seed": 18446744073709551615,
+  "name": "Lanterna de Maré",
+  "details": {
+   "item_type": "relíquia",
+   "quality": "raro",
+   "effect": "mostra marcas recentes que seriam invisíveis a olho nu",
+   "cost_or_limit": "funciona uma vez antes de precisar de reparo",
+   "appearance": "Um objeto do tipo relíquia, marcado pelo uso e de qualidade raro.",
+   "story_hook": "O efeito de lanterna de maré pode expor um segredo ligado ao seu custo: funciona uma vez antes de precisar de reparo."
+  }
+ }
+]

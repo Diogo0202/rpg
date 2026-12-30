@@ -15,8 +15,8 @@ export function createMap(db: Db, map: { campaignId: string; name: string; creat
 }
 
 /** Mapa gerado pela API; o sistema fica com o padrão do banco. */
-export function createGeneratedMap(db: Db, map: { campaignId: string; name: string; createdBy: string; document: unknown }) {
-  return db.from("maps").insert({ campaign_id: map.campaignId, name: map.name, document: map.document, created_by: map.createdBy }).select("id").single();
+export function createGeneratedMap(db: Db, map: { id?: string; campaignId: string; name: string; createdBy: string; document: unknown }) {
+  return db.from("maps").insert({ ...(map.id ? { id: map.id } : {}), campaign_id: map.campaignId, name: map.name, document: map.document, created_by: map.createdBy }).select("id").single();
 }
 
 export function deleteMap(db: Db, map: { id: string; version: number }, campaignId: string) {

@@ -7,10 +7,8 @@ import { pgtap } from "@electric-sql/pglite-pgtap";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Local Postgres WASM only: no network, Supabase project or credentials. */
-export async function createTestDatabase({ through } = {}) {
-  const db = new PGlite({ extensions: { vector, pgtap } });
-  await db.exec(`
+/** Papéis, auth, storage e publicação que o Supabase entrega antes das migrations. */
+export const SUPABASE_FIXTURE = `
     create role anon nologin;
     create role authenticated nologin;
     create role service_role nologin bypassrls;
@@ -38,9 +36,15 @@ export async function createTestDatabase({ through } = {}) {
     alter table storage.objects enable row level security;
     grant usage on schema storage to authenticated;
     grant select,insert,update,delete on storage.objects to authenticated;
-    create extension pgtap;
     -- Supabase supplies this publication before application migrations.
     create publication supabase_realtime;
+`;
+
+/** Local Postgres WASM only: no network, Supabase project or credentials. */
+export async function createTestDatabase({ through } = {}) {
+  const db = new PGlite({ extensions: { vector, pgtap } });
+  await db.exec(`${SUPABASE_FIXTURE}
+    create extension pgtap;
   `);
   const files = (await readdir(path.join(root, "supabase/migrations")))
     .filter((name) => name.endsWith(".sql") && (!through || name <= through)).sort();
@@ -73,6 +77,9 @@ async function loadSystemStarters(db) {
     grant usage on schema test_fixtures to authenticated;
     grant select on test_fixtures.system_starters to authenticated;
   `);
+  // Casos que a API, o editor e o banco precisam responder do mesmo jeito (SIS-03).
+  await db.exec("create table test_fixtures.mm_advance_cases (document jsonb not null); grant select on test_fixtures.mm_advance_cases to authenticated;");
+  await db.query("insert into test_fixtures.mm_advance_cases values ($1::jsonb)", [await readFile(path.join(root, "shared/rules/mm-advance-cases.json"), "utf8")]);
   for (const starter of SYSTEM_STARTERS) {
     await db.query("insert into test_fixtures.system_starters (id, template) values ($1, $2::jsonb)", [starter.id, JSON.stringify(starter.template)]);
   }

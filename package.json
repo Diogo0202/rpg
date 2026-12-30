@@ -17,6 +17,8 @@
     "test:one-ring:db": "node --experimental-strip-types scripts/test-one-ring-db.mjs",
     "test:one-ring:ui": "node scripts/test-one-ring-ui.cjs",
     "test:table:ui": "node scripts/test-table-completion-ui.cjs",
+    "test:generation:ui": "node scripts/test-generation-ui.cjs",
+    "test:generation:concurrency": "node scripts/test-generation-concurrency.mjs",
     "test:mobile": "node --experimental-strip-types --test mobile/tests/mobile-sync.test.mjs mobile/tests/mobile-sync-indexeddb.test.mjs mobile/tests/creation-grants.test.mjs mobile/tests/vampire-creation.test.mjs mobile/tests/dice3d-v5.test.mjs mobile/tests/v5-probability-parity.test.mjs mobile/tests/sheet-parity.test.mjs",
     "dev:mobile": "npm --prefix mobile run dev",
     "build:mobile": "npm --prefix mobile run build",
@@ -32,7 +34,16 @@
     "test:atl-b:companhia:mobile": "node --experimental-strip-types scripts/test-atl-b-companhia-mobile.mjs",
     "test:atl-b:anel": "node --experimental-strip-types scripts/test-atl-b-anel-api.mjs",
     "test:fichas:ui": "node scripts/test-fichas-ui.mjs",
-    "test:cofre:ui": "node --experimental-strip-types scripts/test-cofre-restore-ui.mjs"
+    "test:cofre:ui": "node --experimental-strip-types scripts/test-cofre-restore-ui.mjs",
+    "test:atl-a:api": "node scripts/test-atl-a-api.mjs",
+    "test:atl-a:ui": "node scripts/test-atl-a-ui.mjs",
+    "test:atl-a:cacador": "node scripts/test-atl-a-cacador.mjs",
+    "test:atl-a:npcs": "node scripts/test-atl-a-npcs.mjs",
+    "test:atl-c:mm": "node --experimental-strip-types scripts/test-atl-c-mm.mjs",
+    "test:atl-c:ui": "node --experimental-strip-types scripts/test-atl-c-ui.mjs",
+    "test:atl-c:mb": "node --experimental-strip-types scripts/test-atl-c-mb.mjs",
+    "test:atl-c:maps": "node --experimental-strip-types scripts/test-atl-c-maps-ui.mjs",
+    "test:atl-c:map-requests": "node scripts/test-atl-c-map-requests.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10",

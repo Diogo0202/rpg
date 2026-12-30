@@ -14,8 +14,9 @@ HUNTER_ERRORS = RpcErrors(
         "42501": (Forbidden, "operação não permitida nesta ficha ou célula"),
         "22023": (InvalidInput, "pedido inválido para esta rolagem"),
         "23505": (Conflict, "esta ação já foi aplicada de outra forma"),
+        "HU001": (Conflict, "há uma escolha de Desesperação pendente nesta ficha: decida antes de rolar de novo"),
         "23514": (InvalidInput, "o valor sairia do limite (0 a 5, ou Vontade cheia)"),
-        "55000": (Conflict, "o caçador está em Desespero: sem dados de Desesperação nem Triunfos"),
+        "55000": (Conflict, "ação indisponível no estado atual do caçador"),
     },
     by_status={401: (Unauthenticated, "sessão inválida")},
     otherwise=(ServiceUnavailable, "não foi possível concluir a operação no Supabase"),
@@ -38,6 +39,9 @@ class SupabaseHunterTable:
 
     async def resolve(self, roll_id: UUID, choice: str) -> Any:
         return await self._rpc("resolve_hunter_desperation", {"p_roll_id": str(roll_id), "p_choice": choice})
+
+    async def pending_roll(self, sheet_id: UUID) -> Any:
+        return await self._rpc("hunter_pending_roll", {"p_sheet_id": str(sheet_id)})
 
     async def sheet_state(self, sheet_id: UUID) -> Any:
         return await self._rpc("hunter_sheet_state", {"p_sheet_id": str(sheet_id)})

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import uuid
 
 import pytest
@@ -11,6 +12,7 @@ from app.adapters.inbound.http import generators, modifiers, second_inquisition
 from app.domain.errors import Conflict, Forbidden, ServiceUnavailable
 from app.adapters.inbound.http.errors import http_status
 from app.domain.errors import DomainError
+from app.domain.system_fields import validate_system_fields
 from tests.support.fake_supabase import stub_supabase
 from app.adapters.inbound.http.auth import require_signed_in_user
 from app.adapters.outbound.supabase import campaign_rpc as supabase_rpc
@@ -221,3 +223,48 @@ async def test_rpc_helper_translates_sqlstate(monkeypatch: pytest.MonkeyPatch) -
     with pytest.raises(DomainError) as missing:
         await supabase_rpc.call_rpc("rpg_apply_generated_content", "", {})
     assert http_status(missing.value) == 401
+
+
+def test_apply_saves_edited_system_fields_without_changing_the_block(rpc_calls) -> None:
+    base = {"kind": "enemy", "seed": 8, "combat_system": "v5", "combat_id": COMBAT_ID, "save_entity": True}
+    url = f"/api/v1/campaigns/{CAMPAIGN_ID}/content/apply"
+    assert client.post(url, headers=HEADERS, json={**base, "idempotency_key": str(uuid.uuid4())}).status_code == 201
+    response = client.post(url, headers=HEADERS, json={
+        **base, "idempotency_key": str(uuid.uuid4()), "system": "Casa", "system_fields": {"Nível": 3, "Traço": "frio"},
+    })
+    assert response.status_code == 201
+    plain, edited = rpc_calls[0][1], rpc_calls[1][1]
+    assert edited["p_entity_body"]["generated"]["system"] == {"name": "Casa", "fields": {"Nível": 3, "Traço": "frio"}}
+    assert plain["p_entity_body"]["generated"]["system"] is None
+    assert edited["p_combat_block"] == plain["p_combat_block"] and edited["p_name"] == plain["p_name"]
+    assert edited["p_source_ref"]["kind"] == "enemy"
+
+
+def test_apply_body_has_the_shape_saved_by_the_panel(rpc_calls) -> None:
+    client.post(f"/api/v1/campaigns/{CAMPAIGN_ID}/content/apply", headers=HEADERS, json={
+        "kind": "npc", "seed": 4, "idempotency_key": str(uuid.uuid4()),
+    })
+    body = rpc_calls[0][1]["p_entity_body"]
+    assert set(body) == {"description", "generated", "role", "source"}
+    assert set(body["generated"]) == {"kind", "name", "summary", "details", "seed", "system"}
+
+
+@pytest.mark.parametrize("fields", ['{"a": NaN}', '{"a": Infinity}', '{"a": -Infinity}', '{"a{b}": 1}', '{"a": "%s"}' % ("x" * 501)])
+def test_apply_refuses_system_fields_with_the_cause_as_text(rpc_calls, fields: str) -> None:
+    with pytest.raises(ValueError) as expected:
+        validate_system_fields(json.loads(fields))
+    # Corpo cru: NaN e Infinity chegam assim e o cliente de teste não os serializa.
+    body = f'{{"kind": "npc", "seed": 4, "idempotency_key": "{uuid.uuid4()}", "system_fields": {fields}}}'
+    response = client.post(f"/api/v1/campaigns/{CAMPAIGN_ID}/content/apply",
+                           headers={**HEADERS, "Content-Type": "application/json"}, content=body)
+    assert response.status_code == 422
+    assert response.json() == {"detail": str(expected.value)}
+    assert rpc_calls == []
+
+
+def test_apply_refuses_system_of_the_wrong_shape(rpc_calls) -> None:
+    url = f"/api/v1/campaigns/{CAMPAIGN_ID}/content/apply"
+    base = {"kind": "npc", "seed": 4, "idempotency_key": str(uuid.uuid4())}
+    for extra in ({"system": "s" * 121}, {"system_fields": [1]}):
+        assert client.post(url, headers=HEADERS, json={**base, **extra}).status_code == 422, extra
+    assert rpc_calls == []

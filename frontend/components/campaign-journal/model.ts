@@ -13,6 +13,7 @@ export type CampaignSession = {
   played_on: string | null;
   created_at: string;
   updated_at: string;
+  sync_version: number;
 };
 
 export type CampaignFaction = {
@@ -40,11 +41,13 @@ export type CampaignEvent = {
   status: EventStatus;
   created_at: string;
   updated_at: string;
+  sync_version: number;
 };
 
-export type SessionDraft = { id: string | null; sequence: string; title: string; summary: string; status: SessionStatus; played_on: string };
-export type FactionDraft = { id: string | null; name: string; description: string; goal: string; tension: string; limit: string; consequence: string };
-export type EventDraft = { id: string | null; session_id: string; faction_id: string; title: string; description: string; occurred_on: string; status: EventStatus };
+/** `base` é a versão lida ao abrir o formulário; a gravação só vale sobre ela. */
+export type SessionDraft = { id: string | null; base: number | null; sequence: string; title: string; summary: string; status: SessionStatus; played_on: string };
+export type FactionDraft = { id: string | null; base: number | null; name: string; description: string; goal: string; tension: string; limit: string; consequence: string };
+export type EventDraft = { id: string | null; base: number | null; session_id: string; faction_id: string; title: string; description: string; occurred_on: string; status: EventStatus };
 
 export const SESSION_STATUS_LABELS: Record<SessionStatus, string> = {
   planned: "Planejada",
@@ -85,27 +88,50 @@ function escapeMarkdown(value: string): string {
 }
 
 export function emptySession(sequence: number): SessionDraft {
-  return { id: null, sequence: String(sequence), title: "", summary: "", status: "planned", played_on: "" };
+  return { id: null, base: null, sequence: String(sequence), title: "", summary: "", status: "planned", played_on: "" };
 }
 
 export function emptyFaction(): FactionDraft {
-  return { id: null, name: "", description: "", goal: "", tension: "0", limit: "6", consequence: "" };
+  return { id: null, base: null, name: "", description: "", goal: "", tension: "0", limit: "6", consequence: "" };
 }
 
 export function emptyEvent(): EventDraft {
-  return { id: null, session_id: "", faction_id: "", title: "", description: "", occurred_on: new Date().toISOString().slice(0, 10), status: "planned" };
+  return { id: null, base: null, session_id: "", faction_id: "", title: "", description: "", occurred_on: new Date().toISOString().slice(0, 10), status: "planned" };
 }
 
 export function sessionDraftOf(item: CampaignSession): SessionDraft {
-  return { id: item.id, sequence: String(item.sequence), title: item.title, summary: item.summary, status: item.status, played_on: item.played_on ?? "" };
+  return { id: item.id, base: item.sync_version, sequence: String(item.sequence), title: item.title, summary: item.summary, status: item.status, played_on: item.played_on ?? "" };
 }
 
 export function factionDraftOf(item: CampaignFaction): FactionDraft {
-  return { id: item.id, name: item.name, description: item.description, goal: item.goal, tension: String(item.tension), limit: String(item.limit), consequence: item.consequence };
+  return { id: item.id, base: item.version, name: item.name, description: item.description, goal: item.goal, tension: String(item.tension), limit: String(item.limit), consequence: item.consequence };
 }
 
 export function eventDraftOf(item: CampaignEvent): EventDraft {
-  return { id: item.id, session_id: item.session_id ?? "", faction_id: item.faction_id ?? "", title: item.title, description: item.description, occurred_on: item.occurred_on, status: item.status };
+  return { id: item.id, base: item.sync_version, session_id: item.session_id ?? "", faction_id: item.faction_id ?? "", title: item.title, description: item.description, occurred_on: item.occurred_on, status: item.status };
+}
+
+/** Mensagem de falha de gravação; `null` usa o texto genérico da ação. */
+export function saveFailureMessage(error: unknown, what: { noun: string; sequence?: number }): string | null {
+  const { message, code } = (error ?? {}) as { message?: string; code?: string };
+  if (message === STALE_ROW) return `Outra gravação mudou ou excluiu ${what.noun} depois que você abriu. Nada foi sobrescrito: copie o que precisar, cancele e abra de novo.`;
+  if (code === "23505" && what.sequence !== undefined) return `Já existe uma sessão com a sequência ${what.sequence}. Escolha outro número.`;
+  return null;
+}
+
+export const STALE_ROW = "stale row";
+
+export type AlertPreferences = { sound: boolean; highlight: boolean };
+export const DEFAULT_ALERT_PREFERENCES: AlertPreferences = { sound: false, highlight: true };
+
+/**
+ * Compara com a leitura anterior. Só conta quem estava abaixo do limite e agora o alcançou:
+ * a primeira leitura (`previous` nulo) e facções vistas pela primeira vez não disparam.
+ */
+export function detectRuptures(previous: ReadonlyMap<string, boolean> | null, factions: CampaignFaction[]) {
+  const next = new Map(factions.map((item) => [item.id, item.tension >= item.limit]));
+  const crossed = factions.filter((item) => next.get(item.id) && previous?.get(item.id) === false);
+  return { next, crossed };
 }
 
 export type EventFilters = { query: string; session: string; faction: string; status: string };

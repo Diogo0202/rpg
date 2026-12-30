@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Dices, RefreshCw } from "lucide-react";
 import type { FieldValue } from "../../../../shared/rules/sheet-template";
 import { HUNTER_SKILLS } from "../../../../shared/rules/hunter-creation-data";
@@ -45,6 +45,9 @@ export function HunterTablePanel({ sheet, api }: { sheet: Sheet; api: TableApi }
   const [message, setMessage] = useState<{ text: string; tone: "info" | "error" | "queued" }>({ text: "", tone: "info" });
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const request = api.request;
+  const pendingRef = useRef<HTMLDivElement>(null);
+  const pendingId = latest && !latest.resolution && latest.is_author !== undefined ? latest.roll_id : "";
+  useEffect(() => { if (pendingId) pendingRef.current?.scrollIntoView?.({ block: "nearest" }); }, [pendingId]);
 
   const loadState = useCallback(async () => {
     if (!request) return;
@@ -57,11 +60,22 @@ export function HunterTablePanel({ sheet, api }: { sheet: Sheet; api: TableApi }
     } finally { setLoading(false); }
   }, [request, sheet.id]);
 
+  /** A rolagem sem escolha, lida do servidor: volta ao reabrir a ficha ou o aplicativo. */
+  const loadPending = useCallback(async () => {
+    if (!request) return false;
+    try {
+      const found = (await request("GET", `/api/v1/hunter/sheets/${sheet.id}/pending`) as { pending?: unknown } | null)?.pending;
+      if (!isHunterRoll(found)) return false;
+      setLatest(found); setSelected([]);
+      return true;
+    } catch { return false; }
+  }, [request, sheet.id]);
+
   useEffect(() => {
     setLatest(null); setSelected([]); setHistory([]); setAttributeId(""); setSkillId(NONE); setEdge(""); setUseDesperation(false); setNote("");
     setMessage({ text: "", tone: "info" });
-    if (api.online) void loadState();
-  }, [sheet.id, loadState, api.online]);
+    if (api.online) { void loadState(); void loadPending(); }
+  }, [sheet.id, loadState, loadPending, api.online]);
 
   const despair = state?.in_despair ?? inDespair(values);
   const edges = usableEdges(values);
@@ -92,7 +106,16 @@ export function HunterTablePanel({ sheet, api }: { sheet: Sheet; api: TableApi }
   const roll = () => guard(async () => {
     const send = online();
     const body = hunterRollBody({ basePool, difficulty, useDesperation, edge, despair });
-    const result = await send("POST", `/api/v1/hunter/sheets/${sheet.id}/rolls`, body);
+    let result: unknown;
+    try {
+      result = await send("POST", `/api/v1/hunter/sheets/${sheet.id}/rolls`, body);
+    } catch (error) {
+      // Recusada por escolha aberta (em outro aparelho ou antes de fechar o app): mostra a pendência.
+      if ((error as { status?: number }).status === 409 && await loadPending()) {
+        throw new Error("Há uma escolha de Desesperação pendente nesta ficha. Decida no quadro da rolagem antes de rolar de novo.");
+      }
+      throw error;
+    }
     if (!isHunterRoll(result)) throw new Error("Resposta de rolagem inválida.");
     setLatest(result); setSelected([]);
     push(`${attribute?.label ?? ""}${skill ? ` + ${skill.label}` : ""}`, result);
@@ -198,13 +221,18 @@ export function HunterTablePanel({ sheet, api }: { sheet: Sheet; api: TableApi }
       </Panel>
 
       {latest && <Panel title={`${latest.verdict} · ${latest.successes}/${latest.difficulty}`}>
-        <div className="space-y-3">
+        <div className="space-y-3" ref={pendingRef}>
           <DiceRow label="Dados comuns" rollKey={`${latest.roll_id}-${latest.normal_dice.join("")}`} selected={selected}
             onToggle={latest.can_reroll ? (index) => setSelected((current) => toggleDie(current, index, 3)) : undefined} disabled={busy}
             dice={latest.normal_dice.map((face) => ({ face, label: "Dado comum", tone: face >= 6 ? "good" : "normal" }))} />
           {latest.desperation_dice.length > 0 && <DiceRow label="Dados de Desesperação" rollKey={`${latest.roll_id}-d`}
             dice={latest.desperation_dice.map((face) => ({ face, label: "Dado de Desesperação", tone: face === 1 ? "special" : face >= 6 ? "good" : "normal" }))} />}
           <p className="text-sm text-ink">{describeHunterRoll(latest)}</p>
+          {latest.is_author !== undefined && !latest.resolution && <p className="text-sm text-ink" role="note">{latest.is_author
+            ? "Escolha pendente: decida para liberar novas rolagens."
+            : latest.can_resolve
+              ? "Quem rolou perdeu o acesso a esta ficha. Decida para liberar novas rolagens."
+              : "Outra pessoa rolou e ainda não escolheu. A ficha fica sem novas rolagens até a escolha."}</p>}
           {latest.choices.length > 0 && <div className="grid gap-2" role="group" aria-label="Escolha da mesa">
             {latest.choices.map((choice) => <Btn key={choice} variant={choice === "despair" ? "danger" : "gold"} disabled={busy} onClick={() => void resolve(choice)}>{HUNTER_CHOICE_LABEL[choice]}</Btn>)}
           </div>}
