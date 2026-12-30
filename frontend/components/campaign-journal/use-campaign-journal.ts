@@ -8,6 +8,7 @@ import * as journal from "../../lib/data/journal";
 import { downloadText } from "../../lib/download";
 import { bindCampaignJournalRealtime } from "../../lib/campaign-journal-sync";
 import { useRealtimeSync } from "../../lib/realtime/hooks";
+import { useRuptureAlerts } from "./use-rupture-alerts";
 import {
   journalJson, journalMarkdown, LINKABLE_KINDS, safePart, saveFailureMessage, STALE_ROW,
   type CampaignEvent, type CampaignFaction, type CampaignSession, type EventDraft, type EventEntityLink, type FactionDraft,
@@ -79,6 +80,8 @@ export function useCampaignJournal(campaignId: string, canManage: boolean) {
       refreshRef.current = () => undefined;
     };
   }, [campaignId]);
+
+  const ruptureAlerts = useRuptureAlerts(campaignId, factions, loading);
 
   const { status: syncStatus } = useRealtimeSync({
     topic: `campaign-journal-${campaignId}`,
@@ -218,7 +221,7 @@ export function useCampaignJournal(campaignId: string, canManage: boolean) {
   }
 
   return {
-    sessions, factions, events, worldEntities, entityLinks, loading, saving, message, syncStatus,
+    sessions, factions, events, worldEntities, entityLinks, loading, saving, message, syncStatus, ruptureAlerts,
     refresh: () => refreshRef.current(),
     saveSession, deleteSession, saveFaction, changeTension, deleteFaction, saveEvent, deleteEvent, addEntityLink, removeEntityLink,
     exportJson, exportMarkdown,

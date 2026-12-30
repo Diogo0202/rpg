@@ -1,10 +1,13 @@
 // ATL-01 a ATL-03 direto no PostgREST e no Realtime, com cinco contas do Auth local.
 // Uso: set -a; . env-a; set +a; node scripts/test-atl-a-api.mjs
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { join } from "node:path";
 
-import { createWorld, environment } from "./lib/fichas-local.mjs";
+import { createWorld, environment, root } from "./lib/fichas-local.mjs";
 import { reporter } from "./lib/atl-a.mjs";
 
+const { createClient } = createRequire(join(root, "frontend", "package.json"))("@supabase/supabase-js");
 const config = environment();
 const world = createWorld(config, "atla");
 const { check, summary } = reporter();
@@ -17,7 +20,7 @@ async function main() {
   const campaign = await world.createCampaign("diario");
   const other = await world.createCampaign("outra", "fora", {});
   const scope = `campaign_id=eq.${campaign.id}`;
-  const rows = (table) => world.must("service", `${table}?${scope}&select=*&order=created_at`);
+  const rows = (table) => world.must("service", `${table}?${scope}&select=*&order=${table === "campaign_alert_preferences" ? "user_id" : "created_at"}`);
   const insert = (token, table, body) => world.rest(token, table, { method: "POST", body: { campaign_id: campaign.id, ...body } });
 
   const [session] = await world.must(dono.token, "campaign_sessions", { method: "POST", body: { campaign_id: campaign.id, sequence: 1, title: "Primeira" } });
@@ -71,6 +74,57 @@ async function main() {
     const [stored] = await rows("campaign_sessions");
     assert.equal(stored.sync_version, session.sync_version + 1);
     assert.deepEqual([stored.title, stored.summary], first.body.length ? ["Versão do dono", ""] : ["Primeira", "Versão do mestre"]);
+  });
+
+  await check("ATL-02 cada pessoa grava e lê só a própria preferência de alerta", async () => {
+    const path = `campaign_alert_preferences?${scope}&select=user_id,sound,highlight`;
+    const save = (account, body) => world.rest(account.token, "campaign_alert_preferences?on_conflict=campaign_id,user_id", {
+      method: "POST", prefer: "resolution=merge-duplicates,return=representation", body: { campaign_id: campaign.id, ...body },
+    });
+    for (const account of [dono, mestre, jogador, convidado]) assert.equal((await save(account, {})).status, 201, account.email);
+    assert.equal((await save(jogador, { sound: true, highlight: false })).status, 200);
+    for (const account of [dono, mestre, convidado]) {
+      assert.deepEqual((await world.rest(account.token, path)).body, [{ user_id: account.id, sound: false, highlight: true }]);
+    }
+    assert.deepEqual((await world.rest(jogador.token, path)).body, [{ user_id: jogador.id, sound: true, highlight: false }]);
+    const before = await rows("campaign_alert_preferences");
+    assert.ok(denied(await save(fora, {})), "conta de fora gravou preferência");
+    assert.ok(denied(await save(mestre, { user_id: jogador.id, sound: false })), "mestre gravou pela jogadora");
+    assert.ok(denied(await world.rest(mestre.token, `campaign_alert_preferences?user_id=eq.${jogador.id}`, { method: "PATCH", body: { sound: false } })));
+    assert.deepEqual((await world.rest(fora.token, path)).body, []);
+    assert.deepEqual(await rows("campaign_alert_preferences"), before);
+  });
+
+  await check("ATL-02 o tempo real entrega a facção ao membro e nada à conta de fora", async () => {
+    const listen = async (account) => {
+      const client = createClient(config.url, config.publishable, { auth: { persistSession: false } });
+      await client.realtime.setAuth(account.token);
+      const received = [];
+      await new Promise((resolve, reject) => {
+        client.channel(`atl02-${account.id}`)
+          .on("postgres_changes", { event: "*", schema: "public", table: "campaign_factions", filter: scope }, (payload) => received.push(payload.new))
+          .subscribe((status) => { if (status === "SUBSCRIBED") resolve(); else if (status !== "CLOSED") reject(new Error(status)); });
+      });
+      return { client, received };
+    };
+    const member = await listen(convidado);
+    const outsider = await listen(fora);
+    try {
+      // A inscrição no banco leva um instante depois do SUBSCRIBED; repete até o membro ouvir.
+      for (let attempt = 0; attempt < 10 && !member.received.length; attempt += 1) {
+        await world.must(mestre.token, `campaign_factions?id=eq.${faction.id}`, { method: "PATCH", body: { tension: 2 + (attempt % 3) } });
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+      assert.ok(member.received.length, "o membro não recebeu a mudança");
+      assert.equal(member.received[0].name, "Irmandade");
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      assert.deepEqual(outsider.received, []);
+    } finally {
+      await member.client.removeAllChannels();
+      await outsider.client.removeAllChannels();
+      member.client.realtime.disconnect();
+      outsider.client.realtime.disconnect();
+    }
   });
 }
 

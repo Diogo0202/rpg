@@ -166,6 +166,16 @@ test("journal sessions and events are guarded by sync_version and factions by ve
   ]);
 });
 
+test("alert preferences are read and saved per campaign, without sending a user id", () => {
+  const { db, calls } = fakeDb();
+  journal.getAlertPreferences(db, "c1");
+  journal.saveAlertPreferences(db, "c1", { sound: true, highlight: false });
+  assert.deepEqual(calls, [
+    [["from", "campaign_alert_preferences"], ["select", "sound,highlight"], ["eq", "campaign_id", "c1"], ["maybeSingle"]],
+    [["from", "campaign_alert_preferences"], ["upsert", { campaign_id: "c1", sound: true, highlight: false }, { onConflict: "campaign_id,user_id" }]],
+  ]);
+});
+
 test("an invite is accepted by id or by code, never both", () => {
   const { db, calls } = fakeDb();
   campaign.acceptInvite(db, { inviteId: "i1" });

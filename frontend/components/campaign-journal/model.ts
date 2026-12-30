@@ -121,6 +121,19 @@ export function saveFailureMessage(error: unknown, what: { noun: string; sequenc
 
 export const STALE_ROW = "stale row";
 
+export type AlertPreferences = { sound: boolean; highlight: boolean };
+export const DEFAULT_ALERT_PREFERENCES: AlertPreferences = { sound: false, highlight: true };
+
+/**
+ * Compara com a leitura anterior. Só conta quem estava abaixo do limite e agora o alcançou:
+ * a primeira leitura (`previous` nulo) e facções vistas pela primeira vez não disparam.
+ */
+export function detectRuptures(previous: ReadonlyMap<string, boolean> | null, factions: CampaignFaction[]) {
+  const next = new Map(factions.map((item) => [item.id, item.tension >= item.limit]));
+  const crossed = factions.filter((item) => next.get(item.id) && previous?.get(item.id) === false);
+  return { next, crossed };
+}
+
 export type EventFilters = { query: string; session: string; faction: string; status: string };
 
 export function filterEvents(events: CampaignEvent[], filters: EventFilters): CampaignEvent[] {

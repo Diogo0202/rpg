@@ -53,6 +53,16 @@ export function deleteFaction(db: Db, faction: { id: string; version: number }, 
   return db.from("campaign_factions").delete().eq("id", faction.id).eq("campaign_id", campaignId).eq("version", faction.version).select("id").maybeSingle();
 }
 
+/** A RLS devolve só a linha de quem pergunta. */
+export function getAlertPreferences(db: Db, campaignId: string) {
+  return db.from("campaign_alert_preferences").select("sound,highlight").eq("campaign_id", campaignId).maybeSingle();
+}
+
+/** `user_id` sai do padrão `auth.uid()` no banco. */
+export function saveAlertPreferences(db: Db, campaignId: string, values: { sound: boolean; highlight: boolean }) {
+  return db.from("campaign_alert_preferences").upsert({ campaign_id: campaignId, ...values }, { onConflict: "campaign_id,user_id" });
+}
+
 export function linkEventEntity(db: Db, link: { campaignId: string; eventId: string; entityId: string; kind: string }) {
   return db.from("campaign_event_entity_links").insert({ campaign_id: link.campaignId, event_id: link.eventId, entity_id: link.entityId, link_kind: link.kind });
 }

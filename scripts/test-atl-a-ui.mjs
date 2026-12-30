@@ -10,6 +10,8 @@ const world = createWorld(config, "atla");
 const { check, summary } = reporter();
 let web;
 let browser;
+let master;
+let owner;
 
 const section = (page, name) => page.locator(`section[aria-labelledby$="${name}-title"]`);
 const field = (page, name) => page.locator(`[id$="-${name}"]`);
@@ -39,8 +41,8 @@ async function main() {
   const { dono, mestre } = await world.createAccounts(["dono", "mestre", "jogador", "convidado"]);
   const campaign = await world.createCampaign("tela");
   const rows = (table) => world.must("service", `${table}?campaign_id=eq.${campaign.id}&select=*`);
-  const master = await login(browser, config, mestre);
-  const owner = await login(browser, config, dono);
+  master = await login(browser, config, mestre);
+  owner = await login(browser, config, dono);
 
   await check("ATL-01 o mestre cria sessões, facção e eventos ligados, recarrega e vê a ordem cronológica", async () => {
     await openArea(master, campaign.id, "Diário");
@@ -112,6 +114,109 @@ async function main() {
   await check("ATL-01 a segunda edição da mesma facção recebe conflito e a primeira fica", async () => {
     const stored = await dispute({ kind: "esta facção", table: "campaign_factions", listName: "factions", title: "Irmandade", fieldName: "faction-name", save: "Salvar facção", other: "faction-goal" });
     assert.equal(stored.goal, "");
+  });
+
+  await ruptureCases(campaign, rows);
+}
+
+/** Conta os tons gerados pelo Web Audio, sem depender de saída de som na máquina. */
+const countTones = () => {
+  window.tones = 0;
+  const start = AudioScheduledSourceNode.prototype.start;
+  AudioScheduledSourceNode.prototype.start = function (...args) { window.tones += 1; return start.apply(this, args); };
+};
+
+async function ruptureCases(campaign, rows) {
+  const { jogador } = world.accounts;
+  const player = await login(browser, config, jogador);
+  await player.context().addInitScript(countTones);
+  await master.context().addInitScript(countTones);
+  const [faction] = await world.must(world.accounts.mestre.token, "campaign_factions", {
+    method: "POST", body: { campaign_id: campaign.id, name: "Cabala", tension: 3, limit: 4 },
+  });
+  const card = (page) => section(page, "factions").locator("li").filter({ has: page.locator("h4", { hasText: "Cabala" }) });
+  const alert = (page) => page.getByTestId("rupture-alert");
+  const tones = (page) => page.evaluate(() => window.tones);
+  const sound = (page) => page.getByRole("checkbox", { name: "Som" });
+  const highlight = (page) => page.getByRole("checkbox", { name: "Destaque visual" });
+  const open = async (page) => {
+    await openArea(page, campaign.id, "Diário");
+    await card(page).waitFor();
+    await notice(page, "Sincronização: Ao vivo");
+    await page.waitForTimeout(1000);
+  };
+  const tension = async (direction, value) => {
+    await master.getByRole("button", { name: `${direction} tensão de Cabala` }).click();
+    await card(master).getByText(`${value}/4`).waitFor();
+    await card(player).getByText(`${value}/4`).waitFor();
+  };
+  const stored = () => rows("campaign_alert_preferences");
+
+  await check("ATL-02 a preferência começa com som desligado, destaque ligado, e persiste só para quem escolheu", async () => {
+    await open(master);
+    await open(player);
+    assert.deepEqual([await sound(player).isChecked(), await highlight(player).isChecked()], [false, true]);
+    assert.equal(await tones(player), 0);
+    await sound(player).check();
+    await player.waitForFunction(() => window.tones === 1); // amostra ao ligar
+    await open(player);
+    assert.equal(await sound(player).isChecked(), true);
+    assert.deepEqual((await stored()).map((row) => [row.user_id, row.sound, row.highlight]), [[jogador.id, true, true]]);
+    assert.equal(await sound(master).isChecked(), false);
+  });
+
+  await check("ATL-02 a ruptura avisa uma vez por cruzamento, na edição local e pelo tempo real", async () => {
+    await open(master);
+    await open(player);
+    assert.equal(await alert(player).textContent(), "");
+    await tension("Aumentar", 4);
+    for (const page of [master, player]) {
+      await alert(page).getByText("Alerta de ruptura: Cabala.").waitFor();
+      await page.waitForFunction(() => document.querySelector('li[data-alerted="true"] h4')?.textContent === "Cabala");
+    }
+    await player.waitForFunction(() => window.tones === 1);
+    await tension("Aumentar", 5);
+    await player.waitForTimeout(1500);
+    assert.deepEqual([await tones(player), await tones(master)], [1, 0], "o som repetiu ou tocou para quem não ligou");
+    await tension("Reduzir", 4);
+    await tension("Reduzir", 3);
+    assert.equal(await card(player).getAttribute("data-alerted"), "false");
+    await tension("Aumentar", 4);
+    await player.waitForFunction(() => window.tones === 2);
+    await player.waitForTimeout(1500);
+    assert.equal(await tones(player), 2);
+    const [row] = await rows("campaign_factions").then((list) => list.filter((item) => item.id === faction.id));
+    assert.deepEqual([row.tension, row.limit], [4, 4]);
+  });
+
+  await check("ATL-02 o carregamento com a ruptura já feita não avisa nem toca", async () => {
+    await open(player);
+    assert.equal(await card(player).getByText("Ruptura", { exact: true }).count(), 1);
+    assert.equal(await alert(player).textContent(), "");
+    assert.equal(await card(player).getAttribute("data-alerted"), "false");
+    await player.locator("h2").first().click();
+    assert.equal(await tones(player), 0);
+  });
+
+  await check("ATL-02 movimento reduzido tira o pulso e mantém o contorno; destaque desligado tira os dois", async () => {
+    const style = () => card(player).evaluate((node) => [getComputedStyle(node).animationName !== "none", getComputedStyle(node).outlineStyle]);
+    await open(master);
+    await open(player);
+    await tension("Reduzir", 3);
+    await tension("Aumentar", 4);
+    await alert(player).getByText("Alerta de ruptura").waitFor();
+    assert.deepEqual(await style(), [true, "solid"]);
+    await player.emulateMedia({ reducedMotion: "reduce" });
+    assert.deepEqual(await style(), [false, "solid"]);
+    await player.emulateMedia({ reducedMotion: "no-preference" });
+    await highlight(player).uncheck();
+    assert.deepEqual(await style(), [false, "none"]);
+    await open(player);
+    assert.equal(await highlight(player).isChecked(), false);
+    await tension("Reduzir", 3);
+    await tension("Aumentar", 4);
+    await alert(player).getByText("Alerta de ruptura").waitFor();
+    assert.deepEqual(await style(), [false, "none"]);
   });
 }
 
