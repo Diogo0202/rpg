@@ -116,3 +116,26 @@ test("sem contexto de canvas o desenho não faz nada", () => {
   const instance = warmupFx(createFx(STATE_FX_LIST[0], 1));
   assert.doesNotThrow(() => { drawFx(null, instance, "front", { size: 64, pixelRatio: 2 }); drawIcon(null, "skull", "#000000", 16); });
 });
+
+test("os arcos que giram sem esmaecer não saltam quando a partícula renasce", () => {
+  const dt = 1 / 60;
+  for (const id of ["alucinando", "nauseado"]) {
+    const instance = createFx(STATE_FX[id], 1);
+    const angles = new Map();
+    for (let frame = 0; frame < 25 / dt; frame++) {
+      stepFx(instance, dt);
+      for (const particle of instance.live) {
+        const { node } = particle;
+        if (node.draw.as !== "ring" || !node.spin) continue;
+        const before = angles.get(node);
+        if (before !== undefined) {
+          const turn = particle.rotation - before;
+          const jump = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
+          assert.ok(jump <= Math.abs(node.spin) * dt * 2 + 1e-6, `${id}: salto de ${jump} em ${frame * dt}s`);
+        }
+        angles.set(node, particle.rotation);
+      }
+    }
+    assert.ok(angles.size > 0, id);
+  }
+});
