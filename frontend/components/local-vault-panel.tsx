@@ -319,7 +319,11 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
       const draft = metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA;
       const metadata = validateVaultMetadata({ ...draft, tags: tagDrafts[row.id] === undefined ? draft.tags : parseTagsInput(tagDrafts[row.id]) });
       const next = copiesRef.current.map((item) => item.id === row.id ? { ...item, metadata, updatedAt: new Date().toISOString() } : item);
-      if (commit(next, "Metadados guardados neste navegador.")) setTagDrafts((current) => { const nextDrafts = { ...current }; delete nextDrafts[row.id]; return nextDrafts; });
+      if (!commit(next, "Metadados guardados neste navegador.")) return;
+      // Sem rascunho, os campos voltam a ler a cópia gravada. Um rascunho antigo traria as tags anteriores.
+      const drop = <T,>(current: Record<string, T>) => { const rest = { ...current }; delete rest[row.id]; return rest; };
+      setMetadataDrafts(drop);
+      setTagDrafts(drop);
     } catch (error) { setNotice(error instanceof Error ? error.message : "Metadados inválidos."); }
   }
 
@@ -478,7 +482,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
   return <section className={styles.panel} aria-labelledby="local-vault-title">
     <header className={styles.header}>
       <div><p className={styles.eyebrow}>DADOS DESTE NAVEGADOR</p><h2 id="local-vault-title">Cofre local de fichas</h2>
-        <p>As copias ficam isoladas pela conta atual. Nivel, conceito, tags e filtros ficam somente neste navegador e nao sao exportados no backup JSON v1. Restaurar uma copia na campanha cria uma nova ficha usando um modelo aprovado com os mesmos campos.</p></div>
+        <p>As cópias ficam isoladas pela conta atual. Nível, conceito, tags e filtros ficam somente neste navegador e não são exportados no backup JSON v1. Restaurar uma cópia na campanha cria uma nova ficha usando um modelo aprovado com os mesmos campos.</p></div>
       <span className={styles.count}>{total}/{MAX_VAULT_DOCUMENTS}</span>
     </header>
     <p className={styles.notice} role="status" aria-live="polite">{notice || (!loaded ? "Lendo cofre local…" : busy ? "Consultando fichas permitidas nesta campanha…" : "")}</p>
@@ -492,20 +496,20 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     </section>
 
     <section className={styles.local} aria-labelledby="local-copies-title">
-      <div className={styles.sectionHeading}><h3 id="local-copies-title">Minhas copias</h3><label>Buscar<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, modelo, conceito ou tag" maxLength={120} disabled={busy} /></label>
-        <label>Nivel<select disabled={busy} value={levelFilter} onChange={(event) => setLevelFilter(event.target.value)}><option value="">Todos</option>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={String(index + 1)}>{index + 1}</option>)}</select></label>
+      <div className={styles.sectionHeading}><h3 id="local-copies-title">Minhas cópias</h3><label>Buscar<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, modelo, conceito ou tag" maxLength={120} disabled={busy} /></label>
+        <label>Nível<select disabled={busy} value={levelFilter} onChange={(event) => setLevelFilter(event.target.value)}><option value="">Todos</option>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={String(index + 1)}>{index + 1}</option>)}</select></label>
         <label>Tag<input disabled={busy} value={tagFilter} maxLength={32} onChange={(event) => setTagFilter(event.target.value)} placeholder="Filtrar tag" /></label>
-        <label>Ordenar<select disabled={busy} value={sort} onChange={(event) => setSort(event.target.value as VaultSort)}><option value="updated">Atualizacao</option><option value="created">Criacao</option><option value="name">Nome</option><option value="system">Sistema/modelo</option></select></label>
+        <label>Ordenar<select disabled={busy} value={sort} onChange={(event) => setSort(event.target.value as VaultSort)}><option value="updated">Atualização</option><option value="created">Criação</option><option value="name">Nome</option><option value="system">Sistema/modelo</option></select></label>
         <label>Nome do filtro<input disabled={busy || !filtersReady} value={filterName} maxLength={48} onChange={(event) => setFilterName(event.target.value)} placeholder="Salvar filtro atual" /></label><button type="button" disabled={busy || !filtersReady || savedFilters.length >= 20} onClick={saveNamedFilter}>Salvar filtro</button>
         {savedFilters.map((filter) => <span key={filter.id}><button type="button" disabled={busy || !filtersReady} onClick={() => applySavedFilter(filter)}>{filter.name}</button><button type="button" disabled={!filtersReady} aria-label={`Excluir filtro ${filter.name}`} onClick={() => deleteNamedFilter(filter.id)}>Excluir</button></span>)}</div>
-      {visibleCopies.length === 0 ? <p className={styles.muted}>O cofre ainda não tem cópias.</p> : <ul className={styles.copyList}>{visibleCopies.map((row) => <li key={row.id}>
+      {visibleCopies.length === 0 ? <p className={styles.muted}>{copies.length === 0 ? "O cofre ainda não tem cópias." : "Nenhuma cópia corresponde aos filtros."}</p> : <ul className={styles.copyList}>{visibleCopies.map((row) => <li key={row.id}>
         <div className={styles.copyTitle}><strong>{row.backup.name}</strong><small>{row.backup.template.name} · atualizado {new Date(row.updatedAt).toLocaleString("pt-BR")}</small></div>
         <label className={styles.rename}>Renomear<input disabled={busy} value={renameDrafts[row.id] ?? row.backup.name} maxLength={120} onChange={(event) => setRenameDrafts((current) => ({ ...current, [row.id]: event.target.value }))} /></label>
         <fieldset className={styles.metadata} disabled={busy || !loaded}>
           <legend>Metadados locais, fora do backup JSON v1</legend>
-          <label>Nivel opcional<input type="number" min={1} max={100} value={(metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA).level ?? ""} onChange={(event) => setMetadataDrafts((current) => ({ ...current, [row.id]: { ...(current[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA), level: event.target.value ? Number(event.target.value) : null } }))} /></label>
+          <label>Nível opcional<input type="number" min={1} max={100} value={(metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA).level ?? ""} onChange={(event) => setMetadataDrafts((current) => ({ ...current, [row.id]: { ...(current[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA), level: event.target.value ? Number(event.target.value) : null } }))} /></label>
           <label>Conceito<textarea maxLength={500} value={(metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA).concept} onChange={(event) => setMetadataDrafts((current) => ({ ...current, [row.id]: { ...(current[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA), concept: event.target.value } }))} /></label>
-          <label>Tags, separadas por virgula<input maxLength={700} value={tagDrafts[row.id] ?? (metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA).tags.join(", ")} onChange={(event) => setTagDrafts((current) => ({ ...current, [row.id]: event.target.value }))} /></label>
+          <label>Tags, separadas por vírgula<input maxLength={700} value={tagDrafts[row.id] ?? (metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA).tags.join(", ")} onChange={(event) => setTagDrafts((current) => ({ ...current, [row.id]: event.target.value }))} /></label>
           <button type="button" disabled={busy} onClick={() => saveMetadata(row)}>Salvar metadados</button>
         </fieldset>
         {mayCopy && compatibleTemplate(row.backup) ? <label className={styles.rename}>

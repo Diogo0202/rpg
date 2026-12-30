@@ -29,7 +29,7 @@ async function check(label, run) {
 }
 
 const notice = (page, text) => page.getByRole("status").filter({ hasText: text }).waitFor();
-const copy = (page, name) => page.getByRole("region", { name: "Minhas copias" }).getByRole("listitem").filter({ has: page.locator("strong", { hasText: name }) });
+const copy = (page, name) => page.getByRole("region", { name: "Minhas cópias" }).getByRole("listitem").filter({ has: page.locator("strong", { hasText: name }) });
 
 async function openVault(page, campaignId) {
   await page.goto(`${webBase}/app/campaign/${campaignId}`, { waitUntil: "networkidle" });
