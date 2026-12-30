@@ -146,6 +146,11 @@ async function main() {
     await phone.getByLabel("Nome do mapa").waitFor();
     await phone.context().setOffline(true);
     await phone.getByRole("button", { name: "Porão" }).click();
+    assert.equal(await phone.getByLabel("Compartilhar com os jogadores").isChecked(), true, "sem rede, a caixa mostra o valor do servidor");
+    await phone.getByLabel("Compartilhar com os jogadores").uncheck();
+    await phone.getByRole("button", { name: "Salvar mapa" }).click();
+    await phone.getByText("o compartilhamento e o sistema do mapa não mudam").waitFor();
+    await phone.getByLabel("Compartilhar com os jogadores").check();
     await phone.getByLabel("Nome do mapa").fill("Porão alagado");
     await phone.getByRole("button", { name: "Salvar mapa" }).click();
     await phone.getByText("Edição guardada na fila persistente.").waitFor();

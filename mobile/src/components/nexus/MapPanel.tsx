@@ -120,6 +120,10 @@ export function MapPanel() {
         if (saveError) throw new Error("O servidor recusou a gravação do mapa.");
         return (data as EditableMap | null) ?? null;
       }
+      // A fila só leva nome e desenho; recusar é melhor que perder a outra mudança sem aviso.
+      if (mode === "connected" && (patch.shared_with_players !== map.shared_with_players || input.document.system_key !== (map.document as Partial<MapDocumentV2>).system_key)) {
+        throw new Error("Sem conexão, o compartilhamento e o sistema do mapa não mudam. Desfaça essa opção ou salve com conexão.");
+      }
       const sets = [
         { path: ["name"], value: patch.name as JsonValue },
         { path: ["document"], value: patch.document as unknown as JsonValue },
@@ -130,7 +134,11 @@ export function MapPanel() {
     // portraitKey stands for portraitUrls, which is a new object on every render.
   }), [campaignId, client, create, list, mode, update, portraitOf, portraitKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const maps = mode === "connected" && manager && online ? remoteMaps : localMaps;
+  // A sincronização não traz compartilhamento nem sistema; sem rede, vale o que o servidor já tinha informado.
+  const maps = mode !== "connected" || !manager ? localMaps : online ? remoteMaps : localMaps.map((map) => {
+    const known = remoteMaps.find((remote) => remote.id === map.id);
+    return known ? { ...map, shared_with_players: known.shared_with_players, system_key: known.system_key } : map;
+  });
   const activeMap = maps.find((map) => map.id === selected) ?? null;
 
   const newMap = async () => {

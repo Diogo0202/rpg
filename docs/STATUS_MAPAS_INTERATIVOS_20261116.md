@@ -21,6 +21,7 @@ Registro da primeira implementação (objetos interativos, pedidos com aprovaç�
 ## Limites conhecidos
 
 - A fila sem conexão vale para pedidos de jogador no celular. O jogador precisa ter carregado o mapa e os objetos antes de perder a rede.
+- Sem conexão, o mapa grava nome e desenho. Mudar o compartilhamento ou o sistema exige rede, e a tela avisa. Se o app for reaberto sem rede, a caixa de compartilhamento aparece desmarcada porque a sincronização não traz esse dado; o servidor mantém o valor.
 - A cópia de trecho de mapa vive na aba aberta do navegador e some quando a aba fecha.
 
 O plano aprovado continua em `docs/PLANO_MAPAS_INTERATIVOS_20261115.md`.
