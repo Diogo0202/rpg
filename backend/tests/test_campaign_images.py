@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from app.adapters.inbound.http import campaign_images as route
 from app.adapters.outbound.images import provider as image_provider
 from app.application.ai.ports import Actor
+from app.application.images.ports import QuotaExceeded
 from app.domain import campaign_images as domain
 from app.domain.errors import InvalidInput, LimitExceeded
 
@@ -93,6 +94,23 @@ def test_declared_type_has_to_match_and_limits_apply():
 class Store:
     def __init__(self):
         self.objects, self.rows, self.fail_insert = {}, [], False
+        self.slots, self.full, self.stale = {}, None, []
+
+    async def reserve(self, campaign, image, size):
+        if self.full:
+            raise QuotaExceeded(self.full)
+        self.slots[image] = size
+
+    async def release(self, image):
+        self.slots.pop(image, None)
+
+    async def leftovers(self, campaign):
+        return self.stale
+
+    async def usage(self, campaign):
+        mega = 1024 * 1024
+        return {"images": 200, "bytes": 250 * mega, "account_bytes": 1024 * mega,
+                "max_images": 200, "max_bytes": 250 * mega, "max_account_bytes": 1024 * mega}
 
     def is_configured(self):
         return True
@@ -115,6 +133,7 @@ class Store:
     async def delete(self, campaign, image, path):
         self.objects.pop(path)
         self.rows = [row for row in self.rows if row["id"] != image]
+        self.slots.pop(image, None)
 
     async def remove_object(self, path):
         self.objects.pop(path, None)
@@ -186,7 +205,8 @@ def enabled(monkeypatch):
 def test_off_by_default_but_upload_works(monkeypatch):
     monkeypatch.delenv("IMAGE_GEN_ENABLED", raising=False)
     world = World(monkeypatch)
-    assert world.client.get(f"/api/v1/campaigns/{C}/images/config").json() == {"upload": True, "generation": False}
+    config = world.client.get(f"/api/v1/campaigns/{C}/images/config").json()
+    assert (config["upload"], config["generation"], config["usage"]["max_images"]) == (True, False, 200)
     refused = world.generate()
     assert refused.status_code == 503 and "desligada" in refused.json()["detail"]
     assert world.calls == [] and world.ledger.events == []
@@ -316,3 +336,61 @@ def test_only_the_upload_route_accepts_more_than_one_megabyte(monkeypatch):
     assert security._IMAGE_UPLOAD.fullmatch(f"/api/v1/campaigns/{C}/images")
     assert not security._IMAGE_UPLOAD.fullmatch(f"/api/v1/campaigns/{C}/images/generate")
     assert not security._IMAGE_UPLOAD.fullmatch(f"/api/v1/campaigns/{C}/ai/tutor")
+
+
+@pytest.mark.parametrize("scope,fragment", [
+    ("campaign_images", "200 de 200 imagens"), ("campaign_bytes", "250 MB de 250 MB"), ("account_bytes", "1,0 GB de 1,0 GB"),
+])
+def test_full_quota_refuses_before_storing_or_paying(monkeypatch, enabled, scope, fragment):
+    world = World(monkeypatch)
+    world.store.full = scope
+    for response in (world.upload(), world.generate()):
+        assert response.status_code == 413 and fragment in response.json()["detail"]
+    assert world.calls == [] and world.ledger.events == [] and world.store.objects == {} and world.store.rows == []
+
+
+def test_generation_holds_the_largest_file_and_frees_it_when_nothing_is_saved(monkeypatch, enabled):
+    world = World(monkeypatch)
+    held = []
+
+    def refused(request):
+        held.extend(world.store.slots.values())
+        return httpx.Response(500)
+
+    world.reply = refused
+    assert world.generate().status_code == 502
+    assert held == [domain.MAX_BYTES] and world.store.slots == {}
+    world.ledger.admit = {"admitted": False, "reason": "budget"}
+    assert world.generate(key="30000000-0000-4000-8000-000000000002").status_code == 429
+    assert world.store.slots == {}
+
+
+def test_refused_record_removes_the_file_and_frees_the_slot(monkeypatch):
+    world = World(monkeypatch)
+    world.store.fail_insert = True
+    with pytest.raises(RuntimeError):
+        world.upload()
+    assert world.store.objects == {} and world.store.slots == {}
+
+
+def test_leftover_files_are_removed_before_the_next_upload(monkeypatch):
+    world = World(monkeypatch)
+    old = "40000000-0000-4000-8000-000000000001"
+    world.store.objects[f"antiga/{old}.webp"] = b"x"
+    world.store.slots[old] = 1
+    world.store.stale = [{"campaign_id": "antiga", "image_id": old}]
+    assert world.upload().status_code == 201
+    assert f"antiga/{old}.webp" not in world.store.objects and old not in world.store.slots
+
+
+def test_upload_and_generation_have_their_own_rate_limits():
+    from app import security
+    upload, generate = f"/api/v1/campaigns/{C}/images", f"/api/v1/campaigns/{C}/images/generate"
+    assert security._category(upload, "POST") == security._category(f"{upload}/", "POST") == "image_upload"
+    assert security._category(generate, "POST") == "image_generation"
+    assert security._category(f"{upload}/config", "GET") == "default"
+    assert security._USER_LIMITS["image_upload"] == security.Limit(10, 60)
+    assert security._USER_LIMITS["image_generation"] == security.Limit(5, 60)
+    limiter = security.BoundedRateLimiter()
+    admitted = [limiter.consume(("uid:a", "image_upload"), security._USER_LIMITS["image_upload"])[0] for _ in range(11)]
+    assert admitted == [True] * 10 + [False]

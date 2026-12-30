@@ -1,9 +1,10 @@
 // ATL-10: imagens com login real, Storage local e provedor de imagens falso na própria máquina.
 // Uso: as mesmas variáveis de test:fichas:api. Portas: FICHAS_API_PORT e a seguinte.
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
-import { createWorld, environment, startApi } from "./lib/fichas-local.mjs";
+import { createWorld, dbContainer, environment, startApi } from "./lib/fichas-local.mjs";
 import { startFake } from "./lib/atl-c-fake.mjs";
 import { png } from "./lib/atl-c-png.mjs";
 
@@ -42,6 +43,15 @@ const service = (path, options) => world.must("service", path, options);
 const budget = async () => (await service("ai_budget_state?select=reserved_micro,spent_micro,month_start"))[0];
 const resetRate = () => service("ai_budget_rate_events?created_at=gte.2000-01-01", { method: "DELETE" });
 const images = () => service(`campaign_images?campaign_id=eq.${campaign.id}&select=*&order=created_at`);
+let nextPort = PORT + 1;
+/** O limite de taxa fica na memória do processo: cada bloco começa com uma API nova. */
+async function fresh() {
+  on?.stop();
+  process.env.FICHAS_API_PORT = String((nextPort += 1));
+  on = await startApi(config, { env: { SUPABASE_SERVICE_ROLE_KEY: config.service, ...providerEnv } });
+  logs.push(on.log);
+}
+const logs = [];
 const lastOperation = async () => (await service(`ai_budget_operations?campaign_id=eq.${campaign.id}&select=status,actual_micro&order=created_at.desc&limit=1`))[0];
 const as = (role) => world.accounts[role].token;
 
@@ -74,13 +84,13 @@ async function main() {
   campaign = await world.createCampaign("mesa");
   other = await world.createCampaign("outra", "fora", {});
   off = await startApi(config, { env: { SUPABASE_SERVICE_ROLE_KEY: config.service, IMAGE_GEN_ENABLED: "" } });
-  process.env.FICHAS_API_PORT = String(PORT + 1);
-  on = await startApi(config, { env: { SUPABASE_SERVICE_ROLE_KEY: config.service, ...providerEnv } });
+  await fresh();
   budgetBefore = await budget();
   let uploaded;
 
   await check("desligada por padrão: o envio funciona e a geração não chama ninguém", async () => {
-    assert.deepEqual((await api(off.base, "dono", `${root()}/config`)).body, { upload: true, generation: false });
+    const { upload: stored, generation, usage: used } = (await api(off.base, "dono", `${root()}/config`)).body;
+    assert.deepEqual([stored, generation, used.images, used.max_images], [true, false, 0, 200]);
     const refused = await api(off.base, "dono", `${root()}/generate`, { method: "POST", body: { prompt: "abc", title: "x", idempotency_key: randomUUID() } });
     assert.equal(refused.status, 503);
     assert.equal((await upload("dono", png(8, 8), { base: off.base })).status, 201);
@@ -177,6 +187,7 @@ async function main() {
   for (const [scenario, status, ledger] of failures) {
     await check(`provedor responde "${scenario}": nada é gravado e o livro fica ${ledger[0]}`, async () => {
       await resetRate();
+      await fresh();
       const count = (await images()).length;
       const calls = fake.calls.length;
       mode = scenario;
@@ -193,6 +204,7 @@ async function main() {
 
   await check("orçamento mensal: com saldo para uma imagem, dois pedidos simultâneos geram uma", async () => {
     await resetRate();
+    await fresh();
     await service("ai_budget_state?singleton=eq.true", { method: "PATCH", body: { reserved_micro: 0, spent_micro: 30_000_000 - COST - 10 } });
     const calls = fake.calls.length;
     const replies = await Promise.all([generate("dono"), generate("fora", {}, other.id)]);
@@ -204,6 +216,7 @@ async function main() {
   await check("papéis na geração e na exclusão", async () => {
     await service("ai_budget_state?singleton=eq.true", { method: "PATCH", body: budgetBefore });
     await resetRate();
+    await fresh();
     for (const [role, status] of [["jogador", 403], ["convidado", 403], ["fora", 404]]) {
       assert.equal((await generate(role)).status, status, role);
       assert.equal((await api(on.base, role, `${root()}/${uploaded.id}`, { method: "DELETE" })).status, status, role);
@@ -214,8 +227,109 @@ async function main() {
     assert.equal((await service(`campaign_images?id=eq.${uploaded.id}&select=id`)).length, 0);
   });
 
+  const rpc = (name, body) => service(`rpc/${name}`, { method: "POST", body });
+  const usage = (campaignId) => rpc("campaign_image_usage", { p_campaign_id: campaignId });
+  const objects = async (campaignId) => (await (await fetch(`${config.url}/storage/v1/object/list/campaign-images`, {
+    method: "POST", headers: { apikey: config.service, Authorization: `Bearer ${config.service}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ prefix: campaignId, limit: 1000 }),
+  })).json()).map((item) => item.name).sort();
+  const hold = (campaignId, size) => rpc("campaign_image_reserve", { p_campaign_id: campaignId, p_image_id: randomUUID(), p_bytes: size });
+  let full;
+
+  await check("última vaga: dois envios e duas gerações simultâneos, só um grava e o perdedor não paga", async () => {
+    await resetRate();
+    await fresh();
+    full = await world.createCampaign("cheia");
+    for (let used = 0; used < 199; used += 40) await Promise.all(Array.from({ length: Math.min(40, 199 - used) }, () => hold(full.id, 1)));
+    const uploads = await Promise.all(["dono", "mestre"].map((role) => upload(role, png(16, 16), { campaignId: full.id })));
+    assert.deepEqual(uploads.map((reply) => reply.status).sort(), [201, 413], JSON.stringify(uploads.map((reply) => reply.body)));
+    assert.match(uploads.find((reply) => reply.status === 413).body.detail, /já usa 200 de 200 imagens/);
+    assert.equal((await objects(full.id)).length, 1, "o arquivo recusado não fica no bucket");
+    const saved = uploads.find((reply) => reply.status === 201).body;
+    assert.equal((await api(on.base, "dono", `${root(full.id)}/${saved.id}`, { method: "DELETE" })).status, 204);
+    const calls = fake.calls.length;
+    const spent = (await budget()).spent_micro;
+    const generated = await Promise.all([generate("dono", {}, full.id), generate("mestre", {}, full.id)]);
+    assert.deepEqual(generated.map((reply) => reply.status).sort(), [201, 413], JSON.stringify(generated.map((reply) => reply.body)));
+    assert.equal(fake.calls.length, calls + 1, "o provedor só é chamado para quem tem vaga");
+    assert.equal((await budget()).spent_micro, spent + COST);
+    assert.equal((await usage(full.id)).images, 200);
+    assert.equal((await objects(full.id)).length, 1);
+  });
+
+  await check("duas transações na última vaga: a segunda espera a trava e é recusada", async () => {
+    const tight = await world.createCampaign("trava");
+    for (let used = 0; used < 199; used += 40) await Promise.all(Array.from({ length: Math.min(40, 199 - used) }, () => hold(tight.id, 1)));
+    const session = (sql) => {
+      const child = spawn("docker", ["exec", "-i", dbContainer(), "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-qAt"]);
+      let out = "", errors = "", begun;
+      const started = new Promise((resolve) => { begun = resolve; });
+      child.stdout.on("data", (chunk) => { out += chunk; if (out.includes("held")) begun(); });
+      child.stderr.on("data", (chunk) => { errors += chunk; });
+      const done = new Promise((resolve) => child.on("close", (code) => { begun(); resolve({ code, errors }); }));
+      child.stdin.end(sql);
+      return { started, done };
+    };
+    const reserve = `select public.campaign_image_reserve('${tight.id}', gen_random_uuid(), 1);`;
+    const first = session(`begin;\n${reserve}\n\\echo held\nselect pg_sleep(2);\ncommit;\n`);
+    await first.started;
+    const second = await session(`${reserve}\n`).done;
+    assert.equal((await first.done).code, 0);
+    assert.ok(second.code !== 0 && second.errors.includes("campaign_image_quota"), JSON.stringify(second));
+    assert.equal((await usage(tight.id)).images, 200);
+  });
+
+  await check("cota por conta: somar campanhas não contorna, e os cinco papéis veem o que podem", async () => {
+    await resetRate();
+    await fresh();
+    const free = 1024 ** 3 - (await usage(campaign.id)).account_bytes;
+    for (let left = free - 100, index = 0; left > 0; index += 1) {
+      const extra = await world.createCampaign(`extra${index}`);
+      const size = Math.min(left, 250 * 1024 ** 2);
+      await hold(extra.id, size);
+      left -= size;
+    }
+    const calls = fake.calls.length;
+    const refused = await upload("mestre", png(32, 32), { campaignId: campaign.id });
+    assert.equal(refused.status, 413, JSON.stringify(refused.body));
+    assert.match(refused.body.detail, /conta do dono/);
+    assert.equal((await generate("dono")).status, 413);
+    assert.equal(fake.calls.length, calls);
+    const statuses = {};
+    for (const role of ROLES) statuses[role] = (await api(on.base, role, `${root()}/config`)).status;
+    assert.deepEqual(statuses, { dono: 200, mestre: 200, jogador: 403, convidado: 403, fora: 404 });
+    const shown = (await api(on.base, "mestre", `${root()}/config`)).body.usage;
+    assert.deepEqual([shown.max_images, shown.max_bytes, shown.max_account_bytes], [200, 250 * 1024 ** 2, 1024 ** 3]);
+    assert.equal(shown.account_bytes, 1024 ** 3 - 100);
+    assert.equal((await upload("fora", png(8, 8), { campaignId: other.id })).status, 201, "outra conta tem cota própria");
+    for (const role of ROLES) {
+      const direct = await world.rest(as(role), "rpc/campaign_image_reserve", { method: "POST", body: { p_campaign_id: campaign.id, p_image_id: randomUUID(), p_bytes: 1 } });
+      assert.ok(direct.status === 403 || direct.status === 404, `${role}: ${direct.status}`);
+    }
+  });
+
+  await check("campanha apagada: o arquivo conta até a limpeza, que acontece no envio seguinte", async () => {
+    await resetRate();
+    const gone = await world.createCampaign("apagada", "fora", {});
+    assert.equal((await upload("fora", png(8, 8), { campaignId: gone.id })).status, 201);
+    const before = (await usage(other.id)).account_bytes;
+    await service(`campaigns?id=eq.${gone.id}`, { method: "DELETE" });
+    assert.equal((await usage(other.id)).account_bytes, before);
+    assert.equal((await objects(gone.id)).length, 1);
+    assert.equal((await upload("fora", png(8, 8), { campaignId: other.id })).status, 201);
+    assert.equal((await objects(gone.id)).length, 0);
+    assert.ok((await usage(other.id)).account_bytes <= before);
+  });
+
+  await check("limite de taxa do envio: a 11a tentativa no minuto é recusada", async () => {
+    await fresh();
+    const statuses = [];
+    for (let index = 0; index < 11; index += 1) statuses.push((await upload("convidado", png(4, 4))).status);
+    assert.deepEqual(statuses.slice(-2), [403, 429], statuses.join());
+  });
+
   await check("o registro da API não traz a chave do provedor", async () => {
-    assert.ok(!on.log().includes(KEY));
+    assert.ok(logs.every((log) => !log().includes(KEY)));
   });
 }
 

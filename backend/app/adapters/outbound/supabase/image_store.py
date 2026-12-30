@@ -9,12 +9,22 @@ import os
 
 import httpx
 
-from app.application.images.ports import Row
+from app.application.images.ports import QuotaExceeded, Row
 from app.domain.errors import Conflict, ServiceUnavailable
 
 BUCKET = "campaign-images"
 UNAVAILABLE = "Armazenamento de imagens indisponível."
 TIMEOUT_SECONDS = 20
+
+
+def _quota_scope(response: httpx.Response) -> str | None:
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    if not isinstance(body, dict) or body.get("message") != "campaign_image_quota":
+        return None
+    return str(body.get("details"))
 
 
 class SupabaseImageStore:
@@ -33,6 +43,10 @@ class SupabaseImageStore:
             raise ServiceUnavailable(UNAVAILABLE) from error
         if response.status_code == 409:
             raise Conflict("Esta imagem já foi gravada. Atualize a lista.")
+        if response.status_code == 413:
+            quota = _quota_scope(response)
+            if quota:
+                raise QuotaExceeded(quota)
         if response.status_code >= 400:
             raise ServiceUnavailable(UNAVAILABLE)
         return response
@@ -46,6 +60,21 @@ class SupabaseImageStore:
 
     async def find(self, campaign_id: str, image_id: str) -> Row | None:
         return await self._first({"campaign_id": f"eq.{campaign_id}", "id": f"eq.{image_id}"})
+
+    async def _call(self, function: str, **params) -> httpx.Response:
+        return await self._send("POST", f"/rest/v1/rpc/{function}", json=params)
+
+    async def reserve(self, campaign_id: str, image_id: str, size: int) -> None:
+        await self._call("campaign_image_reserve", p_campaign_id=campaign_id, p_image_id=image_id, p_bytes=size)
+
+    async def release(self, image_id: str) -> None:
+        await self._call("campaign_image_release", p_image_id=image_id)
+
+    async def leftovers(self, campaign_id: str) -> list[Row]:
+        return (await self._call("campaign_image_leftovers", p_campaign_id=campaign_id)).json()
+
+    async def usage(self, campaign_id: str) -> Row:
+        return (await self._call("campaign_image_usage", p_campaign_id=campaign_id)).json()
 
     async def put(self, path: str, data: bytes, mime: str) -> None:
         await self._send("POST", f"/storage/v1/object/{BUCKET}/{path}", content=data, headers={"Content-Type": mime})

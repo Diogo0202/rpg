@@ -13,13 +13,21 @@ from dataclasses import dataclass
 from uuid import UUID, uuid4, uuid5
 
 from app.application.ai.ports import Actor, AiPrivateStore
-from app.application.images.ports import GeneratorError, GeneratorUnavailable, ImageGenerator, ImageStore, Row
-from app.domain.campaign_images import EXTENSIONS, CheckedImage, check_image
+from app.application.images.ports import (
+    GeneratorError,
+    GeneratorUnavailable,
+    ImageGenerator,
+    ImageStore,
+    QuotaExceeded,
+    Row,
+)
+from app.domain.campaign_images import EXTENSIONS, MAX_BYTES, CheckedImage, check_image
 from app.domain.errors import (
     Conflict,
     DomainError,
     Forbidden,
     InvalidInput,
+    LimitExceeded,
     NotFound,
     RateLimited,
     ServiceUnavailable,
@@ -32,6 +40,21 @@ DISABLED = "A geração de imagens está desligada neste servidor. O envio de ar
 STORAGE_OFF = "O armazenamento de imagens não está configurado neste servidor."
 BUSY_REASONS = frozenset({"budget", "busy", "rate"})
 SIZES = frozenset({(1024, 1024), (1536, 1024), (1024, 1536)})
+
+
+def _size(value: int) -> str:
+    megabytes = value / (1024 * 1024)
+    return f"{megabytes / 1024:.1f} GB".replace(".", ",") if megabytes >= 1024 else f"{megabytes:.0f} MB"
+
+
+def quota_message(scope: str, usage: Row) -> str:
+    if scope == "campaign_images":
+        return f"A campanha já usa {usage['images']} de {usage['max_images']} imagens. Apague uma antes de enviar ou gerar outra."
+    if scope == "campaign_bytes":
+        return (f"Falta espaço na campanha: {_size(usage['bytes'])} de {_size(usage['max_bytes'])} em uso. "
+                "Apague imagens antes de continuar.")
+    return (f"Falta espaço na conta do dono da campanha: {_size(usage['account_bytes'])} de "
+            f"{_size(usage['max_account_bytes'])} em uso, somando as campanhas. Apague imagens antes de continuar.")
 
 
 @dataclass(frozen=True)
@@ -49,22 +72,25 @@ class ImageService:
         self._generator = generator
         self._ledger = ledger
 
-    def config(self, actor: Actor) -> Row:
+    async def config(self, campaign_id: UUID, actor: Actor) -> Row:
         self._require_manager(actor)
+        stored = self._store.is_configured()
+        usage = {"usage": await self._store.usage(str(campaign_id))} if stored else {}
         try:
             settings = self._generator.settings()
         except GeneratorUnavailable:
-            return {"upload": self._store.is_configured(), "generation": False}
-        return {"upload": self._store.is_configured(), "generation": self._store.is_configured(),
-                "provider": settings.provider, "model": settings.model}
+            return {"upload": stored, "generation": False, **usage}
+        return {"upload": stored, "generation": stored, "provider": settings.provider, "model": settings.model, **usage}
 
     async def upload(self, campaign_id: UUID, actor: Actor, data: bytes, declared: str | None, title: str, license_text: str) -> Row:
         self._require_manager(actor)
         self._require_storage()
         image = check_image(data, declared)
-        return await self._save(campaign_id, actor, image, {
-            "title": self._title(title), "license": license_text.strip(), "origin": "upload",
-        })
+        fields = {"title": self._title(title), "license": license_text.strip(), "origin": "upload"}
+        await self._purge(campaign_id)
+        image_id = str(uuid4())
+        await self._reserve_slot(campaign_id, image_id, len(image.data))
+        return await self._save(campaign_id, actor, image_id, image, fields)
 
     async def generate(self, campaign_id: UUID, actor: Actor, order: GenerateOrder) -> Row:
         self._require_manager(actor)
@@ -82,12 +108,21 @@ class ImageService:
             settings = self._generator.settings()
         except GeneratorUnavailable as error:
             raise ServiceUnavailable(DISABLED) from error
-        await self._reserve(campaign_id, actor, operation_id, settings.cost_micro)
-        if await self._ledger.dispatch(operation_id) is not True:
-            await self._ledger.cancel(operation_id)
-            raise ServiceUnavailable("A reserva da geração não pôde ser confirmada.")
+        # A vaga vem antes do dinheiro: sem espaço para o maior arquivo aceito, o provedor não é chamado.
+        await self._purge(campaign_id)
+        image_id = str(uuid4())
+        await self._reserve_slot(campaign_id, image_id, MAX_BYTES)
+        try:
+            await self._reserve(campaign_id, actor, operation_id, settings.cost_micro)
+            if await self._ledger.dispatch(operation_id) is not True:
+                await self._ledger.cancel(operation_id)
+                raise ServiceUnavailable("A reserva da geração não pôde ser confirmada.")
+        except BaseException:
+            await self._store.release(image_id)
+            raise
 
         charged: bool | None = None
+        saving = False
         try:
             raw = await self._generator.generate(prompt, order.width, order.height)
             charged = True
@@ -95,7 +130,8 @@ class ImageService:
                 image = check_image(raw)
             except DomainError as error:
                 raise UnexpectedUpstreamResponse(f"O provedor não devolveu uma imagem aceita. {error.message}") from error
-            row = await self._save(campaign_id, actor, image, {
+            saving = True
+            row = await self._save(campaign_id, actor, image_id, image, {
                 "title": title, "license": "", "origin": "generated", "provider": settings.provider,
                 "model": settings.model, "prompt": prompt, "params": {"width": order.width, "height": order.height},
                 "operation_id": operation_id,
@@ -107,6 +143,8 @@ class ImageService:
             raise UnexpectedUpstreamResponse(error.message) from error
         finally:
             await asyncio.shield(self._close_operation(operation_id, settings.cost_micro, charged))
+            if not saving:
+                await asyncio.shield(self._release(image_id))
         return row
 
     async def delete(self, campaign_id: UUID, actor: Actor, image_id: UUID) -> None:
@@ -117,20 +155,51 @@ class ImageService:
             raise NotFound("Imagem não encontrada nesta campanha.")
         await self._store.delete(str(campaign_id), str(image_id), row["storage_path"])
 
-    async def _save(self, campaign_id: UUID, actor: Actor, image: CheckedImage, fields: Row) -> Row:
-        image_id = str(uuid4())
+    async def _save(self, campaign_id: UUID, actor: Actor, image_id: str, image: CheckedImage, fields: Row) -> Row:
+        """Grava arquivo e registro numa vaga já reservada."""
         path = f"{campaign_id}/{image_id}.{EXTENSIONS[image.mime]}"
-        await self._store.put(path, image.data, image.mime)
         try:
+            await self._store.put(path, image.data, image.mime)
             return await self._store.insert({
                 **fields, "id": image_id, "campaign_id": str(campaign_id), "storage_path": path, "mime": image.mime,
                 "bytes": len(image.data), "width": image.width, "height": image.height,
                 "sha256": hashlib.sha256(image.data).hexdigest(), "author_id": actor.id,
             })
         except BaseException:
-            # Sem registro o arquivo ficaria sem dono e sem procedência.
-            await self._store.remove_object(path)
+            # Sem registro o arquivo ficaria sem dono e sem procedência. A vaga só é liberada depois
+            # que o arquivo sai; se a remoção falhar, a limpeza a encontra.
+            await asyncio.shield(self._discard(image_id, path))
             raise
+
+    async def _discard(self, image_id: str, path: str) -> None:
+        try:
+            await self._store.remove_object(path)
+            await self._store.release(image_id)
+        except Exception:
+            LOGGER.warning("campaign_image cleanup=pending")
+
+    async def _release(self, image_id: str) -> None:
+        try:
+            await self._store.release(image_id)
+        except Exception:
+            LOGGER.warning("campaign_image release=pending")
+
+    async def _purge(self, campaign_id: UUID) -> None:
+        """Remove arquivos sem registro (campanha apagada, envio interrompido) antes de contar a cota."""
+        try:
+            for leftover in await self._store.leftovers(str(campaign_id)):
+                stem = f"{leftover['campaign_id']}/{leftover['image_id']}"
+                for extension in EXTENSIONS.values():
+                    await self._store.remove_object(f"{stem}.{extension}")
+                await self._store.release(leftover["image_id"])
+        except Exception:
+            LOGGER.warning("campaign_image purge=unavailable")
+
+    async def _reserve_slot(self, campaign_id: UUID, image_id: str, size: int) -> None:
+        try:
+            await self._store.reserve(str(campaign_id), image_id, size)
+        except QuotaExceeded as error:
+            raise LimitExceeded(quota_message(error.scope, await self._store.usage(str(campaign_id)))) from error
 
     async def _reserve(self, campaign_id: UUID, actor: Actor, operation_id: str, cost_micro: int) -> None:
         reserve = await self._ledger.reserve(str(campaign_id), actor.id, operation_id, cost_micro)

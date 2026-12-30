@@ -49,8 +49,8 @@ class Generation(BaseModel):
 
 
 @router.get("/config")
-async def images_config(actor: Actor = CurrentActor, service: ImageService = Service) -> dict[str, Any]:
-    return service.config(actor)
+async def images_config(campaign_id: UUID, actor: Actor = CurrentActor, service: ImageService = Service) -> dict[str, Any]:
+    return await service.config(campaign_id, actor)
 
 
 @router.post("", status_code=201)

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
+from app.domain.errors import LimitExceeded
+
 Row = dict[str, Any]
 
 
@@ -26,6 +28,14 @@ class GeneratorError(Exception):
         self.retry_after = retry_after
 
 
+class QuotaExceeded(LimitExceeded):
+    """Não há vaga. ``scope``: campaign_images, campaign_bytes ou account_bytes."""
+
+    def __init__(self, scope: str) -> None:
+        super().__init__("Cota de imagens atingida.")
+        self.scope = scope
+
+
 class ImageSettings(Protocol):
     provider: str
     model: str
@@ -45,6 +55,15 @@ class ImageStore(Protocol):
     async def find_operation(self, campaign_id: str, operation_id: str) -> Row | None: ...
 
     async def find(self, campaign_id: str, image_id: str) -> Row | None: ...
+
+    async def reserve(self, campaign_id: str, image_id: str, size: int) -> None:
+        """Ocupa a vaga na cota ou levanta ``QuotaExceeded``."""
+
+    async def release(self, image_id: str) -> None: ...
+
+    async def leftovers(self, campaign_id: str) -> list[Row]: ...
+
+    async def usage(self, campaign_id: str) -> Row: ...
 
     async def put(self, path: str, data: bytes, mime: str) -> None: ...
 

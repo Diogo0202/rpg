@@ -17,7 +17,8 @@ export const IMAGE_SIZES = [
 /** O link assinado vale 10 minutos: quem perde o acesso não guarda um endereço por horas. */
 const SIGNED_SECONDS = 600;
 
-export type ImagesConfig = { upload: boolean; generation: boolean; provider?: string; model?: string };
+export type ImagesUsage = { images: number; bytes: number; account_bytes: number; max_images: number; max_bytes: number; max_account_bytes: number };
+export type ImagesConfig = { upload: boolean; generation: boolean; provider?: string; model?: string; usage?: ImagesUsage };
 
 const base = (campaignId: string) => `/api/v1/campaigns/${encodeURIComponent(campaignId)}/images`;
 
@@ -25,6 +26,17 @@ export function imageProblem(file: { size: number; type: string }): string | nul
   if (!IMAGE_TYPES.includes(file.type)) return "Envie um arquivo PNG, JPEG ou WebP.";
   if (file.size > IMAGE_MAX_BYTES) return "A imagem passa de 5 MB.";
   return null;
+}
+
+const size = (bytes: number) => {
+  const megabytes = bytes / (1024 * 1024);
+  const [value, unit] = megabytes >= 1024 ? [megabytes / 1024, "GB"] : [megabytes, "MB"];
+  return `${value.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${unit}`;
+};
+
+export function usageLine(usage: ImagesUsage): string {
+  return `Uso: ${usage.images} de ${usage.max_images} imagens e ${size(usage.bytes)} de ${size(usage.max_bytes)} nesta campanha; `
+    + `${size(usage.account_bytes)} de ${size(usage.max_account_bytes)} na conta do dono, somando as campanhas.`;
 }
 
 export function imagesConfig(campaignId: string): Promise<ImagesConfig> {

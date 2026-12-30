@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import {
-  deleteImage, generateImage, IMAGE_SIZES, IMAGE_TYPES, imagesConfig, uploadImage, useImageUrls, type ImagesConfig,
+  deleteImage, generateImage, IMAGE_SIZES, IMAGE_TYPES, imagesConfig, uploadImage, usageLine, useImageUrls, type ImagesConfig,
 } from "../lib/campaign-images";
 import { browserDb } from "../lib/data/browser";
 import * as imageRepo from "../lib/data/images";
@@ -56,7 +56,7 @@ export function CampaignImagesPanel({ campaignId, viewerId, canManage }: { campa
     void imagesConfig(campaignId).then((value) => { if (active) setConfig(value); })
       .catch((error) => { if (active) setMessage(message_(error, "Não foi possível falar com a API de imagens.")); });
     return () => { active = false; };
-  }, [campaignId, canManage]);
+  }, [campaignId, canManage, revision]);
 
   const urls = useImageUrls(images.map((image) => image.storage_path));
 
@@ -108,6 +108,7 @@ export function CampaignImagesPanel({ campaignId, viewerId, canManage }: { campa
     <header>
       <h2 id={`${uid}-title`}>Imagens da campanha</h2>
       <p>{canManage ? "PNG, JPEG ou WebP até 5 MB e 4096 pixels por lado. Só o narrador vê, até liberar ou usar num mapa compartilhado." : "Imagens que o narrador liberou para a mesa."}</p>
+      {canManage && config?.usage && <p>{usageLine(config.usage)}</p>}
     </header>
     <p className={styles.message} role="status" aria-live="polite">{message}</p>
 

@@ -122,3 +122,147 @@ end;
 $$;
 revoke all on function public.get_player_map(uuid) from public, anon;
 grant execute on function public.get_player_map(uuid) to authenticated;
+
+-- Cotas de armazenamento. Qualquer conta cria campanha e vira dona dela, então o teto vale por
+-- campanha e também por conta (soma das campanhas de que a pessoa é dona). Para mudar os números,
+-- basta editar esta função.
+create or replace function private.campaign_image_limits()
+returns table (max_images integer, max_campaign_bytes bigint, max_account_bytes bigint)
+language sql immutable set search_path = pg_catalog as $$
+  select 200, (250 * 1024 * 1024)::bigint, (1024 * 1024 * 1024)::bigint;
+$$;
+revoke all on function private.campaign_image_limits() from public, anon, authenticated;
+
+-- Uma linha por arquivo que ocupa, ou pode ocupar, o bucket. Sem chave estrangeira de propósito:
+-- apagar a campanha remove os registros em campaign_images, mas o arquivo continua no bucket e
+-- continua contando para a conta até a API o remover.
+create table private.campaign_image_files (
+  image_id uuid primary key,
+  campaign_id uuid not null,
+  owner_id uuid not null,
+  bytes bigint not null check (bytes > 0),
+  created_at timestamptz not null default now()
+);
+create index campaign_image_files_owner_idx on private.campaign_image_files (owner_id);
+create index campaign_image_files_campaign_idx on private.campaign_image_files (campaign_id);
+alter table private.campaign_image_files enable row level security;
+revoke all on private.campaign_image_files from public, anon, authenticated;
+
+-- Confere as cotas e ocupa a vaga na mesma transação. A trava por dono faz dois pedidos
+-- simultâneos na última vaga passarem um de cada vez.
+create or replace function private.take_campaign_image_slot(p_campaign_id uuid, p_image_id uuid, p_bytes bigint)
+returns void language plpgsql security definer set search_path = pg_catalog, public, private as $$
+declare
+  owner uuid;
+  limits record;
+  campaign_count integer;
+  campaign_bytes bigint;
+  account_bytes bigint;
+begin
+  select owner_id into owner from public.campaigns where id = p_campaign_id;
+  if owner is null then
+    raise exception 'campaign not found' using errcode = '23503';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('campaign_image_quota:' || owner::text, 0));
+  select * into limits from private.campaign_image_limits();
+  select count(*), coalesce(sum(bytes), 0) into campaign_count, campaign_bytes
+    from private.campaign_image_files where campaign_id = p_campaign_id;
+  select coalesce(sum(bytes), 0) into account_bytes from private.campaign_image_files where owner_id = owner;
+  if campaign_count >= limits.max_images then
+    raise exception 'campaign_image_quota' using errcode = 'PT413', detail = 'campaign_images';
+  end if;
+  if campaign_bytes + p_bytes > limits.max_campaign_bytes then
+    raise exception 'campaign_image_quota' using errcode = 'PT413', detail = 'campaign_bytes';
+  end if;
+  if account_bytes + p_bytes > limits.max_account_bytes then
+    raise exception 'campaign_image_quota' using errcode = 'PT413', detail = 'account_bytes';
+  end if;
+  insert into private.campaign_image_files (image_id, campaign_id, owner_id, bytes)
+    values (p_image_id, p_campaign_id, owner, p_bytes);
+end;
+$$;
+revoke all on function private.take_campaign_image_slot(uuid, uuid, bigint) from public, anon, authenticated;
+
+-- O registro usa a vaga reservada antes do envio. Sem reserva, ou com arquivo maior que o
+-- reservado, as cotas são conferidas aqui mesmo.
+create or replace function private.count_campaign_image()
+returns trigger language plpgsql security definer set search_path = pg_catalog, public, private as $$
+declare
+  held bigint;
+begin
+  delete from private.campaign_image_files
+   where image_id = new.id and campaign_id = new.campaign_id returning bytes into held;
+  if held is not null and new.bytes <= held then
+    insert into private.campaign_image_files (image_id, campaign_id, owner_id, bytes)
+      select new.id, new.campaign_id, c.owner_id, new.bytes from public.campaigns c where c.id = new.campaign_id;
+  else
+    perform private.take_campaign_image_slot(new.campaign_id, new.id, new.bytes);
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.count_campaign_image() from public, anon, authenticated;
+create trigger campaign_images_quota before insert on public.campaign_images
+  for each row execute function private.count_campaign_image();
+
+-- A exclusão de uma imagem só acontece depois que a API remove o arquivo, e libera a vaga. Na
+-- cascata de uma campanha apagada o arquivo fica, então a vaga fica até a limpeza.
+create or replace function private.release_campaign_image()
+returns trigger language plpgsql security definer set search_path = pg_catalog, public, private as $$
+begin
+  if exists (select 1 from public.campaigns where id = old.campaign_id) then
+    delete from private.campaign_image_files where image_id = old.id;
+  end if;
+  return old;
+end;
+$$;
+revoke all on function private.release_campaign_image() from public, anon, authenticated;
+create trigger campaign_images_release after delete on public.campaign_images
+  for each row execute function private.release_campaign_image();
+
+-- Funções da API (chave de serviço). Nenhum cliente as executa.
+create or replace function public.campaign_image_reserve(p_campaign_id uuid, p_image_id uuid, p_bytes bigint)
+returns void language sql security definer set search_path = pg_catalog, public, private as $$
+  select private.take_campaign_image_slot(p_campaign_id, p_image_id, p_bytes);
+$$;
+
+create or replace function public.campaign_image_release(p_image_id uuid)
+returns void language sql security definer set search_path = pg_catalog, public, private as $$
+  delete from private.campaign_image_files f
+   where f.image_id = p_image_id and not exists (select 1 from public.campaign_images i where i.id = f.image_id);
+$$;
+
+-- Arquivos sem registro que a API deve remover antes de um novo envio: os de campanhas apagadas e
+-- as reservas abandonadas há 15 minutos, desta conta ou de contas que já não existem.
+create or replace function public.campaign_image_leftovers(p_campaign_id uuid)
+returns table (image_id uuid, campaign_id uuid)
+language sql stable security definer set search_path = pg_catalog, public, private, auth as $$
+  select f.image_id, f.campaign_id from private.campaign_image_files f
+   where (f.owner_id = (select c.owner_id from public.campaigns c where c.id = p_campaign_id)
+          or not exists (select 1 from auth.users u where u.id = f.owner_id))
+     and not exists (select 1 from public.campaign_images i where i.id = f.image_id)
+     and (f.created_at < now() - interval '15 minutes'
+          or not exists (select 1 from public.campaigns c where c.id = f.campaign_id))
+   order by f.created_at
+   limit 50;
+$$;
+
+create or replace function public.campaign_image_usage(p_campaign_id uuid)
+returns jsonb language sql stable security definer set search_path = pg_catalog, public, private as $$
+  select jsonb_build_object(
+    'images', (select count(*) from private.campaign_image_files where campaign_id = c.id),
+    'bytes', (select coalesce(sum(bytes), 0) from private.campaign_image_files where campaign_id = c.id),
+    'account_bytes', (select coalesce(sum(bytes), 0) from private.campaign_image_files where owner_id = c.owner_id),
+    'max_images', l.max_images, 'max_bytes', l.max_campaign_bytes, 'max_account_bytes', l.max_account_bytes)
+  from public.campaigns c, private.campaign_image_limits() l
+  where c.id = p_campaign_id;
+$$;
+
+revoke all on function public.campaign_image_reserve(uuid, uuid, bigint) from public, anon, authenticated;
+revoke all on function public.campaign_image_release(uuid) from public, anon, authenticated;
+revoke all on function public.campaign_image_leftovers(uuid) from public, anon, authenticated;
+revoke all on function public.campaign_image_usage(uuid) from public, anon, authenticated;
+grant execute on function public.campaign_image_reserve(uuid, uuid, bigint) to service_role;
+grant execute on function public.campaign_image_release(uuid) to service_role;
+grant execute on function public.campaign_image_leftovers(uuid) to service_role;
+grant execute on function public.campaign_image_usage(uuid) to service_role;
