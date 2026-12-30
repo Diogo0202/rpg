@@ -1,5 +1,5 @@
 begin;
-select plan(39);
+select plan(40);
 
 insert into auth.users (id, aud, role, email) values
   ('15000000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'share-owner@example.test'),
@@ -40,6 +40,9 @@ insert into public.character_sheets (id, campaign_id, template_id, owner_id, nam
 insert into public.character_inventory (sheet_id, campaign_id, name, category, quantity, notes, acquired, sort_order) values
   ('45000000-0000-0000-0000-000000000001', '25000000-0000-0000-0000-000000000001', 'Faca', 'weapon', 1, 'afiada', true, 1),
   ('45000000-0000-0000-0000-000000000001', '25000000-0000-0000-0000-000000000001', 'Corda', 'equipment', 2, '', true, 0);
+insert into public.character_inventory (sheet_id, campaign_id, name, category, quantity, notes, acquired, sort_order, companion) values
+  ('45000000-0000-0000-0000-000000000001', '25000000-0000-0000-0000-000000000001', 'Corvo', 'animal', 1, '', true, 2,
+   '{"species":"Ave","health":3,"damage_taken":1}'::jsonb);
 insert into public.character_sheet_secrets (sheet_id, campaign_id, notes) values
   ('45000000-0000-0000-0000-000000000001', '25000000-0000-0000-0000-000000000001', 'segredo-do-narrador');
 
@@ -97,10 +100,12 @@ select ok((select body::text !~* 'segredo|oculto|faccao|reserva|forca_total|soma
 select is((select array_agg(key order by key) from shared, jsonb_object_keys(body) key),
   array['effects','format','format_version','inventory','name','template','values'], 'the sheet has the backup v1 keys only');
 select is((select array_agg(item ->> 'name' order by ordinality) from shared, jsonb_array_elements(body -> 'inventory') with ordinality items(item, ordinality)),
-  array['Corda','Faca'], 'inventory follows sort order');
+  array['Corda','Faca','Corvo'], 'inventory follows sort order');
 select is((select array_agg(key order by key) from shared, jsonb_object_keys(body -> 'inventory' -> 0) key),
   array['acquired','category','damage_bonus','damage_type','equipped','name','notes','protection','quantity','resource_cost','sort_order'],
-  'an inventory item carries the listed columns only, never the whole row');
+  'an inventory item carries the listed columns only, never the whole row, and no companion when there is none');
+select is((select body -> 'inventory' -> 2 -> 'companion' from shared), '{"species":"Ave","health":3,"damage_taken":1}'::jsonb,
+  'an item with a companion profile carries it');
 select is(public.get_shared_sheet('curto'), null::jsonb, 'malformed token gets null');
 select is(public.get_shared_sheet(null), null::jsonb, 'missing token gets null');
 select is(public.get_shared_sheet(repeat('A', 43)), null::jsonb, 'unknown token gets null');
