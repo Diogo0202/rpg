@@ -4,12 +4,13 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite-pgvector";
 import { pgtap } from "@electric-sql/pglite-pgtap";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Local Postgres WASM only: no network, Supabase project or credentials. */
 export async function createTestDatabase({ through } = {}) {
-  const db = new PGlite({ extensions: { vector, pgtap } });
+  const db = new PGlite({ extensions: { vector, pgtap, pgcrypto } });
   await db.exec(`
     create role anon nologin;
     create role authenticated nologin;
@@ -44,7 +45,14 @@ export async function createTestDatabase({ through } = {}) {
   `);
   const files = (await readdir(path.join(root, "supabase/migrations")))
     .filter((name) => name.endsWith(".sql") && (!through || name <= through)).sort();
+  let supabaseFunctionGrants = false;
   for (const file of files) {
+    // O Supabase concede execute a anon em toda função nova de public. A partir do
+    // cofre a emulação vale aqui também, para rpg_anon_functions acusar um revoke incompleto.
+    if (!supabaseFunctionGrants && file >= "20261230") {
+      await db.exec("alter default privileges in schema public grant execute on functions to anon, authenticated, service_role");
+      supabaseFunctionGrants = true;
+    }
     try {
       const sql = await readFile(path.join(root, "supabase/migrations", file), "utf8");
       // O Supabase hospedado recusa o BOM com erro de sintaxe; o teste precisa falhar junto.
