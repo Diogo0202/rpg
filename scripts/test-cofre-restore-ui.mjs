@@ -1,12 +1,12 @@
 // FIC-17 pela tela: exportar pelo cofre, restaurar em campanha nova e reler do banco.
 // Next, API, login por e-mail (Mailpit) e banco locais. Mesmas variáveis de test:fichas:ui.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
-import { createWorld, environment, localUrl, root, startApi, waitFor } from "./lib/fichas-local.mjs";
+import { createWorld, environment, startApi } from "./lib/fichas-local.mjs";
+import { login, startWeb, webBaseFor } from "./lib/web-local.mjs";
 import { createSheetBackup, toBackupFields } from "../frontend/lib/sheet-backup.ts";
 import { fieldOptions } from "../shared/rules/sheet-creation.ts";
 import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
@@ -18,7 +18,7 @@ const config = environment();
 const world = createWorld(config, process.env.FICHAS_PREFIX || "ficc");
 const shots = process.env.FICHAS_SHOTS;
 const results = [];
-const webBase = `http://localhost:${process.env.FICHAS_WEB_PORT || 3103}`;
+const webBase = webBaseFor();
 let apiServer;
 let webServer;
 let browser;
@@ -26,63 +26,6 @@ let browser;
 async function check(label, run) {
   try { await run(); results.push([true, label]); }
   catch (error) { results.push([false, label, error.message.split("\n").slice(0, 10).join("\n      ")]); }
-}
-
-async function startWeb(apiBase) {
-  const front = join(root, "frontend");
-  const nextEnv = join(front, "next-env.d.ts");
-  const original = readFileSync(nextEnv);
-  if (await fetch(`${webBase}/login`).then(() => true, () => false)) throw new Error("Porta do Next ocupada; defina FICHAS_WEB_PORT.");
-  const child = spawn(process.execPath, [join(front, "node_modules", "next", "dist", "bin", "next"), "dev", "-p", new URL(webBase).port], {
-    cwd: front,
-    env: {
-      ...process.env,
-      NEXT_PUBLIC_SUPABASE_URL: config.url,
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: config.publishable,
-      NEXT_PUBLIC_API_URL: apiBase,
-      NEXT_PUBLIC_CLARITY_ENABLED: "false",
-      NEXT_PUBLIC_ADSENSE_ENABLED: "false",
-      NEXT_TELEMETRY_DISABLED: "1",
-      SUPABASE_SERVICE_ROLE_KEY: "",
-    },
-    stdio: "ignore",
-  });
-  const stop = () => { child.kill(); writeFileSync(nextEnv, original); };
-  try { await waitFor(`${webBase}/login`, 60000); } catch (error) { stop(); throw error; }
-  return { stop };
-}
-
-/** Mesmo login de test-fichas-ui: formulário, link no Mailpit e callback do Next. */
-async function login(account) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
-  context.setDefaultTimeout(30000);
-  await context.route("**/storage/v1/**", (route) => route.fulfill({
-    status: 200, contentType: "application/json",
-    headers: { "access-control-allow-origin": webBase, "access-control-allow-headers": "*", "access-control-allow-methods": "*", "access-control-allow-credentials": "true" },
-    body: route.request().url().includes("/sign") ? "[]" : '{"Key":"ok","Id":"ok"}',
-  }));
-  const page = await context.newPage();
-  const inbox = async () => (await (await fetch(`${config.mailpit}/api/v1/search?query=${encodeURIComponent(`to:${account.email}`)}`)).json()).messages ?? [];
-  const before = new Set((await inbox()).map((message) => message.ID));
-  await page.goto(`${webBase}/login`, { waitUntil: "networkidle" });
-  await page.getByLabel("E-mail do convite").fill(account.email);
-  await page.getByRole("button", { name: "Enviar link de acesso" }).click();
-  await page.getByText("o link chegará em instantes").waitFor();
-  let message;
-  for (let attempt = 0; attempt < 80 && !message; attempt += 1) {
-    message = (await inbox()).find((item) => !before.has(item.ID));
-    if (!message) await page.waitForTimeout(150);
-  }
-  assert.ok(message, "o e-mail com o link não chegou ao Mailpit");
-  const mail = await (await fetch(`${config.mailpit}/api/v1/message/${message.ID}`)).json();
-  const link = mail.HTML.match(/href="([^"]*\/auth\/v1\/verify[^"]*)"/)[1].replaceAll("&amp;", "&");
-  localUrl(link, "link do e-mail");
-  const verified = await fetch(link, { redirect: "manual" });
-  const code = new URL(verified.headers.get("location")).searchParams.get("code");
-  assert.ok(code, "o Auth não devolveu o código PKCE");
-  await page.goto(`${webBase}/auth/callback?code=${code}`);
-  await page.waitForURL(`${webBase}/app`);
-  return page;
 }
 
 const notice = (page, text) => page.getByRole("status").filter({ hasText: text }).waitFor();
@@ -122,7 +65,7 @@ const ITEM = "name,category,quantity,resource_cost,damage_bonus,damage_type,prot
 
 async function main() {
   apiServer = await startApi(config, { webOrigin: webBase });
-  webServer = await startWeb(apiServer.base);
+  webServer = await startWeb(config, apiServer.base);
   browser = await chromium.launch();
   const { dono, jogador } = await world.createAccounts(["dono", "jogador"]);
   const rows = (path) => world.must(dono.token, path);
@@ -158,7 +101,7 @@ async function main() {
   const originals = { "ficc-Eldar": await stateOf(hero.id), "ficc-Lívia": await stateOf(vampire.id) };
   assert.equal(originals["ficc-Eldar"].inventory.filter((item) => item.equipped && item.category === "armor").length, 2);
 
-  const page = await login(dono);
+  const page = await login(browser, config, dono);
   const files = {};
   await check("o mestre exporta pelo cofre o herói evoluído e a ficha V5", async () => {
     await openVault(page, origin.id);
@@ -180,7 +123,7 @@ async function main() {
       for (const source of sources) await importFile(page, files[source], source === "universal" ? "Formato universal: 2 ficha(s) aberta(s)" : "importada");
       for (const name of Object.keys(originals)) {
         if (name === "ficc-Lívia") {
-          // Retrato é um recorte da própria página; o Storage não roda no banco local, só o envio é simulado.
+          // Retrato é um recorte da própria página e vai ao Storage real.
           const photo = { name: "retrato.png", mimeType: "image/png", buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 64, height: 64 } }) };
           await copy(page, name).locator('input[type="file"]').setInputFiles(photo);
           await copy(page, name).getByText("Foto escolhida: retrato.png").waitFor();
@@ -199,7 +142,7 @@ async function main() {
 
   await check("o jogador não restaura o herói evoluído e nada é gravado", async () => {
     const target = await campaignWithModels("jogador");
-    const player = await login(jogador);
+    const player = await login(browser, config, jogador);
     await openVault(player, target.id);
     await importFile(player, files["ficc-Eldar"], "importada");
     await copy(player, "ficc-Eldar").getByRole("button", { name: "Restaurar cópia na campanha" }).click();
