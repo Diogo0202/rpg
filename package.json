@@ -25,7 +25,8 @@
     "test:fichas:api": "node scripts/test-fichas-api.mjs",
     "test:fichas:ui": "node scripts/test-fichas-ui.mjs",
     "test:cofre:ui": "node --experimental-strip-types scripts/test-cofre-restore-ui.mjs",
-    "test:retrato:ui": "node scripts/test-retrato-ui.mjs"
+    "test:retrato:ui": "node scripts/test-retrato-ui.mjs",
+    "test:atlas-vault:ui": "node --experimental-strip-types scripts/test-atlas-vault-ui.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10",

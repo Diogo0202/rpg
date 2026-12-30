@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { convertAtlasText } from "../lib/atlas-import.ts";
+import { atlasReportDocument, convertAtlasText } from "../lib/atlas-import.ts";
 import { createSheetBackup, createVaultBackup, mechanicallyEquivalentFields, parseBackupText, toBackupFields, validateBackup } from "../lib/sheet-backup.ts";
 import { SYSTEM_STARTERS } from "../../shared/rules/system-starters.ts";
 import { envelope, hunterSheet, legacyHunter, oneRingSheet, PORTRAIT, v5Sheet, vault } from "./atlas-fixtures.mjs";
@@ -284,4 +284,25 @@ test("retrato que o Nexus não aceita enviar aparece como sem destino antes da c
   assert.ok(limit.portrait);
   const [broken] = convert(envelope("vampiro-v5", { ...v5Sheet(), portraitUrl: "data:image/jpeg;base64,abcde" }));
   assert.equal(broken.portrait, null);
+});
+
+test("o relatório baixado leva o valor inteiro do que não teve destino", () => {
+  const long = "x".repeat(5_000);
+  const sheet = v5Sheet();
+  sheet.history = [{ id: "h", label: long, recordedAt: 1 }];
+  sheet.campoNovo = { lista: [long] };
+  const records = convert(envelope("vampiro-v5", sheet));
+  const document = JSON.parse(JSON.stringify(atlasReportDocument(records)));
+  const value = (path) => document.records[0].entries.find((entry) => entry.path === path).value;
+  assert.deepEqual(value("sheet.history"), sheet.history);
+  assert.deepEqual(value("sheet.campoNovo"), sheet.campoNovo);
+  // A tela continua com a prévia curta.
+  assert.ok(at(records[0], "sheet.campoNovo")[0].value.length < 400);
+});
+
+test("ficha recusada entra inteira no relatório baixado", () => {
+  const input = envelope("sistema-desconhecido", v5Sheet());
+  const document = atlasReportDocument(convert(input));
+  assert.equal(document.records[0].error, "Sistema não reconhecido.");
+  assert.deepEqual(document.records[0].source, input.character);
 });

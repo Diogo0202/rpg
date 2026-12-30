@@ -28,7 +28,7 @@ const MAX_FILE_BYTES = 50 * 1_048_576;
 const MAX_ENTRIES = 1_000;
 
 export type AtlasStatus = "converted" | "reshaped" | "dropped";
-export type AtlasEntry = { path: string; status: AtlasStatus; detail: string; value: string };
+export type AtlasEntry = { path: string; status: AtlasStatus; detail: string; value: string; /** Valor inteiro, só no que ficou sem destino. */ raw?: unknown };
 export type AtlasChoice = { id: string; label: string; reason: string; required: boolean; options: { value: string; label: string }[] };
 export type AtlasRecord = {
   name: string;
@@ -43,6 +43,8 @@ export type AtlasRecord = {
   /** null enquanto houver escolha obrigatória sem resposta ou erro. */
   backup: SheetBackup | null;
   error: string | null;
+  /** O registro como veio no arquivo, só quando a ficha é recusada. */
+  source?: unknown;
 };
 /** Respostas por registro (índice) e id de escolha. */
 export type AtlasAnswers = Record<number, Record<string, string>>;
@@ -79,7 +81,7 @@ class Conversion {
 
   add(path: string, status: AtlasStatus, detail: string, value: unknown): void {
     if (this.entries.length >= MAX_ENTRIES) throw new Error("O registro tem dados demais para listar no relatório. Nada foi importado.");
-    this.entries.push({ path, status, detail, value: preview(value) });
+    this.entries.push({ path, status, detail, value: preview(value), ...(status === "dropped" ? { raw: value } : {}) });
   }
 
   drop(path: string, value: unknown, detail: string): void {
@@ -587,5 +589,27 @@ function convertRecord({ envelope, record, legacy }: Raw, answers: Record<string
  * null: o texto não é do Atlas. Lança erro quando o arquivo inteiro é recusado.
  */
 export function convertAtlasText(text: string, answers: AtlasAnswers = {}): AtlasRecord[] | null {
-  return readEnvelope(text)?.map((raw, index) => convertRecord(raw, answers[index] ?? {})) ?? null;
+  return readEnvelope(text)?.map((raw, index) => {
+    const record = convertRecord(raw, answers[index] ?? {});
+    return record.error ? { ...record, source: raw.record } : record;
+  }) ?? null;
+}
+
+/** Relatório para baixar: tudo o que foi lido, com o valor inteiro do que ficou sem destino. */
+export function atlasReportDocument(records: readonly AtlasRecord[]) {
+  return {
+    format: "rpg-nexus-atlas-report",
+    version: 1,
+    records: records.map((record) => ({
+      name: record.name,
+      system: record.system,
+      error: record.error,
+      warnings: record.warnings,
+      entries: record.entries.map((entry) => ({
+        path: entry.path, status: entry.status, detail: entry.detail,
+        value: entry.status === "dropped" ? entry.raw : entry.value,
+      })),
+      ...(record.error ? { source: record.source } : {}),
+    })),
+  };
 }
