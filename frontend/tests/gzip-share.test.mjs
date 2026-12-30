@@ -5,7 +5,8 @@ import { buffer } from "node:stream/consumers";
 import { createGzip, gzipSync } from "node:zlib";
 
 import { gzipText, readBackupFile } from "../lib/gzip.ts";
-import { sharedRows, shareUrl, tokenFromHash } from "../lib/sheet-share.ts";
+import { parseBackupText, validateBackup } from "../lib/sheet-backup.ts";
+import { readSharedSheet, sharedRows, shareUrl, tokenFromHash } from "../lib/sheet-share.ts";
 
 const MB = 1_048_576;
 const blob = (value) => new Blob([value]);
@@ -20,8 +21,8 @@ test("gzip vai e volta, e JSON sem compressão continua aceito", async () => {
   assert.equal(await readBackupFile(blob(text)), text);
 });
 
-test("uma ficha descomprimida para em 1 MB e o cofre em 50 MB", async () => {
-  await assert.rejects(readBackupFile(blob(gzipSync(sheet(MB)))), /limite de 1 MB/);
+test("a leitura de uma ficha avulsa para em 8 MB e a do cofre em 50 MB", async () => {
+  await assert.rejects(readBackupFile(blob(gzipSync(sheet(8 * MB)))), /limite de 8 MB/);
   assert.equal((await readBackupFile(blob(gzipSync(vault(2 * MB))))).length, vault(2 * MB).length);
   await assert.rejects(readBackupFile(blob(gzipSync(vault(50 * MB)))), /limite de 50 MB/);
   await assert.rejects(readBackupFile(blob("x".repeat(50 * MB + 1))), /limite de 50 MB/);
@@ -76,4 +77,32 @@ test("a página pública mostra os campos calculados e marca o que não dá para
     template: { fields: [field("nome", "text"), field("forca", "number"), field("dobro", "formula", "forca * 2"), field("carga", "formula", "vigor + 1"), field("vigor", "number"), field("ataque", "roll", "1d20")] },
   };
   assert.deepEqual(sharedRows(backup).map((row) => [row.id, row.value]), [["nome", "Ana"], ["forca", "3"], ["dobro", "6"], ["carga", "pendente"]]);
+});
+
+test("o JSON indentado de uma ficha abaixo de 1 MB volta, e o limite vale para o conteúdo compacto", async () => {
+  const fields = Array.from({ length: 103 }, (_, index) => ({ id: `texto_${index}`, label: `Texto ${index}`, kind: "text", required: false, options: [], expression: null }));
+  const document = (length) => ({ format: "rpg-nexus-sheet", format_version: 1, name: "Longa", template: { name: "Textos", version: 1, fields },
+    values: Object.fromEntries(fields.map((field) => [field.id, "x".repeat(length)])), effects: [] });
+  const valid = document(10_000);
+  const formatted = JSON.stringify(valid, null, 2);
+  assert.ok(Buffer.byteLength(JSON.stringify(valid)) <= MB && Buffer.byteLength(formatted) > MB);
+  for (const file of [blob(formatted), blob(gzipSync(formatted))]) {
+    assert.equal(parseBackupText(await readBackupFile(file))[0].name, "Longa");
+  }
+  // Passando de 1 MB compacto, a leitura cabe no teto e a validação recusa.
+  const above = document(10_000);
+  above.effects = [];
+  above.template.fields = [...fields, ...Array.from({ length: 5 }, (_, index) => ({ ...fields[0], id: `extra_${index}` }))];
+  above.values = Object.fromEntries(above.template.fields.map((field) => [field.id, "x".repeat(10_000)]));
+  const text = await readBackupFile(blob(JSON.stringify(above, null, 2)));
+  assert.throws(() => parseBackupText(text), /ultrapassa 1 MB/);
+});
+
+test("a página pública aceita nenhum campo visível, e a importação continua recusando", () => {
+  const empty = { format: "rpg-nexus-sheet", format_version: 1, name: "Ficha compartilhada", template: { name: "Oculto", version: 1, fields: [] }, values: {}, effects: [], inventory: [] };
+  assert.deepEqual(sharedRows(readSharedSheet(empty)), []);
+  assert.throws(() => validateBackup(empty), /entre 1 e 200 campos/);
+  assert.throws(() => parseBackupText(JSON.stringify(empty)), /entre 1 e 200 campos/);
+  assert.throws(() => readSharedSheet({ ...empty, values: { segredo: "x" } }), /id que não existe/);
+  assert.throws(() => readSharedSheet({ ...empty, template: { ...empty.template, fields: null } }), /entre 1 e 200 campos/);
 });

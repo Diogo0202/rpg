@@ -1,6 +1,8 @@
 import { MAX_SHEET_BACKUP_BYTES, MAX_VAULT_DOCUMENTS, SHEET_BACKUP_FORMAT } from "./sheet-backup.ts";
 
 export const MAX_BACKUP_FILE_BYTES = MAX_SHEET_BACKUP_BYTES * MAX_VAULT_DOCUMENTS;
+// O JSON indentado é maior que o compacto, que validateBackup limita a 1 MB.
+export const MAX_SHEET_FILE_BYTES = MAX_SHEET_BACKUP_BYTES * 8;
 const SHEET_HEAD = new RegExp(`^\\s*\\{\\s*"format"\\s*:\\s*"${SHEET_BACKUP_FORMAT}"`);
 const tooBig = (limit: number) => new Error(`O arquivo ultrapassa o limite de ${limit / 1_048_576} MB.`);
 
@@ -12,7 +14,7 @@ export async function gzipText(text: string): Promise<Uint8Array<ArrayBuffer>> {
 /**
  * Lê um backup em JSON puro ou gzip. O limite conta os bytes já descomprimidos e
  * interrompe a leitura ao passar dele: uma ficha avulsa (reconhecida pelo começo
- * do arquivo) aceita 1 MB, o restante 50 MB.
+ * do arquivo) é lida até 8 MB, o restante até 50 MB.
  */
 export async function readBackupFile(file: Blob): Promise<string> {
   const magic = new Uint8Array(await file.slice(0, 2).arrayBuffer());
@@ -33,7 +35,7 @@ export async function readBackupFile(file: Blob): Promise<string> {
       const text = decoder.decode(value, { stream: true });
       if (head.length < 200) {
         head += text.slice(0, 200);
-        if (SHEET_HEAD.test(head)) limit = MAX_SHEET_BACKUP_BYTES;
+        if (SHEET_HEAD.test(head)) limit = MAX_SHEET_FILE_BYTES;
       }
       if (total > limit) throw tooBig(limit);
       parts.push(text);
