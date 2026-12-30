@@ -32,6 +32,7 @@ import { CampaignMembersPanel } from "./campaign-members-panel";
 import { AffiliateLinks } from "./affiliate-links";
 import { clearOfflineAccount } from "../lib/one-ring-offline";
 import { OneRingCompanyPanel } from "./one-ring-company-panel";
+import { OneRingRitesPanel } from "./one-ring-rites-panel";
 import { MarketplaceImportsPanel } from "./marketplace-imports-panel";
 
 type Area = "companhia" | "biblioteca" | "regras" | "compendio" | "grupo" | "si" | "cronica" | "efeitos" | "fichas" | "marketplace" | "cofre" | "inventario" | "acoes" | "sangue" | "vinculos" | "sistemas" | "diario" | "experiencia" | "musica" | "mundo" | "mapa" | "mesa" | "geracao" | "v5" | "ai" | "participantes";
@@ -40,7 +41,7 @@ type Book = { name: string; kind: string; state: "Pronto" | "Em revisão" | "Na 
 const initialBooks: Book[] = [];
 
 const areas: Array<{ id: Area; label: string; detail: string }> = [
-  { id: "companhia", label: "Companhia", detail: "Sociedade e Focos de O Um Anel" },
+  { id: "companhia", label: "Companhia", detail: "Sociedade, Focos e ritos de O Um Anel" },
   { id: "biblioteca", label: "Biblioteca", detail: "Livros autorizados e extração" },
   { id: "regras", label: "Regras", detail: "Busca com página de origem" },
   { id: "compendio", label: "Compêndio", detail: "Poderes e vantagens por tags" },
@@ -126,7 +127,7 @@ function Workbench({ campaignId, campaignName, viewerId, isOwner, canManageTempl
           </section>
         )}
 
-        {area === "companhia" && <OneRingCompanyPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} viewerRole={canManageTemplates ? "narrator" : canEditSheets ? "player" : "guest"} />}
+        {area === "companhia" && <><OneRingCompanyPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} viewerRole={canManageTemplates ? "narrator" : canEditSheets ? "player" : "guest"} /><OneRingRitesPanel campaignId={campaignId} canManage={canManageTemplates} canFavorite={canManageTemplates || canEditSheets} /></>}
         {area === "fichas" && <SheetBuilder campaignId={campaignId} viewerId={viewerId} canManageTemplates={canManageTemplates} canEditSheets={canEditSheets} />}
         {area === "marketplace" && canManageTemplates && <MarketplaceImportsPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} onOpenSheets={() => setArea("fichas")} />}
         {area === "regras" && <RulesSearchPanel campaignId={campaignId} />}
