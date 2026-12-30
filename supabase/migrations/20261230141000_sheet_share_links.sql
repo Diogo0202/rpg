@@ -80,6 +80,8 @@ $$;
 revoke all on function private.shared_template_fields(jsonb) from public, anon, authenticated;
 
 -- Colunas do inventário que saem no link. Uma coluna nova entra só aqui.
+-- A observação do item é texto livre da mesa e nunca sai no link. A chave fica,
+-- vazia, porque o validador do backup v1 exige texto.
 create or replace function private.shared_inventory_item(item public.character_inventory)
 returns jsonb
 language sql
@@ -89,7 +91,7 @@ as $$
   select jsonb_build_object(
       'name', item.name, 'category', item.category, 'quantity', item.quantity,
       'resource_cost', item.resource_cost, 'damage_bonus', item.damage_bonus, 'damage_type', item.damage_type,
-      'protection', item.protection, 'notes', item.notes, 'acquired', item.acquired,
+      'protection', item.protection, 'notes', '', 'acquired', item.acquired,
       'equipped', item.equipped, 'sort_order', item.sort_order)
     || case when item.custom_values = '{}'::jsonb then '{}'::jsonb
             else jsonb_build_object('custom_values', item.custom_values) end;

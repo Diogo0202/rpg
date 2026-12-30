@@ -61,7 +61,7 @@ export function SheetSharePanel({ sheetId, sheetName, onClose }: { sheetId: stri
       <h4>Link de leitura de {sheetName}</h4>
       <button type="button" onClick={onClose}>Fechar</button>
     </header>
-    <p>Quem abrir o link vê a ficha como está no momento da visita, sem conta. Campos privados, retrato, observações de efeitos e dados da campanha ficam de fora. O inventário aparece com as observações dos itens.</p>
+    <p>Quem abrir o link vê a ficha como está no momento da visita, sem conta. Campos privados, retrato, observações de efeitos, observações dos itens do inventário e dados da campanha ficam de fora.</p>
     <p className={styles.notice} role="status">{notice}</p>
     {links ? <div className={styles.create}>
       <label>Validade

@@ -78,7 +78,6 @@ export function SharedSheetView() {
         {item.protection ? `, proteção ${item.protection}` : ""}
         {item.equipped ? ", em uso" : ""}
         {item.companion ? <p>{companionSummary(item.companion)}</p> : null}
-        {item.notes ? <p>{item.notes}</p> : null}
       </li>)}</ul>}
     </section>
   </main>;

@@ -15,6 +15,8 @@ const { chromium } = require(process.env.RPG_PLAYWRIGHT_MODULE || "playwright");
 const jsQR = createRequire(new URL("../frontend/package.json", import.meta.url))("jsqr");
 const config = environment();
 const world = createWorld(config, process.env.FICHAS_PREFIX || "fico");
+// Observações de item: ficam no banco e nunca chegam ao visitante.
+const ITEM_NOTES = ["com cabo gasto", "bico lascado"];
 const shots = process.env.FICHAS_SHOTS;
 const results = [];
 const webBase = webBaseFor();
@@ -60,8 +62,8 @@ async function main() {
       effects: [{ id: "e1", label: "Ferida", delta: -1, enabled: true, applies_to_tags: [], exempt_tags: [], remaining_scenes: null, source_note: "ORIGEM-INTERNA" }],
     },
   });
-  await world.must(jogador.token, "character_inventory", { method: "POST", body: { sheet_id: sheet.id, campaign_id: campaign.id, name: "Faca", category: "weapon", quantity: 1, damage_bonus: 2, notes: "com cabo gasto", acquired: true } });
-  await world.must(jogador.token, "character_inventory", { method: "POST", body: { sheet_id: sheet.id, campaign_id: campaign.id, name: "Corvo", category: "animal", quantity: 1, acquired: true, sort_order: 1, companion: { species: "Ave <i>rara</i>", health: 3, damage_taken: 1 } } });
+  await world.must(jogador.token, "character_inventory", { method: "POST", body: { sheet_id: sheet.id, campaign_id: campaign.id, name: "Faca", category: "weapon", quantity: 1, damage_bonus: 2, notes: ITEM_NOTES[0], acquired: true } });
+  await world.must(jogador.token, "character_inventory", { method: "POST", body: { sheet_id: sheet.id, campaign_id: campaign.id, name: "Corvo", category: "animal", quantity: 1, notes: ITEM_NOTES[1], acquired: true, sort_order: 1, companion: { species: "Ave <i>rara</i>", health: 3, damage_taken: 1 } } });
   await world.must(dono.token, "character_sheet_secrets", { method: "POST", body: { sheet_id: sheet.id, campaign_id: campaign.id, notes: "SEGREDO-DO-NARRADOR" } });
 
   const page = await login(browser, config, jogador);
@@ -110,21 +112,28 @@ async function main() {
   const requests = [];
   guest.on("request", (request) => requests.push({ url: request.url(), method: request.method(), referer: request.headers().referer ?? "" }));
   const downloads = {};
+  const answersSeen = [];
+  guest.on("response", (response) => {
+    if (response.url().endsWith("/rpc/get_shared_sheet") && response.request().method() === "POST") answersSeen.push(response.text());
+  });
 
   await check("visitante sem conta lê a ficha sem campos privados, retrato ou dados da campanha", async () => {
     const opened = await guest.goto(link, { waitUntil: "networkidle" });
     assert.equal(opened.status(), 200);
     await guest.getByRole("heading", { level: 1, name: "Noturna <b>Teste</b>" }).waitFor();
     const text = await guest.locator("main").innerText();
-    for (const expected of ["nota pública", "Ferida (-1)", "Faca", "com cabo gasto", "Ave <i>rara</i> · Vitalidade 2/3"]) assert.ok(text.includes(expected), expected);
+    for (const expected of ["nota pública", "Ferida (-1)", "Faca", "Ave <i>rara</i> · Vitalidade 2/3"]) assert.ok(text.includes(expected), expected);
     // templateSchema já traz a fórmula "dobro" = forca * 2.
     const shown = (label) => guest.locator("dl div", { has: guest.locator("dt", { hasText: new RegExp(`^${label}$`) }) }).locator("dd").innerText();
     assert.equal(await shown("Dobro"), "6");
     assert.equal(await shown("Sem dado"), "pendente");
     const html = await guest.content();
-    for (const hidden of [SECRET, "SEGREDO-DO-NARRADOR", "ORIGEM-INTERNA", "Paranoia", "Segredos", "Compulsão atual", "Reserva", "soma_oculta", "Soma oculta", jogador.email, jogador.id, campaign.id, sheet.id, campaign.name]) {
+    for (const hidden of [SECRET, "SEGREDO-DO-NARRADOR", "ORIGEM-INTERNA", "Paranoia", "Segredos", "Compulsão atual", "Reserva", "soma_oculta", "Soma oculta", ...ITEM_NOTES, jogador.email, jogador.id, campaign.id, sheet.id, campaign.name]) {
       assert.ok(!html.includes(hidden), `vazou: ${hidden}`);
     }
+    const received = await Promise.all(answersSeen);
+    assert.ok(received.length && received.every((body) => body.includes("Faca")), "a resposta da RPC não foi capturada");
+    for (const note of ITEM_NOTES) assert.ok(received.every((body) => !body.includes(note)), `a resposta da RPC trouxe: ${note}`);
     assert.equal(await guest.locator("main img").count(), 0);
     assert.equal(await guest.locator('meta[name="referrer"]').getAttribute("content"), "no-referrer");
     assert.match(await guest.locator('meta[name="robots"]').getAttribute("content"), /noindex/);
@@ -145,6 +154,8 @@ async function main() {
       assert.deepEqual(backup.inventory[1].companion, { species: "Ave <i>rara</i>", health: 3, damage_taken: 1 });
       assert.ok(!backup.template.fields.some((field) => field.private || ["segredos", "compulsao_atual"].includes(field.id)));
       assert.ok(!JSON.stringify(backup).includes(SECRET));
+      assert.deepEqual(backup.inventory.map((item) => item.notes), ["", ""]);
+      for (const note of ITEM_NOTES) assert.ok(!JSON.stringify(backup).includes(note), `o arquivo trouxe: ${note}`);
     }
     if (shots) {
       await guest.screenshot({ path: join(shots, "publica-1440.png"), fullPage: true });
