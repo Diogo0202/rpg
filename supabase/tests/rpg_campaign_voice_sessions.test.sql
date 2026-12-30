@@ -1,5 +1,5 @@
 begin;
-select plan(18);
+select plan(27);
 
 insert into auth.users (id, aud, role, email) values
   ('1e000000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'voice-owner@example.test'),
@@ -80,6 +80,44 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '1e000000-0000-0000-0000-000000000004', true);
 select is((select should_create from public.request_campaign_voice_session('2e000000-0000-0000-0000-000000000001')), true, 'failed session can be retried');
+
+-- Encerrar: só narrador; reserva a sessão e devolve o canal.
+reset role;
+select ok(not has_function_privilege('anon', 'public.close_campaign_voice_session(uuid)', 'execute'), 'anon cannot close a voice room');
+set local role service_role;
+update public.campaign_voice_sessions set status = 'ready', invite_url = 'https://discord.gg/abcDEF12', updated_at = now()
+ where campaign_id = '2e000000-0000-0000-0000-000000000001';
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '1e000000-0000-0000-0000-000000000002', true);
+select throws_ok($$select * from public.close_campaign_voice_session('2e000000-0000-0000-0000-000000000001')$$,
+  '42501', null, 'player cannot close the voice room');
+select set_config('request.jwt.claim.sub', '1e000000-0000-0000-0000-000000000003', true);
+select throws_ok($$select * from public.close_campaign_voice_session('2e000000-0000-0000-0000-000000000001')$$,
+  '42501', null, 'outsider cannot close the voice room');
+reset role;
+insert into auth.users (id, aud, role, email) values ('1e000000-0000-0000-0000-000000000005', 'authenticated', 'authenticated', 'voice-guest@example.test');
+insert into public.campaign_members (campaign_id, user_id, role) values ('2e000000-0000-0000-0000-000000000001', '1e000000-0000-0000-0000-000000000005', 'guest');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '1e000000-0000-0000-0000-000000000005', true);
+select throws_ok($$select * from public.close_campaign_voice_session('2e000000-0000-0000-0000-000000000001')$$,
+  '42501', null, 'guest cannot close the voice room');
+select set_config('request.jwt.claim.sub', '1e000000-0000-0000-0000-000000000001', true);
+select is((select channel_id from public.close_campaign_voice_session('2e000000-0000-0000-0000-000000000001') where closing),
+  '123456789012345678', 'owner closes and receives the channel');
+select is((select status || coalesce(invite_url, '-') from public.campaign_voice_sessions), 'pending-', 'invite disappears while closing');
+select throws_ok($$select * from public.close_campaign_voice_session('2e000000-0000-0000-0000-000000000001')$$,
+  'PT409', null, 'a second click while closing is refused');
+select is((select should_create from public.request_campaign_voice_session('2e000000-0000-0000-0000-000000000001')), false,
+  'creation waits while the room is closing');
+reset role;
+set local role service_role;
+delete from public.campaign_voice_sessions where campaign_id = '2e000000-0000-0000-0000-000000000001';
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '1e000000-0000-0000-0000-000000000004', true);
+select is((select closing from public.close_campaign_voice_session('2e000000-0000-0000-0000-000000000001')), false,
+  'closing without a room is a no-op for the master');
 
 reset role;
 select * from finish();

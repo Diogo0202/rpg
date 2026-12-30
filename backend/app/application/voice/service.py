@@ -19,6 +19,10 @@ class VoiceSessionRequests(Protocol):
         """Registra o pedido e devolve o estado atual da sala da campanha."""
 
 
+    async def close(self, campaign_id: UUID) -> Row:
+        """Confirma o narrador e reserva a sessão; devolve ``closing`` e ``channel_id``."""
+
+
 class VoiceRooms(Protocol):
     def is_configured(self) -> bool: ...
 
@@ -27,6 +31,9 @@ class VoiceRooms(Protocol):
 
     async def provision(self, campaign_id: str, campaign_name: Any, channel_id: str | None) -> None:
         """Cria canal e convite, grava o resultado e avisa a mesa; nunca levanta exceção."""
+
+    async def close(self, campaign_id: str, channel_id: str | None) -> None:
+        """Apaga o canal e a sessão; levanta erro de domínio quando o Discord recusa."""
 
 
 @dataclass(frozen=True)
@@ -64,3 +71,9 @@ class VoiceSessionService:
             "scheduled": provision is not None,
         }
         return VoiceSessionRequest(view, provision)
+
+    async def close_room(self, campaign_id: UUID) -> None:
+        self._rooms.ensure_configured()
+        row = await self._requests.close(campaign_id)
+        if row.get("closing"):
+            await self._rooms.close(str(campaign_id), row.get("channel_id"))
