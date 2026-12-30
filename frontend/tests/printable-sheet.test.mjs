@@ -148,3 +148,12 @@ test("códigos da criação de O Um Anel saem com o rótulo, e o desconhecido fi
   assert.equal(cell(html, "anel_atributos"), "1: Força 7, Coração 2, Astúcia 5");
   assert.equal(cell(printableSheetHtml({ ...backup, values: { ...backup.values, anel_recompensa: "outra" } }, { id: "one-ring" }), "anel_recompensa"), "outra");
 });
+
+test("o item com perfil imprime o resumo do companheiro, escapado", () => {
+  const html = printableSheetHtml(backup([
+    { ...base, name: "Corvo", category: "animal", damage_bonus: 0, companion: { species: "Ave <i>rara</i>", health: 3, damage_taken: 1, traits: ["Atento"] } },
+    { ...base, name: "Corda", category: "equipment", damage_bonus: 0 },
+  ]));
+  assert.match(html, /<br>Ave &lt;i&gt;rara&lt;\/i&gt; · Vitalidade 2\/3 · Atento<br>/);
+  assert.equal(html.match(/Vitalidade/g).length, 1);
+});

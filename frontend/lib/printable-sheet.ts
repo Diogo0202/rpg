@@ -1,3 +1,4 @@
+import { companionSummary } from "../../shared/rules/companion.ts";
 import { resolveFormulas } from "../../shared/rules/formula.ts";
 import { ONE_RING_CATALOG } from "../../shared/one-ring/catalog.ts";
 import { oneRingChoiceLabel } from "../../shared/one-ring/labels.ts";
@@ -151,6 +152,6 @@ export function printableSheetHtml(backup: SheetBackup, origin?: { id: string })
   const starter = printableStarter(backup, origin);
   const theme = starter ? starter.id : "neutral";
   const effects = backup.effects.map(effectHtml).join("");
-  const inventory = (backup.inventory ?? []).map((item) => `<tr><th>${escapeHtml(item.name)}</th><td>${escapeHtml(CATEGORY_LABELS[item.category] ?? item.category)} · quantidade ${item.quantity} · custo ${item.resource_cost} · dano +${item.damage_bonus}${item.category === "weapon" ? ` (${escapeHtml(damageTypeLabel(item.damage_type))})` : ""} · proteção ${item.protection}<br>${escapeHtml(item.notes)}</td></tr>`).join("");
+  const inventory = (backup.inventory ?? []).map((item) => `<tr><th>${escapeHtml(item.name)}</th><td>${escapeHtml(CATEGORY_LABELS[item.category] ?? item.category)} · quantidade ${item.quantity} · custo ${item.resource_cost} · dano +${item.damage_bonus}${item.category === "weapon" ? ` (${escapeHtml(damageTypeLabel(item.damage_type))})` : ""} · proteção ${item.protection}${item.companion ? `<br>${escapeHtml(companionSummary(item.companion))}` : ""}<br>${escapeHtml(item.notes)}</td></tr>`).join("");
   return `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>${escapeHtml(backup.name)}</title><style>${styles(PRINT_THEMES[theme])}</style><body class="theme-${theme}"><h1>${escapeHtml(backup.name)}</h1><p class="sub">${escapeHtml(backup.template.name)} · versão ${backup.template.version}</p>${sectionsHtml(backup, starter)}<section><h2>Equipamento</h2><table>${inventory || "<tr><td>Nenhum item</td></tr>"}</table></section><section><h2>Efeitos</h2><ul>${effects || "<li>Nenhum efeito</li>"}</ul>${effects ? "<small>Efeitos ativos ajustam a parada de dados na rolagem e não mudam os campos calculados.</small>" : ""}</section></body></html>`;
 }
