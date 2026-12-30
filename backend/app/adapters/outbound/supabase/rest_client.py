@@ -12,7 +12,7 @@ from uuid import UUID
 
 import httpx
 
-from app.adapters.outbound.supabase.errors import NOT_ALLOWED, SHEET_RPC_ERRORS, RpcErrors, TableErrors
+from app.adapters.outbound.supabase.errors import NOT_ALLOWED, SHEET_RPC_ERRORS, RpcErrors, TableErrors, rule_message
 from app.domain.errors import (
     Conflict,
     Forbidden,
@@ -159,6 +159,8 @@ def _raise_for_table_status(response: httpx.Response, *, has_payload: bool) -> N
         raise NotFound("registro não encontrado")
     if status == 409:
         raise Conflict("conflito ao salvar a ficha")
+    if rule := rule_message(_json_or_none(response)):
+        raise InvalidInput(rule)
     if status == 400 and has_payload:
         raise InvalidInput("dados da ficha rejeitados pelo Supabase")
     raise Forbidden(NOT_ALLOWED)

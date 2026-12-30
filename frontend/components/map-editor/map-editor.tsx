@@ -6,7 +6,7 @@ import { MapCanvas } from "./map-canvas";
 import { EMPTY_FOG, TOOLS } from "./editor-model";
 import { supabaseMapData, type EditableMap, type MapEditorData } from "./map-editor-data";
 import { PinCreator } from "./pin-creator";
-import { FogCard, LayersCard, MapSettingsCard, SelectedPinCard, SelectedStructureCard, ToolOptionsCard } from "./side-panels";
+import { ClipboardCard, FogCard, LayersCard, MapSettingsCard, SelectedPinCard, SelectedStructureCard, ToolOptionsCard } from "./side-panels";
 import { TerrainCard } from "./terrain-panel";
 import { useMapEditor } from "./use-map-editor";
 import styles from "./map-editor.module.css";
@@ -74,6 +74,7 @@ export function MapEditor({ campaignId, viewerId, map, onSaved, onDelete, data =
       {!pins.pinDraft && <ToolOptionsCard editor={editor} />}
       {!pins.pinDraft && selected && <SelectedStructureCard {...panelProps} selected={selected} />}
       {!pins.pinDraft && selectedPin && <SelectedPinCard editor={editor} pin={selectedPin} />}
+      {!pins.pinDraft && !view.previewPlayers && <ClipboardCard editor={editor} />}
       <LayersCard {...panelProps} />
     </aside>
   </div>;

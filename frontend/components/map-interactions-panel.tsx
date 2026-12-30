@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MapDocumentV2 } from "../lib/map-document";
 import {
-  examinedItems, MAP_ACTION_LABELS, MAP_OBJECT_LABELS, mapActionsFrom, mapObjectActions, mapObjectFootprint,
+  examinedItems, mapErrorText, MAP_ACTION_LABELS, MAP_OBJECT_LABELS, mapActionsFrom, mapObjectActions, mapObjectFootprint,
   mapObjectsFrom, validateMapObjectConfig, type MapAction, type MapObject, type MapObjectConfig, type MapObjectKind, type MapRpc,
 } from "../lib/map-interactions";
+import { isNetworkError } from "../lib/map-request-queue";
 import styles from "./map-interactions-panel.module.css";
 
 type Props = {
@@ -44,9 +45,12 @@ export function MapInteractionsPanel({ mapId, campaignId, viewerId, canManage, d
       rpc("get_map_objects", { p_map_id: mapId }), rpc("list_map_actions", { p_map_id: mapId }),
     ]);
     if (scopeRef.current !== scope) return;
-    if (objectResult.error || actionResult.error) {
+    const failure = objectResult.error?.message ?? actionResult.error?.message;
+    if (failure) {
+      // Sem conexão, os objetos já lidos continuam na tela para o pedido entrar na fila.
+      if (isNetworkError(failure)) throw new Error("Sem conexão. A lista mostra o que já tinha sido lido.");
       setSnapshot({ scope, objects: [], actions: [] });
-      throw new Error(objectResult.error?.message ?? actionResult.error?.message ?? "Não foi possível ler as interações.");
+      throw new Error(mapErrorText(failure));
     }
     setSnapshot({ scope, objects: mapObjectsFrom(objectResult.data), actions: mapActionsFrom(actionResult.data) });
   }, [rpc, mapId, scope]);
@@ -56,6 +60,8 @@ export function MapInteractionsPanel({ mapId, campaignId, viewerId, canManage, d
     void load().catch((error) => { if (scopeRef.current === scope) setMessage(error.message); });
     const timer = setInterval(() => {
       if (globalThis.document?.visibilityState === "hidden") return;
+      // A leitura periódica não apaga a mensagem de um pedido com o aviso de falta de rede.
+      if (globalThis.navigator?.onLine === false) return;
       void load().catch((error) => { if (scopeRef.current === scope) setMessage(error.message); });
     }, 5000);
     if (canManage) void rpc("list_map_interaction_targets", { p_map_id: mapId }).then((result) => {
@@ -75,7 +81,7 @@ export function MapInteractionsPanel({ mapId, campaignId, viewerId, canManage, d
 
   async function call(name: string, args: Record<string, unknown>) {
     const result = await rpc(name, args);
-    if (result.error) throw new Error(result.error.message);
+    if (result.error) throw new Error(mapErrorText(result.error.message));
     return result.data;
   }
 
@@ -169,7 +175,7 @@ export function MapInteractionsPanel({ mapId, campaignId, viewerId, canManage, d
     <h4>{canManage ? "Pedidos da campanha neste mapa" : "Seus pedidos neste mapa"}</h4>
     <ul className={styles.requests}>{actions.map((action) => <li key={action.id}>
       <strong>{objects.find((object) => object.id === action.object_id)?.label ?? "Objeto"}</strong>{" · "}{MAP_ACTION_LABELS[action.action] ?? action.action}{" · "}{sheets.find((sheet) => sheet.id === action.sheet_id)?.name ?? "Personagem"}
-      <p>{STATUS[action.status] ?? action.status}{action.note ? `: ${action.note}` : ""}</p>
+      <p>{STATUS[action.status] ?? action.status}{action.note ? `: ${mapErrorText(action.note)}` : ""}</p>
       {action.status === "approved" && typeof action.result?.clue_text === "string" && <p className={styles.clue}>{action.result.clue_text}</p>}
       {action.status === "approved" && action.action === "take" && <p>Entrega confirmada no inventário da ficha.</p>}
       {action.status === "approved" && action.action === "travel" && <p>Passagem confirmada. Atualize a lista para abrir o mapa de chegada.</p>}
