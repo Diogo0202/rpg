@@ -4,6 +4,7 @@ import { PRINT_THEMES, printableSheetHtml } from "../lib/printable-sheet.ts";
 import { toBackupFields } from "../lib/sheet-backup.ts";
 import { SYSTEM_STARTERS } from "../../shared/rules/system-starters.ts";
 import { ONE_RING_CATALOG } from "../../shared/one-ring/catalog.ts";
+import { oneRingChoiceLabel } from "../../shared/one-ring/labels.ts";
 
 function backup(inventory) {
   return {
@@ -156,4 +157,11 @@ test("o item com perfil imprime o resumo do companheiro, escapado", () => {
   ]));
   assert.match(html, /<br>Ave &lt;i&gt;rara&lt;\/i&gt; · Vitalidade 2\/3 · Atento<br>/);
   assert.equal(html.match(/Vitalidade/g).length, 1);
+});
+
+test("código de atributo que é nome herdado de objeto volta como texto", () => {
+  for (const code of ["toString", "constructor", "__proto__", "codigo_novo"]) {
+    for (const field of ["anel_dom_atributo", "anel_bonus_atributo"]) assert.equal(oneRingChoiceLabel(field, code), code);
+  }
+  assert.equal(oneRingChoiceLabel("anel_dom_atributo", "coracao"), "Coração");
 });
