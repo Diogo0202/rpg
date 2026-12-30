@@ -1,11 +1,12 @@
-// SIS-06 no celular: app móvel real (Vite) contra a API e o banco locais, login por senha e conflito de versão.
+// SIS-06 (e o avanço da SIS-04) no celular: app móvel real (Vite) contra a API e o banco locais, login por senha e conflito de versão.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
-import { apiClient, createWorld, environment, PASSWORD, root, startApi, waitFor } from "./lib/fichas-local.mjs";
+import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
+import { apiClient, createWorld, environment, PASSWORD, portraitPath, root, startApi, waitFor } from "./lib/fichas-local.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.RPG_PLAYWRIGHT_MODULE || "playwright");
 const config = environment();
@@ -153,6 +154,28 @@ async function main() {
       .catch(async (error) => { console.log((await page.locator("body").innerText()).slice(-1500), (await stored(hero.id)).values.notas, (await stored(hero.id)).version); throw error; });
     await syncNow(page);
     await until(async () => (await stored(hero.id)).values.notas === "Texto do celular", "o rascunho escolhido não chegou");
+  });
+
+  await check("celular: subir o nível de SotDL soma os números da trilha (SIS-04)", async () => {
+    const sotdl = SYSTEM_STARTERS.find((item) => item.id === "shadow-demon-lord").template;
+    const [model] = await world.must(dono.token, "system_templates", { method: "POST", body: {
+      campaign_id: campaign.id, owner_id: dono.id, name: "cel-sotdl", version: 1, status: "approved", approved_at: new Date().toISOString(), schema: { ...sotdl, name: "cel-sotdl", system_key: "shadow-demon-lord" },
+    } });
+    const born = { nome: "Clara", sistema: "Shadow of the Demon Lord", ancestralidade: "Humano", ancestralidade_atributo: "Força +1", nivel: 0,
+      forca: 11, agilidade: 10, intelecto: 10, vontade: 10, bonus_saude: 0, bonus_defesa: 0, bonus_percepcao: 0, deslocamento: 10, poder: 0, corrupcao: 0, talentos: [] };
+    const [row] = await world.must(dono.token, "character_sheets", { method: "POST", body: { campaign_id: campaign.id, template_id: model.id, owner_id: jogador.id, name: "Clara",
+      portrait_path: portraitPath(campaign.id, jogador.id), values: born } });
+    await world.must(dono.token, `character_sheets?id=eq.${row.id}`, { method: "PATCH", body: { values: { ...born, nivel: 2, trilha_novato: "Guerreira", trilha_especialista: "Elementalist", bonus_saude: 4 } } });
+    await until(async () => { await syncNow(page); await go(page, "/fichas"); return (await page.getByText("Clara", { exact: true }).count()) > 0; }, "a ficha de SotDL não desceu para o celular");
+    await go(page, `/fichas?ficha=${row.id}`);
+    await page.getByLabel(/^Nível/).first().fill("3");
+    await page.getByRole("button", { name: "Salvar ficha" }).click();
+    await page.getByRole("list", { name: "Avisos do avanço" }).getByText(/Escolha 2 atributos/).waitFor();
+    await syncNow(page);
+    await until(async () => (await stored(row.id)).values.nivel === 3, "o nível não chegou");
+    const values = (await stored(row.id)).values;
+    assert.deepEqual([values.bonus_saude, values.poder, values.talentos, values.forca], [6, 1, ["Elemental Attunement"], 11]);
+    await world.must(dono.token, `character_sheets?id=eq.${row.id}`, { method: "DELETE" });
   });
 
   // Segundo companheiro, criado pela API com as mesmas escolhas.

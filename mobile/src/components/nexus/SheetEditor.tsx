@@ -77,7 +77,7 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
         try { downloadJson(`${slug(result.name)}.json`, exportSheet({ ...sheet.data, ...result }, list<InventoryData>("character_inventory").filter((i) => i.data.sheet_id === sheet.id).map((i) => i.data))); }
         catch(e) { toast.error(e instanceof Error ? e.message : "Exportação inválida."); }
       }}><Download className="size-4" aria-hidden />Exportar JSON</Btn><Btn type="submit" disabled={busy}><Save className="size-4" aria-hidden />{busy ? "Salvando…" : "Salvar ficha"}</Btn></>}>
-        {advanceNotes.length > 0 && <ul role="status" aria-label="Avisos do avanço" className="mb-3 text-sm text-ink">{advanceNotes.map((note) => <li key={note}>{note}</li>)}</ul>}
+        {advanceNotes.length > 0 && <div role="status" className="mb-3 text-sm text-ink"><ul aria-label="Avisos do avanço">{advanceNotes.map((note) => <li key={note}>{note}</li>)}</ul></div>}
         {removed.length > 0 && <p role="status" className="mb-3 text-sm text-ink">Escolhas incompatíveis removidas: {removed.join(", ")}. Revise.</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           {!characterNameField(template) && <label className="text-sm font-semibold text-ink">Nome da ficha<input id="edit-__name" className="field-input mt-1" value={name} maxLength={120} aria-invalid={!!errors.__name} onChange={(e) => setName(e.target.value)} />{errors.__name && <span className="text-destructive">{errors.__name}</span>}</label>}
