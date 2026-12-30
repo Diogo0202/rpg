@@ -462,8 +462,8 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     catch { setNotice("Não foi possível ler o arquivo selecionado."); }
   }
 
-  function openPrintable(backup: SheetBackup) {
-    const url = URL.createObjectURL(new Blob([printableSheetHtml(backup)], { type: "text/html;charset=utf-8" }));
+  function openPrintable({ backup, origin }: StoredCopy) {
+    const url = URL.createObjectURL(new Blob([printableSheetHtml(backup, origin)], { type: "text/html;charset=utf-8" }));
     window.open(url, "_blank", "noopener,noreferrer");
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     setNotice("Solicitei a abertura da versão de impressão em uma nova aba. Use a opção Imprimir do navegador e escolha salvar como PDF; se a aba não aparecer, confira o bloqueio de pop-ups.");
@@ -521,7 +521,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
           <button type="button" disabled={busy} onClick={() => downloadJson(`${row.backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.json`, row.backup)}>Exportar JSON</button><button type="button" disabled={busy} onClick={() => {
             try { downloadJson(fileName(row.backup.name), toUniversal(row.backup, row.origin)); setNotice("Arquivo no formato universal preparado para baixar."); }
             catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o arquivo."); }
-          }}>Exportar formato universal</button><button type="button" disabled={busy} onClick={() => openPrintable(row.backup)}>Abrir versão de impressão / salvar PDF</button>
+          }}>Exportar formato universal</button><button type="button" disabled={busy} onClick={() => openPrintable(row)}>Abrir versão de impressão / salvar PDF</button>
           <button type="button" disabled={busy||!mayCopy||!compatibleTemplate(row.backup)||(!photos[row.id]&&!portraitOptional(compatibleTemplate(row.backup)!))} onClick={()=>void restoreRemote(row)}>Restaurar cópia na campanha</button>
           <button type="button" className={styles.danger} disabled={busy || !loaded} onClick={() => commit(copies.filter((item) => item.id !== row.id), "Cópia removida apenas do cofre local.")}>Excluir</button></div>
       </li>)}</ul>}

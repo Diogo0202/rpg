@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { printableSheetHtml } from "../lib/printable-sheet.ts";
+import { PRINT_THEMES, printableSheetHtml } from "../lib/printable-sheet.ts";
+import { toBackupFields } from "../lib/sheet-backup.ts";
+import { SYSTEM_STARTERS } from "../../shared/rules/system-starters.ts";
 
 function backup(inventory) {
   return {
@@ -23,4 +25,80 @@ test("ficha impressa mostra o tipo de dano das armas", () => {
 test("itens que não são armas não ganham tipo de dano", () => {
   const html = printableSheetHtml(backup([{ ...base, name: "Colete", category: "armor", damage_bonus: 0, protection: 2 }]));
   assert.doesNotMatch(html, /Superficial|Agravado/);
+});
+
+const starterBackup = (id, extra = {}) => {
+  const { template, values } = SYSTEM_STARTERS.find((item) => item.id === id);
+  return {
+    format: "rpg-nexus-sheet", format_version: 1, name: "Lia",
+    template: { name: template.name, version: template.version, fields: toBackupFields(template.fields) },
+    values: { ...values, nome: "Lia" }, effects: [], inventory: [], ...extra,
+  };
+};
+const themeOf = (html) => html.match(/<body class="theme-([^"]+)"/)[1];
+const cell = (html, id) => html.match(new RegExp(`data-field="${id}"><dt>[^<]*(?: <small>calculado</small>)?</dt><dd>([^<]*)</dd>`))?.[1];
+
+test("cada modelo base imprime com tema próprio, pela origem ou pelos campos", () => {
+  const seen = new Set();
+  for (const { id } of SYSTEM_STARTERS) {
+    const backup = starterBackup(id);
+    assert.equal(themeOf(printableSheetHtml(backup, { id })), id);
+    assert.equal(themeOf(printableSheetHtml(backup)), id, `${id} sem origem`);
+    seen.add(JSON.stringify(PRINT_THEMES[id]));
+  }
+  assert.equal(seen.size, SYSTEM_STARTERS.length);
+});
+
+test("campos que não batem com um único modelo base recebem o tema neutro", () => {
+  const custom = starterBackup("vampire-v5");
+  custom.template.fields = custom.template.fields.slice(1);
+  assert.equal(themeOf(printableSheetHtml(custom)), "neutral");
+  assert.equal(themeOf(printableSheetHtml(custom, { id: "nexus-custom" })), "neutral");
+});
+
+test("toda cor de tema é legível em preto e branco sobre papel branco", () => {
+  for (const [name, { accent }] of Object.entries(PRINT_THEMES)) {
+    const [r, g, b] = [1, 3, 5].map((start) => parseInt(accent.slice(start, start + 2), 16) / 255)
+      .map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+    const contrast = 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+    assert.ok(contrast >= 7, `${name}: contraste ${contrast.toFixed(1)}`);
+  }
+});
+
+test("os campos vão para as seções que o modelo base já declara, em página A4", () => {
+  const html = printableSheetHtml(starterBackup("vampire-v3"), { id: "vampire-v3" });
+  const attributes = html.slice(html.indexOf('<section class="attributes">'), html.indexOf('<section class="skills">'));
+  assert.match(attributes, /<h2>Atributos<\/h2><h3>Físicos<\/h3>/);
+  assert.match(attributes, /data-field="forca"/);
+  assert.doesNotMatch(attributes, /data-field="conceito"/);
+  assert.match(html, /@page\{size:A4/);
+});
+
+test("fórmula sem os dados aparece como pendente, sem número", () => {
+  const backup = starterBackup("vampire-v5");
+  delete backup.values.vigor;
+  const html = printableSheetHtml(backup, { id: "vampire-v5" });
+  assert.equal(cell(html, "saude_max"), "pendente");
+  assert.equal(cell(html, "vontade_max"), "2");
+});
+
+test("efeitos mostram se valem, do mesmo jeito que a prévia da API", () => {
+  const effect = { delta: -1, applies_to_tags: ["fisico"], exempt_tags: [], source_note: null };
+  const html = printableSheetHtml(starterBackup("hunter", { effects: [
+    { ...effect, id: "a", label: "Ferido", enabled: true, remaining_scenes: null },
+    { ...effect, id: "b", label: "Tonto", enabled: true, remaining_scenes: 0 },
+    { ...effect, id: "c", label: "Cego", enabled: false, remaining_scenes: 2 },
+  ] }), { id: "hunter" });
+  assert.match(html, /Ferido \(-1\) <small>ativo; vale em: fisico<\/small>/);
+  assert.match(html, /Tonto \(-1\) <small>expirado;/);
+  assert.match(html, /Cego \(-1\) <small>inativo;/);
+});
+
+test("texto importado continua escapado dentro das seções temáticas", () => {
+  const backup = starterBackup("mork-borg");
+  backup.values.historia = "<script>x()</script>";
+  backup.template.fields = backup.template.fields.map((field) => field.id === "historia" ? { ...field, label: "<b>h</b>" } : field);
+  const html = printableSheetHtml(backup, { id: "mork-borg" });
+  assert.ok(!html.includes("<script>x()") && !html.includes("<b>h</b>"));
+  assert.match(html, /&lt;script&gt;x\(\)&lt;\/script&gt;/);
 });

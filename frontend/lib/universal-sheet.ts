@@ -36,11 +36,15 @@ const starterBySystem = new Map(SYSTEM_STARTERS.map((starter) => [starter.templa
 export const isNexusSystem = (id: string): boolean => id === "nexus-custom" || starterBySystem.has(id);
 
 /** O backup v1 não guarda system_key: compara os campos com os starters, sem os limites. */
-function detectSystem(backup: SheetBackup): UniversalSystem {
+export function startersMatching(backup: SheetBackup) {
   const mechanics = (fields: readonly object[]) => toBackupFields(fields).map((field) =>
     Object.fromEntries(Object.entries(field).filter(([key]) => !(backupLimitKeys as readonly string[]).includes(key))));
   const fields = mechanics(backup.template.fields);
-  const match = SYSTEM_STARTERS.find((starter) => mechanicallyEquivalentFields(mechanics(starter.template.fields), fields));
+  return SYSTEM_STARTERS.filter((starter) => mechanicallyEquivalentFields(mechanics(starter.template.fields), fields));
+}
+
+function detectSystem(backup: SheetBackup): UniversalSystem {
+  const [match] = startersMatching(backup);
   if (!match) return { id: "nexus-custom" };
   const profile = match.template.rules_profile_version;
   return { id: match.template.system_key as string, ...(profile ? { rulesProfileVersion: profile } : {}) };
