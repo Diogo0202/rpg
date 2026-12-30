@@ -287,7 +287,7 @@ Resultados de 29/12/2026, salvo indicação:
 - **Mobile, regras:** 56 aprovados, sem falhas.
 - **Mobile, telas:** 238 aprovados em 29/12/2026, sem falhas. O build padrão e o `build:local` geram `_shell.html` e `sw.js`.
 - **GitHub Actions:** a `main` está aprovada, com testes e build da web e testes da API. O workflow também roda as migrations e o pgTAP em banco local descartável. Ele não cobre o mobile.
-- **Supabase de destino:** as 84 migrations estão aplicadas, com as mesmas versões do repositório, e a verificação “Supabase Preview” passou na `main` em 29/12/2026. As 89 tabelas públicas têm RLS ativa. O banco ainda não tem campanhas nem fichas.
+- **Supabase de destino:** todas as migrations da `main` estão aplicadas, com as mesmas versões do repositório (conferido em 30/12/2026). Cada merge aplica as novas, e a verificação “Supabase Preview” mostra o resultado. Todas as tabelas públicas têm RLS ativa. O banco ainda não tem campanhas nem fichas.
 - Não há registro de teste de ponta a ponta com mestre e jogador em contas reais, nem de instalação em aparelho físico.
 - A varredura de segurança HawkScan está pendente por falta de `HAWK_API_KEY`.
 
