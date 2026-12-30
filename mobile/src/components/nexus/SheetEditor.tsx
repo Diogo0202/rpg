@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { computeFormulas, downloadJson, exportSheet, focusSheetError, prepareSheetValues, slug, templateFor, type InventoryData, type SheetData } from "@/lib/nexus/sheets";
 import { characterNameField, reconcileDependentValues } from "../../../../shared/rules/sheet-creation.ts";
 import { mmAdvanceProblem } from "../../../../shared/rules/mm-advance.ts";
+import { SOTDL_SYSTEM_KEY, sotdlAdvance } from "../../../../shared/rules/sotdl-advance.ts";
 import { MM_SYSTEM_KEY } from "../../../../shared/rules/mm-types.ts";
 import type { FieldValue } from "../../../../shared/rules/sheet-template.ts";
 import { useNexus, type Entity } from "@/lib/nexus/store";
@@ -29,6 +30,7 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
   const [name, setName] = useState(sheet.data.name);
   const [errors, setErrors] = useState<Record<string,string>>({});
   const [removed, setRemoved] = useState<string[]>([]);
+  const [advanceNotes, setAdvanceNotes] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const formulas = computeFormulas(template, values);
   // Saved data, not the draft: the block must not move the form while the person edits it.
@@ -63,8 +65,10 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
       try {
         const refusal = template.system_key === MM_SYSTEM_KEY ? mmAdvanceProblem(template, sheet.data.values, result.values) : null;
         if (refusal) throw new Error(refusal);
+        const advanced = sheet.data.system_key === SOTDL_SYSTEM_KEY ? sotdlAdvance(sheet.data.values, result.values) : null;
+        if (advanced) result.values = advanced.values;
         await update("character_sheets", sheet.id, [{ path: ["name"], value: result.name }, { path: ["values"], value: result.values }]);
-        setValues(result.values); setName(result.name); toast.success("Ficha salva neste aparelho.");
+        setValues(result.values); setName(result.name); setAdvanceNotes(advanced?.reminders ?? []); toast.success("Ficha salva neste aparelho.");
       } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível salvar."); }
       finally { setBusy(false); }
     }}>
@@ -73,6 +77,7 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
         try { downloadJson(`${slug(result.name)}.json`, exportSheet({ ...sheet.data, ...result }, list<InventoryData>("character_inventory").filter((i) => i.data.sheet_id === sheet.id).map((i) => i.data))); }
         catch(e) { toast.error(e instanceof Error ? e.message : "Exportação inválida."); }
       }}><Download className="size-4" aria-hidden />Exportar JSON</Btn><Btn type="submit" disabled={busy}><Save className="size-4" aria-hidden />{busy ? "Salvando…" : "Salvar ficha"}</Btn></>}>
+        {advanceNotes.length > 0 && <ul role="status" aria-label="Avisos do avanço" className="mb-3 text-sm text-ink">{advanceNotes.map((note) => <li key={note}>{note}</li>)}</ul>}
         {removed.length > 0 && <p role="status" className="mb-3 text-sm text-ink">Escolhas incompatíveis removidas: {removed.join(", ")}. Revise.</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           {!characterNameField(template) && <label className="text-sm font-semibold text-ink">Nome da ficha<input id="edit-__name" className="field-input mt-1" value={name} maxLength={120} aria-invalid={!!errors.__name} onChange={(e) => setName(e.target.value)} />{errors.__name && <span className="text-destructive">{errors.__name}</span>}</label>}
