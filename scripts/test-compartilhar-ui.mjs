@@ -61,6 +61,7 @@ async function main() {
     },
   });
   await world.must(jogador.token, "character_inventory", { method: "POST", body: { sheet_id: sheet.id, campaign_id: campaign.id, name: "Faca", category: "weapon", quantity: 1, damage_bonus: 2, notes: "com cabo gasto", acquired: true } });
+  await world.must(jogador.token, "character_inventory", { method: "POST", body: { sheet_id: sheet.id, campaign_id: campaign.id, name: "Corvo", category: "animal", quantity: 1, acquired: true, sort_order: 1, companion: { species: "Ave <i>rara</i>", health: 3, damage_taken: 1 } } });
   await world.must(dono.token, "character_sheet_secrets", { method: "POST", body: { sheet_id: sheet.id, campaign_id: campaign.id, notes: "SEGREDO-DO-NARRADOR" } });
 
   const page = await login(browser, config, jogador);
@@ -115,7 +116,7 @@ async function main() {
     assert.equal(opened.status(), 200);
     await guest.getByRole("heading", { level: 1, name: "Noturna <b>Teste</b>" }).waitFor();
     const text = await guest.locator("main").innerText();
-    for (const expected of ["nota pública", "Ferida (-1)", "Faca", "com cabo gasto"]) assert.ok(text.includes(expected), expected);
+    for (const expected of ["nota pública", "Ferida (-1)", "Faca", "com cabo gasto", "Ave <i>rara</i> · Vitalidade 2/3"]) assert.ok(text.includes(expected), expected);
     // templateSchema já traz a fórmula "dobro" = forca * 2.
     const shown = (label) => guest.locator("dl div", { has: guest.locator("dt", { hasText: new RegExp(`^${label}$`) }) }).locator("dd").innerText();
     assert.equal(await shown("Dobro"), "6");
@@ -140,6 +141,8 @@ async function main() {
       const [backup] = parseBackupText(await readBackupFile(new Blob([bytes])));
       assert.equal(backup.values.ambicao, "nota pública");
       assert.equal(backup.inventory[0].name, "Faca");
+      assert.equal(backup.inventory[0].companion, undefined);
+      assert.deepEqual(backup.inventory[1].companion, { species: "Ave <i>rara</i>", health: 3, damage_taken: 1 });
       assert.ok(!backup.template.fields.some((field) => field.private || ["segredos", "compulsao_atual"].includes(field.id)));
       assert.ok(!JSON.stringify(backup).includes(SECRET));
     }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { getSharedSheet } from "../lib/data/share";
 import { browserDb } from "../lib/data/browser";
+import { companionSummary } from "../../shared/rules/companion";
 import { damageTypeLabel } from "../lib/damage-types";
 import { downloadGzip, downloadText } from "../lib/download";
 import { gzipText } from "../lib/gzip";
@@ -76,6 +77,7 @@ export function SharedSheetView() {
         {item.category === "weapon" ? `, dano +${item.damage_bonus} (${damageTypeLabel(item.damage_type)})` : ""}
         {item.protection ? `, proteção ${item.protection}` : ""}
         {item.equipped ? ", em uso" : ""}
+        {item.companion ? <p>{companionSummary(item.companion)}</p> : null}
         {item.notes ? <p>{item.notes}</p> : null}
       </li>)}</ul>}
     </section>
