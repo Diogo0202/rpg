@@ -80,7 +80,7 @@ function signed(value: number) {
 
 function describeRing(result: OneRingResult): string {
   const mark = result.automatic_success ? " · Runa de Gandalf" : result.automatic_failure ? " · Olho de Sauron, falha automática" : result.eye_of_sauron ? " · Olho de Sauron" : "";
-  return `${result.success ? "Sucesso" : "Falha"}${mark} · total ${result.total} · Feito ${result.feat_dice.join(" / ")} · perícia ${result.success_dice.join(" · ") || "nenhum dado"}${result.weary ? " · Cansado" : ""}${result.miserable ? " · Miserável" : ""}${result.wounded ? " · Ferido" : ""}${result.success_icons ? ` · ${result.success_icons} ícone(s)` : ""}`;
+  return `${result.success ? "Sucesso" : "Falha"}${mark} · total ${result.total} · Feito ${result.feat_dice.join(" / ")} · perícia ${result.success_dice.join(" · ") || "nenhum dado"}${result.weary ? " · Cansado" : ""}${result.miserable ? " · Miserável" : ""}${result.wounded ? " · Ferido" : ""}${result.success_icons ? ` · ${result.success_icons} ícone(s)` : ""}${result.notes?.length ? ` · ${result.notes.join(" · ")}` : ""}`;
 }
 
 function describe(result: RollResult): string {
@@ -227,6 +227,7 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
       load: clamp(derived.carga_total, 80),
       hope: clamp(integer(sheet.esperanca) ?? 0, 40),
       shadow: clamp(derived.sombra_total, 40),
+      maxHope: clamp(derived.esperanca_max, 60),
       wounded: sheet.ferido === true,
     };
   }
@@ -265,7 +266,7 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
         title = `Teste de Sombra · ${SHADOW_SOURCES.find(([id]) => id === shadowSource)?.[1]}`;
         result = await authenticatedPost("/api/v1/system-rolls/one-ring/shadow-test", {
           source: shadowSource, points: shadowPoints, target: shadowTarget, rating: clamp(rating, 6),
-          endurance: context.endurance, load: context.load, hope: context.hope, shadow: context.shadow, favored, ill_favored: illFavored,
+          endurance: context.endurance, load: context.load, hope: context.hope, shadow: context.shadow, max_hope: context.maxHope, favored, ill_favored: illFavored,
         }, operation.controller.signal) as ShadowResult;
       } else if (system === "shadow-demon-lord") {
         const attribute = selectedAttribute;
@@ -299,7 +300,7 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
         title = `${selectedAttribute.label}${selectedSkill ? ` + ${selectedSkill.label}` : ""}`;
         result = await postWithChronicle("/api/v1/system-rolls/one-ring", {
           target: targetValue, skill_dice: clamp(selectedSkill?.value ?? 0, 6), endurance: context.endurance, load: context.load,
-          favored, ill_favored: illFavored, miserable: miserableFlag, wounded: context.wounded, hope: context.hope, shadow: context.shadow,
+          favored, ill_favored: illFavored, miserable: miserableFlag, wounded: context.wounded, hope: context.hope, shadow: context.shadow, max_hope: context.maxHope,
         }, "one-ring", [selectedAttribute.id, selectedSkill?.id]) as OneRingResult;
       }
       if (operation.id !== operationId.current || selectedRef.current?.id !== operation.characterId) return;
@@ -399,7 +400,7 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
           </div>
           {favorChecks}
           <div className={styles.checks}><label><input type="checkbox" checked={miserableFlag} onChange={(event) => setMiserableFlag(event.target.checked)} /> Miserável pela mesa</label></div>
-          <p className={styles.note}>Cansado: Vigor atual ≤ Carga + Cansaço; dados de Sucesso de 1 a 3 valem 0. Miserável: Sombra + Cicatrizes ≥ Esperança atual (ou marcado pela mesa); o Olho de Sauron vira falha automática. Ferido não muda os dados.</p>
+          <p className={styles.note}>Cansado: Vigor atual ≤ Carga + Cansaço; dados de Sucesso de 1 a 3 valem 0. Miserável: Sombra + Cicatrizes ≥ Esperança atual (ou marcado pela mesa); o Olho de Sauron vira falha automática. Sombra + Cicatrizes ≥ Esperança máxima deixa a jogada desfavorecida. Ferido não muda os dados.</p>
         </>}
         {hunterPending && <p className={styles.message}>Há uma escolha pendente nesta ficha. <button className={styles.ghostButton} type="button" onClick={goToPending}>Ir para a pendência</button></p>}
         {message && <p className={styles.message} role="status">{message}</p>}
