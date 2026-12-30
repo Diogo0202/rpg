@@ -27,6 +27,8 @@
     "test:atl-b:mapa": "node scripts/test-atl-b-mapa-api.mjs",
     "test:atl-b:ui": "node scripts/test-atl-b-ui.mjs",
     "test:atl-b:sotdl": "node --experimental-strip-types scripts/test-atl-b-sotdl-ui.mjs",
+    "test:atl-b:companhia": "node --experimental-strip-types scripts/test-atl-b-companhia.mjs",
+    "test:atl-b:companhia:mobile": "node --experimental-strip-types scripts/test-atl-b-companhia-mobile.mjs",
     "test:atl-b:anel": "node --experimental-strip-types scripts/test-atl-b-anel-api.mjs",
     "test:fichas:ui": "node scripts/test-fichas-ui.mjs",
     "test:cofre:ui": "node --experimental-strip-types scripts/test-cofre-restore-ui.mjs"
