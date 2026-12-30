@@ -24,8 +24,11 @@ O projeto não copia texto corrido, ilustrações, diagramação nem os PDFs do 
 | `shared/rules/shadowlords-catalog.ts` | equipamento, feitiços e Maldições |
 | `shared/rules/shadowlords-bestiary.ts` | criaturas |
 | `backend/app/domain/shadowlords.py` | rolagens e tabela de Maldições |
+| `backend/app/domain/combat_blocks.py` | nome, Defesa, Pontos de Vida, ataque, dano e página de criaturas do bestiário |
 
-Trechos derivados, sob a mesma licença: as fórmulas de `shared/rules/shadowlords-derived.ts`, o bloco Shadowlords de `shared/rules/system-starters.ts`, as linhas de Shadowlords em `shared/rules/inventory-presets.ts`, `backend/app/domain/combat_blocks.py` e a migração `supabase/migrations/20261228120000_shadowlords_experience.sql`, e a amostra `backend/tests/fixtures/shadowlords_starter.json`. O restante do código do RPG-Atlas não passa a ter essa licença por causa deles.
+O documento `docs/REGRAS_BLOCOS_COMBATE_CONFERENCIA_20261229.md` repete a tabela de criaturas sob a mesma licença.
+
+Trechos derivados, sob a mesma licença: as fórmulas de `shared/rules/shadowlords-derived.ts`, o bloco Shadowlords de `shared/rules/system-starters.ts`, as linhas de Shadowlords em `shared/rules/inventory-presets.ts`, a migração `supabase/migrations/20261228120000_shadowlords_experience.sql`, e a amostra `backend/tests/fixtures/shadowlords_starter.json`. O restante do código do RPG-Atlas não passa a ter essa licença por causa deles.
 
 ## Condições de uso no aplicativo
 
