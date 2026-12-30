@@ -43,7 +43,8 @@ test("V5: converte atributos, inventário, efeitos, retrato e dano", () => {
   assert.deepEqual(values.vantagens, ["Recursos ••"]);
   assert.equal(inventory[0].category, "weapon");
   assert.equal(inventory[0].equipped, true);
-  assert.match(inventory[1].notes, /Perfil animal: .*"species":"Ave"/);
+  assert.deepEqual(inventory[1].companion, { species: "Ave", strength: 1, dexterity: 3, stamina: 1, health: 3, speed: "Voo", attack: "Bico", traits: ["Atento"] });
+  assert.doesNotMatch(inventory[1].notes, /Perfil animal/);
   assert.deepEqual(effects.map((effect) => [effect.delta, effect.applies_to_tags, effect.enabled]), [[-1, [], true], [2, ["habilidades"], false]]);
   assert.equal(record.portrait, PORTRAIT);
   assert.equal(at(record, "sheet.attributes.Determinação")[0].status, "reshaped");

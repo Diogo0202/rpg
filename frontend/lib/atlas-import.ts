@@ -18,6 +18,7 @@ import {
   assertSafeObjectTree, createSheetBackup, MAX_VAULT_DOCUMENTS, toBackupFields,
   type BackupEffect, type BackupInventoryItem, type SheetBackup,
 } from "./sheet-backup.ts";
+import { companionFromProfile, isCompanionCategory } from "../../shared/rules/companion.ts";
 import { validatePortraitFile } from "./portraits.ts";
 import { validateVaultMetadata, type VaultMetadata } from "./vault-metadata.ts";
 
@@ -269,6 +270,11 @@ const itemCategories: Record<string, BackupInventoryItem["category"]> = {
 };
 const itemKeys = ["id", "catalogId", "source", "name", "category", "resources", "quantity", "damage", "armor", "specification", "eras", "priceLabel", "animalProfile"];
 
+function companionOf(category: string, profile: unknown) {
+  const typed = isCompanionCategory(category) ? companionFromProfile(profile) : null;
+  return typed ? { companion: typed.companion } : {};
+}
+
 /** shared/vampire-v5.ts:268-304 (V5InventoryEntry; um texto solto é um id do catálogo antigo). */
 function v5Inventory(c: Conversion, raw: unknown, weaponId: unknown, armorId: unknown): void {
   if (raw !== undefined && !Array.isArray(raw)) c.drop("sheet.inventory", raw, "Era esperada uma lista.");
@@ -283,7 +289,7 @@ function v5Inventory(c: Conversion, raw: unknown, weaponId: unknown, armorId: un
       const category = known.category as BackupInventoryItem["category"];
       const isEquipped = !used.has(category) && equipped.get(category) === entry;
       if (isEquipped) used.add(category);
-      c.inventory.push({ name: known.name, category, quantity: 1, resource_cost: known.resource_cost, damage_bonus: known.damage_bonus ?? 0, damage_type: "superficial", protection: known.protection, notes: `${known.notes}\nCatálogo Atlas: ${known.id}`, acquired: true, equipped: isEquipped, sort_order: c.inventory.length });
+      c.inventory.push({ name: known.name, category, quantity: 1, resource_cost: known.resource_cost, damage_bonus: known.damage_bonus ?? 0, damage_type: "superficial", protection: known.protection, notes: `${known.notes}\nCatálogo Atlas: ${known.id}`, acquired: true, equipped: isEquipped, sort_order: c.inventory.length, ...companionOf(category, known.animal_profile) });
       return c.add(path, "reshaped", "Item antigo, preenchido pelo catálogo do Atlas.", entry);
     }
     if (!isRecord(entry)) return c.drop(path, entry, "Item fora do formato.");
@@ -305,8 +311,11 @@ function v5Inventory(c: Conversion, raw: unknown, weaponId: unknown, armorId: un
       if (typeof value === "string" && value) extras.push([key, `${label}${value}`]);
       else if (!isEmpty(value)) c.drop(`${path}.${key}`, value, "Era esperado um texto.");
     }
+    // Perfil reconhecido de animal, montaria ou veículo vai para os campos próprios.
+    const typed = isCompanionCategory(category) ? companionFromProfile(entry.animalProfile) : null;
+    if (typed?.priceLabel) extras.push(["animalProfile", `Preço de referência: ${typed.priceLabel}`]);
     for (const [key, label] of [["eras", "Eras: "], ["animalProfile", "Perfil animal: "]] as const) {
-      if (!isEmpty(entry[key])) extras.push([key, `${label}${JSON.stringify(entry[key])}`]);
+      if (!isEmpty(entry[key]) && !(typed && key === "animalProfile")) extras.push([key, `${label}${JSON.stringify(entry[key])}`]);
     }
     let notes = "";
     for (const [key, line] of extras) {
@@ -316,8 +325,8 @@ function v5Inventory(c: Conversion, raw: unknown, weaponId: unknown, armorId: un
     }
     const isEquipped = !used.has(category) && typeof entry.id === "string" && equipped.get(category) === entry.id;
     if (isEquipped) used.add(category);
-    c.inventory.push({ name, category, quantity, resource_cost: cost, damage_bonus: damage, damage_type: "superficial", protection: armor, notes, acquired: true, equipped: isEquipped, sort_order: c.inventory.length });
-    c.add(path, "reshaped", `Item do inventário. Descrição, catálogo, preço, eras, perfil, origem e id vão para as observações.${isEquipped ? " Marcado como equipado." : ""}${category === "weapon" ? " O Atlas não informa o tipo de dano; o Nexus grava superficial." : ""}`, entry);
+    c.inventory.push({ name, category, quantity, resource_cost: cost, damage_bonus: damage, damage_type: "superficial", protection: armor, notes, acquired: true, equipped: isEquipped, sort_order: c.inventory.length, ...(typed ? { companion: typed.companion } : {}) });
+    c.add(path, "reshaped", `Item do inventário. Descrição, catálogo, preço, eras, origem e id vão para as observações.${typed ? " O perfil animal vai para os campos do companheiro." : isEmpty(entry.animalProfile) ? "" : " O perfil também vai para as observações."}${isEquipped ? " Marcado como equipado." : ""}${category === "weapon" ? " O Atlas não informa o tipo de dano; o Nexus grava superficial." : ""}`, entry);
     leftovers(c, `${path}.`, entry, itemKeys, "Dado de item sem campo no Nexus.");
   });
   for (const [category, id] of equipped) {

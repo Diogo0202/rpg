@@ -1,5 +1,6 @@
 import { isFieldActive, reconcileDependentValues } from "../../../shared/rules/sheet-creation.ts";
 import type { SelectDependency, SheetTemplate } from "../../../shared/rules/sheet-template.ts";
+import { isCompanionCategory, validateCompanion, type CompanionProfile } from "../../../shared/rules/companion.ts";
 
 export const SHEET_BACKUP_FORMAT = "rpg-nexus-sheet" as const;
 export const VAULT_BACKUP_FORMAT = "rpg-nexus-vault" as const;
@@ -89,6 +90,9 @@ export type SheetBackup = {
 };
 
 export type BackupInventoryItem = {
+  /** Perfil de animal, montaria ou veículo; cópias antigas não têm a chave. */
+  /** `null` apaga o perfil no servidor quando o item deixa de ser companheiro. */
+  companion?: CompanionProfile | null;
   custom_values?: Record<string, string | number | boolean | string[]>;
   name: string;
   category: "weapon" | "armor" | "equipment" | "clothing" | "dwelling" | "vehicle" | "mount" | "animal";
@@ -254,6 +258,11 @@ export function validateCustomItemValues(value: unknown): Record<string, string 
   return structuredClone(value) as Record<string, string | number | boolean | string[]>;
 }
 
+function validateItemCompanion(item: Record<string, unknown>, label: string): CompanionProfile {
+  if (!isCompanionCategory(item.category)) throw new Error(`${label}: só animal, montaria e veículo têm perfil.`);
+  return validateCompanion(item.companion, `${label}: perfil`);
+}
+
 /** Regras de item que valem em qualquer sistema; as do Nexus ficam em validateInventory. */
 export function validateItemBasics(item: Record<string, unknown>, label: string) {
   if (!inventoryCategories.has(item.category as BackupInventoryItem["category"])) throw new Error(`${label}: categoria inválida.`);
@@ -289,7 +298,7 @@ export function validateInventory(value: unknown, oneRingLoadout = false): Backu
   return value.map((item, index) => {
     const label = `Item ${index + 1}`;
     if (!isPlainObject(item)) throw new Error(`${label} deve ser um objeto.`);
-    exactKeys(item, ["name", "category", "quantity", "resource_cost", "damage_bonus", "damage_type", "protection", "notes", "acquired", "equipped", "sort_order", "custom_values"], label);
+    exactKeys(item, ["name", "category", "quantity", "resource_cost", "damage_bonus", "damage_type", "protection", "notes", "acquired", "equipped", "sort_order", "custom_values", "companion"], label);
     const basics = validateItemBasics(item, label);
     for (const field of ["resource_cost", "damage_bonus", "protection"] as const) {
       if (!Number.isInteger(item[field]) || (item[field] as number) < 0 || (item[field] as number) > 10) throw new Error(`${label}: ${field} deve ficar entre 0 e 10.`);
@@ -312,6 +321,7 @@ export function validateInventory(value: unknown, oneRingLoadout = false): Backu
       equipped: basics.equipped,
       sort_order: basics.sort_order,
       ...(item.custom_values === undefined ? {} : { custom_values: validateCustomItemValues(item.custom_values) }),
+      ...(item.companion === undefined || item.companion === null ? {} : { companion: validateItemCompanion(item, label) }),
     };
   });
 }

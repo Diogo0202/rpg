@@ -37,6 +37,7 @@ type RemoteTemplate = { id: string; name: string; version: number; schema: unkno
 type RemoteSheet = { id: string; name: string; template_id: string; values: unknown; effects: unknown; version?: number };
 type RemoteInventory = {
   custom_values?: unknown;
+  companion?: unknown;
   sheet_id: string; name: string; category: string; quantity: number; resource_cost: number;
   damage_bonus: number; damage_type?: string; protection: number; notes: string; acquired: boolean; equipped: boolean; sort_order: number;
 };
@@ -111,7 +112,7 @@ function makeRemoteBackup(sheet: RemoteSheet, template: RemoteTemplate, inventor
       name: item.name, category: item.category, quantity: item.quantity,
       resource_cost: item.resource_cost, damage_bonus: item.damage_bonus, damage_type: item.damage_type ?? "superficial",
       protection: item.protection, notes: item.notes, acquired: item.acquired,
-      equipped: item.equipped, sort_order: item.sort_order, ...(item.custom_values===undefined?{}:{custom_values:item.custom_values}),
+      equipped: item.equipped, sort_order: item.sort_order, ...(item.custom_values===undefined?{}:{custom_values:item.custom_values}), ...(item.companion?{companion:item.companion}:{}),
     })),
   });
 }

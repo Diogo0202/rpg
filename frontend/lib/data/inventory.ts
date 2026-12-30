@@ -45,6 +45,20 @@ export function equipItem(db: Db, item: { id: string; version: number }) {
   return db.rpc("equip_character_item", { p_item_id: item.id, p_expected_version: item.version });
 }
 
+/** A ordem nova entra inteira; uma versão velha recusa tudo. */
+export function reorderItems(db: Db, sheetId: string, items: readonly { id: string; version: number }[]) {
+  return db.rpc("reorder_character_inventory", { p_sheet_id: sheetId, p_items: items.map(({ id, version }) => ({ id, version })) });
+}
+
+/** Item e saldo mudam juntos; o banco escolhe o campo de dinheiro pelo sistema. */
+export function acquireItem(db: Db, item: { id: string; version: number }, amount: number, operationId: string) {
+  return db.rpc("acquire_character_item", { p_item_id: item.id, p_expected_version: item.version, p_amount: amount, p_operation_id: operationId });
+}
+
+export function sendShoppingList(db: Db, listId: string) {
+  return db.rpc("send_shopping_list_to_inventory", { p_list_id: listId });
+}
+
 export function listShoppingLists(db: Db, sheetId: string, campaignId: string) {
   return db.from("character_shopping_lists").select("id,name,owner_id,shared_with_master,notes,version,updated_at").eq("sheet_id", sheetId).eq("campaign_id", campaignId).order("created_at");
 }
@@ -54,7 +68,7 @@ export function listShoppingTotals(db: Db, sheetId: string, campaignId: string) 
 }
 
 export function listShoppingItems(db: Db, listIds: string[]) {
-  return db.from("character_shopping_list_items").select("id,list_id,catalog_item_id,name,category,resource_cost,quantity,notes").in("list_id", listIds).order("sort_order").order("created_at");
+  return db.from("character_shopping_list_items").select("id,list_id,catalog_item_id,name,category,resource_cost,quantity,notes,sent_at").in("list_id", listIds).order("sort_order").order("created_at");
 }
 
 export function createShoppingList(db: Db, sheetId: string, campaignId: string, name: string) {
@@ -85,6 +99,6 @@ export function deleteShoppingList(db: Db, list: { id: string; version: number }
 /** Itens da ficha no formato da cópia local. */
 export function listBackupItems(db: Db, sheetId: string, campaignId: string) {
   return db.from("character_inventory")
-    .select("sheet_id, name, category, quantity, resource_cost, damage_bonus, damage_type, protection, notes, acquired, equipped, sort_order, custom_values")
+    .select("sheet_id, name, category, quantity, resource_cost, damage_bonus, damage_type, protection, notes, acquired, equipped, sort_order, custom_values, companion")
     .eq("sheet_id", sheetId).eq("campaign_id", campaignId).order("sort_order");
 }
