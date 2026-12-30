@@ -31,4 +31,4 @@ O projeto segue single-context: `CONTEXT.md` na raiz e decisões em `docs/adr/`.
 
 ### Revisão do CodeRabbit
 
-O CodeRabbit não revisa sozinho repositórios públicos com menos de 10 estrelas. Depois de abrir um PR a pedido do usuário, publique nele um comentário `@coderabbitai review`, uma única vez. Confira cada apontamento no código, corrija os que procedem e responda aos demais na própria conversa.
+O CodeRabbit não revisa sozinho repositórios públicos com menos de 10 estrelas. Depois de abrir um PR a pedido do usuário, publique nele um comentário `@coderabbitai review`, uma única vez. Se a revisão falhar, for ignorada ou parar no limite de uso, peça de novo quando houver capacidade, com um só comentário por tentativa. Confira cada apontamento no código, corrija os que procedem e responda aos demais na própria conversa.
