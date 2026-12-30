@@ -33,7 +33,7 @@ try {
   await signIn(owner);
 
   const restore = async (id, backup) => (await db.query("select * from public.restore_character_backup($1,$2,$3::jsonb)", [camp, templates[id], JSON.stringify(backup)])).rows[0];
-  const inventoryOf = async (sheet) => (await db.query("select name,category,quantity,resource_cost,damage_bonus,damage_type,protection,notes,acquired,equipped,sort_order,custom_values from public.character_inventory where sheet_id=$1 order by sort_order", [sheet])).rows;
+  const inventoryOf = async (sheet) => (await db.query("select name,category,quantity,resource_cost,damage_bonus,damage_type,protection,notes,acquired,equipped,sort_order,custom_values,companion from public.character_inventory where sheet_id=$1 order by sort_order", [sheet])).rows;
   const limitKeys = ["min", "max", "max_length", "min_items", "max_items", "item_options", "paired_with", "private"];
   /** O formato que o cofre gravava antes, sem limites de campo. */
   const stripped = (backup) => ({ ...backup, template: { ...backup.template, fields: backup.template.fields.map((field) => Object.fromEntries(Object.entries(field).filter(([key]) => !limitKeys.includes(key)))) } });
@@ -43,7 +43,7 @@ try {
     assert.equal(row.name, backup.name, `${id}: nome`);
     assert.deepEqual(row.values, backup.values, `${id}: valores`);
     assert.deepEqual(row.effects, backup.effects, `${id}: efeitos`);
-    const expected = (backup.inventory ?? []).map((item) => ({ ...item, damage_type: item.damage_type ?? "superficial", custom_values: item.custom_values ?? {} }));
+    const expected = (backup.inventory ?? []).map((item) => ({ ...item, damage_type: item.damage_type ?? "superficial", custom_values: item.custom_values ?? {}, companion: item.companion ?? null }));
     assert.deepEqual(await inventoryOf(row.id), expected, `${id}: inventário`);
     cases += 1;
   }
