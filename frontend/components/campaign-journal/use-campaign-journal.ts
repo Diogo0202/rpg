@@ -9,7 +9,7 @@ import { downloadText } from "../../lib/download";
 import { bindCampaignJournalRealtime } from "../../lib/campaign-journal-sync";
 import { useRealtimeSync } from "../../lib/realtime/hooks";
 import {
-  journalJson, journalMarkdown, LINKABLE_KINDS, safePart,
+  journalJson, journalMarkdown, LINKABLE_KINDS, safePart, saveFailureMessage, STALE_ROW,
   type CampaignEvent, type CampaignFaction, type CampaignSession, type EventDraft, type EventEntityLink, type FactionDraft,
   type LinkableEntity, type LinkDraft, type SessionDraft,
 } from "./model";
@@ -19,7 +19,7 @@ type Result = { data?: unknown; error: unknown };
 /** Lança o erro da consulta; com `requireRow`, uma linha ausente também indica versão antiga. */
 function ensure(result: Result, requireRow = false): void {
   if (result.error) throw result.error;
-  if (requireRow && !result.data) throw new Error("stale row");
+  if (requireRow && !result.data) throw new Error(STALE_ROW);
 }
 
 /** Estado, leitura, tempo real e escritas do diário de uma campanha. */
@@ -90,7 +90,7 @@ export function useCampaignJournal(campaignId: string, canManage: boolean) {
    * Roda uma escrita do narrador. Se a campanha mudar no meio, o resultado é descartado;
    * em caso de sucesso a lista é relida, porque o tempo real pode chegar depois.
    */
-  async function mutate(work: (db: Db) => Promise<void>, done: string, failure: string, options: { clearMessage?: boolean } = {}): Promise<boolean> {
+  async function mutate(work: (db: Db) => Promise<void>, done: string, failure: string, options: { clearMessage?: boolean; explain?: (error: unknown) => string | null } = {}): Promise<boolean> {
     if (!canManage) return false;
     const requestCampaignId = campaignId;
     const current = () => campaignRef.current === requestCampaignId;
@@ -102,8 +102,11 @@ export function useCampaignJournal(campaignId: string, canManage: boolean) {
       setMessage(done);
       refreshRef.current();
       return true;
-    } catch {
-      if (current()) setMessage(failure);
+    } catch (error) {
+      if (current()) {
+        setMessage(options.explain?.(error) ?? failure);
+        refreshRef.current();
+      }
       return false;
     } finally {
       if (current()) setSaving(false);
@@ -119,10 +122,9 @@ export function useCampaignJournal(campaignId: string, canManage: boolean) {
     const values = { sequence, title: draft.title.trim(), summary: draft.summary.trim(), status: draft.status, played_on: draft.played_on || null };
     return mutate(async (db) => {
       if (!draft.id) { ensure(await journal.insertDated(db, "campaign_sessions", campaignId, values)); return; }
-      const existing = sessions.find((item) => item.id === draft.id);
-      if (!existing) throw new Error("stale row");
-      ensure(await journal.updateDated(db, "campaign_sessions", existing, campaignId, values), true);
-    }, "Sessão salva.", "Não foi possível salvar. Atualize a lista e confira se alguém alterou este registro.", { clearMessage: true });
+      ensure(await journal.updateDated(db, "campaign_sessions", { id: draft.id, sync_version: draft.base! }, campaignId, values), true);
+    }, "Sessão salva.", "Não foi possível salvar a sessão. Atualize a lista e tente novamente.",
+    { clearMessage: true, explain: (error) => saveFailureMessage(error, { noun: "esta sessão", sequence }) });
   }
 
   function deleteSession(item: CampaignSession): Promise<boolean> {
@@ -141,10 +143,9 @@ export function useCampaignJournal(campaignId: string, canManage: boolean) {
     const values = { name: draft.name.trim(), description: draft.description.trim(), goal: draft.goal.trim(), tension, limit, consequence: draft.consequence.trim() };
     return mutate(async (db) => {
       if (!draft.id) { ensure(await journal.insertFaction(db, campaignId, values)); return; }
-      const existing = factions.find((item) => item.id === draft.id);
-      if (!existing) throw new Error("stale row");
-      ensure(await journal.updateFaction(db, existing, campaignId, values), true);
-    }, "Facção salva.", "Não foi possível salvar. Atualize a lista e confira se alguém alterou esta facção.", { clearMessage: true });
+      ensure(await journal.updateFaction(db, { id: draft.id, version: draft.base! }, campaignId, values), true);
+    }, "Facção salva.", "Não foi possível salvar a facção. Atualize a lista e tente novamente.",
+    { clearMessage: true, explain: (error) => saveFailureMessage(error, { noun: "esta facção" }) });
   }
 
   function changeTension(item: CampaignFaction, amount: number): Promise<boolean> {
@@ -176,10 +177,9 @@ export function useCampaignJournal(campaignId: string, canManage: boolean) {
     };
     return mutate(async (db) => {
       if (!draft.id) { ensure(await journal.insertDated(db, "campaign_events", campaignId, values)); return; }
-      const existing = events.find((item) => item.id === draft.id);
-      if (!existing) throw new Error("stale row");
-      ensure(await journal.updateDated(db, "campaign_events", existing, campaignId, values), true);
-    }, "Evento salvo.", "Não foi possível salvar. Confira os vínculos e atualize a lista.", { clearMessage: true });
+      ensure(await journal.updateDated(db, "campaign_events", { id: draft.id, sync_version: draft.base! }, campaignId, values), true);
+    }, "Evento salvo.", "Não foi possível salvar. Confira os vínculos e atualize a lista.",
+    { clearMessage: true, explain: (error) => saveFailureMessage(error, { noun: "este evento" }) });
   }
 
   function deleteEvent(item: CampaignEvent): Promise<boolean> {

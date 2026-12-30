@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { filterEvents, journalMarkdown, safePart, sessionDraftOf } from "../components/campaign-journal/model.ts";
+import { eventDraftOf, factionDraftOf, filterEvents, journalMarkdown, safePart, saveFailureMessage, sessionDraftOf } from "../components/campaign-journal/model.ts";
 import {
   actionTagsFor, buildNumericFields, damageKey, deriveDamageState, maxTrack, outcomeLabel, surgeBonusUsed, traitChoices,
 } from "../components/v5-action/model.ts";
@@ -32,8 +32,17 @@ test("journal markdown names removed links and escapes markdown marks", () => {
 test("journal helpers keep file names safe and drafts editable", () => {
   assert.equal(safePart("Campanha #1 / Teste"), "campanha-1-teste");
   assert.equal(safePart("***"), "campanha");
-  const draft = sessionDraftOf({ id: "s1", campaign_id: "c1", sequence: 3, title: "T", summary: "", status: "played", played_on: null, created_at: "", updated_at: "" });
-  assert.deepEqual(draft, { id: "s1", sequence: "3", title: "T", summary: "", status: "played", played_on: "" });
+  const draft = sessionDraftOf({ id: "s1", campaign_id: "c1", sequence: 3, title: "T", summary: "", status: "played", played_on: null, created_at: "", updated_at: "", sync_version: 5 });
+  assert.deepEqual(draft, { id: "s1", base: 5, sequence: "3", title: "T", summary: "", status: "played", played_on: "" });
+});
+
+test("journal drafts keep the version read and explain refused saves", () => {
+  assert.equal(eventDraftOf(event("e", { sync_version: 3 })).base, 3);
+  assert.equal(factionDraftOf({ id: "f", version: 4, tension: 0, limit: 6 }).base, 4);
+  assert.match(saveFailureMessage(new Error("stale row"), { noun: "esta sessão" }), /mudou ou excluiu esta sessão/);
+  assert.match(saveFailureMessage({ code: "23505" }, { noun: "esta sessão", sequence: 2 }), /sequência 2/);
+  assert.equal(saveFailureMessage({ code: "23505" }, { noun: "este evento" }), null);
+  assert.equal(saveFailureMessage({ code: "42501" }, { noun: "esta sessão", sequence: 2 }), null);
 });
 
 test("v5 numeric fields skip tracks, hunger and non-integer values", () => {

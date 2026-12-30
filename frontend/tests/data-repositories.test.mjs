@@ -153,15 +153,15 @@ test("world entity changes keep campaign and version guards", () => {
     [["from", "world_entities"], ["insert", { campaign_id: "c1", kind: "npc", name: "Ana", body: {}, created_by: "u1" }], ["select", "id,name,kind"], ["single"]],
   ]);
 });
-test("journal sessions and events are guarded by updated_at and factions by version", () => {
+test("journal sessions and events are guarded by sync_version and factions by version", () => {
   const { db, calls } = fakeDb();
-  const row = { id: "r1", updated_at: "2026-11-20T10:00:00Z" };
+  const row = { id: "r1", sync_version: 7 };
   journal.updateDated(db, "campaign_events", row, "c1", { title: "Ataque" });
   journal.deleteDated(db, "campaign_sessions", row, "c1");
   journal.updateFaction(db, { id: "f1", version: 3 }, "c1", { tension: 2 });
   assert.deepEqual(calls, [
-    [["from", "campaign_events"], ["update", { title: "Ataque" }], ["eq", "id", "r1"], ["eq", "campaign_id", "c1"], ["eq", "updated_at", row.updated_at], ["select", "id"], ["maybeSingle"]],
-    [["from", "campaign_sessions"], ["delete"], ["eq", "id", "r1"], ["eq", "campaign_id", "c1"], ["eq", "updated_at", row.updated_at], ["select", "id"], ["maybeSingle"]],
+    [["from", "campaign_events"], ["update", { title: "Ataque" }], ["eq", "id", "r1"], ["eq", "campaign_id", "c1"], ["eq", "sync_version", 7], ["select", "id"], ["maybeSingle"]],
+    [["from", "campaign_sessions"], ["delete"], ["eq", "id", "r1"], ["eq", "campaign_id", "c1"], ["eq", "sync_version", 7], ["select", "id"], ["maybeSingle"]],
     [["from", "campaign_factions"], ["update", { tension: 2 }], ["eq", "id", "f1"], ["eq", "campaign_id", "c1"], ["eq", "version", 3], ["select", "id"], ["maybeSingle"]],
   ]);
 });
