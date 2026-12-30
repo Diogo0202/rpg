@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { gzipSync } from "node:zlib";
+import { Readable } from "node:stream";
+import { buffer } from "node:stream/consumers";
+import { createGzip, gzipSync } from "node:zlib";
 
 import { gzipText, readBackupFile } from "../lib/gzip.ts";
 import { sharedRows, shareUrl, tokenFromHash } from "../lib/sheet-share.ts";
@@ -26,9 +28,10 @@ test("uma ficha descomprimida para em 1 MB e o cofre em 50 MB", async () => {
 });
 
 test("bomba gzip é interrompida antes de descomprimir tudo", async () => {
-  // 1 GB de zeros em cerca de 1 MB de arquivo, montado com membros gzip repetidos.
-  const member = gzipSync(Buffer.alloc(4 * MB));
-  const bomb = blob(Buffer.concat(Array.from({ length: 256 }, () => member)));
+  // 256 MB de zeros num só membro gzip, em cerca de 260 KB. O Node 24 recusa um segundo
+  // membro, e o compactador recebe o mesmo bloco de 4 MB para não alocar os 256 MB.
+  const block = Buffer.alloc(4 * MB);
+  const bomb = blob(await buffer(Readable.from(Array.from({ length: 64 }, () => block)).pipe(createGzip())));
   let inflated = 0;
   const Real = globalThis.DecompressionStream;
   globalThis.DecompressionStream = class {
@@ -42,6 +45,15 @@ test("bomba gzip é interrompida antes de descomprimir tudo", async () => {
   try { await assert.rejects(readBackupFile(bomb), /limite de 50 MB/); }
   finally { globalThis.DecompressionStream = Real; }
   assert.ok(inflated < 80 * MB, `descomprimiu ${inflated} bytes`);
+});
+
+test("gzip com vários membros é recusado ou lido por inteiro, nunca cortado", async () => {
+  // O Node 22 lê todos os membros e o Node 24 recusa o arquivo. Os pedaços passam de um bloco de leitura.
+  const parts = [vault(300_000), "y".repeat(300_000)];
+  const file = blob(Buffer.concat(parts.map((part) => gzipSync(part))));
+  const result = await readBackupFile(file).then((text) => ({ text }), (error) => ({ error }));
+  if (result.error) assert.match(result.error.message, /incompleto ou corrompido/);
+  else assert.ok(result.text === parts.join(""), `leu ${result.text.length} de ${parts.join("").length} caracteres`);
 });
 
 test("arquivo compactado quebrado vira mensagem clara", async () => {
