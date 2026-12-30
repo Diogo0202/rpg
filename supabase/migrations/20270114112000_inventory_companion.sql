@@ -58,8 +58,9 @@ returns jsonb language sql immutable set search_path=pg_catalog as $$
   select case when p_record is null then null else jsonb_build_object(
     'entity_type',p_entity,'entity_id',p_record->'id',
     'version',coalesce(p_record->'sync_version','1'::jsonb),
+    -- companion nulo não viaja: o celular já instalado recusa a chave ao salvar o inventário.
     'data',coalesce((select jsonb_object_agg(key,value) from jsonb_each(p_record)
-      where key=any(case p_entity
+      where not (p_entity='character_inventory' and key='companion' and value='null'::jsonb) and key=any(case p_entity
       when 'campaigns' then array['created_at','description','id','name','owner_id','updated_at']::text[]
       when 'character_inventory' then array['acquired','campaign_id','category','companion','custom_values','damage_bonus','damage_type','equipped','id','name','notes','protection','quantity','resource_cost','sheet_id','sort_order','updated_at','version']::text[]
       when 'system_templates' then array['approved_at','campaign_id','created_at','id','name','owner_id','page_references','schema','source_id','status','version']::text[]

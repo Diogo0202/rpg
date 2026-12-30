@@ -1,6 +1,7 @@
 -- Mesmo corpo de 20261018200000, sem jsonb_strip_nulls no envelope de cada mudança.
--- A função é recursiva e apagava os campos nulos do registro (todo item sem perfil perdia
--- companion), e a API recusava a página porque o registro não trazia todas as chaves.
+-- A função é recursiva e apagava os campos nulos do registro, e a API recusava a página
+-- porque o registro não trazia todas as chaves. A única chave que o registro omite é
+-- companion nulo, por decisão de mobile_sync_record_dto (20270114112000).
 create or replace function public.mobile_sync_changes(p_campaign_id uuid, p_cursor bigint, p_limit integer default 100)
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public, private, auth as $$
 declare

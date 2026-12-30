@@ -248,6 +248,20 @@ def test_inventory_snapshot_and_push_carry_the_companion_profile(monkeypatch):
     assert parsed.mutations[0].changes[0].path == ["companion"]
 
 
+def test_inventory_record_without_companion_is_accepted(monkeypatch):
+    # O banco omite companion nulo para o celular já instalado.
+    stub_upstream(monkeypatch, body=inventory_snapshot(companion=...))
+    response = client.get(f"/api/v1/campaigns/{CAMPAIGN_ID}/sync/snapshot?entity_type=character_inventory", headers={"Authorization": JWT})
+    assert response.status_code == 200, response.text
+    assert "companion" not in response.json()["records"][0]["data"]
+
+
+def test_inventory_record_still_needs_the_other_keys(monkeypatch):
+    stub_upstream(monkeypatch, body=inventory_snapshot(companion=..., notes=...))
+    response = client.get(f"/api/v1/campaigns/{CAMPAIGN_ID}/sync/snapshot?entity_type=character_inventory", headers={"Authorization": JWT})
+    assert response.status_code == 502, response.text
+
+
 @pytest.mark.parametrize(("event_version", "current_version", "expected_status"), [(2, 3, 200), (3, 2, 502)])
 def test_change_accepts_newer_current_record_but_never_older(monkeypatch, event_version, current_version, expected_status):
     body = {
