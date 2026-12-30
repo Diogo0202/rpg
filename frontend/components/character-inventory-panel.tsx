@@ -22,6 +22,8 @@ const damageTypes = DAMAGE_TYPE_LABELS;
 type Draft = Omit<Item,"id"|"equipped"|"version">;
 const empty: Draft = { name:"",category:"equipment",quantity:1,resource_cost:0,damage_bonus:0,damage_type:"superficial",protection:0,notes:"",acquired:false,sort_order:0 };
 
+const counted = (total: number, word: string) => `${total} ${total === 1 ? word : `${word}s`}`;
+
 export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:string;canEdit:boolean }) {
   const { character, acceptSavedCharacter } = useCharacterSession();
   const selected = useRef(character?.id); selected.current=character?.id;
@@ -207,7 +209,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
         <label>Categoria<select value={category} onChange={event=>setCategory(event.target.value)}><option value="all">Todas</option>{Object.entries(categories).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
         <label className="inline-check"><input type="checkbox" checked={onlyPending} onChange={event=>setOnlyPending(event.target.checked)}/>Somente aquisições pendentes</label>
       </div>
-      <p>{items.filter(item=>item.acquired).length} adquiridos · {items.filter(item=>!item.acquired).length} pendentes.</p>
+      <p>{counted(items.filter(item=>item.acquired).length,"adquirido")} · {counted(items.filter(item=>!item.acquired).length,"pendente")}.</p>
       <p className="notice">Custo em Recursos é uma classificação e nunca é descontado. Os valores e perfis são cadastrados pela mesa.</p>
       <button type="button" className="quiet" onClick={()=>setRevision(value=>value+1)} disabled={busy}>Atualizar</button>
       {money&&<p className="inventory-balance">Saldo da ficha: {balance} em {money.label}. O valor pago é o combinado na mesa.</p>}

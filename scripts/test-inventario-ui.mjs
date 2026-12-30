@@ -222,6 +222,10 @@ async function main() {
   });
 
   await check("INV-02: nos Recursos a aquisição conclui sem desconto", async () => {
+    const solo = await sheet("v5", "jogador", "ficc-Solo");
+    await insert(solo.id, [{ name: "Único", acquired: true }, { name: "Outro", acquired: false, sort_order: 1 }]);
+    await openArea(page, campaign.id, "Inventário", "ficc-Solo");
+    await inventoryCard(page).getByText("1 adquirido · 1 pendente.", { exact: true }).waitFor();
     await insert(lia.id, [{ name: "Carro", category: "vehicle", resource_cost: 3, acquired: false, sort_order: 9 }]);
     const before = await sheetValues(lia.id);
     await openArea(page, campaign.id, "Inventário", "ficc-Lia");
@@ -300,6 +304,20 @@ async function main() {
     assert.deepEqual(saved.map((item) => [item.name, item.category, item.quantity, item.resource_cost, item.acquired]),
       expected.map((entry, index) => [entry.name, entry.category, index ? 1 : 2, entry.resource_cost, false]));
     assert.equal(await lists.locator("li", { hasText: "enviado ao inventário" }).count(), 2);
+    // O rótulo fica acima do seletor e o botão se afasta do texto da linha.
+    const gaps = await lists.evaluate((card) => {
+      const select = card.querySelector("select");
+      const text = document.createRange();
+      text.selectNodeContents(select.closest("label").firstChild);
+      const button = card.querySelector("li button");
+      const before = document.createRange();
+      before.setStart(button.parentNode, 0);
+      before.setEndBefore(button);
+      const last = [...before.getClientRects()].at(-1);
+      const box = button.getBoundingClientRect();
+      return { label: select.getBoundingClientRect().top - text.getBoundingClientRect().bottom, button: box.top >= last.bottom ? Infinity : box.left - last.right };
+    });
+    assert.ok(gaps.label >= 4 && gaps.button >= 8, `folgas na lista de compras: ${JSON.stringify(gaps)}`);
     assert.equal(await lists.getByRole("button", { name: "Enviar ao inventário como pendentes" }).isDisabled(), true);
   });
 

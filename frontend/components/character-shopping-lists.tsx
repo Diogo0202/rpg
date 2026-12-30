@@ -127,15 +127,15 @@ export function CharacterShoppingLists({ campaignId, sheetId, canEdit, resources
   return <article className="generation-card" aria-busy={busy}>
     <p className="eyebrow">LISTAS DE COMPRAS</p><h2>Planejamento de aquisições</h2>
     <p className="notice">Custos somam classificações de Recursos por quantidade; servem de referência para a conversa com o narrador.</p>
-    {lists.length > 0 && <label>Lista<select value={activeId} onChange={(event) => setActiveId(event.target.value)}>
+    {lists.length > 0 && <div className="inventory-form"><label>Lista<select value={activeId} onChange={(event) => setActiveId(event.target.value)}>
       {lists.map((list) => <option key={list.id} value={list.id}>{list.name}{list.owner_id !== userId ? " (de jogador)" : ""}{list.shared_with_master ? " · compartilhada" : ""}</option>)}
-    </select></label>}
+    </select></label></div>}
     {active && <>
       <p><b>{summary.itemCount}</b> itens · <b>{summary.totalQuantity}</b> unidades · custo total <b>{serverTotals?.total_resource_cost ?? summary.totalCost}</b> em Recursos · maior custo <b>{serverTotals?.highest_resource_cost ?? summary.highestCost}</b></p>
       {resources !== null && summary.aboveResources > 0 && <p className="notice">{summary.aboveResources} item(ns) acima de Recursos {resources} da ficha.</p>}
       <ul className="inventory-items">{activeItems.map((item) => <li className="inventory-item" key={item.id}>
         <b>{item.name}</b> · {item.quantity}× · Recursos {item.resource_cost} (subtotal {item.resource_cost * item.quantity}){item.sent_at && " · enviado ao inventário"}
-        {isAuthor && canEdit && <button type="button" className="quiet" disabled={busy} onClick={() => void run(() => inventory.removeShoppingItem(browserDb(), item.id),"Item removido da lista.")}>Remover {item.name}</button>}
+        {isAuthor && canEdit && <button type="button" className="quiet shopping-remove" disabled={busy} onClick={() => void run(() => inventory.removeShoppingItem(browserDb(), item.id),"Item removido da lista.")}>Remover {item.name}</button>}
       </li>)}</ul>
       {activeItems.length === 0 && <p>Lista vazia.</p>}
       {isAuthor && canEdit && <>

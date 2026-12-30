@@ -191,6 +191,7 @@ nav { display:grid; gap:5px; } .nav { border:0; background:transparent; color:#e
 .inline-check { display:flex;align-items:center;gap:8px; }
 .inline-check input { display:inline-block;width:auto;margin:0; }
 .inventory-item { border-top:1px solid var(--line);padding:20px 0; }
+.shopping-remove { margin-left:12px; }
 .inventory-item h3 { margin:0 0 10px; }
 .inventory-item h3 small { color:var(--moss);font-size:12px;padding:4px 8px;border:1px solid var(--moss); }
 .inventory-notes { white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55; }
