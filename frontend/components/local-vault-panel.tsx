@@ -13,6 +13,9 @@ import { validatePortraitFile, type PortraitFraming } from "../lib/portraits";
 import { PortraitCropper } from "./portrait-cropper";
 import { removePortrait, uploadPortrait } from "../lib/portrait-upload";
 import { printableSheetHtml } from "../lib/printable-sheet";
+import { SheetSharePanel } from "./sheet-share-panel";
+import { gzipText, readBackupFile } from "../lib/gzip";
+import { downloadGzip } from "../lib/download";
 import {
   createSheetBackup,
   createVaultBackup,
@@ -157,6 +160,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
   // Fotos escolhidas por cópia; só existem em memória e não entram no cofre nem no backup.
   const [photos, setPhotos] = useState<Record<string, { file: File; framing?: PortraitFraming }>>({});
   const [framingCopy, setFramingCopy] = useState<{ copyId: string; file: File; framing?: PortraitFraming } | null>(null);
+  const [sharing, setSharing] = useState<string | null>(null);
   const mayCopy = canEditSheets || canManageTemplates;
   const key = vaultKey(viewerId);
   const copiesRef=useRef(copies);copiesRef.current=copies;
@@ -173,6 +177,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     setRenameDrafts({});
     setPhotos({});
     setFramingCopy(null);
+    setSharing(null);
     setAtlasSource("");
     setCopies([]);
     copiesRef.current=[];
@@ -458,9 +463,14 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (file.size > 50 * 1_048_576) { setNotice("O arquivo ultrapassa o limite de 50 MB."); return; }
-    try { setImportText(await file.text()); setAtlasSource(""); setNotice("Arquivo carregado. Revise e importe para o cofre local."); }
-    catch { setNotice("Não foi possível ler o arquivo selecionado."); }
+    // O limite vale para os bytes descomprimidos e é conferido durante a leitura.
+    try { setImportText(await readBackupFile(file)); setAtlasSource(""); setNotice("Arquivo carregado. Revise e importe para o cofre local."); }
+    catch (error) { setImportText(""); setNotice(error instanceof Error ? error.message : "Não foi possível ler o arquivo selecionado."); }
+  }
+
+  async function downloadCompressed(name: string, build: () => unknown) {
+    try { downloadGzip(name, await gzipText(JSON.stringify(build()))); setNotice("Arquivo compactado preparado para baixar."); }
+    catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o arquivo."); }
   }
 
   function openPrintable(backup: SheetBackup) {
@@ -492,7 +502,9 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
       <div className={styles.sectionHeading}><h3 id="remote-vault-title">Fichas visíveis nesta campanha</h3><span>Templates aprovados pela campanha</span></div>
       {sheets.length === 0 ? <p className={styles.muted}>{busy ? "Carregando…" : "Nenhuma ficha visível pelas permissões atuais."}</p> : <ul className={styles.remoteList}>
         {sheets.map((sheet) => <li key={sheet.id}><span><strong>{sheet.name}</strong><small>{templates.find((item) => item.id === sheet.template_id)?.name ?? "Modelo não disponível"}</small></span>
-          <button type="button" disabled={!mayCopy || !loaded || total >= MAX_VAULT_DOCUMENTS} onClick={() => copyRemote(sheet)}>Copiar para cofre local</button></li>)}
+          <button type="button" disabled={!mayCopy || !loaded || total >= MAX_VAULT_DOCUMENTS} onClick={() => copyRemote(sheet)}>Copiar para cofre local</button>
+          <button type="button" aria-expanded={sharing === sheet.id} onClick={() => setSharing((current) => current === sheet.id ? null : sheet.id)}>Link de leitura</button>
+          {sharing === sheet.id ? <SheetSharePanel sheetId={sheet.id} sheetName={sheet.name} onClose={() => setSharing(null)} /> : null}</li>)}
       </ul>}
     </section>
 
@@ -523,7 +535,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
             onConfirm={(framing) => { setPhotos((current) => ({ ...current, [row.id]: { file: framingCopy.file, framing } })); setFramingCopy(null); setNotice("Foto escolhida. Ela será enviada ao restaurar a cópia."); }}
             onCancel={() => { setFramingCopy(null); setNotice("Enquadramento cancelado."); }} /> : null}</> : null}
         <div className={styles.actions}><button type="button" disabled={busy || !loaded} onClick={() => renameCopy(row)}>Salvar nome</button><button type="button" onClick={() => duplicateCopy(row)} disabled={busy || !loaded || total >= MAX_VAULT_DOCUMENTS}>Duplicar</button>
-          <button type="button" disabled={busy} onClick={() => downloadJson(`${row.backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.json`, row.backup)}>Exportar JSON</button><button type="button" disabled={busy} onClick={() => {
+          <button type="button" disabled={busy} onClick={() => downloadJson(`${row.backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.json`, row.backup)}>Exportar JSON</button><button type="button" disabled={busy} onClick={() => void downloadCompressed(`${row.backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.json.gz`, () => row.backup)}>Exportar .json.gz</button><button type="button" disabled={busy} onClick={() => {
             try { downloadJson(fileName(row.backup.name), toUniversal(row.backup, row.origin)); setNotice("Arquivo no formato universal preparado para baixar."); }
             catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o arquivo."); }
           }}>Exportar formato universal</button><button type="button" disabled={busy} onClick={() => openPrintable(row.backup)}>Abrir versão de impressão / salvar PDF</button>
@@ -541,15 +553,15 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
       <div className={styles.actions}><button type="button" disabled={copies.length === 0} onClick={() => {
         try { downloadJson("rpg-nexus-cofre.json", createVaultBackup(copies.map((row) => row.backup))); setNotice("Backup completo do cofre preparado para baixar."); }
         catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o backup."); }
-      }}>Exportar cofre completo</button><button type="button" disabled={total === 0} onClick={() => {
+      }}>Exportar cofre completo</button><button type="button" disabled={copies.length === 0} onClick={() => void downloadCompressed("rpg-nexus-cofre.json.gz", () => createVaultBackup(copies.map((row) => row.backup)))}>Exportar cofre completo (.json.gz)</button><button type="button" disabled={total === 0} onClick={() => {
         try { downloadJson("rpg-nexus-cofre.universal.json", toUniversalVault([...copies.map((row) => toUniversal(row.backup, row.origin)), ...preserved.map((row) => row.document)])); setNotice("Cofre no formato universal preparado para baixar."); }
         catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o arquivo."); }
       }}>Exportar cofre no formato universal</button></div>
-      <label className={styles.fileInput}>Selecionar arquivo JSON<input disabled={busy} type="file" accept="application/json,.json" onChange={(event) => void readImportFile(event)} /></label>
+      <label className={styles.fileInput}>Selecionar arquivo JSON<input disabled={busy} type="file" accept="application/json,application/gzip,.json,.gz" onChange={(event) => void readImportFile(event)} /></label>
       <label className={styles.importLabel}>Ou cole o conteúdo JSON<textarea disabled={busy} value={importText} onChange={(event) => { setImportText(event.target.value); setAtlasSource(""); }} rows={6} maxLength={50 * 1_048_576} placeholder="Backup de uma ficha ou do cofre completo" /></label>
       <div className={styles.actions}><button type="button" onClick={importCopies} disabled={busy || !loaded || !importText.trim() || total >= MAX_VAULT_DOCUMENTS}>Validar e importar para cofre local</button></div>
       {atlasSource && <AtlasImportReport key={atlasSource} source={atlasSource} busy={busy || !loaded} onImport={importAtlas} onCancel={() => { setAtlasSource(""); setNotice("Importação do Atlas cancelada. Nada foi salvo."); }} />}
-      <p className={styles.muted}>Aceita backups do RPG Nexus, arquivos no formato universal e arquivos JSON do RPG Atlas (Vampiro V5, Caçador e O Um Anel).</p>
+      <p className={styles.muted}>Aceita backups do RPG Nexus, arquivos no formato universal e arquivos JSON do RPG Atlas (Vampiro V5, Caçador e O Um Anel). O arquivo selecionado pode estar em .json.gz.</p>
       <p className={styles.muted}>O arquivo individual aceita até 1 MB. O backup completo aceita até 50 fichas e 50 MB. Expressões de fórmula e rolagem são texto, nunca executado durante a importação.</p>
     </section>
   </section>;

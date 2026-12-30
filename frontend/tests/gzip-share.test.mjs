@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { gzipSync } from "node:zlib";
+
+import { gzipText, readBackupFile } from "../lib/gzip.ts";
+import { shareUrl, tokenFromHash } from "../lib/sheet-share.ts";
+
+const MB = 1_048_576;
+const blob = (value) => new Blob([value]);
+const sheet = (size) => JSON.stringify({ format: "rpg-nexus-sheet", notes: "x".repeat(size) });
+const vault = (size) => JSON.stringify({ format: "rpg-nexus-vault", notes: "x".repeat(size) });
+
+test("gzip vai e volta, e JSON sem compressão continua aceito", async () => {
+  const text = vault(10_000) + " ção";
+  const packed = await gzipText(text);
+  assert.deepEqual([...packed.slice(0, 2)], [0x1f, 0x8b]);
+  assert.equal(await readBackupFile(blob(packed)), text);
+  assert.equal(await readBackupFile(blob(text)), text);
+});
+
+test("uma ficha descomprimida para em 1 MB e o cofre em 50 MB", async () => {
+  await assert.rejects(readBackupFile(blob(gzipSync(sheet(MB)))), /limite de 1 MB/);
+  assert.equal((await readBackupFile(blob(gzipSync(vault(2 * MB))))).length, vault(2 * MB).length);
+  await assert.rejects(readBackupFile(blob(gzipSync(vault(50 * MB)))), /limite de 50 MB/);
+  await assert.rejects(readBackupFile(blob("x".repeat(50 * MB + 1))), /limite de 50 MB/);
+});
+
+test("bomba gzip é interrompida antes de descomprimir tudo", async () => {
+  // 1 GB de zeros em cerca de 1 MB de arquivo, montado com membros gzip repetidos.
+  const member = gzipSync(Buffer.alloc(4 * MB));
+  const bomb = blob(Buffer.concat(Array.from({ length: 256 }, () => member)));
+  let inflated = 0;
+  const Real = globalThis.DecompressionStream;
+  globalThis.DecompressionStream = class {
+    constructor(format) {
+      const inner = new Real(format);
+      const counter = new TransformStream({ transform(chunk, controller) { inflated += chunk.byteLength; controller.enqueue(chunk); } });
+      this.writable = inner.writable;
+      this.readable = inner.readable.pipeThrough(counter);
+    }
+  };
+  try { await assert.rejects(readBackupFile(bomb), /limite de 50 MB/); }
+  finally { globalThis.DecompressionStream = Real; }
+  assert.ok(inflated < 80 * MB, `descomprimiu ${inflated} bytes`);
+});
+
+test("arquivo compactado quebrado vira mensagem clara", async () => {
+  await assert.rejects(readBackupFile(blob(gzipSync("{}").subarray(0, 12))), /incompleto ou corrompido/);
+});
+
+test("o token fica no fragmento e só o formato exato é aceito", () => {
+  const token = "A".repeat(43);
+  const url = new URL(shareUrl("https://exemplo.test", token));
+  assert.equal(url.pathname, "/compartilhar");
+  assert.equal(url.search, "");
+  assert.equal(tokenFromHash(url.hash), token);
+  for (const bad of ["", "#", `#${token}x`, `#${token.slice(1)}`, `#${"A".repeat(42)}/`]) assert.equal(tokenFromHash(bad), null);
+});
