@@ -174,7 +174,7 @@ async function main() {
     await syncNow(page);
     await until(async () => (await stored(row.id)).values.nivel === 3, "o nível não chegou");
     const values = (await stored(row.id)).values;
-    assert.deepEqual([values.bonus_saude, values.poder, values.talentos, values.forca], [6, 1, ["Elemental Attunement"], 11], `DEBUG ${(await page.locator("body").innerText()).match(/.{0,200}Avisos[\s\S]{0,600}/)?.[0]} ${JSON.stringify(await world.must(dono.token, `character_sheet_events?sheet_id=eq.${row.id}&select=*`))}`);
+    assert.deepEqual([values.bonus_saude, values.poder, values.talentos, values.forca], [6, 1, ["Elemental Attunement"], 11], JSON.stringify(values));
     await go(page, `/fichas?ficha=${row.id}`);
     await page.getByLabel(/^Nível/).first().fill("2");
     await page.getByRole("button", { name: "Salvar ficha" }).click();
