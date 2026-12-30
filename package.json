@@ -27,7 +27,9 @@
     "test:cofre:ui": "node --experimental-strip-types scripts/test-cofre-restore-ui.mjs",
     "test:retrato:ui": "node scripts/test-retrato-ui.mjs",
     "test:atlas-vault:ui": "node --experimental-strip-types scripts/test-atlas-vault-ui.mjs",
-    "test:compartilhar:ui": "node --experimental-strip-types scripts/test-compartilhar-ui.mjs"
+    "test:compartilhar:ui": "node --experimental-strip-types scripts/test-compartilhar-ui.mjs",
+    "test:cofre:local:ui": "node scripts/test-cofre-ui.mjs",
+    "test:cofre:print": "node --experimental-strip-types scripts/test-print-parity.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10",
