@@ -254,6 +254,12 @@ async function main() {
     const events = await rows(`character_sheet_events?sheet_id=eq.${bruto.id}&kind=eq.purchase&select=field_id,delta,value_before,value_after,actor_id`);
     assert.deepEqual(events, [{ field_id: "prata", delta: -40, value_before: 100, value_after: 60, actor_id: jogador.id }]);
     await shot(page, "aquisicao");
+    await page.locator("nav button", { hasText: "Experiência" }).first().click();
+    const resources = page.locator('section[aria-labelledby="resources-title"]');
+    await resources.locator("summary", { hasText: "Últimos ajustes (1)" }).click();
+    await resources.getByText("Prata: 100 → 60 · Compra: Mula").waitFor();
+    assert.equal((await resources.innerText()).includes("prata:"), false, "o histórico não mostra o id do campo");
+    if (shots) await resources.screenshot({ path: join(shots, "compra-no-historico.png") });
   });
 
   await check("INV-02: Shadowlords e O Um Anel pagam em moedas e tesouro nos modelos base", async () => {

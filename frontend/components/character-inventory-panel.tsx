@@ -210,7 +210,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
       <p>{items.filter(item=>item.acquired).length} adquiridos · {items.filter(item=>!item.acquired).length} pendentes.</p>
       <p className="notice">Custo em Recursos é uma classificação e nunca é descontado. Os valores e perfis são cadastrados pela mesa.</p>
       <button type="button" className="quiet" onClick={()=>setRevision(value=>value+1)} disabled={busy}>Atualizar</button>
-      {money&&<p>Saldo da ficha: {balance} em {money.label}. O valor pago é o combinado na mesa.</p>}
+      {money&&<p className="inventory-balance">Saldo da ficha: {balance} em {money.label}. O valor pago é o combinado na mesa.</p>}
       {filtering&&items.length>1&&<p className="notice">Limpe a busca e os filtros para reordenar o inventário.</p>}
       <div className="inventory-items">{filtered.map((item,index)=><article className={`inventory-item${drag?.id===item.id?" is-dragging":""}${drag&&drag.overId===item.id&&drag.id!==item.id?" is-drop-target":""}`} key={item.id} data-drag-id={item.id}>
         <h3>{canReorder&&<span className="inventory-drag" aria-hidden="true" title={`Arrastar ${item.name}`} onPointerDown={event=>start(item.id,event)}>⠿</span>}{item.name} {item.equipped&&<small>Equipado</small>}</h3>
