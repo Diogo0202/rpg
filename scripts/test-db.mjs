@@ -51,14 +51,7 @@ export async function createTestDatabase({ through } = {}) {
   `);
   const files = (await readdir(path.join(root, "supabase/migrations")))
     .filter((name) => name.endsWith(".sql") && (!through || name <= through)).sort();
-  let supabaseFunctionGrants = false;
   for (const file of files) {
-    // O Supabase concede execute a anon em toda função nova de public. A partir do
-    // cofre a emulação vale aqui também, para rpg_anon_functions acusar um revoke incompleto.
-    if (!supabaseFunctionGrants && file >= "20261230") {
-      await db.exec("alter default privileges in schema public grant execute on functions to anon, authenticated, service_role");
-      supabaseFunctionGrants = true;
-    }
     try {
       const sql = await readFile(path.join(root, "supabase/migrations", file), "utf8");
       // O Supabase hospedado recusa o BOM com erro de sintaxe; o teste precisa falhar junto.
