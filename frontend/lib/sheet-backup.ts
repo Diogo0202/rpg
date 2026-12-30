@@ -325,7 +325,7 @@ export function validateInventory(value: unknown, oneRingLoadout = false): Backu
   });
 }
 
-function validateSheetBackup(input: unknown): SheetBackup {
+function validateSheetBackup(input: unknown, minFields = 1): SheetBackup {
   if (!isPlainObject(input)) throw new Error("O backup deve ser um objeto JSON.");
   exactKeys(input, ["format", "format_version", "name", "template", "values", "effects", "inventory"], "Backup");
   if (input.format !== SHEET_BACKUP_FORMAT || input.format_version !== SHEET_BACKUP_VERSION) {
@@ -334,7 +334,7 @@ function validateSheetBackup(input: unknown): SheetBackup {
   if (!isPlainObject(input.template)) throw new Error("O template do backup é inválido.");
   exactKeys(input.template, ["name", "version", "fields"], "Template");
   if (!Number.isSafeInteger(input.template.version) || (input.template.version as number) < 1) throw new Error("A versão do template é inválida.");
-  if (!Array.isArray(input.template.fields) || input.template.fields.length < 1 || input.template.fields.length > 200) throw new Error("O template deve conter entre 1 e 200 campos.");
+  if (!Array.isArray(input.template.fields) || input.template.fields.length < minFields || input.template.fields.length > 200) throw new Error("O template deve conter entre 1 e 200 campos.");
   const fields = input.template.fields.map(validateField);
   const fieldIds = new Set<string>();
   fields.forEach((field) => {
@@ -396,8 +396,17 @@ function validateSheetBackup(input: unknown): SheetBackup {
 }
 
 export function validateBackup(input: unknown): SheetBackup {
+  return checkedBackup(input, 1);
+}
+
+/** Projeção do link público: todos os campos do modelo podem estar escondidos. */
+export function validatePublicSheet(input: unknown): SheetBackup {
+  return checkedBackup(input, 0);
+}
+
+function checkedBackup(input: unknown, minFields: number): SheetBackup {
   assertSafeObjectTree(input);
-  const copy = validateSheetBackup(input);
+  const copy = validateSheetBackup(input, minFields);
   if (new TextEncoder().encode(JSON.stringify(copy)).byteLength > MAX_SHEET_BACKUP_BYTES) throw new Error("O arquivo da ficha ultrapassa 1 MB.");
   return copy;
 }

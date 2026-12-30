@@ -1,6 +1,6 @@
 import { resolveFormulas } from "../../shared/rules/formula.ts";
 import type { SheetTemplate } from "../../shared/rules/sheet-template.ts";
-import type { SheetBackup } from "./sheet-backup.ts";
+import { validatePublicSheet, type SheetBackup } from "./sheet-backup.ts";
 import { readableFields } from "./sheet-history.ts";
 
 export const SHARE_PATH = "/compartilhar";
@@ -20,6 +20,8 @@ export function tokenFromHash(hash: string): string | null {
   const token = hash.replace(/^#/, "");
   return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
 }
+
+export const readSharedSheet = validatePublicSheet;
 
 /** Campos da página pública, na ordem do modelo. Fórmula sem cálculo possível fica "pendente". */
 export function sharedRows(backup: SheetBackup): Array<{ id: string; label: string; value: string }> {

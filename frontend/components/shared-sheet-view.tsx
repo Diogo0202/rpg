@@ -8,8 +8,8 @@ import { companionSummary } from "../../shared/rules/companion";
 import { damageTypeLabel } from "../lib/damage-types";
 import { downloadGzip, downloadText } from "../lib/download";
 import { gzipText } from "../lib/gzip";
-import { validateBackup, type SheetBackup } from "../lib/sheet-backup";
-import { sharedRows, tokenFromHash } from "../lib/sheet-share";
+import type { SheetBackup } from "../lib/sheet-backup";
+import { readSharedSheet, sharedRows, tokenFromHash } from "../lib/sheet-share";
 import styles from "./shared-sheet-view.module.css";
 
 type State = { kind: "loading" } | { kind: "unavailable" } | { kind: "failed" } | { kind: "sheet"; sheet: SheetBackup };
@@ -30,7 +30,7 @@ export function SharedSheetView() {
         if (current !== request) return;
         if (error) setState({ kind: "failed" });
         else if (!data) setState({ kind: "unavailable" });
-        else setState({ kind: "sheet", sheet: validateBackup(data) });
+        else setState({ kind: "sheet", sheet: readSharedSheet(data) });
       } catch {
         if (current === request) setState({ kind: "failed" });
       }
