@@ -195,6 +195,7 @@ async function main() {
     await importFile(player, files["ficc-Eldar"], "importada");
     // Com foto, o arquivo sobe antes da RPC; a recusa do banco precisa apagá-lo.
     await copy(player, "ficc-Eldar").locator('input[type="file"]').setInputFiles({ name: "retrato.png", mimeType: "image/png", buffer: await player.screenshot({ clip: { x: 0, y: 0, width: 64, height: 64 } }) });
+    await copy(player, "ficc-Eldar").getByRole("button", { name: "Confirmar enquadramento" }).click();
     const uploaded = player.waitForResponse((response) => response.request().method() === "POST" && response.url().includes(`/storage/v1/object/${BUCKET}/${target.id}/`));
     await copy(player, "ficc-Eldar").getByRole("button", { name: "Restaurar cópia na campanha" }).click();
     assert.equal((await uploaded).status(), 200, "a foto não chegou ao Storage");

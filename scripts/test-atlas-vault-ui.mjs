@@ -66,7 +66,7 @@ async function main() {
     { label: "cofre", document: vaultFile, names: ["Lívia", "João", "Eldar"] },
     { label: "legado", document: legacy, names: ["Mara"] },
   ];
-  const copy = (name) => page.getByRole("region", { name: "Minhas copias" }).getByRole("listitem").filter({ has: page.locator("strong", { hasText: new RegExp(`^${name}$`) }) });
+  const copy = (name) => page.getByRole("region", { name: "Minhas cópias" }).getByRole("listitem").filter({ has: page.locator("strong", { hasText: new RegExp(`^${name}$`) }) });
   const stored = () => page.evaluate((id) => JSON.parse(localStorage.getItem(`rpg-nexus:vault:v1:${id}`) ?? "[]"), dono.id);
 
   for (const input of inputs) {
