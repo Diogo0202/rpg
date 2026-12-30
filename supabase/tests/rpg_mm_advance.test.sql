@@ -127,5 +127,39 @@ select lives_ok($$ select public.restore_character_backup('2d000000-0000-4000-80
     'template', (select schema from public.system_templates where id = '3d000000-0000-4000-8000-000000000001'))) $$,
   'restaurar backup evoluído continua funcionando');
 
+-- Pontos ganhos são do mestre: o jogador não os põe na criação nem os aumenta por ajuste.
+select pg_temp.login(3);
+create function pg_temp.criar(pontos jsonb) returns void language sql as $$
+  insert into public.character_sheets (campaign_id, owner_id, template_id, name, values)
+  select '2d000000-0000-4000-8000-000000000001', '1d000000-0000-4000-8000-000000000003', '3d000000-0000-4000-8000-000000000001',
+         'Teste', values || pontos from hero
+$$;
+select lives_ok($$ select pg_temp.criar('{"experiencia":0}') $$, 'o jogador cria a ficha sem pontos ganhos');
+select throws_ok($$ select pg_temp.criar('{"experiencia":1}') $$, '42501', 'only the campaign master can raise experiencia',
+  'o jogador não cria ficha com pontos ganhos');
+select is((public.mobile_sync_push('2d000000-0000-4000-8000-000000000001', '4d000000-0000-4000-8000-000000000001',
+    jsonb_build_array(jsonb_build_object('operation_id', '6d000000-0000-4000-8000-000000000050', 'entity_type', 'character_sheets',
+      'entity_id', '5d000000-0000-4000-8000-000000000050', 'action', 'create', 'depends_on', '[]'::jsonb, 'base_version', null,
+      'changes', (select jsonb_agg(jsonb_build_object('path', jsonb_build_array(key), 'before', '{"exists":false}'::jsonb,
+          'after', jsonb_build_object('exists', true, 'value', value)))
+        from jsonb_each(jsonb_build_object('name', 'Teste', 'template_id', '3d000000-0000-4000-8000-000000000001',
+          'values', (select values || '{"experiencia":1}' from hero))))))) -> 'results' -> 0) ->> 'message',
+  'only the campaign master can raise experiencia', 'o sync também não cria com pontos ganhos');
+select throws_ok($$ select public.adjust_sheet_number('5d000000-0000-4000-8000-000000000001', 'experiencia', 1) $$, '22023',
+  'field experiencia is managed by increment_xp or spend_meta_currency', 'o ajuste simples recusa o campo');
+select throws_ok($$ select public.adjust_sheet_number_idempotent('5d000000-0000-4000-8000-000000000001',
+  '6d000000-0000-4000-8000-000000000051', 'experiencia', 1) $$, '22023', 'field has a dedicated adjustment endpoint',
+  'o ajuste atômico recusa o campo');
+select throws_ok($$ select public.increment_xp('5d000000-0000-4000-8000-000000000001', 1) $$, '42501',
+  'only the campaign master can grant experience', 'o jogador não se concede pontos');
+select throws_ok($$ select public.spend_meta_currency('5d000000-0000-4000-8000-000000000001', 'pontos_heroicos', -1) $$, '42501',
+  'only the campaign master can grant Pontos heroicos', 'nem pontos heroicos');
+select throws_ok($$ select public.restore_character_backup('2d000000-0000-4000-8000-000000000001', '3d000000-0000-4000-8000-000000000001',
+  jsonb_build_object('format', 'rpg-nexus-sheet', 'format_version', 1, 'name', 'Copiada', 'effects', '[]'::jsonb, 'inventory', '[]'::jsonb,
+    'values', (select values from hero) || '{"experiencia":15}',
+    'template', (select schema from public.system_templates where id = '3d000000-0000-4000-8000-000000000001'))) $$,
+  '42501', 'only the campaign master can raise experiencia', 'um backup montado à mão não traz pontos');
+select is(pg_temp.campo('experiencia'), '15', 'nada mudou: valem os pontos que o mestre deu');
+
 select * from finish();
 rollback;
