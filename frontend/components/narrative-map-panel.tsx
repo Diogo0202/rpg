@@ -15,9 +15,11 @@ type Props = { campaignId: string; canManage: boolean };
 type Entity = { id: string; name: string; kind: string };
 type Target = NarrativeKind | "map";
 type Editing = { target: Target; id: string | null; version: number; values: Record<string, unknown> };
-type Field = { key: string; label: string; type?: "long" | "number" | "check" | "select"; max?: number; required?: boolean; options?: Array<[string, string]> };
+type Field = { key: string; label: string; type?: "long" | "number" | "check" | "select"; max?: number; min?: number; optional?: boolean; required?: boolean; options?: Array<[string, string]> };
+type Conflict = "changed" | "deleted" | null;
 
-const CONFLICT = "Outra gravação mudou este item. O mapa foi recarregado; refaça a alteração.";
+const CONFLICT = "Outra gravação mudou este item. O mapa foi recarregado; confira e repita a ação.";
+const DELETED = "Este item foi excluído em outro lugar. O mapa foi recarregado.";
 const KIND_LABEL: Record<Target, string> = { map: "mapa", region: "região", route: "rota", blessing: "bênção", encounter: "encontro" };
 const REVEAL: Field = { key: "revealed", label: "Revelado aos jogadores", type: "check" };
 const NOTES: Field = { key: "narrator_notes", label: "Notas do narrador", type: "long", max: 4000 };
@@ -28,6 +30,7 @@ export function NarrativeMapPanel({ campaignId, canManage }: Props) {
   const [entities, setEntities] = useState<Entity[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [conflict, setConflict] = useState<Conflict>(null);
   const [message, setMessage] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -70,11 +73,18 @@ export function NarrativeMapPanel({ campaignId, canManage }: Props) {
         { key: "from_region_id", label: "Região de origem", type: "select", required: true, options: regionOptions },
         { key: "to_region_id", label: "Região de destino", type: "select", required: true, options: regionOptions },
         { key: "label", label: "Nome ou condição da rota", max: 120 }, NOTES, REVEAL];
-      case "blessing": return [{ key: "name", label: "Nome da bênção", required: true, max: 160 }, DESCRIPTION, NOTES, REVEAL];
+      case "blessing": return [{ key: "name", label: "Nome da bênção", required: true, max: 160 }, DESCRIPTION,
+        { key: "effect", label: "Efeito visível", type: "long", max: 2000 },
+        { key: "source", label: "Fonte visível", max: 240 }, NOTES, REVEAL];
       case "encounter": return [
         { key: "name", label: "Nome do encontro", required: true, max: 160 },
         { key: "region_id", label: "Região do encontro", type: "select", required: true, options: regionOptions },
-        DESCRIPTION, NOTES,
+        DESCRIPTION,
+        { key: "signal", label: "Sinal visível", type: "long", max: 2000 },
+        { key: "difficulty", label: "Dificuldade, só narrador (0 a 30, opcional)", type: "number", min: 0, max: 30, optional: true },
+        { key: "threat", label: "Ameaça, só narrador", type: "select", options: [["baixo", "Baixa"], ["médio", "Média"], ["alto", "Alta"]] },
+        { key: "response", label: "Resposta possível, só narrador", type: "long", max: 4000 },
+        { key: "consequence", label: "Consequência, só narrador", type: "long", max: 4000 }, NOTES,
         { key: "entity_id", label: "Antagonista do Mundo", type: "select", options: entities.map((item): [string, string] => [item.id, `${item.name} (${item.kind})`]) },
         { key: "blessing_id", label: "Bênção ligada", type: "select", options: blessings.map((item): [string, string] => [item.id, item.name]) },
         { key: "resolved", label: "Encontro resolvido", type: "check" }, REVEAL];
@@ -90,46 +100,71 @@ export function NarrativeMapPanel({ campaignId, canManage }: Props) {
       return [field.key, source[field.key] ?? fallback];
     }));
     setEditing({ target, id: row?.id ?? null, version: row?.version ?? 0, values });
+    setConflict(null);
     setMessage("");
   }
 
-  async function write(run: () => PromiseLike<{ data: unknown; error: { code?: string } | null }>, done: string) {
-    setBusy(true);
-    const { data: saved, error } = await run();
-    setBusy(false);
-    if (error) {
-      setMessage(error.code === "23514" ? "O banco recusou: confira limites, posição, tensão e se a rota liga duas regiões." : "Não foi possível salvar.");
-      return false;
-    }
-    setMessage(saved ? done : CONFLICT);
-    await load();
-    return true;
+  const close = () => { setEditing(null); setConflict(null); };
+  const refusal = (code?: string) => code === "23514"
+    ? "O banco recusou: confira limites, posição, tensão e se a rota liga duas regiões."
+    : "Não foi possível salvar.";
+
+  /** Versão gravada agora, ou null quando a linha não existe mais. */
+  async function storedVersion(target: Target, id: string): Promise<number | null | undefined> {
+    const { data: rows, error } = await data.listRows(browserDb(), target, campaignId);
+    if (error) return undefined;
+    return ((rows ?? []) as unknown as Array<{ id: string; version: number }>).find((row) => row.id === id)?.version ?? null;
   }
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!editing) return;
+    if (!editing || conflict === "deleted") return;
     const values: Record<string, unknown> = { ...editing.values };
     for (const field of fields(editing.target)) {
-      if (field.type === "number") values[field.key] = Number(values[field.key]);
+      if (field.type === "number") values[field.key] = field.optional && values[field.key] === "" ? null : Number(values[field.key]);
       if (field.type === "select" && !values[field.key]) values[field.key] = null;
     }
     if (editing.target !== "map" && !editing.id) values.map_id = map?.id;
     const db = browserDb();
-    // Se o banco recusar, o formulário continua aberto com o que foi digitado.
-    const accepted = await write(() => editing.id
-      ? data.updateRow(db, editing.target, campaignId, editing.id, editing.version, values)
-      : data.insertRow(db, editing.target, campaignId, values), "Alteração salva.");
-    if (accepted) setEditing(null);
+    setBusy(true);
+    const { data: saved, error } = editing.id
+      ? await data.updateRow(db, editing.target, campaignId, editing.id, editing.version, values)
+      : await data.insertRow(db, editing.target, campaignId, values);
+    // Recusa ou conflito deixam o formulário aberto com o que foi digitado.
+    if (error) setMessage(refusal(error.code));
+    else if (saved) { close(); setMessage("Alteração salva."); }
+    else {
+      const version = await storedVersion(editing.target, editing.id!);
+      if (version === undefined) setMessage("Não foi possível salvar.");
+      else {
+        setConflict(version === null ? "deleted" : "changed");
+        if (version !== null) setEditing({ ...editing, version });
+        setMessage("");
+      }
+    }
+    await load();
+    setBusy(false);
+  }
+
+  /** Grava ou exclui sem formulário: não há texto a preservar. */
+  async function act(target: Target, id: string, run: () => PromiseLike<{ data: unknown; error: { code?: string } | null }>, done: string) {
+    setBusy(true);
+    const { data: saved, error } = await run();
+    if (error) setMessage(refusal(error.code));
+    else setMessage(saved ? done : (await storedVersion(target, id)) === null ? DELETED : CONFLICT);
+    await load();
+    setBusy(false);
+    return Boolean(saved);
   }
 
   async function patch(target: Target, row: { id: string; version?: number }, values: Record<string, unknown>) {
-    await write(() => data.updateRow(browserDb(), target, campaignId, row.id, row.version ?? 0, values), "Alteração salva.");
+    await act(target, row.id, () => data.updateRow(browserDb(), target, campaignId, row.id, row.version ?? 0, values), "Alteração salva.");
   }
 
   async function remove(target: Target, row: { id: string; version?: number }, name: string) {
     if (!window.confirm(`Excluir ${KIND_LABEL[target]} "${name}"?`)) return;
-    await write(() => data.deleteRow(browserDb(), target, campaignId, row.id, row.version ?? 0), "Item excluído.");
+    const removed = await act(target, row.id, () => data.deleteRow(browserDb(), target, campaignId, row.id, row.version ?? 0), "Item excluído.");
+    if (removed && editing?.id === row.id) close();
   }
 
   const controls = (target: Target, row: { id: string; version?: number; revealed?: boolean }, name: string) => canManage && (
@@ -154,10 +189,16 @@ export function NarrativeMapPanel({ campaignId, canManage }: Props) {
             : field.type === "select" ? <select required={field.required} value={String(value ?? "")} onChange={(event) => change(event.target.value)}>
               {!field.required && <option value="">Nenhum</option>}{field.options?.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
-            : <input type={field.type === "number" ? "number" : "text"} step="any" required={field.required || field.type === "number"} maxLength={field.max} value={String(value)} onChange={(event) => change(event.target.value)} />}
+            : <input type={field.type === "number" ? "number" : "text"} step={field.optional ? 1 : "any"} min={field.min} max={field.type === "number" ? field.max : undefined} required={field.required || (field.type === "number" && !field.optional)} maxLength={field.type === "number" ? undefined : field.max} value={String(value)} onChange={(event) => change(event.target.value)} />}
         </label>;
       })}
-      <div className={styles.actions}><button type="submit" disabled={busy}>Salvar</button><button type="button" onClick={() => setEditing(null)}>Cancelar</button></div>
+      {conflict && <p role="alert" className={styles.message}>{conflict === "changed"
+        ? "Outra gravação mudou este item. O seu texto continua no formulário e a versão gravada aparece no mapa."
+        : "Este item foi excluído em outro lugar. O seu texto continua no formulário para você copiar."}</p>}
+      <div className={styles.actions}>
+        {conflict !== "deleted" && <button type="submit" disabled={busy}>{conflict === "changed" ? "Gravar sobre a versão nova" : "Salvar"}</button>}
+        <button type="button" onClick={close}>{conflict ? "Descartar o meu texto" : "Cancelar"}</button>
+      </div>
     </form>
   );
 
@@ -241,6 +282,11 @@ export function NarrativeMapPanel({ campaignId, canManage }: Props) {
                   return <li key={item.id}>
                     <strong>{item.name}</strong>{item.resolved && " · resolvido"}
                     {item.description && <p>{item.description}</p>}
+                    {item.signal && <p>Sinal: {item.signal}</p>}
+                    {canManage && item.difficulty != null && <p className={styles.notes}>Dificuldade: {item.difficulty}</p>}
+                    {canManage && item.threat && <p className={styles.notes}>Ameaça: {item.threat}</p>}
+                    {canManage && item.response && <p className={styles.notes}>Resposta possível: {item.response}</p>}
+                    {canManage && item.consequence && <p className={styles.notes}>Consequência: {item.consequence}</p>}
                     {entity && <p>Antagonista: {entity}</p>}
                     {blessing && <p>Bênção: {blessing.name}</p>}
                     {notes(item.narrator_notes)}
@@ -253,7 +299,7 @@ export function NarrativeMapPanel({ campaignId, canManage }: Props) {
           <h3>Rotas</h3>
           <ul className={styles.list}>{routes.map((route) => <li key={route.id}>{routeName(route, regions)}{notes(route.narrator_notes)}{controls("route", route, routeName(route, regions))}</li>)}</ul>
           <h3>Bênçãos</h3>
-          <ul className={styles.list}>{blessings.map((item) => <li key={item.id}><strong>{item.name}</strong>{item.description && <p>{item.description}</p>}{notes(item.narrator_notes)}{controls("blessing", item, item.name)}</li>)}</ul>
+          <ul className={styles.list}>{blessings.map((item) => <li key={item.id}><strong>{item.name}</strong>{item.description && <p>{item.description}</p>}{item.effect && <p>Efeito: {item.effect}</p>}{item.source && <p>Fonte: {item.source}</p>}{notes(item.narrator_notes)}{controls("blessing", item, item.name)}</li>)}</ul>
         </>
       )}
       <SystemCredit systemKey="shadowlords" />

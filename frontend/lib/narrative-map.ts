@@ -5,10 +5,12 @@ type Row = { id: string; version?: number; revealed?: boolean; narrator_notes?: 
 export type NarrativeMap = Row & { title: string; summary: string; tension: number; tension_limit: number };
 export type Region = Row & { name: string; description: string; x: number; y: number };
 export type Route = Row & { from_region_id: string; to_region_id: string; label: string };
-export type Blessing = Row & { name: string; description: string };
+export type Blessing = Row & { name: string; description: string; effect: string; source: string };
 export type Encounter = Row & {
   region_id: string; name: string; description: string; resolved: boolean;
-  entity_id?: string | null; entity_name?: string | null; blessing_id: string | null;
+  entity_id?: string | null; entity_name?: string | null; blessing_id: string | null; signal: string;
+  /** Só o narrador recebe os quatro campos abaixo. */
+  difficulty?: number | null; threat?: "baixo" | "médio" | "alto" | null; response?: string; consequence?: string;
 };
 export type NarrativeSnapshot = { map: NarrativeMap | null; regions: Region[]; routes: Route[]; blessings: Blessing[]; encounters: Encounter[] };
 

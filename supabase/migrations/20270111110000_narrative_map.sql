@@ -57,6 +57,8 @@ create table public.narrative_map_blessings (
   name text not null check (char_length(btrim(name)) between 1 and 160),
   description text not null default '' check (char_length(description) <= 2000),
   narrator_notes text not null default '' check (char_length(narrator_notes) <= 4000),
+  effect text not null default '' check (char_length(effect) <= 2000),
+  source text not null default '' check (char_length(source) <= 240),
   revealed boolean not null default false,
   version integer not null default 1 check (version > 0),
   updated_at timestamptz not null default now(),
@@ -74,6 +76,12 @@ create table public.narrative_map_encounters (
   narrator_notes text not null default '' check (char_length(narrator_notes) <= 4000),
   entity_id uuid,
   blessing_id uuid,
+  -- Sinal chega ao jogador; dificuldade, ameaça, resposta e consequência são do narrador.
+  difficulty integer check (difficulty between 0 and 30),
+  threat text check (threat in ('baixo', 'médio', 'alto')),
+  signal text not null default '' check (char_length(signal) <= 2000),
+  response text not null default '' check (char_length(response) <= 4000),
+  consequence text not null default '' check (char_length(consequence) <= 4000),
   resolved boolean not null default false,
   revealed boolean not null default false,
   version integer not null default 1 check (version > 0),
@@ -134,9 +142,10 @@ begin
       join public.narrative_map_regions a on a.id = w.from_region_id and a.revealed
       join public.narrative_map_regions b on b.id = w.to_region_id and b.revealed
       where w.map_id = chosen.id and w.revealed),
-    'blessings', (select coalesce(jsonb_agg(jsonb_build_object('id', g.id, 'name', g.name, 'description', g.description) order by g.name, g.id), '[]'::jsonb)
+    'blessings', (select coalesce(jsonb_agg(jsonb_build_object('id', g.id, 'name', g.name, 'description', g.description, 'effect', g.effect, 'source', g.source) order by g.name, g.id), '[]'::jsonb)
       from public.narrative_map_blessings g where g.map_id = chosen.id and g.revealed),
     'encounters', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'region_id', e.region_id, 'name', e.name, 'description', e.description,
+        'signal', e.signal,
         'resolved', e.resolved, 'entity_name', w.name, 'blessing_id', g.id) order by e.name, e.id), '[]'::jsonb)
       from public.narrative_map_encounters e
       join public.narrative_map_regions r on r.id = e.region_id and r.revealed
