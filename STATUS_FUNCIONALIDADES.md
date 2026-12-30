@@ -6,6 +6,8 @@ Esta revisão substitui a avaliação de 15/10/2026 e incorpora as entregas do [
 
 **Nota de 29/12/2026:** MÖRK BORG ficou jogável na web e no celular. O que foi conferido e os limites estão no [checklist do sistema](docs/CHECKLIST_MORK_BORG.md). Os percentuais abaixo não incluem o sistema.
 
+**Nota de 30/12/2026:** os itens COF, INV e EXP foram revistos conforme o [critério de cofre e inventário](docs/CRITERIO_COFRE_INVENTARIO.md), com Supabase local. As migrations de `20261230140000` em diante NÃO foram aplicadas no Supabase remoto. A web e essas migrations precisam ser publicadas juntas.
+
 ## Critério dos percentuais
 
 - **100% | Implementada:** entrega delimitada presente e validada localmente. Esse percentual não comprova operação em produção.
@@ -18,10 +20,10 @@ Os percentuais são estimativas de conclusão do escopo descrito em cada item. E
 
 ## Resumo
 
-- **69,6% de conclusão do aplicativo**, pela média simples de 156 funcionalidades.
-- **23 implementadas:** 14,7% dos itens.
-- **121 em processo:** 77,6% dos itens; 106 delas estão em 75%.
-- **12 não implementadas:** 7,7% dos itens.
+- **72,8% de conclusão do aplicativo**, pela média simples de 156 funcionalidades.
+- **33 implementadas:** 21,2% dos itens.
+- **113 em processo:** 72,4% dos itens; 101 delas estão em 75%.
+- **10 não implementadas:** 6,4% dos itens.
 - **Fichas modulares:** treze itens (FIC) passaram de 75% para 100% depois dos testes com contas reais no Supabase local. A média era 67,5%.
 - **Comparação com a versão de 15/10/2026, antes dessa mudança:** os mesmos 144 itens passaram de 56,9% para 67,4%. Os outros 12 itens cobrem sistemas e módulos que estavam fora da conta. O resumo antigo mostrava 142 itens e 52,6% porque não foi recalculado em novembro.
 - O número depende desta divisão de funcionalidades. Ele não mede o esforço necessário para lançar o produto, e o item em 75% ainda não foi validado com banco e contas reais.
@@ -70,7 +72,7 @@ Evidências: [criação de campanha](frontend/app/app/actions.ts), [login](front
 - **FIC-14 | 100% | Implementada:** proteção de modelos aprovados que já tenham fichas, exigindo nova versão para mudar o schema. O trigger foi testado no banco local, inclusive com `service_role`.
 - **FIC-15 | 100% | Implementada:** modelo V5 com 9 atributos e 27 habilidades, Fome, Humanidade, Manchas, campos dramáticos e coleções; calcula Saúde e Vontade máximas. A criação aplica clã, predador, ancilla, Sangue-Ralo e Convicção mínima na web, na API e no banco. O que depende do livro básico está em `docs/REGRAS_V5_CONFERENCIA_20261112.md`.
 - **FIC-16 | 75% | Em processo:** oito modelos iniciais (Vampiro V5, Vampiro V3, Caçador, O Um Anel, Shadow of the Demon Lord, Demônio: A Queda, Mutantes & Malfeitores e Shadowlords), editáveis e sujeitos à aprovação do mestre. Faltam as páginas de criação de V3 e Demônio, além de Caçador, Shadow of the Demon Lord e o básico do V5; veja `docs/CONFERENCIA_MODELOS_FIC16.md`.
-- **FIC-17 | 75% | Em processo:** importar/exportar JSON Nexus com modelo, valores, efeitos e inventário; restauração cria ficha nova com modelo idêntico aprovado. A importação do Atlas e o formato universal d20 funcionam na web, com restauração conferida por login real. Faltam a conferência do bloco de D&D com o SRD 5.2.1 e a importação de herói evoluído de O Um Anel pelo celular conectado.
+- **FIC-17 | 75% | Em processo:** importar/exportar JSON Nexus com modelo, valores, efeitos e inventário; restauração cria ficha nova com modelo idêntico aprovado. A importação do Atlas e o formato universal d20 funcionam na web, com restauração conferida por login real. Quem mestra importa pelo celular conectado um herói evoluído de O Um Anel v3, conferido com contas reais no Supabase local. Faltam a conferência do bloco de D&D com o SRD 5.2.1 e o ensaio em aparelho físico.
 - **FIC-18 | 100% | Implementada:** histórico das últimas 50 versões da ficha, com comparação e restauração, conferido pela interface com contas reais no Supabase local.
 - **FIC-19 | 75% | Em processo:** Shadowlords Mini System 3ª Edição: modelo, criação guiada com rolagens, testes, feitiços, PV e XP, com crédito CC BY-NC-SA 4.0 na ficha. A rolagem com login real foi conferida no Supabase local. Faltam a migração no banco de destino e a autorização dos autores; veja `docs/CHECKLIST_SHADOWLORDS.md`.
 
@@ -120,12 +122,12 @@ Evidências: [gerador de mapas](backend/app/domain/tactical_maps.py), [editor](f
 
 ## Geração de NPCs, inimigos e itens
 
-- **GER-01 | 75% | Em processo:** geração de NPCs com nome, resumo e detalhes originais, disponível no painel e na API.
-- **GER-02 | 75% | Em processo:** geração de inimigos com descrição e dados genéricos para a cena.
-- **GER-03 | 75% | Em processo:** geração de itens com descrição e características.
-- **GER-04 | 75% | Em processo:** repetição do conteúdo gerado por seed e possibilidade de receber campos de sistema na API. Desde 11/11/2026 o painel tem editor chave/valor desses campos, enviado na geração e editável antes de salvar no mundo (`frontend/lib/generation-fields.ts`).
-- **GER-05 | 50% | Em processo:** blocos de combate para seis sistemas e quatro dificuldades, com inserção no combate. Os números são originais e ainda não foram conferidos nos livros.
-- **GER-06 | 75% | Em processo:** salvar geração de mapas e conteúdo original na campanha e editar entidades no painel Mundo. Inserção automática no combate e teste remoto pendentes.
+- **GER-01 | 75% | Em processo:** NPCs com nome, resumo e detalhes originais, no painel e na API. Testes locais conferem a concordância de gênero em toda combinação de nome e ofício, o preenchimento dos campos em 2000 seeds e os rótulos em português; segredo e gancho aparecem só no quadro do narrador. Falta o teste no Supabase remoto.
+- **GER-02 | 75% | Em processo:** inimigos com descrição e perfil de cena. Com bloco de combate, a ameaça acompanha a dificuldade; sem bloco, vem da seed. A escala de 1 a 5 é própria do gerador. Verificado por testes locais, falta o teste no Supabase remoto.
+- **GER-03 | 75% | Em processo:** itens com descrição e características. O tipo combina com o nome, o resumo forma uma frase em toda combinação e a API recusa bloco de combate para item. Verificado por testes locais, falta o teste no Supabase remoto.
+- **GER-04 | 75% | Em processo:** a seed repete o conteúdo, inclusive depois de passar pelo JavaScript (seeds sorteadas até 2^53 - 1; a API ainda aceita até 2^64 - 1). Painel e API aplicam os mesmos limites aos campos de sistema, e o painel envia o nome do sistema. Falta o teste no Supabase remoto.
+- **GER-05 | 50% | Em processo:** blocos de combate para seis sistemas e quatro dificuldades, com a situação de cada número na API e no painel. Shadowlords tem números conferidos no manual; o valor de iniciativa fica pendente porque o manual não o define. Os números de V5, V3, Caçador e Shadow of the Demon Lord seguem pendentes. Em O Um Anel, os blocos Padrão e Chefe e a ordem de ação (heróis antes dos adversários) foram conferidos em tradução não oficial, com esse rótulo no painel; Fraco e Perigoso seguem pendentes. Detalhes na [conferência dos blocos](docs/REGRAS_BLOCOS_COMBATE_CONFERENCIA_20261229.md).
+- **GER-06 | 75% | Em processo:** mapas, NPCs, inimigos e itens são salvos na campanha e editados no painel Mundo. NPC ou inimigo com bloco entra no combate por botão ou pela inserção automática (desligada por padrão), sem criar um segundo registro no Mundo. Verificado com testes de banco locais (PGlite e Postgres 16) e de tela com API simulada. Faltam aplicar a migration `20261230120000` e testar no Supabase remoto; a API precisa ser publicada antes do frontend ou junto.
 
 Evidências: [gerador de conteúdo](backend/app/domain/content_generator.py), [rotas de geração](backend/app/adapters/inbound/http/generators.py) e [painel](frontend/components/generation-panel.tsx).
 
@@ -222,28 +224,28 @@ Evidências: [compêndio](frontend/components/compendium-panel.tsx), [índice de
 
 ## Cofre, portabilidade e apresentação da ficha
 
-- **COF-01 | 75% | Em processo:** cópias locais por conta, busca por nome/modelo, ordenação, renomeação, duplicação e exclusão independente da ficha remota. Falta testar a interface autenticada no navegador.
-- **COF-02 | 100% | Implementada:** validação de backup Nexus, rejeição de campos extras, chaves perigosas, tipos incompatíveis e equipamento inválido; testes de domínio aprovados. Limite de 1 MiB por ficha e 50 documentos por cofre.
-- **COF-03 | 75% | Em processo:** cópia da ficha remota inclui efeitos e inventário; RPC restaura nova ficha atomicamente com modelo aprovado idêntico. Migration e rollback ainda precisam de teste PostgreSQL.
-- **COF-04 | 50% | Em processo:** página de impressão com escaping dos valores, efeitos e inventário; salvar PDF depende da impressão do navegador. Não há temas PDF por sistema nem recálculo dos campos derivados nessa página.
-- **COF-05 | 0% | Não implementada:** adaptador direto de JSON e cofre Atlas para Nexus com preservação e relatório de incompatibilidades.
-- **COF-06 | 75% | Em processo:** nível opcional, conceito e tags locais, filtros por nível/tag, busca e ordenação por criação/atualização/nome/sistema; até 20 filtros nomeados por conta. Validação tem testes. Metadados não entram no backup JSON v1; falta teste da interface autenticada.
-- **COF-07 | 25% | Em processo:** o retrato é recortado no centro, em 512×512, no envio. Recorte manual, zoom e variantes de resolução não existem.
-- **COF-08 | 0% | Não implementada:** compartilhamento por token de leitura, validade, JSON comprimido e QR code.
+- **COF-01 | 100% | Implementada:** cópias locais por conta, busca por nome ou modelo, ordenação, renomeação, duplicação e exclusão independente da ficha remota. Com login real no Supabase local, a ficha remota não muda e outra conta no mesmo navegador não vê as cópias (`scripts/test-cofre-ui.mjs`, 9 de 9).
+- **COF-02 | 100% | Implementada:** validação de backup Nexus, rejeição de campos extras, chaves perigosas, tipos incompatíveis e equipamento inválido. Limite de 1 MiB por ficha e 50 documentos por cofre. Confirmado em 30/12/2026 (`frontend/tests/domain.test.mjs`, na suíte web com 1.074 testes sem falha).
+- **COF-03 | 100% | Implementada:** a cópia inclui efeitos e inventário, e a RPC cria a ficha nova numa transação com modelo aprovado idêntico. Item ou efeito inválido desfaz tudo no Postgres 17 local; a foto vai ao Storage real e é apagada se o banco recusa (`scripts/test-cofre-restore-ui.mjs`, 5 de 5). O perfil do companheiro na restauração depende da migration `20261230172000`, contada no INV-05.
+- **COF-04 | 100% | Implementada:** impressão com tema por sistema, campos derivados recalculados (ou marcados como pendentes) e escaping dos valores. Salvar PDF depende do navegador. 948 comparações com a API sem diferença (`scripts/test-print-parity.mjs`) e `frontend/tests/printable-sheet.test.mjs`. As fontes dependem do aparelho de quem imprime.
+- **COF-05 | 100% | Implementada:** ficha e cofre do Atlas passam por um relatório antes de gravar, baixável em JSON com os dados sem destino, entram no cofre e são restaurados na campanha (`scripts/test-atlas-vault-ui.mjs`, 4 de 4, e `frontend/tests/atlas-import.test.mjs`).
+- **COF-06 | 100% | Implementada:** nível opcional, conceito e tags locais, filtros por nível e tag, quatro ordenações e até 20 filtros nomeados por conta, conferidos com login real no Supabase local (`scripts/test-cofre-ui.mjs`, 9 de 9). Os metadados não entram no backup JSON v1.
+- **COF-07 | 75% | Em processo:** enquadramento e zoom por mouse, toque e teclado, com variantes WebP de 128, 512 e 1024 px (`scripts/test-retrato-ui.mjs`, 11 de 11, e `rpg_portrait_variants.test.sql`). Falta aplicar a migration `20261230140000` no Supabase de destino. O celular mantém o recorte central.
+- **COF-08 | 75% | Em processo:** link de leitura com validade de 1 hora a 30 dias, revogação, QR code e cofre em `.json.gz` (`scripts/test-compartilhar-ui.mjs`, 6 de 6, e `rpg_sheet_share_links.test.sql`, 40 asserções). Faltam as migrations `20261230141000` e `20261230180000` no Supabase de destino. Pendente de decisão do dono do projeto: as observações dos itens aparecem no link público, com aviso no painel.
 
 Evidências: [validador](frontend/lib/sheet-backup.ts), [cofre](frontend/components/local-vault-panel.tsx), [RPC](supabase/migrations/20261015100000_restore_character_backup.sql) e [testes de domínio](frontend/tests/domain.test.mjs).
 
 ## Inventário, arsenal e experiência
 
-- **INV-01 | 75% | Em processo:** inventário relacional por ficha, CRUD, busca, categoria, quantidade e ordenação manual. Não há arrastar para reordenar; falta teste remoto.
-- **INV-02 | 75% | Em processo:** aquisição pendente/concluída e aviso de custo maior que Recursos. Sem dedução monetária automática ou lista de compras independente.
-- **INV-03 | 75% | Em processo:** RPC de equipamento exclusivo, arma ou armadura adquirida, com versão e restrições no banco. Falta testar concorrência no PostgreSQL.
-- **INV-04 | 75% | Em processo:** catálogo de 65 registros Atlas com busca, categoria, era, Recursos e tipo de dano; comparação de até dois itens e preparação de aquisição.
-- **INV-05 | 50% | Em processo:** animais, montarias e veículos disponíveis no catálogo/inventário; perfil animal consultável e preservado em notas. Sem painel tipado do companheiro ou PDF próprio.
-- **INV-06 | 75% | Em processo:** arma equipada ligada ao dano do ataque V5 e armadura aplicada no alvo. Falta validar no Supabase de destino com contas reais.
-- **INV-07 | 75% | Em processo:** favoritos persistidos e listas de compras com totais e compartilhamento com o narrador. Falta validar no Supabase de destino com contas reais.
-- **EXP-01 | 100% | Implementada:** cálculo de custo acumulado por graduação de atributo, habilidade, disciplina, disciplina fora do clã e Potência de Sangue, com validação e testes.
-- **EXP-02 | 75% | Em processo:** compra de avanço com custo recalculado no banco para V5, V3 e Caçador, histórico remoto e aprovação do narrador. Falta validar no Supabase de destino com contas reais.
+- **INV-01 | 75% | Em processo:** inventário relacional por ficha, CRUD, busca, categoria, quantidade e reordenação por arraste ou botões, gravada numa transação (`scripts/test-inventario-ui.mjs`, 16 de 16, e `rpg_inventory_reorder.test.sql`). Falta aplicar a migration `20261230170000` no Supabase de destino.
+- **INV-02 | 75% | Em processo:** aquisição pendente ou concluída, pagamento atômico em `moedas`, `prata` e `tesouro` e envio das listas de compras ao inventário (`scripts/test-inventario-ui.mjs` e `rpg_inventory_acquire.test.sql`, 27 asserções). Recursos não é descontado. Falta aplicar a migration `20261230171000` no Supabase de destino.
+- **INV-03 | 100% | Implementada:** RPC de equipamento exclusivo para arma ou armadura adquirida, com versão e restrições no banco. Disputas simultâneas no Postgres 17 local ficam com um vencedor e sem deadlock (`scripts/test-inventario-concorrencia.mjs`, 8 de 8).
+- **INV-04 | 100% | Implementada:** catálogo de 65 registros Atlas com busca, categoria, era, Recursos e tipo de dano, comparação de até dois itens e preparação de aquisição, conferidos com login real no Supabase local (`scripts/test-inventario-ui.mjs`).
+- **INV-05 | 75% | Em processo:** animais, montarias e veículos com perfil tipado, painel, impressão própria e preservação em cópia, restauração, formato universal, link de leitura e sincronização. O celular mostra o perfil sem editar. Evidências: `rpg_inventory_companion.test.sql` (24 asserções) e `scripts/test-inventario-ui.mjs`. Faltam as migrations `20261230172000`, `20261230180000` e `20261230181000` no Supabase de destino.
+- **INV-06 | 100% | Implementada:** arma equipada no dano do ataque V5 e armadura do alvo reduzindo só o dano superficial, com contas reais no Supabase local (`scripts/test-inventario-ui.mjs`). Sem validação no Supabase de destino.
+- **INV-07 | 100% | Implementada:** favoritos por conta e listas de compras com totais e compartilhamento com o narrador; a matriz de papéis foi conferida no Supabase local (`scripts/test-inventario-ui.mjs` e `rpg_inventory_combat_shopping.test.sql`). Sem validação no Supabase de destino.
+- **EXP-01 | 100% | Implementada:** cálculo de custo acumulado por graduação de atributo, habilidade, disciplina, disciplina fora do clã e Potência de Sangue. Confirmado em 30/12/2026 (`frontend/tests/experience-math.test.mjs` e `rpg_experience_advances.test.sql`, 54 asserções).
+- **EXP-02 | 100% | Implementada:** compra de avanço com custo recalculado no banco para V5, V3 e Caçador, histórico e aprovação do narrador, com contas reais no Supabase local (`scripts/test-experiencia-api.mjs`, 31 de 31, e `scripts/test-experiencia-ui.mjs`, 4 de 4). Sem validação no Supabase de destino. Pendência: os custos seguem com `needs_book_check = true`, sem conferência no livro.
 
 Evidências: [inventário](frontend/components/character-inventory-panel.tsx), [catálogo](frontend/data/atlas-equipment.json), [migration](supabase/migrations/20261014151000_character_inventory.sql) e [experiência](frontend/components/experience-panel.tsx).
 
@@ -287,7 +289,7 @@ Resultados de 29/12/2026, salvo indicação:
 - **Mobile, regras:** 56 aprovados, sem falhas.
 - **Mobile, telas:** 238 aprovados em 29/12/2026, sem falhas. O build padrão e o `build:local` geram `_shell.html` e `sw.js`.
 - **GitHub Actions:** a `main` está aprovada, com testes e build da web e testes da API. O workflow também roda as migrations e o pgTAP em banco local descartável. Ele não cobre o mobile.
-- **Supabase de destino:** as 84 migrations estão aplicadas, com as mesmas versões do repositório, e a verificação “Supabase Preview” passou na `main` em 29/12/2026. As 89 tabelas públicas têm RLS ativa. O banco ainda não tem campanhas nem fichas.
+- **Supabase de destino:** todas as migrations da `main` estão aplicadas, com as mesmas versões do repositório (conferido em 30/12/2026). Cada merge aplica as novas, e a verificação “Supabase Preview” mostra o resultado. Todas as tabelas públicas têm RLS ativa. O banco ainda não tem campanhas nem fichas.
 - Não há registro de teste de ponta a ponta com mestre e jogador em contas reais, nem de instalação em aparelho físico.
 - A varredura de segurança HawkScan está pendente por falta de `HAWK_API_KEY`.
 

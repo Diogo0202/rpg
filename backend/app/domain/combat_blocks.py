@@ -1,19 +1,23 @@
-"""Blocos de combate genericos por sistema, escalados por dificuldade (GER-05).
+"""Blocos de combate por sistema, escalados por dificuldade (GER-05).
 
-Os numeros sao originais e servem de ponto de partida para a mesa. Nenhum texto
-ou tabela de livro e reproduzido: cada bloco traz ``needs_book_check`` e uma nota
-pedindo para conferir os valores no livro do sistema antes de usar.
+Cada número e cada estatística do bloco traz sua procedência: ``conferido`` (livro, edição e página
+impressa lidos) ou ``pendente`` (motivo). Em Shadowlords a seed escolhe uma ficha
+do bestiário e copia os números dela. Em O Um Anel, "padrao" e "chefe" copiam
+fichas fixas de tradução não oficial, e a ordem de ação vem da mesma espécie de
+fonte. Os demais números são do projeto.
+Ver docs/REGRAS_BLOCOS_COMBATE_CONFERENCIA_20261229.md.
 
-O resultado e deterministico: a mesma seed, sistema e dificuldade sempre geram o
-mesmo bloco. A variacao aleatoria depende apenas de (sistema, seed), entao para
-uma seed fixa cada dificuldade mais alta nunca fica abaixo da anterior.
+O resultado é determinístico: a mesma seed, sistema e dificuldade geram o mesmo
+bloco, e para uma seed fixa a dificuldade mais alta nunca reduz vida, defesa nem
+iniciativa. A exceção são as fichas de O Um Anel sem valor de Bloqueio, que gravam
+defesa 0 como marcador.
 """
 
 from __future__ import annotations
 
 import hashlib
 from random import Random
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, model_validator
 
@@ -32,11 +36,199 @@ SYSTEM_LABELS: dict[str, str] = {
     "shadowlords": "Shadowlords",
 }
 TIER_LABELS: dict[str, str] = {"fraco": "Fraco", "padrao": "Padrão", "perigoso": "Perigoso", "chefe": "Chefe"}
-BOOK_CHECK_NOTE = "Estatísticas genéricas e originais para a mesa: conferir no livro do sistema antes de usar."
 MAX_INITIATIVE = 1000
 MAX_HEALTH = 1000
 
 StatValue = StrictInt | StrictStr | StrictBool
+
+SHADOWLORDS_SOURCE = "Shadowlords Mini System, 3ª edição"
+_NUMBER_FIELDS = ("initiative", "initiative_rule", "health", "defense", "attack", "damage")
+
+_PENDING_REASONS: dict[str, str] = {
+    "v5": "Número do projeto. Não há livro básico de V5 legível como fonte.",
+    "v3": "Número do projeto. O material de V3 sobre antagonistas e combate que foi lido não é edição oficial.",
+    "hunter": "Número do projeto. O livro básico de Caçador: A Revanche disponível não devolve texto.",
+    "one_ring": "Número do projeto. Não há ficha utilizável para esta dificuldade.",
+    "sotdl": "Número do projeto. Não há fonte aceita de Shadow of the Demon Lord.",
+}
+_SI_REASON = "Número do projeto, calculado pelo painel da Segunda Inquisição; não vem de livro."
+
+
+class FieldProvenance(BaseModel):
+    """Situação de um número exibido no bloco."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    status: Literal["conferido", "pendente"]
+    source: StrictStr | None = Field(default=None, min_length=1, max_length=160)
+    page: StrictInt | None = Field(default=None, ge=1)
+    reason: StrictStr | None = Field(default=None, min_length=1, max_length=200)
+    unofficial: StrictBool = Field(default=False, exclude_if=lambda value: value is False)
+
+    @model_validator(mode="after")
+    def require_evidence(self) -> "FieldProvenance":
+        if self.status == "conferido" and (self.source is None or self.page is None or self.reason is not None):
+            raise ValueError("item conferido exige fonte e página, sem motivo de pendência")
+        if self.unofficial and self.status != "conferido":
+            raise ValueError("só item conferido pode citar tradução não oficial")
+        if self.status == "pendente" and (self.reason is None or self.page is not None or self.source is not None):
+            raise ValueError("item pendente exige motivo, sem fonte nem página")
+        return self
+
+
+def review_note_for(pending: int) -> str:
+    if pending == 0:
+        return "Todos os números deste bloco foram conferidos no livro citado."
+    return f"{pending} item(ns) pendente(s): conferir no livro do sistema antes de usar."
+
+
+class SheetCopy(NamedTuple):
+    """Números e efeito de uma ficha do bestiário de Shadowlords (CC BY-NC-SA 4.0)."""
+
+    name: str
+    page: int
+    defense: int
+    health: int
+    attack: str
+    damage: str
+    effect: str = ""
+
+
+# A correspondência entre dificuldade e criatura é escolha do projeto; o manual
+# não classifica o bestiário por dificuldade. Entraram fichas com dado de dano
+# escrito, em faixas de Defesa e Pontos de Vida que não se cruzam para baixo.
+SHADOWLORDS_SHEETS: dict[str, tuple[SheetCopy, ...]] = {
+    "fraco": (
+        SheetCopy("Cão Selvagem", 65, 12, 6, "1 Mordida (1d6 + Doença)", "1d6 + Doença",
+                  effect="Doença: morte em 2d6 dias."),
+        SheetCopy("Dorode", 65, 12, 6, "1 Chifre (1d6)", "1d6",
+                  effect="Fere demônios e sombras como arma mágica. Alguns curam ferimentos (1 em 1d6)."),
+        SheetCopy("Lobo", 65, 12, 6, "1 Mordida (2d6)", "2d6"),
+        SheetCopy("Cadáver Congelado", 72, 12, 6, "1 Toque Congelante (1d6 + Congelação)", "1d6 + Congelação",
+                  effect="Congelação. Paralisia: 1 a 3 em 1d6."),
+        SheetCopy("Quinute Zelador", 73, 12, 6, "1 Mordida (1d6)", "1d6",
+                  effect="Não luta. Voa para longe do perigo."),
+    ),
+    "padrao": (
+        SheetCopy("Corpo Seco", 72, 12, 12, "1 Toque Necrótico (1d6 + Doença)", "1d6 + Doença",
+                  effect="Doença: morte em 2d6 dias."),
+        SheetCopy("Aranha Gigante", 65, 13, 12, "1 Mordida (2d6 + Veneno)", "2d6 + Veneno",
+                  effect="Veneno. Paralisia: 1 a 3 em 1d6."),
+        SheetCopy("Abutre Gigante", 65, 12, 18, "1 Bico (3d6)", "3d6"),
+        SheetCopy("Urso", 65, 12, 18, "1 Mordida (3d6)", "3d6"),
+        SheetCopy("Criatura Simiesca", 70, 13, 18, "2 Garras (1d6 cada) ou 1 Mordida (2d6)", "Garras 1d6; Mordida 2d6",
+                  effect="Escala superfícies íngremes."),
+    ),
+    "perigoso": (
+        SheetCopy("Aberração Aracnoide", 64, 13, 24, "2 Garras (1d6 cada) ou 1 Mordida (2d6)", "Garras 1d6; Mordida 2d6",
+                  effect=("Sob fome ou medo pode mudar de forma (1 ou 2 em 1d6: mudança imediata). A saliva exposta "
+                          "ao sol vira lâminas que ferem demônios e sombras, frágeis (quebram com 1 a 4 em 1d6 após "
+                          "um golpe certeiro).")),
+        SheetCopy("Serpente Gigante", 65, 13, 24, "1 Mordida (3d6 + Veneno)", "3d6 + Veneno",
+                  effect="Veneno: morte em 1d6 horas."),
+        SheetCopy("Aroque", 66, 13, 24, "2 Garras (2d6 cada) ou 1 Mordida (3d6)", "Garras 2d6; Mordida 3d6"),
+        SheetCopy("Chossora", 66, 14, 24, "2 Pinças (2d6 cada)", "2d6"),
+        SheetCopy("Vortrax", 66, 14, 36, "1 Mordida (2d6) ou Baforada de Fogo (3d6)", "Mordida 2d6; Baforada 3d6",
+                  effect=("O hálito causa náusea e pode tirar a consciência (1 ou 2 em 1d6). Só armas mágicas ou "
+                          "feitiços ferem.")),
+    ),
+    "chefe": (
+        SheetCopy("Lagarto Gigante", 65, 14, 48, "1 Mordida (3d6)", "3d6"),
+        SheetCopy("Arthax", 71, 15, 54, "2 Garras (1d6 cada), 1 Mordida (2d6) ou 1 Chifre (3d6)",
+                  "Garras 1d6; Mordida 2d6; Chifre 3d6",
+                  effect="Lagarto alado: 1 a 4 em 1d6 para receber metade do dano de fogo."),
+        SheetCopy("Druggur", 71, 15, 60, "1 Feitiço, 1 Mordida (2d6) ou Baforada de Fogo (3d6)",
+                  "Mordida 2d6; Baforada 3d6",
+                  effect=("Lagarto alado: 1 a 4 em 1d6 para receber metade do dano de fogo. Telepatia e olhar "
+                          "enfeitiçante.")),
+        SheetCopy("Gelruth", 71, 15, 72, "2 Garras (2d6 cada) ou 1 Mordida (3d6)", "Garras 2d6; Mordida 3d6",
+                  effect="Lagarto alado: 1 a 4 em 1d6 para receber metade do dano de fogo."),
+        SheetCopy("Zozar", 71, 15, 78, "2 Garras (2d6 cada), 1 Mordida (3d6) ou Baforada de Fogo (3d6)",
+                  "Garras 2d6; Mordida 3d6; Baforada 3d6",
+                  effect="Lagarto alado: 1 a 4 em 1d6 para receber metade do dano de fogo."),
+    ),
+}
+
+
+class OneRingSheet(NamedTuple):
+    """Ficha de adversário de "As Velhas Minas Anãs" (tradução não oficial)."""
+
+    name: str
+    page: int
+    level: int
+    health: int
+    might: int
+    hate: int | str
+    armour: int
+    attack: str
+    damage: str
+    effect: str
+
+
+ONE_RING_MINES_SOURCE = "As Velhas Minas Anãs"
+ONE_RING_RULES_SOURCE = "O Um Anel, 2ª edição, beta 2.1"
+# A dificuldade de cada ficha é escolha do projeto. "fraco" e "perigoso" não têm ficha.
+ONE_RING_SHEETS: dict[str, OneRingSheet] = {
+    "padrao": OneRingSheet(
+        "Aparição da Neve", 7, level=4, health=16, might=1, hate=4, armour=3,
+        attack="Lâmina de Gelo 3", damage="Dano 4, Ferimento 16 (Perfurar)",
+        effect=("Imorredouro: 1 de Ódio cancela um Ferimento; se um dano a levaria a Resistência 0, 1 de Ódio "
+                "devolve a Resistência cheia. Não vale contra arma mágica com a Maldição dos Mortos-vivos. "
+                "Desumano: Intimidar Inimigo só a afeta com sucesso Mágico. Congelar o Sangue: na 1ª rodada, "
+                "heróis que a veem ganham 2 de Sombra (Pavor); quem falha no teste de Sombra fica desanimado, "
+                "com testes desfavorecidos até o fim da luta."),
+    ),
+    "chefe": OneRingSheet(
+        "Besta de Angmar", 6, level=9, health=70, might=2, hate="6 (9)", armour=3,
+        attack="Mordida 2 (3); Garras 2 (3). Entre parênteses: só depois de devorar uma vítima",
+        damage="Mordida: Dano 6, Ferimento 14 (Perfurar); Garras: Dano 6, Ferimento 14 (Agarrar)",
+        effect=("Ódio, Mordida e Garras entre parênteses só valem depois que ela devora uma vítima. Fome "
+                "antinatural: começa lenta; ao devorar, volta ao máximo de Resistência e Ódio, cura Ferimentos "
+                "e ganha Feroz. Feroz: 1 de Ódio dá (1d) e ataque Favorecido. Força Horrível: num Golpe "
+                "Perfurante, 1 de Ódio torna a Proteção do alvo Desfavorável. Resistência hedionda: o dano que "
+                "a levaria a 0 vira Golpe Perfurante; se sobreviver, volta à Resistência total. Causar Medo: "
+                "1 de Ódio, heróis à vista ganham 2 de Sombra (Pavor); quem falha no teste fica assustado e não "
+                "gasta Esperança até o fim da luta. Pele Grossa: 1 de Ódio dá (2d) na Proteção."),
+    ),
+}
+
+
+def _one_ring_order() -> tuple[str, dict[str, FieldProvenance]]:
+    rule = "Os heróis agem primeiro e os adversários depois. Adversários não escolhem postura."
+    return rule, {
+        "initiative": FieldProvenance(
+            status="pendente",
+            reason="A fonte não dá valor de iniciativa; o 0 é marcador do projeto, para o adversário agir por último."),
+        "initiative_rule": FieldProvenance(
+            status="conferido", source=ONE_RING_RULES_SOURCE, page=97, unofficial=True),
+    }
+
+
+def _one_ring_sheet(sheet: OneRingSheet) -> tuple[dict[str, Any], dict[str, FieldProvenance]]:
+    rule, provenance = _one_ring_order()
+    source = f"{ONE_RING_MINES_SOURCE}, ficha {sheet.name}"
+    copied = FieldProvenance(status="conferido", source=source, page=sheet.page, unofficial=True)
+    data = {
+        "initiative": 0, "initiative_rule": rule,
+        "health": sheet.health, "health_label": "Resistência",
+        "defense": 0, "defense_label": "Bloqueio",
+        "attack": sheet.attack, "damage": sheet.damage,
+        "stats": {"nível_atributo": sheet.level, "poder": sheet.might, "ódio": sheet.hate,
+                  "armadura": sheet.armour, "efeito": sheet.effect},
+    }
+    provenance.update({key: copied for key in ("health", "attack", "damage", *_stat_keys(data["stats"]))})
+    provenance["defense"] = copied.model_copy(update={"source": f"{source}, Bloqueio sem valor"})
+    return data, provenance
+
+
+def _stat_keys(stats: dict[str, Any]) -> list[str]:
+    """Toda estatística exibida pede procedência, inclusive efeito escrito sem dígito."""
+    return [f"stats.{key}" for key in stats]
+
+
+def _pending(reason: str, stats: dict[str, Any]) -> dict[str, FieldProvenance]:
+    item = FieldProvenance(status="pendente", reason=reason)
+    return {key: item for key in (*_NUMBER_FIELDS, *_stat_keys(stats))}
 
 
 class CombatBlock(BaseModel):
@@ -59,14 +251,41 @@ class CombatBlock(BaseModel):
     damage: StrictStr = Field(min_length=1, max_length=120)
     stats: dict[StrictStr, StatValue] = Field(max_length=20)
     abilities: list[StrictStr] = Field(max_length=6)
-    needs_book_check: StrictBool = True
-    review_note: StrictStr = BOOK_CHECK_NOTE
+    provenance: dict[StrictStr, FieldProvenance]
+    needs_book_check: StrictBool
+    review_note: StrictStr
 
     @model_validator(mode="after")
-    def keep_review_flag(self) -> "CombatBlock":
-        if not self.needs_book_check or "conferir no livro" not in self.review_note:
-            raise ValueError("bloco de combate precisa manter o aviso de conferir no livro")
+    def keep_provenance_complete(self) -> "CombatBlock":
+        required = {*_NUMBER_FIELDS, *_stat_keys(self.stats)}
+        if set(self.provenance) != required:
+            raise ValueError("cada número do bloco precisa de exatamente um item de procedência")
+        pending = sum(item.status == "pendente" for item in self.provenance.values())
+        if self.needs_book_check != (pending > 0) or self.review_note != review_note_for(pending):
+            raise ValueError("o aviso de conferência precisa seguir os itens pendentes")
         return self
+
+
+def _assemble(data: dict[str, Any], provenance: dict[str, FieldProvenance]) -> CombatBlock:
+    pending = sum(item.status == "pendente" for item in provenance.values())
+    return CombatBlock(**data, provenance=provenance, needs_book_check=pending > 0, review_note=review_note_for(pending))
+
+
+def _shadowlords(tier: str, rng: Random) -> tuple[dict[str, Any], dict[str, FieldProvenance]]:
+    sheet = rng.choice(SHADOWLORDS_SHEETS[tier])
+    copied = FieldProvenance(status="conferido", source=f"{SHADOWLORDS_SOURCE}, ficha {sheet.name}", page=sheet.page)
+    data = {
+        "initiative": 0,
+        "initiative_rule": "Sem valor de iniciativa: quem tem a habilidade Prontidão age primeiro.",
+        "health": sheet.health, "health_label": "Pontos de Vida",
+        "defense": sheet.defense, "defense_label": "Defesa",
+        "attack": sheet.attack, "damage": sheet.damage, "stats": {"efeito": sheet.effect} if sheet.effect else {},
+    }
+    provenance = {key: copied for key in ("health", "defense", "attack", "damage", *_stat_keys(data["stats"]))}
+    provenance["initiative"] = FieldProvenance(
+        status="pendente", reason="O manual não define valor de iniciativa; o 0 é marcador do projeto.")
+    provenance["initiative_rule"] = FieldProvenance(status="conferido", source=SHADOWLORDS_SOURCE, page=51)
+    return data, provenance
 
 
 _ABILITIES = {
@@ -93,6 +312,7 @@ def build_combat_block(system: CombatSystem, tier: CombatTier, seed: int) -> Com
     rng = _rng(system, seed)
     j = [rng.randint(0, 1) for _ in range(6)]
     data: dict[str, Any]
+    provenance: dict[str, FieldProvenance] | None = None
     if system == "v5":
         attack = (3, 5, 7, 9)[t] + j[0]
         data = {
@@ -127,13 +347,16 @@ def build_combat_block(system: CombatSystem, tier: CombatTier, seed: int) -> Com
             "damage": f"+{(1, 2, 3, 4)[t]} de dano da arma",
             "stats": {"parada_ataque": attack, "força_de_vontade": (2, 3, 5, 6)[t] + j[4], "ameaça": (1, 2, 3, 4)[t]},
         }
+    elif system == "one_ring" and tier in ONE_RING_SHEETS:
+        data, provenance = _one_ring_sheet(ONE_RING_SHEETS[tier])
     elif system == "one_ring":
         level = (2, 4, 5, 7)[t] + j[0]
+        rule, order = _one_ring_order()
         data = {
-            "initiative": level,
-            "initiative_rule": "O Um Anel usa posturas; o nível de atributo só ordena a cena.",
+            "initiative": 0,
+            "initiative_rule": rule,
             "health": (8, 16, 28, 48)[t] + 2 * j[1], "health_label": "Resistência",
-            "defense": (0, 1, 2, 4)[t] + j[2], "defense_label": "Aparo",
+            "defense": (0, 1, 2, 4)[t] + j[2], "defense_label": "Bloqueio",
             "attack": f"Nível de atributo {level} (d12 + dados de sucesso)",
             "damage": f"Dano {(2, 4, 5, 7)[t] + j[3]}; ferimento NA {(12, 14, 16, 18)[t]}",
             "stats": {"nível_atributo": level, "poder": (1, 1, 2, 3)[t], "ódio_ou_determinação": (1, 3, 5, 8)[t] + j[4], "armadura_dados": (1, 2, 3, 4)[t]},
@@ -150,22 +373,18 @@ def build_combat_block(system: CombatSystem, tier: CombatTier, seed: int) -> Com
             "damage": f"{dice}d6",
             "stats": {"dificuldade": (5, 25, 50, 100)[t], "percepção": (9, 10, 12, 14)[t] + j[4], "força": (10, 11, 13, 15)[t] + j[5], "deslocamento": speed},
         }
-    else:  # shadowlords: faixas do bestiário do manual (p. 64-74)
-        bonus = (0, 1, 2, 3)[t] + j[0]
-        attacks = (1, 1, 2, 2)[t]
-        data = {
-            "initiative": 0,
-            "initiative_rule": "Sem valor de iniciativa: quem tem a habilidade Prontidão age primeiro.",
-            "health": (6, 12, 24, 48)[t] + 6 * j[1], "health_label": "Pontos de Vida",
-            "defense": (11, 12, 13, 15)[t] + j[2], "defense_label": "Defesa",
-            "attack": f"3d6 +{bonus} contra a Defesa do alvo",
-            "damage": f"{(1, 2, 2, 3)[t]}d6 por ataque",
-            "stats": {"modificador_ataque": bonus, "ataques": attacks},
-        }
-    return CombatBlock(
-        system=system, system_label=SYSTEM_LABELS[system], tier=tier, tier_label=TIER_LABELS[tier],
-        seed=seed, abilities=list(_ABILITIES[tier]), **data,
-    )
+    else:
+        data, provenance = _shadowlords(tier, rng)
+    # Bloco copiado de ficha não leva sugestão do projeto: ela pode contrariar a ficha.
+    abilities = [] if provenance is not None else list(_ABILITIES[tier])
+    if provenance is None:
+        provenance = _pending(_PENDING_REASONS[system], data["stats"])
+        if system == "one_ring":
+            provenance.update(order)
+    return _assemble({
+        "system": system, "system_label": SYSTEM_LABELS[system], "tier": tier, "tier_label": TIER_LABELS[tier],
+        "seed": seed, "abilities": abilities, **data,
+    }, provenance)
 
 
 def second_inquisition_tier(level: int) -> CombatTier:
@@ -190,10 +409,12 @@ def second_inquisition_block(stats: dict[str, Any], level: int, seed: int) -> Co
     if not all(type(value) is int for value in (pool, health, armor)):
         raise ValueError("resposta da SI sem estatísticas de combate válidas")
     team = stats.get("team_size") if type(stats.get("team_size")) is int else 1
-    return block.model_copy(update={
+    values = {
+        **block.model_dump(exclude={"provenance", "needs_book_check", "review_note"}),
         "health": max(1, min(MAX_HEALTH, health)),
         "attack": f"Parada {pool} (d10, dificuldade da cena)",
         "defense": max(0, min(100, armor)),
         "defense_label": "Proteção",
         "stats": {**block.stats, "parada_ataque": pool, "agentes": team},
-    })
+    }
+    return _assemble(values, _pending(_SI_REASON, values["stats"]))

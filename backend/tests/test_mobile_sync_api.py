@@ -196,7 +196,7 @@ def inventory_snapshot(**overrides):
         "id": ENTITY_ID, "sheet_id": "60000000-0000-0000-0000-000000000001", "campaign_id": CAMPAIGN_ID,
         "name": "Estaca", "category": "weapon", "quantity": 1, "resource_cost": 0, "damage_bonus": 1,
         "damage_type": "aggravated", "protection": 0, "notes": "", "acquired": True, "equipped": True,
-        "sort_order": 0, "custom_values": {}, "version": 2, "updated_at": "2026-10-27T00:00:00Z",
+        "sort_order": 0, "custom_values": {}, "companion": None, "version": 2, "updated_at": "2026-10-27T00:00:00Z",
     }
     data.update(overrides)
     return {
@@ -235,6 +235,17 @@ def test_inventory_damage_type_is_writable_and_advertised(fake_transport):
     response = client.get(f"/api/v1/campaigns/{CAMPAIGN_ID}/sync/capabilities", headers={"Authorization": JWT})
     assert response.status_code == 200, response.text
     assert "damage_type" in response.json()["entity_fields"]["character_inventory"]
+
+
+def test_inventory_snapshot_and_push_carry_the_companion_profile(monkeypatch):
+    profile = {"species": "Canino", "health": 5, "damage_taken": 2, "traits": ["Guarda"]}
+    stub_upstream(monkeypatch, body=inventory_snapshot(category="animal", equipped=False, companion=profile))
+    response = client.get(f"/api/v1/campaigns/{CAMPAIGN_ID}/sync/snapshot?entity_type=character_inventory", headers={"Authorization": JWT})
+    assert response.status_code == 200, response.text
+    assert response.json()["records"][0]["data"]["companion"] == profile
+    change = [{"path": ["companion"], "before": {"exists": True, "value": profile}, "after": {"exists": True, "value": None}}]
+    parsed = SyncPushRequest.model_validate(push_payload([mutation(action="update", entity_type="character_inventory", base_version=1, changes=change)]))
+    assert parsed.mutations[0].changes[0].path == ["companion"]
 
 
 @pytest.mark.parametrize(("event_version", "current_version", "expected_status"), [(2, 3, 200), (3, 2, 502)])

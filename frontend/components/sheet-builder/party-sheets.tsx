@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { browserDb } from "../../lib/data/browser";
 import * as sheetRepo from "../../lib/data/sheets";
+import { PORTRAIT_SMALL_SIZE } from "../../lib/portraits";
 import { readableFields } from "../../lib/sheet-history";
 import type { SheetTemplate } from "../../../shared/rules/sheet-template";
 import { PortraitAvatar, usePortraitUrls } from "../portrait-picker";
@@ -32,7 +33,7 @@ export function PartySheets({ campaignId, viewerId, templates }: {
 
   const sheet = sheets.find((item) => item.id === sheetId);
   const template = templates.find((item) => item.id === sheet?.template_id)?.schema;
-  const urls = usePortraitUrls([sheet?.portrait_path]);
+  const urls = usePortraitUrls([sheet?.portrait_path], PORTRAIT_SMALL_SIZE);
 
   return <article className="sheet-intro" aria-label="Fichas da mesa">
     <p className="eyebrow">FICHAS DA MESA / SOMENTE LEITURA</p>

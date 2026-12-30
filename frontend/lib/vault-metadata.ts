@@ -54,8 +54,8 @@ export function filterAndSortVault<T extends VaultSearchRecord>(rows: T[], filte
 }
 
 export function validateVaultFilter(value: unknown): VaultFilter {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Os filtros do cofre estao invalidos.");
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Os filtros do cofre estão inválidos.");
   const row = value as Record<string, unknown>;
-  if (typeof row.query !== "string" || row.query.length > 120 || typeof row.level !== "string" || !/^$|^([1-9]|[1-9][0-9]|100)$/.test(row.level) || typeof row.tag !== "string" || row.tag.length > 32 || !["created", "updated", "name", "system"].includes(String(row.sort))) throw new Error("Os filtros do cofre estao invalidos.");
+  if (typeof row.query !== "string" || row.query.length > 120 || typeof row.level !== "string" || !/^$|^([1-9]|[1-9][0-9]|100)$/.test(row.level) || typeof row.tag !== "string" || row.tag.length > 32 || !["created", "updated", "name", "system"].includes(String(row.sort))) throw new Error("Os filtros do cofre estão inválidos.");
   return { query: row.query, level: row.level, tag: row.tag, sort: row.sort as VaultSort };
 }

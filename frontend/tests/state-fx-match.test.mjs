@@ -32,7 +32,7 @@ test("reconhece nomes de condições digitados pelo jogador", () => {
     alucinando: ["Alucinando", "Alucinações", "Alucinação", "Hallucinating"],
     infeccionado: ["Infeccionado", "Ferida infeccionada", "Infecção", "Infectada", "Infected"],
     nauseado: ["Vomitando", "Náusea", "Enjoada", "Vômito", "Nauseous"],
-    sufocando: ["Sufocando", "Asfixiada", "Sufocada", "Sem ar", "Afogando", "Suffocating"],
+    sufocando: ["Sufocando", "Asfixiada", "Sufocada", "Sem ar", "Sem ar condicionado e sufocando", "Afogando", "Suffocating"],
     atordoado: ["Atordoada", "Stunned"],
     assustado: ["Assustado", "Medo de fogo", "Pânico", "Frightened"],
     confuso: ["Confusão", "Confused"],
@@ -78,7 +78,7 @@ test("não confunde negação, resistência nem pedaços de palavra", () => {
   for (const label of [
     "", "Vantagem em Briga", "Sem medo", "Imune a veneno", "Imunidade a doenças", "Resistência a fogo",
     "Resistente ao gelo", "Absurdo", "Pronto", "Sem náusea", "À prova de fogo", "Não está morto", "Livre de maldição", "Curandeiro", "Morto-vivo",
-    "Ver o invisível", "Cegonha", "Sonoro", "Fogueira", "Lentilha", "Medonho", "Armadura de placas", "Imune a náusea", "Resistência a infecção",
+    "Ver o invisível", "Cegonha", "Sonoro", "Fogueira", "Lentilha", "Medonho", "Armadura de placas", "Imune a náusea", "Resistência a infecção", "Sem ar condicionado", "Sem ar-condicionado",
   ]) assert.equal(stateFxForLabel(label), null, label);
   assert.equal(stateFxForLabel("sem medo, envenenado"), "envenenado");
   assert.equal(stateFxForLabel("Cura Envenenamento"), "curado");

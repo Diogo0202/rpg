@@ -3,6 +3,7 @@
  * sem converter números. Puro e sem rede; a entrada é arquivo não confiável.
  */
 import { SYSTEM_STARTERS } from "../../shared/rules/system-starters.ts";
+import { validateCompanion } from "../../shared/rules/companion.ts";
 import {
   assertSafeObjectTree, backupLimitKeys, boundedString, createSheetBackup, exactKeys, isPlainObject,
   MAX_SHEET_BACKUP_BYTES, MAX_VAULT_DOCUMENTS, mechanicallyEquivalentFields, toBackupFields,
@@ -14,7 +15,7 @@ const VAULT_FORMAT = "rpg-nexus-universal-vault";
 const DND_EDITION = "srd-5.2.1";
 const DND_DEFAULT_HANDS = 2;
 const BODY_ARMOR = ["light", "medium", "heavy"];
-const NEXUS_ITEM_DATA = ["resource_cost", "damage_bonus", "damage_type", "protection", "custom_values"];
+const NEXUS_ITEM_DATA = ["resource_cost", "damage_bonus", "damage_type", "protection", "custom_values", "companion"];
 const ITEM_KEYS = ["name", "category", "quantity", "notes", "acquired", "equipped", "sort_order", "data"];
 
 export type UniversalSystem = { id: string; rulesProfileVersion?: number };
@@ -36,11 +37,15 @@ const starterBySystem = new Map(SYSTEM_STARTERS.map((starter) => [starter.templa
 export const isNexusSystem = (id: string): boolean => id === "nexus-custom" || starterBySystem.has(id);
 
 /** O backup v1 não guarda system_key: compara os campos com os starters, sem os limites. */
-function detectSystem(backup: SheetBackup): UniversalSystem {
+export function startersMatching(backup: SheetBackup) {
   const mechanics = (fields: readonly object[]) => toBackupFields(fields).map((field) =>
     Object.fromEntries(Object.entries(field).filter(([key]) => !(backupLimitKeys as readonly string[]).includes(key))));
   const fields = mechanics(backup.template.fields);
-  const match = SYSTEM_STARTERS.find((starter) => mechanicallyEquivalentFields(mechanics(starter.template.fields), fields));
+  return SYSTEM_STARTERS.filter((starter) => mechanicallyEquivalentFields(mechanics(starter.template.fields), fields));
+}
+
+function detectSystem(backup: SheetBackup): UniversalSystem {
+  const [match] = startersMatching(backup);
   if (!match) return { id: "nexus-custom" };
   const profile = match.template.rules_profile_version;
   return { id: match.template.system_key as string, ...(profile ? { rulesProfileVersion: profile } : {}) };
@@ -95,8 +100,9 @@ function readEnvelope(input: unknown): UniversalDocument {
     exactKeys(item, ITEM_KEYS, label);
     validateItemBasics(item, label);
     if (!isPlainObject(item.data)) throw new Error(`${label}: data deve ser um objeto.`);
-    const { custom_values: custom, ...flat } = item.data;
+    const { custom_values: custom, companion, ...flat } = item.data;
     validateCustomItemValues(flat);
+    if (companion !== undefined) validateCompanion(companion, `${label}: perfil`);
     if (custom !== undefined) validateCustomItemValues(custom);
   });
   return input as UniversalDocument;

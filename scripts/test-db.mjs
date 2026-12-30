@@ -4,13 +4,12 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite-pgvector";
 import { pgtap } from "@electric-sql/pglite-pgtap";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Local Postgres WASM only: no network, Supabase project or credentials. */
-export async function createTestDatabase({ through } = {}) {
-  const db = new PGlite({ extensions: { vector, pgtap } });
-  await db.exec(`
+/** Papéis, auth, storage e publicação que o Supabase entrega antes das migrations. */
+export const SUPABASE_FIXTURE = `
     create role anon nologin;
     create role authenticated nologin;
     create role service_role nologin bypassrls;
@@ -38,13 +37,26 @@ export async function createTestDatabase({ through } = {}) {
     alter table storage.objects enable row level security;
     grant usage on schema storage to authenticated;
     grant select,insert,update,delete on storage.objects to authenticated;
-    create extension pgtap;
     -- Supabase supplies this publication before application migrations.
     create publication supabase_realtime;
+`;
+
+/** Local Postgres WASM only: no network, Supabase project or credentials. */
+export async function createTestDatabase({ through } = {}) {
+  const db = new PGlite({ extensions: { vector, pgtap, pgcrypto } });
+  await db.exec(`${SUPABASE_FIXTURE}
+    create extension pgtap;
   `);
   const files = (await readdir(path.join(root, "supabase/migrations")))
     .filter((name) => name.endsWith(".sql") && (!through || name <= through)).sort();
+  let supabaseFunctionGrants = false;
   for (const file of files) {
+    // O Supabase concede execute a anon em toda função nova de public. A partir do
+    // cofre a emulação vale aqui também, para rpg_anon_functions acusar um revoke incompleto.
+    if (!supabaseFunctionGrants && file >= "20261230") {
+      await db.exec("alter default privileges in schema public grant execute on functions to anon, authenticated, service_role");
+      supabaseFunctionGrants = true;
+    }
     try {
       const sql = await readFile(path.join(root, "supabase/migrations", file), "utf8");
       // O Supabase hospedado recusa o BOM com erro de sintaxe; o teste precisa falhar junto.

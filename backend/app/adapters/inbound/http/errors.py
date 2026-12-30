@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Coroutine, Iterator
 from contextlib import contextmanager
 from typing import Any
 
 from fastapi import HTTPException, Request, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 
 from app.domain.errors import (
@@ -60,14 +63,45 @@ def domain_errors_as_http() -> Iterator[None]:
         raise to_http_exception(error) from error
 
 
+def _renderable(value: Any) -> bool:
+    """Diz se o valor cabe no JSON estrito e em UTF-8, como a resposta exige."""
+    try:
+        json.dumps(jsonable_encoder(value), ensure_ascii=False, allow_nan=False).encode("utf-8")
+    except (ValueError, TypeError, RecursionError):
+        return False
+    return True
+
+
+def renderable_errors(errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Tira de cada erro de validação o que impediria a resposta 422.
+
+    ``input`` e ``ctx`` repetem o que o cliente mandou, e NaN, Infinity ou um
+    surrogate solto neles viravam 500. ``loc`` pode trazer o nome de um campo
+    desconhecido, que passa pela mesma limpeza. Os demais erros saem intactos.
+    """
+    safe = []
+    for error in errors:
+        item = {key: value for key, value in error.items() if key not in ("input", "ctx") or _renderable(value)}
+        item["loc"] = tuple(part if _renderable(part) else "?" for part in error.get("loc", ()))
+        safe.append(item)
+    return safe
+
+
 class DomainErrorRoute(APIRoute):
-    """Rota que converte erros de domínio em HTTP, mesmo quando o roteador é montado num app de teste."""
+    """Rota que converte erros de domínio em HTTP, mesmo quando o roteador é montado num app de teste.
+
+    Ela também limpa os erros de validação que não caberiam na resposta.
+    """
 
     def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
         handler = super().get_route_handler()
 
         async def handle(request: Request) -> Response:
-            with domain_errors_as_http():
-                return await handler(request)
+            try:
+                with domain_errors_as_http():
+                    return await handler(request)
+            except RequestValidationError as error:
+                # O formato do 422 continua a cargo do FastAPI.
+                raise RequestValidationError(renderable_errors(error.errors())) from error
 
         return handle

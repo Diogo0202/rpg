@@ -2,7 +2,7 @@ import { ONE_RING_SEEDS,ONE_RING_CREATION_RULES,ONE_RING_META_CURRENCIES } from 
 import { SYSTEM_STARTERS, type SystemStarter } from "../../../../shared/rules/system-starters.ts";
 import type { FieldValue, SheetField, SheetTemplate } from "../../../../shared/rules/sheet-template.ts";
 import { backupLimitKeys, createSheetBackup, mechanicallyEquivalentFields, toBackupFields, type BackupField, type BackupInventoryItem, type SheetBackup } from "@/lib/sheet-backup.ts";
-import { evaluateFormula, type FormulaResult } from "@/lib/formula";
+import { resolveFormulas, type FormulaResult } from "@/lib/formula";
 import type { JsonValue } from "@/lib/mobile-sync/index.ts";
 import { characterNameField, reconcileDependentValues, validateFields } from "../../../../shared/rules/sheet-creation.ts";
 
@@ -52,26 +52,7 @@ export function templateFor(sheet: SheetData): SheetTemplate {
 }
 
 export function computeFormulas(template: SheetTemplate, values: Record<string, FieldValue>): Record<string, FormulaResult> {
-  const vars: Record<string, number | undefined> = Object.create(null);
-  for (const f of template.fields) if (f.kind === "number" && typeof values[f.id] === "number") vars[f.id] = values[f.id] as number;
-  const formulas = new Map(template.fields.filter((f) => f.kind === "formula" && f.expression).map((f) => [f.id, f.expression!]));
-  const out: Record<string, FormulaResult> = Object.create(null);
-  const visiting = new Set<string>();
-  function resolve(id: string): FormulaResult {
-    if (out[id]) return out[id];
-    if (visiting.has(id)) return { ok: false, error: "Dependência circular entre campos calculados." };
-    visiting.add(id);
-    const expression = formulas.get(id)!;
-    for (const dependency of new Set(expression.match(/[a-z_][a-z0-9_]*/g) ?? [])) {
-      if (!formulas.has(dependency)) continue;
-      const value = resolve(dependency);
-      if (!value.ok) { visiting.delete(id); return out[id] = value; }
-      vars[dependency] = value.value;
-    }
-    visiting.delete(id);
-    return out[id] = evaluateFormula(expression, vars);
-  }
-  for (const id of formulas.keys()) resolve(id);
+  const out = resolveFormulas(template.fields, values);
   for (const field of template.fields) if (field.kind === "roll") out[field.id] = { ok: false, error: "Rolagem somente por ação explícita em Dados." };
   return out;
 }

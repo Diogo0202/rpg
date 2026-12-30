@@ -1,0 +1,15 @@
+.share { display: grid; gap: .7rem; width: 100%; min-width: 0; margin-top: .6rem; padding: .9rem; border: 1px solid #b58f5d; border-radius: 12px; background: #19181b; color: #e4ddd3; font-size: .86rem; line-height: 1.45; }
+.share header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.share h4, .share h5, .share p { margin: 0; overflow-wrap: anywhere; }
+.share button, .share select, .share input { min-height: 2.5rem; padding: .45rem .8rem; border: 1px solid #b58f5d; border-radius: 8px; background: #19181b; color: #f0d6ad; font: inherit; }
+.share button { cursor: pointer; }
+.share button:disabled { cursor: not-allowed; opacity: .5; }
+.notice:empty { display: none; }
+.create { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .5rem; }
+.create label { display: grid; gap: .3rem; }
+.created { display: grid; justify-items: start; gap: .5rem; min-width: 0; }
+.share .created input { width: 100%; }
+.qr { width: min(15rem, 100%); }
+.qr svg { display: block; width: 100%; height: auto; border-radius: 8px; }
+.share ul { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.share ul li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; padding: 0; border: 0; background: none; }

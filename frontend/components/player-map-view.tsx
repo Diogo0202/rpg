@@ -8,6 +8,7 @@ import * as mapRepo from "../lib/data/maps";
 import { parseMapDocument, type MapDocumentV2 } from "../lib/map-document";
 import { distance } from "../lib/map-geometry";
 import { kitForSystem } from "../lib/map-kits";
+import { PORTRAIT_SMALL_SIZE } from "../lib/portraits";
 import { redactForViewer, viewerMasks } from "../lib/map-visibility";
 import { MapCanvas, PIN_RADIUS, type CanvasPointer } from "./map-editor/map-canvas";
 import { usePortraitUrls } from "./portrait-picker";
@@ -81,7 +82,7 @@ export function PlayerMapView({ campaignId, viewerId }: { campaignId: string; vi
     const document = redactForViewer(loaded.document, viewer);
     return { document, vision: viewerMasks(document, viewer) };
   }, [loaded, viewerId, ownSheetIds]);
-  const portraitUrls = usePortraitUrls((loaded?.document.pins ?? []).map((pin) => pin.portrait_path));
+  const portraitUrls = usePortraitUrls((loaded?.document.pins ?? []).map((pin) => pin.portrait_path), PORTRAIT_SMALL_SIZE);
 
   function onPointer(event: CanvasPointer) {
     if (!loaded) return;
