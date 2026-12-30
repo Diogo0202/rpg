@@ -1,5 +1,5 @@
 begin;
-select plan(37);
+select plan(43);
 
 insert into auth.users(id,aud,role,email) values
  ('09900000-0000-4000-8000-000000000001','authenticated','authenticated','rito-dono@example.test'),
@@ -29,6 +29,10 @@ select is((select version from public.one_ring_campaign_rites where id='09920000
 select set_config('request.jwt.claim.sub','09900000-0000-4000-8000-000000000002',true);
 select lives_ok($$update public.one_ring_campaign_rites set effect='novo', version=9, campaign_id='09910000-0000-4000-8000-000000000002' where id='09920000-0000-4000-8000-000000000001'$$,'mestre edita');
 select is((select version||' '||campaign_id from public.one_ring_campaign_rites where id='09920000-0000-4000-8000-000000000001'),'2 09910000-0000-4000-8000-000000000001','o banco conta a versão e não muda a campanha');
+select lives_ok($$update public.one_ring_campaign_rites set created_by='09900000-0000-4000-8000-000000000003' where id='09920000-0000-4000-8000-000000000001'$$,'mestre tenta trocar a autoria');
+select is((select created_by from public.one_ring_campaign_rites where id='09920000-0000-4000-8000-000000000001'),'09900000-0000-4000-8000-000000000001'::uuid,'a autoria é preservada');
+select lives_ok($$update public.one_ring_campaign_rites set created_by=null where id='09920000-0000-4000-8000-000000000001'$$,'mestre tenta apagar a autoria');
+select is((select created_by from public.one_ring_campaign_rites where id='09920000-0000-4000-8000-000000000001'),'09900000-0000-4000-8000-000000000001'::uuid,'a autoria não é apagada');
 select set_config('request.jwt.claim.sub','09900000-0000-4000-8000-000000000003',true);
 select throws_ok($$insert into public.one_ring_campaign_rites(campaign_id,name,discipline,test,effect,cost,source) values('09910000-0000-4000-8000-000000000001','x jogador','abrigo','t','e','c','Caderno da mesa, p. 1')$$,'42501',null,'jogador não acrescenta rito');
 update public.one_ring_campaign_rites set effect='invasão' where id='09920000-0000-4000-8000-000000000001';
@@ -75,6 +79,9 @@ select is((select count(*) from public.one_ring_rite_favorites),1::bigint,'exclu
 set local role anon;
 select throws_ok($$select 1 from public.one_ring_campaign_rites$$,'42501',null,'anon não lê ritos');
 select throws_ok($$select 1 from public.one_ring_rite_favorites$$,'42501',null,'anon não lê favoritos');
+reset role;
+select lives_ok($$delete from auth.users where id='09900000-0000-4000-8000-000000000002'$$,'a conta do mestre pode ser excluída');
+select is((select created_by from public.one_ring_campaign_rites where name='Rito mestre'),null::uuid,'o rito fica sem autoria');
 
 select * from finish();
 rollback;

@@ -11,7 +11,8 @@ import styles from "./one-ring-rites-panel.module.css";
 type Props = { campaignId: string; canManage: boolean; canFavorite: boolean };
 type Stored = data.CampaignRiteInput & { id: string; version: number };
 const EMPTY: data.CampaignRiteInput = { name: "", discipline: "abrigo", test: "", effect: "", cost: "", source: "" };
-const CONFLICT = "Outra pessoa mudou este rito. A lista foi recarregada; refaça a alteração.";
+const CONFLICT = "Outra pessoa mudou este rito. A lista foi recarregada; confira e repita a ação.";
+const DELETED = "Este rito foi excluído em outro lugar. A lista foi recarregada.";
 
 export function OneRingRitesPanel({ campaignId, canManage, canFavorite }: Props) {
   const [own, setOwn] = useState<Stored[]>([]);
@@ -21,6 +22,7 @@ export function OneRingRitesPanel({ campaignId, canManage, canFavorite }: Props)
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [editing, setEditing] = useState<{ id: string; version: number } | null>(null);
+  const [conflict, setConflict] = useState<"changed" | "deleted" | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -55,27 +57,45 @@ export function OneRingRitesPanel({ campaignId, canManage, canFavorite }: Props)
     await load();
   }
 
+  const close = () => { setEditing(null); setConflict(null); setForm(EMPTY); };
+
+  /** Versão gravada agora, null quando o rito não existe mais, undefined se a leitura falhou. */
+  async function storedVersion(id: string): Promise<number | null | undefined> {
+    const { data: rows, error } = await data.listCampaignRites(browserDb(), campaignId);
+    if (error) return undefined;
+    return ((rows ?? []) as unknown as Stored[]).find((row) => row.id === id)?.version ?? null;
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
+    if (conflict === "deleted") return;
     if (!form.source.trim()) { setMessage("Informe a fonte do rito."); return; }
     setBusy(true);
     const db = browserDb();
     const result = editing
       ? await data.updateCampaignRite(db, campaignId, editing.id, editing.version, form)
       : await data.insertCampaignRite(db, campaignId, form);
-    setBusy(false);
-    if (result.error) { setMessage("Não foi possível salvar. Confira os campos obrigatórios."); return; }
-    if (!result.data) setMessage(CONFLICT);
-    else { setMessage("Rito salvo."); setForm(EMPTY); }
-    setEditing(null);
+    // Recusa ou conflito deixam o formulário com o que foi digitado.
+    if (result.error) setMessage("Não foi possível salvar. Confira os campos obrigatórios.");
+    else if (result.data) { close(); setMessage("Rito salvo."); }
+    else {
+      const version = await storedVersion(editing!.id);
+      if (version === undefined) setMessage("Não foi possível salvar.");
+      else {
+        setConflict(version === null ? "deleted" : "changed");
+        if (version !== null) setEditing({ id: editing!.id, version });
+        setMessage("");
+      }
+    }
     await load();
+    setBusy(false);
   }
 
   async function remove(rite: Stored) {
     if (!window.confirm(`Excluir o rito "${rite.name}" da campanha?`)) return;
     const { data: removed, error } = await data.deleteCampaignRite(browserDb(), campaignId, rite.id, rite.version);
-    setMessage(error ? "Não foi possível excluir." : removed ? "Rito excluído." : CONFLICT);
-    if (editing?.id === rite.id) { setEditing(null); setForm(EMPTY); }
+    setMessage(error ? "Não foi possível excluir." : removed ? "Rito excluído." : (await storedVersion(rite.id)) === null ? DELETED : CONFLICT);
+    if (removed && editing?.id === rite.id) close();
     await load();
   }
 
@@ -119,7 +139,7 @@ export function OneRingRitesPanel({ campaignId, canManage, canFavorite }: Props)
               <div className={styles.actions}>
                 {canFavorite && <button type="button" aria-pressed={favorites.has(rite.key)} onClick={() => void toggle(rite.key)}>{favorites.has(rite.key) ? "Remover dos favoritos" : "Favoritar"}<span className={styles.hidden}> {rite.name}</span></button>}
                 {canManage && stored && <>
-                  <button type="button" onClick={() => { setEditing({ id: stored.id, version: stored.version }); setForm({ name: stored.name, discipline: stored.discipline, test: stored.test, effect: stored.effect, cost: stored.cost, source: stored.source }); }}>Editar<span className={styles.hidden}> {rite.name}</span></button>
+                  <button type="button" onClick={() => { setEditing({ id: stored.id, version: stored.version }); setConflict(null); setMessage(""); setForm({ name: stored.name, discipline: stored.discipline, test: stored.test, effect: stored.effect, cost: stored.cost, source: stored.source }); }}>Editar<span className={styles.hidden}> {rite.name}</span></button>
                   <button type="button" onClick={() => void remove(stored)}>Excluir<span className={styles.hidden}> {rite.name}</span></button>
                 </>}
               </div>
@@ -136,9 +156,12 @@ export function OneRingRitesPanel({ campaignId, canManage, canFavorite }: Props)
           {field("effect", "Efeito", 1200, true)}
           {field("cost", "Custo", 600, true)}
           {field("source", "Fonte (obrigatória)", 240)}
+          {conflict && <p role="alert">{conflict === "changed"
+            ? "Outra pessoa mudou este rito. O seu texto continua no formulário e a versão gravada aparece na lista."
+            : "Este rito foi excluído em outro lugar. O seu texto continua no formulário para você copiar."}</p>}
           <div className={styles.actions}>
-            <button type="submit" disabled={busy}>{editing ? "Salvar alterações" : "Acrescentar rito"}</button>
-            {editing && <button type="button" onClick={() => { setEditing(null); setForm(EMPTY); }}>Cancelar</button>}
+            {conflict !== "deleted" && <button type="submit" disabled={busy}>{conflict === "changed" ? "Gravar sobre a versão nova" : editing ? "Salvar alterações" : "Acrescentar rito"}</button>}
+            {editing && <button type="button" onClick={close}>{conflict ? "Descartar o meu texto" : "Cancelar"}</button>}
           </div>
         </form>
       )}

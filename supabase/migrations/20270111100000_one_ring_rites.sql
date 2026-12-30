@@ -27,6 +27,11 @@ begin
     new.id := old.id;
     new.campaign_id := old.campaign_id;
     new.created_at := old.created_at;
+    -- A autoria não muda por edição. A ação da chave estrangeira roda como dona da tabela
+    -- e ainda consegue anular o campo quando a conta é excluída.
+    if current_user in ('authenticated', 'anon') then
+      new.created_by := old.created_by;
+    end if;
     new.version := old.version + 1;
     new.updated_at := now();
   end if;
