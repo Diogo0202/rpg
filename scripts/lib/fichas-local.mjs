@@ -135,7 +135,7 @@ export async function waitFor(url, ms = 30000) {
 }
 
 /** Usa a API recebida em FICHAS_API_URL ou sobe a FastAPI real apontada para o Supabase local. */
-export async function startApi(config, { webOrigin } = {}) {
+export async function startApi(config, { webOrigin, env: extraEnv = {} } = {}) {
   if (process.env.FICHAS_API_URL) {
     const base = localUrl(process.env.FICHAS_API_URL, "FICHAS_API_URL");
     await waitFor(`${base}/health`, 5000);
@@ -154,6 +154,7 @@ export async function startApi(config, { webOrigin } = {}) {
       SUPABASE_PUBLISHABLE_KEY: config.publishable,
       SUPABASE_SERVICE_ROLE_KEY: "",
       ...(webOrigin ? { CORS_ORIGINS: webOrigin } : {}),
+      ...extraEnv,
     },
     stdio: ["ignore", "ignore", "pipe"],
   });
