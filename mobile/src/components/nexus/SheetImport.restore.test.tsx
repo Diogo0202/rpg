@@ -9,9 +9,13 @@ import { SheetImport } from "./SheetImport";
 const harness = vi.hoisted(() => ({
   fields: {} as Record<string, string[]>,
   store: null as unknown,
+  signedOut: false,
   auth: {
     auth: {
-      getSession: async () => ({ data: { session: { user: { id: "alice" } } }, error: null }),
+      getSession: async () => ({
+        data: { session: harness.signedOut ? null : { user: { id: "alice" } } },
+        error: null,
+      }),
       refreshSession: async () => undefined,
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
     },
@@ -116,14 +120,14 @@ function Probe() {
   return null;
 }
 
-async function importHero(sheetFields: string[]) {
+async function importHero(sheetFields: string[], model = ring, file = hero) {
   const actual = await import("@/lib/mobile-sync/index.ts");
   const memory = new actual.MemorySyncStore(new actual.MemoryCoordinator());
   harness.store = Object.assign(memory, {
     getOrCreateDeviceId: async () => "22222222-2222-4222-8222-222222222222",
   });
   harness.fields = {
-    system_templates: ["name", "schema", "status", "version"],
+    system_templates: ["name", "schema"],
     character_sheets: sheetFields,
     character_inventory: [
       "sheet_id",
@@ -147,31 +151,39 @@ async function importHero(sheetFields: string[]) {
       <SheetImport onImported={vi.fn()} />
     </NexusProvider>,
   );
-  await waitFor(() => expect(nexus.mode).toBe("connected"));
-  await act(async () => {
-    const data = {
-      name: ring.template.name,
-      version: ring.template.version,
-      status: "approved",
-      schema: ring.template,
-    };
-    const changes = Object.entries(data).map(([key, value]) => ({
-      path: [key],
-      before: { exists: false as const },
-      after: { exists: true as const, value: JSON.parse(JSON.stringify(value)) },
-    }));
-    await nexus.engine!.enqueue({ entityType: "system_templates", action: "create", changes });
-    await nexus.refresh();
-  });
+  await waitFor(() => expect(nexus.mode).toBe(harness.signedOut ? "local" : "connected"));
+  if (!harness.signedOut)
+    await act(async () => {
+      const data = {
+        name: model.template.name,
+        version: model.template.version,
+        status: "approved",
+        schema: model.template,
+      };
+      // applyRemote, como num pull: o modelo do V5 passa do limite de 32 KB de uma operação.
+      const id = "33333333-3333-4333-8333-333333333333";
+      await nexus.engine!.applyRemote({
+        entity_type: "system_templates",
+        entity_id: id,
+        version: 1,
+        action: "upsert",
+        record: {
+          entity_type: "system_templates",
+          id,
+          version: 1,
+          data: JSON.parse(JSON.stringify(data)),
+        },
+      });
+      await nexus.refresh();
+    });
   fireEvent.change(screen.getByLabelText("Arquivo JSON de fichas"), {
-    target: { files: [{ size: 10, text: async () => JSON.stringify(hero) }] },
+    target: { files: [{ size: 10, text: async () => JSON.stringify(file) }] },
   });
 }
 
 const queued = async () =>
   (await nexus.engine!.readState()).outbox
     .map((entry) => entry.mutation)
-    .filter((mutation) => mutation.entity_type !== "system_templates")
     .map((mutation) => ({
       type: mutation.entity_type,
       data: Object.fromEntries(
@@ -182,16 +194,18 @@ const queued = async () =>
       ),
     }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  harness.signedOut = false;
+});
 
 describe("importação conectada de O Um Anel v3 pela tela", () => {
   it("enfileira a ficha com a marca e cada item do arquivo uma única vez", async () => {
     await importHero(["template_id", "name", "values", "restore"]);
-    fireEvent.change(await screen.findByLabelText("Foto de Frár"), {
-      target: { files: [new File(["x"], "f.png", { type: "image/png" })] },
-    });
-    const button = screen.getByRole("button", { name: "Importar 1 ficha(s)" });
-    await waitFor(() => expect(button).toBeEnabled());
+    // Sem escolher foto: o retrato é opcional em O Um Anel v3.
+    const button = await screen.findByRole("button", { name: "Importar 1 ficha(s)" });
+    expect(screen.getByLabelText("Foto de Frár (opcional)")).toBeInTheDocument();
+    expect(button).toBeEnabled();
     fireEvent.click(button);
     await waitFor(async () => expect(await queued()).toHaveLength(3));
     const [sheet, ...inventory] = await queued();
@@ -199,6 +213,7 @@ describe("importação conectada de O Um Anel v3 pela tela", () => {
       type: "character_sheets",
       data: { restore: true, values: hero.values },
     });
+    expect(Object.keys(sheet!.data).sort()).toEqual(["name", "restore", "template_id", "values"]);
     expect(inventory.map(({ type }) => type)).toEqual([
       "character_inventory",
       "character_inventory",
@@ -214,5 +229,31 @@ describe("importação conectada de O Um Anel v3 pela tela", () => {
     );
     expect(screen.queryByRole("button", { name: /^Importar \d/ })).not.toBeInTheDocument();
     expect(await queued()).toEqual([]);
+  });
+  it("no modo local, o herói v3 também dispensa a foto", async () => {
+    harness.signedOut = true;
+    await importHero([]);
+    const button = await screen.findByRole("button", { name: "Importar 1 ficha(s)" });
+    expect(screen.getByLabelText("Foto de Frár (opcional)")).toBeInTheDocument();
+    expect(button).toBeEnabled();
+  });
+  it.each(["connected", "local"])("em Vampiro V5 (%s), continua exigindo a foto", async (mode) => {
+    harness.signedOut = mode === "local";
+    const vampire = SYSTEM_STARTERS.find((starter) => starter.id === "vampire-v5")!;
+    const file = exportSheet(
+      {
+        name: "Lia",
+        system_key: vampire.id,
+        template_name: vampire.template.name,
+        template_version: vampire.template.version,
+        values: { ...vampire.values, nome: "Lia" },
+        effects: [],
+      },
+      [],
+    );
+    await importHero(["template_id", "name", "values", "restore"], vampire, file);
+    const button = await screen.findByRole("button", { name: "Importar 1 ficha(s)" });
+    expect(screen.getByLabelText("Foto de Lia")).toBeInTheDocument();
+    expect(button).toBeDisabled();
   });
 });

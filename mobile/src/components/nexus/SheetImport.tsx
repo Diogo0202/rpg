@@ -30,6 +30,12 @@ export function SheetImport({ onImported }: { onImported: (id: string) => void }
   const [entries, setEntries] = useState<Entry[]>([]);
   const canRestore = capabilities?.entity_fields?.character_sheets?.includes("restore") ?? false;
   const prepare = (doc: SheetBackup) => importedSheetInput(doc, mode, list<Record<string, JsonValue>>("system_templates"), canRestore);
+  // No modo conectado a ficha leva só o ID; sistema e versão vêm do modelo da campanha.
+  const optionalPortrait = (doc: SheetBackup) => {
+    const sheet = prepare(doc);
+    const model = list<Record<string, JsonValue>>("system_templates").find((item) => item.id === sheet.template_id)?.data;
+    return portraitOptional(model ? { system_key: (model.schema as Record<string, JsonValue>).system_key, template_version: model.version } : sheet);
+  };
   const ready = entries.length > 0 && entries.every((entry) => entry.optional || entry.photo);
 
   const importDocs = async () => {
@@ -75,7 +81,7 @@ export function SheetImport({ onImported }: { onImported: (id: string) => void }
       setEntries([]);
       void run(async () => {
         if (file.size > 50 * 1048576) throw new Error("O arquivo ultrapassa 50 MB.");
-        setEntries(parseBackupText(await file.text()).map((doc) => ({ key: crypto.randomUUID(), doc, optional: portraitOptional(prepare(doc)) })));
+        setEntries(parseBackupText(await file.text()).map((doc) => ({ key: crypto.randomUUID(), doc, optional: optionalPortrait(doc) })));
       });
     }} />
     {entries.length > 0 && <section aria-label="Fichas a importar" className="mt-2 max-w-sm space-y-2">

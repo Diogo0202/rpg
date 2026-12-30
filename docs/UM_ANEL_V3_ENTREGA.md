@@ -89,8 +89,8 @@ Os testes em `scripts/test-fichas-api.mjs` usam contas reais no Supabase local e
 
 Limites conhecidos:
 
-- A importação conectada ainda pede uma foto, embora o retrato seja opcional no perfil v3.
 - Os atributos de cada item são conferidos pelo banco no envio, depois que a ficha já entrou na fila.
+- O aplicativo guarda em cache a permissão de importar. Quem deixou de mestrar e não sincronizou ainda consegue enviar a marca, que o banco ignora. Um herói que passe nas regras de criação é gravado, e o inventário inicial se soma ao do arquivo: no Supabase local, Machado e Camisa de Couro ficaram em dobro. A pessoa apaga as cópias na ficha.
 - O custo da progressão não é validado.
 - Falta o ensaio em aparelho físico.
 
