@@ -60,7 +60,7 @@ test("multi-room move and duplicate preserve linked doors with fresh IDs", () =>
   document.structures.push(area, wall, { id: "d1", type: "door", wall_id: wall.id, at: .25, width: 300, style: "wooden", state: "closed" });
   const moved = moveSelection(document, new Set([area.id]), 500, 250);
   assert.deepEqual(moved.structures.find((item) => item.id === wall.id).points[0], [1500, 1250]);
-  const copy = duplicateSelection(document, new Set([area.id]), 300, 300);
+  const copy = duplicateSelection(document, new Set([area.id]), 300);
   const copiedDoor = copy.document.structures.find((item) => item.type === "door" && item.id !== "d1");
   assert.ok(copiedDoor);
   assert.notEqual(copiedDoor.id, "d1");

@@ -1,5 +1,5 @@
 import { closedOutline, pointInPolygon, polylineLength, type Point } from "./map-geometry.ts";
-import { newMapId, type AreaStructure, type DoorStructure, type MapDocumentV2, type MapStructure, type WallStructure } from "./map-document.ts";
+import { MAX_PINS, MAX_STRUCTURES, newMapId, type AreaStructure, type DoorStructure, type MapDocumentV2, type MapPin, type MapStructure, type WallStructure } from "./map-document.ts";
 
 export type Room = { areaId: string; wallId: string; doorIds: string[] };
 
@@ -42,17 +42,80 @@ export function moveSelection(document: MapDocumentV2, ids: Set<string>, dx: num
   };
 }
 
-export function duplicateSelection(document: MapDocumentV2, ids: Set<string>, dx: number, dy: number): { document: MapDocumentV2; ids: string[] } {
+export type MapClip = { mapId: string; structures: MapStructure[]; pins: MapPin[] };
+/** Fichas e entidades que a campanha de destino deixa o narrador ler. */
+export type ClipReferences = { sheets: ReadonlySet<string>; entities: ReadonlySet<string> };
+export type PasteResult = { document: MapDocumentV2; ids: string[]; unlinked: number; problem: string };
+
+function expandRooms(document: MapDocumentV2, ids: Set<string>): Set<string> {
   const selected = new Set(ids);
   for (const id of ids) { const room = findRoom(document, id); if (room) [room.areaId, room.wallId, ...room.doorIds].forEach((child) => selected.add(child)); }
-  const idMap = new Map([...selected].map((id) => [id, newMapId()]));
-  const structures = document.structures.filter((item) => selected.has(item.id)).map((item): MapStructure => {
-    const id = idMap.get(item.id)!;
-    if (item.type === "prop") return { ...item, id, x: Math.max(0, Math.min(10000, item.x + dx)), y: Math.max(0, Math.min(document.height, item.y + dy)) };
-    if (item.type === "door") return { ...item, id, wall_id: idMap.get(item.wall_id) ?? item.wall_id };
-    return { ...item, id, points: item.points.map(([x, y]) => [Math.max(0, Math.min(10000, x + dx)), Math.max(0, Math.min(document.height, y + dy))] as Point) };
+  return selected;
+}
+
+export function copySelection(document: MapDocumentV2, ids: Set<string>, mapId: string): MapClip {
+  const selected = expandRooms(document, ids);
+  return structuredClone({
+    mapId,
+    structures: document.structures.filter((item) => selected.has(item.id)),
+    pins: document.pins.filter((pin) => selected.has(pin.id)).map(({ portrait_path: _portrait, ...pin }) => pin),
   });
-  return { document: { ...document, structures: [...document.structures, ...structures] }, ids: structures.map((item) => item.id) };
+}
+
+/** Desloca o conjunto inteiro, sem deformar: o passo encolhe na borda em vez de achatar os pontos. */
+function fitOffset(clip: MapClip, height: number, dx: number, dy: number): [number, number] {
+  const points = [
+    ...clip.structures.flatMap((item): Point[] => item.type === "door" ? [] : item.type === "prop" ? [[item.x, item.y]] : item.points),
+    ...clip.pins.map((pin): Point => [pin.x, pin.y]),
+  ];
+  if (!points.length) return [0, 0];
+  const fit = (values: number[], delta: number, limit: number) => Math.max(-Math.min(...values), Math.min(delta, limit - Math.max(...values)));
+  return [fit(points.map((p) => p[0]), dx, 10000), fit(points.map((p) => p[1]), dy, height)];
+}
+
+/**
+ * Cola a cópia com ids novos e as posições relativas. Ficha ou entidade que o destino não lê sai do
+ * pin; um personagem sem ficha vira NPC, porque o banco exige ficha da própria campanha.
+ */
+export function pasteClip(document: MapDocumentV2, clip: MapClip, allowed: ClipReferences, offset: number): PasteResult {
+  const walls = new Set([...document.structures, ...clip.structures].filter((item) => item.type === "wall").map((item) => item.id));
+  const source = { ...clip, structures: clip.structures.filter((item) => item.type !== "door" || walls.has(item.wall_id)) };
+  const failed = (problem: string): PasteResult => ({ document, ids: [], unlinked: 0, problem });
+  if (document.structures.length + source.structures.length > MAX_STRUCTURES) return failed(`O mapa aceita até ${MAX_STRUCTURES} estruturas.`);
+  if (document.pins.length + source.pins.length > MAX_PINS) return failed(`O mapa aceita até ${MAX_PINS} pins.`);
+  const [dx, dy] = fitOffset(source, document.height, offset, offset);
+  const move = (x: number, y: number) => ({ x: Math.max(0, Math.min(10000, x + dx)), y: Math.max(0, Math.min(document.height, y + dy)) });
+  const idMap = new Map(source.structures.map((item) => [item.id, newMapId()]));
+  const structures = source.structures.map((item): MapStructure => {
+    const id = idMap.get(item.id)!;
+    if (item.type === "prop") return { ...item, id, ...move(item.x, item.y) };
+    if (item.type === "door") return { ...item, id, wall_id: idMap.get(item.wall_id) ?? item.wall_id };
+    return { ...item, id, points: item.points.map(([x, y]) => { const next = move(x, y); return [next.x, next.y] as Point; }) };
+  });
+  let unlinked = 0;
+  const pins = source.pins.map((original): MapPin => {
+    const pin: MapPin = { ...original, id: newMapId(), ...move(original.x, original.y) };
+    const lostSheet = pin.sheet_id !== undefined && !allowed.sheets.has(pin.sheet_id);
+    const lostEntity = pin.entity_id !== undefined && !allowed.entities.has(pin.entity_id);
+    if (lostSheet) delete pin.sheet_id;
+    if (lostEntity) delete pin.entity_id;
+    if (pin.kind === "character" && !pin.sheet_id) pin.kind = "npc";
+    if (lostSheet || lostEntity) unlinked += 1;
+    return pin;
+  });
+  return {
+    document: { ...document, structures: [...document.structures, ...structures], pins: [...document.pins, ...pins] },
+    ids: [...structures, ...pins].map((item) => item.id), unlinked, problem: "",
+  };
+}
+
+export function duplicateSelection(document: MapDocumentV2, ids: Set<string>, dx: number): PasteResult {
+  const clip = copySelection(document, ids, "");
+  const allowed = {
+    sheets: new Set(clip.pins.flatMap((pin) => pin.sheet_id ? [pin.sheet_id] : [])),
+    entities: new Set(clip.pins.flatMap((pin) => pin.entity_id ? [pin.entity_id] : [])),
+  };
+  return pasteClip(document, clip, allowed, dx);
 }
 
 /** A point inside the room: the centroid, or the middle of the widest span when the shape is concave. */

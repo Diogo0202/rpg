@@ -10,7 +10,8 @@ import { distance, rectanglePoints, snapAngle, snapToGrid, snapToPoints, type Po
 import { kitForSystem } from "../../lib/map-kits";
 import { fogCellRect, redactForViewer, viewerMasks } from "../../lib/map-visibility";
 import { buildUniversalVtt, vttImageSize } from "../../lib/map-transfer";
-import { connectRooms, duplicateSelection, findRoom, moveSelection } from "../../lib/map-editing";
+import { connectRooms, copySelection, duplicateSelection, findRoom, moveSelection, pasteClip, type MapClip, type PasteResult } from "../../lib/map-editing";
+import { readMapClip, writeMapClip } from "../../lib/map-clipboard";
 import { blobToBase64, downloadBlob, rasterizeMapSvg, type RasterFormat } from "../../lib/map-raster";
 import { buildMapPdf } from "../../lib/map-pdf";
 import { applyTerrainBrush, type TerrainBrushMode } from "../../lib/map-terrain";
@@ -110,6 +111,8 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
   const [previewViewer, setPreviewViewer] = useState<string>("all");
   const [sheets, setSheets] = useState<SheetOption[]>([]);
   const [entities, setEntities] = useState<EntityOption[]>([]);
+  const [referencesReady, setReferencesReady] = useState(false);
+  const [clip, setClip] = useState<MapClip | null>(null);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [message, setMessage] = useState(initial.error);
@@ -154,9 +157,12 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
       if (!active) return;
       setSheets(references.sheets);
       setEntities(references.entities);
+      setReferencesReady(true);
     }).catch(() => { if (active) setMessage("Não foi possível carregar fichas e entidades da campanha."); });
     return () => { active = false; };
   }, [campaignId, data]);
+
+  useEffect(() => { setClip(readMapClip(viewerId)); }, [viewerId]);
 
   const portraitPaths = useMemo(() => Object.fromEntries(sheets.map((sheet) => [sheet.id, sheet.portrait_path])), [sheets]);
   const players = useMemo(() => fogPlayers(sheets), [sheets]);
@@ -352,6 +358,8 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") { event.preventDefault(); if (event.shiftKey) history.redo(); else undo(); return; }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") { event.preventDefault(); history.redo(); return; }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c" && chosenIds().size && !previewPlayers) { event.preventDefault(); copyChosen(); return; }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v" && clip && referencesReady && !previewPlayers) { event.preventDefault(); pasteCopied(); return; }
       if (event.key === "Enter" && draftPoints.length) { event.preventDefault(); finishPolyline(); return; }
       if (event.key === "Escape") { setDraftPoints([]); setCursor(null); setRect(null); setSelectedId(null); setPinDraft(null); return; }
       if ((event.key === "Delete" || event.key === "Backspace") && selectedId && document) {
@@ -395,10 +403,32 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
     setMessage("Corredor criado, com porta aberta em cada muro do caminho.");
   }
 
+  const chosenIds = () => new Set(selectedIds.length ? selectedIds : selectedId ? [selectedId] : []);
+
+  function applyPaste(result: PasteResult, done: string) {
+    if (result.problem) { setMessage(result.problem); return; }
+    if (!result.ids.length) { setMessage("Nada para colar neste mapa."); return; }
+    commit(result.document); setSelectedIds(result.ids); setSelectedId(result.ids[0]);
+    setMessage(result.unlinked ? `${done} ${result.unlinked} pin(s) perderam o vínculo, que esta campanha não lê.` : done);
+  }
+
   function duplicateRooms() {
-    if (!document || !selectedIds.length) return;
-    const result = duplicateSelection(document, new Set(selectedIds), 300, 300);
-    commit(result.document); setSelectedIds(result.ids); setSelectedId(result.ids[0] ?? null);
+    if (!document || !chosenIds().size) return;
+    applyPaste(duplicateSelection(document, chosenIds(), 300), "Conjunto duplicado.");
+  }
+
+  function copyChosen() {
+    if (!document || !chosenIds().size) return;
+    const next = copySelection(document, chosenIds(), map.id);
+    writeMapClip(viewerId, next);
+    setClip(next);
+    setMessage(`Copiado: ${next.structures.length} estrutura(s) e ${next.pins.length} pin(s).`);
+  }
+
+  function pasteCopied() {
+    if (!document || !clip) return;
+    const allowed = { sheets: new Set(sheets.map((sheet) => sheet.id)), entities: new Set(entities.map((entity) => entity.id)) };
+    applyPaste(pasteClip(document, clip, allowed, clip.mapId === map.id ? 300 : 0), "Colado.");
   }
 
   function submitPin(pin: MapPin) {
@@ -531,6 +561,7 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
     selection: {
       selectedId, setSelectedId, selectedIds, multiSelectMode, toggleMultiSelect, roomVertex, setRoomVertex, corridorWidth, setCorridorWidth,
       updateSelected, removeSelected, moveSelectionBy, makeCorridor, duplicateRooms,
+      copyChosen, pasteCopied, chosenCount: chosenIds().size, clip: referencesReady ? clip : null,
     },
     options: {
       wallMaterial, setWallMaterial, wallThickness, setWallThickness, floorMaterial, setFloorMaterial, doorStyle, setDoorStyle,
