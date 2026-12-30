@@ -1,9 +1,9 @@
 // EXP-02 pela tela: o jogador pede o avanço, o narrador aprova e estorna, e o banco é
-// relido por outra requisição. Mesmas variáveis de test:fichas:ui.
+// relido por outra requisição. Mesmas variáveis de test:fichas:ui; FICHAS_WEB_URL reaproveita um Next já em execução.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
-import { createSheet, createWorld, environment, startApi } from "./lib/fichas-local.mjs";
+import { createSheet, createWorld, environment, localUrl, startApi } from "./lib/fichas-local.mjs";
 import { login, startWeb, webBaseFor } from "./lib/web-local.mjs";
 import { fieldOptions } from "../shared/rules/sheet-creation.ts";
 import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
@@ -11,7 +11,7 @@ import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
 const { chromium } = createRequire(import.meta.url)(process.env.RPG_PLAYWRIGHT_MODULE || "playwright");
 const config = environment();
 const world = createWorld(config, process.env.FICHAS_PREFIX || "ficc");
-const webBase = webBaseFor();
+const webBase = process.env.FICHAS_WEB_URL ? localUrl(process.env.FICHAS_WEB_URL, "FICHAS_WEB_URL") : webBaseFor();
 let apiServer;
 let webServer;
 let browser;
@@ -31,7 +31,8 @@ function values(extra) {
 
 async function main() {
   apiServer = await startApi(config, { webOrigin: webBase });
-  webServer = await startWeb(config, apiServer.base);
+  // O Next recebido em FICHAS_WEB_URL não é deste script: não sobe nem encerra.
+  if (!process.env.FICHAS_WEB_URL) webServer = await startWeb(config, apiServer.base, { webBase });
   browser = await chromium.launch();
   const { dono, jogador } = await world.createAccounts(["dono", "jogador"]);
   const campaign = await world.createCampaign("xp-tela", "dono", { jogador: "player" });
@@ -53,7 +54,7 @@ async function main() {
     return page;
   };
   const open = async (account) => {
-    const page = await login(browser, config, account);
+    const page = await login(browser, config, account, { webBase });
     await page.goto(`${webBase}/app/campaign/${campaign.id}`, { waitUntil: "networkidle" });
     return show(page);
   };
@@ -108,6 +109,6 @@ try {
   webServer?.stop();
   apiServer?.stop();
   const failures = await world.cleanup();
-  if (failures.length) console.log("Limpeza incompleta:", failures);
+  if (failures.length) { passed = false; console.log("FALHOU limpeza", failures); }
 }
 process.exitCode = passed ? 0 : 1;

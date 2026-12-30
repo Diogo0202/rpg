@@ -214,6 +214,15 @@ try {
   await browser?.close();
   webServer?.stop();
   apiServer?.stop();
+  // O Storage não é apagado em cascata: tira os retratos enviados, mesmo com teste reprovado.
+  for (const id of world.campaigns) {
+    for (const account of Object.values(world.accounts)) {
+      const names = await objectsIn(`${id}/${account.id}`).catch(() => []);
+      if (!names.length) continue;
+      const removed = await fetch(`${config.url}/storage/v1/object/${BUCKET}`, { method: "DELETE", headers: { apikey: config.service, Authorization: `Bearer ${config.service}`, "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: names.map((name) => `${id}/${account.id}/${name}`) }) });
+      if (!removed.ok) results.push([false, "limpeza do Storage", `${removed.status} ${await removed.text()}`]);
+    }
+  }
   const failures = await world.cleanup();
   if (failures.length) results.push([false, "limpeza", failures.join("\n      ")]);
 }

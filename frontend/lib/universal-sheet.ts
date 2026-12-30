@@ -100,9 +100,13 @@ function readEnvelope(input: unknown): UniversalDocument {
     exactKeys(item, ITEM_KEYS, label);
     validateItemBasics(item, label);
     if (!isPlainObject(item.data)) throw new Error(`${label}: data deve ser um objeto.`);
-    const { custom_values: custom, companion, ...flat } = item.data;
+    const { custom_values: custom, ...flat } = item.data;
+    // Objeto em `companion` é o perfil tipado; texto, número, booleano e lista seguem a regra comum da versão 1.
+    if (isPlainObject(flat.companion)) {
+      validateCompanion(flat.companion, `${label}: perfil`);
+      delete flat.companion;
+    }
     validateCustomItemValues(flat);
-    if (companion !== undefined) validateCompanion(companion, `${label}: perfil`);
     if (custom !== undefined) validateCustomItemValues(custom);
   });
   return input as UniversalDocument;

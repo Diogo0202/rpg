@@ -284,7 +284,7 @@ try {
 } finally {
   apiServer?.stop();
   const failures = await world.cleanup();
-  if (failures.length) console.log("Limpeza incompleta:", failures);
+  if (failures.length) results.push([false, "limpeza", failures.join("\n      ")]);
 }
 for (const [passed, label, detail] of results) if (!passed) console.log(`FALHOU ${label}\n      ${detail}`);
 console.log(`${results.filter(([passed]) => passed).length} de ${results.length} verificações passaram.`);

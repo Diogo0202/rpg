@@ -89,12 +89,14 @@ export function CharacterShoppingLists({ campaignId, sheetId, canEdit, resources
     setBusy(true); setMessage("");
     try {
       const { data, error } = await inventory.sendShoppingList(browserDb(), list.id);
-      if (error) throw new Error("Não foi possível enviar a lista. Nada foi incluído no inventário.");
+      if (error) throw error;
       const sent = Number(data);
       setRevision((value) => value + 1); onInventoryChange?.();
       setMessage(sent ? `${sent} ${sent === 1 ? "item enviado" : "itens enviados"} ao inventário como pendentes.` : "Todos os itens desta lista já foram enviados.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Falha ao enviar a lista.");
+    } catch {
+      // A resposta pode ter se perdido depois da gravação: relê antes de concluir qualquer coisa.
+      setRevision((value) => value + 1); onInventoryChange?.();
+      setMessage("O envio não foi confirmado. Confira a lista e o inventário, recarregados agora, antes de repetir.");
     } finally { setBusy(false); }
   }
 

@@ -8,6 +8,8 @@ import { createSheet, createWorld, environment } from "./lib/fichas-local.mjs";
 const config = environment();
 const world = createWorld(config, process.env.FICHAS_PREFIX || "ficc");
 const rounds = Number(process.env.INVENTARIO_RODADAS || 50);
+// Zero ou texto rodaria nenhuma disputa e passaria assim mesmo.
+if (!Number.isInteger(rounds) || rounds < 1) throw new Error("INVENTARIO_RODADAS precisa ser um inteiro positivo.");
 const results = [];
 const codes = new Map();
 

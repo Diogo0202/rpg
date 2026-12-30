@@ -6,6 +6,7 @@ import { apiClient, createWorld, environment, startApi } from "./lib/fichas-loca
 import { createSheetBackup, toBackupFields } from "../frontend/lib/sheet-backup.ts";
 import { printableSheetHtml } from "../frontend/lib/printable-sheet.ts";
 import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
+import { resolveFormulas } from "../shared/rules/formula.ts";
 
 const ROUNDS = 12;
 const config = environment();
@@ -55,6 +56,26 @@ try {
     } catch (error) {
       failed += 1;
       console.log(`FALHOU ${starter.id}\n      ${error.message.split("\n").slice(0, 8).join("\n      ")}`);
+    }
+  }
+
+  // Literais que o Python aceita e divisão de ponto flutuante: o avaliador compartilhado contra o da API.
+  const expressions = [".5 + total", "1e2 + total", "1E+2 * total", "5. + total", "2.5e-1 * total", ".5e1 - total", "1e0 // .1",
+    "total // unit", "total % unit", "-total // unit", "-total % unit", "total // -unit", "total % -unit", "1 // 0.1", "1 % 0.1", "7 // -2", "-7 % 3", "0 % -unit"];
+  // Um campo por expressão: cinco pedidos cobrem tudo sem esbarrar no limite de requisições.
+  const fields = [{ id: "total", label: "Total", kind: "number" }, { id: "unit", label: "Unidade", kind: "number" },
+    ...expressions.map((expression, index) => ({ id: `conta_${index}`, label: `Conta ${index}`, kind: "formula", expression }))];
+  for (const [total, unit] of [[1, 0.1], [7, 0.25], [10, 0.3], [0.9, 3], [5.5, -0.7]]) {
+    const calculated = await api(dono.token, "/api/v1/sheets/calculate", { method: "POST", body: { template: { name: "Formas", version: 1, fields }, values: { total, unit } } });
+    assert.equal(calculated.status, 200, JSON.stringify(calculated.body));
+    const local = resolveFormulas(fields, { total, unit });
+    for (const [index, expression] of expressions.entries()) {
+      const result = local[`conta_${index}`];
+      // O JSON não distingue -0 de 0.
+      const got = result.ok ? result.value + 0 : result.error;
+      const expected = calculated.body.values[`conta_${index}`] + 0;
+      if (got === expected) compared += 1;
+      else { failed += 1; console.log(`FALHOU “${expression}” com total=${total} unit=${unit}: ${got}, Python ${expected}`); }
     }
   }
 } catch (error) {

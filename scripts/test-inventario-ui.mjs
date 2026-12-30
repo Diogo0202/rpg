@@ -221,6 +221,53 @@ async function main() {
     await shot(page, "inventario");
   });
 
+  await check("INV-01: só o ponteiro que iniciou o arraste conta, e trocar de ficha o cancela", async () => {
+    const first = await sheet("vampire-v5", "jogador", "ficc-Arraste");
+    const second = await sheet("vampire-v5", "jogador", "ficc-Destino");
+    await insert(first.id, [{ name: "Um" }, { name: "Dois" }, { name: "Três" }]);
+    await insert(second.id, [{ name: "Alheio" }]);
+    const order = () => inventoryOf(first.id, "name,sort_order,version");
+    await openArea(page, campaign.id, "Inventário", "ficc-Arraste");
+    await itemCard(page, "Três").waitFor();
+    let sent = 0;
+    const count = (request) => { if (request.url().includes("/rpc/reorder_character_inventory")) sent += 1; };
+    page.on("request", count);
+    const drag = async (name, over) => {
+      await inventoryCard(page).locator(".inventory-items").scrollIntoViewIfNeeded();
+      const from = await itemCard(page, name).locator(".inventory-drag").boundingBox();
+      const to = await itemCard(page, over).locator("h3").boundingBox();
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(to.x + 60, to.y + to.height / 2, { steps: 6 });
+      await inventoryCard(page).locator(".is-drop-target", { hasText: over }).waitFor();
+    };
+    const before = await order();
+    await drag("Um", "Três");
+    // Um segundo dedo solta, cancela e se move: nada disso encerra nem desvia o arraste.
+    const other = await itemCard(page, "Dois").locator("h3").boundingBox();
+    await page.evaluate(([x, y]) => {
+      for (const type of ["pointermove", "pointercancel", "pointerup"]) window.dispatchEvent(new PointerEvent(type, { pointerId: 999, clientX: x, clientY: y, bubbles: true }));
+    }, [other.x + 60, other.y + other.height / 2]);
+    assert.equal(await inventoryCard(page).locator(".is-dragging", { hasText: "Um" }).count(), 1, "o outro ponteiro encerrou o arraste");
+    assert.equal(await inventoryCard(page).locator(".is-drop-target", { hasText: "Três" }).count(), 1, "o outro ponteiro mudou o alvo");
+    assert.equal(sent, 0);
+    await page.mouse.up();
+    await status(page, "Um movido para a posição 3 de 3.");
+    assert.equal(sent, 1);
+
+    const moved = await order();
+    assert.notDeepEqual(moved, before);
+    await drag("Dois", "Um");
+    await selectSheet(page, "ficc-Destino");
+    await itemCard(page, "Alheio").waitFor();
+    await page.mouse.up();
+    await page.waitForTimeout(800);
+    page.off("request", count);
+    assert.equal(sent, 1, "soltar depois da troca reordenou a ficha anterior");
+    assert.deepEqual(await order(), moved);
+    assert.deepEqual(await shownOrder(page), ["Alheio"]);
+  });
+
   await check("INV-02: nos Recursos a aquisição conclui sem desconto", async () => {
     const solo = await sheet("vampire-v5", "jogador", "ficc-Solo");
     await insert(solo.id, [{ name: "Único", acquired: true }, { name: "Outro", acquired: false, sort_order: 1 }]);
@@ -319,6 +366,28 @@ async function main() {
     });
     assert.ok(gaps.label >= 4 && gaps.button >= 8, `folgas na lista de compras: ${JSON.stringify(gaps)}`);
     assert.equal(await lists.getByRole("button", { name: "Enviar ao inventário como pendentes" }).isDisabled(), true);
+  });
+
+  await check("INV-02: resposta perdida no envio da lista não vira \"nada entrou\"", async () => {
+    const perdida = await sheet("vampire-v5", "jogador", "ficc-Perdida");
+    await openArea(page, campaign.id, "Inventário", "ficc-Perdida");
+    const lists = page.locator("article.generation-card").filter({ has: page.getByRole("heading", { name: "Planejamento de aquisições" }) });
+    await lists.getByLabel("Nova lista").fill("Sem resposta");
+    await lists.getByRole("button", { name: "Criar lista" }).click();
+    await lists.getByLabel("Item do arsenal").selectOption("faca");
+    await lists.getByRole("button", { name: "Adicionar à lista" }).click();
+    const knife = catalog.find((item) => item.id === "faca").name;
+    await lists.locator("li", { hasText: knife }).waitFor();
+    const rpc = /\/rpc\/send_shopping_list_to_inventory/;
+    // O banco grava e a resposta se perde no caminho.
+    await page.route(rpc, async (route) => { await route.fetch(); await route.abort(); });
+    await lists.getByRole("button", { name: "Enviar ao inventário como pendentes" }).click();
+    await status(page, "O envio não foi confirmado");
+    assert.equal((await inventoryOf(perdida.id)).length, 1);
+    await itemCard(page, knife).waitFor();
+    await lists.locator("li", { hasText: "enviado ao inventário" }).waitFor();
+    assert.equal(await page.getByText("Nada foi incluído").count(), 0);
+    await page.unroute(rpc);
   });
 
   // Regras de filtro escritas de novo aqui, para conferir a tela contra o JSON.
@@ -439,6 +508,43 @@ async function main() {
     await print.close();
   });
 
+  await check("INV-05: o rascunho não sobrescreve outra versão e só some depois de gravar", async () => {
+    await openArea(page, campaign.id, "Inventário", "ficc-Lia");
+    const card = itemCard(page, dog.name);
+    const saved = async () => (await inventoryOf(lia.id)).find((item) => item.name === dog.name).companion;
+    const toggle = card.getByRole("button", { name: `Editar perfil de ${dog.name}` });
+    const submit = card.getByRole("button", { name: "Salvar perfil" });
+    const start = await saved();
+
+    await toggle.click();
+    await card.getByLabel("Ataque").fill("Rascunho antigo");
+    await card.getByRole("button", { name: "Sofrer 1 de dano" }).click();
+    await status(page, `Vitalidade de ${dog.name}: 4 de 6.`);
+    await card.getByText("4 de 6", { exact: true }).waitFor();
+    await card.getByRole("alert").getByText("O item mudou depois que a edição começou").waitFor();
+    assert.equal(await submit.isDisabled(), true);
+    await card.getByLabel("Ataque").press("Enter");
+    await page.waitForTimeout(800);
+    assert.deepEqual(await saved(), { ...start, damage_taken: start.damage_taken + 1 });
+    await card.getByRole("button", { name: "Cancelar" }).click();
+
+    await toggle.click();
+    await card.getByLabel("Ataque").fill("Presa firme");
+    const rows_ = /\/rest\/v1\/character_inventory/;
+    await page.route(rows_, (route) => route.request().method() === "PATCH" ? route.abort() : route.continue());
+    await submit.click();
+    await status(page, "Conflito ou acesso recusado");
+    assert.equal(await card.getByLabel("Ataque").inputValue(), "Presa firme", "o rascunho sumiu numa gravação que falhou");
+    await page.unroute(rows_);
+    await submit.click();
+    await status(page, `Perfil de ${dog.name} salvo.`);
+    await submit.waitFor({ state: "detached" });
+    assert.equal((await saved()).attack, "Presa firme");
+    // O check seguinte espera o dano e o ataque de antes.
+    const row = (await inventoryOf(lia.id)).find((item) => item.name === dog.name);
+    await world.must(dono.token, `character_inventory?id=eq.${row.id}`, { method: "PATCH", body: { companion: start } });
+  });
+
   await check("INV-05: cópia no cofre, arquivo e restauração preservam o perfil", async () => {
     const owner = await ownerPage();
     await openArea(owner, campaign.id, "Cofre local");
@@ -506,7 +612,7 @@ async function main() {
       assert.equal(damage.weapon_bonus, 3);
       assert.equal(damage.damage_type, kind);
       assert.equal(damage.damage, damage.margin + 3);
-      await result.getByText(`Dano causado: ${damage.damage} ${label}`).waitFor().catch(() => undefined);
+      await result.getByText(`Dano causado: ${damage.damage} ${label}`).waitFor();
       await result.getByText(`${weapon} +3`).waitFor();
       await result.getByLabel("Alvo do ataque").selectOption({ label: "ficc-Alvo" });
       await result.getByLabel("Armadura do alvo absorve dano superficial").check();

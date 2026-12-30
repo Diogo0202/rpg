@@ -105,15 +105,17 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
     void load();return()=>{active=false;};
   },[campaignId,character?.id,revision]);
 
+  /** Devolve `true` só quando o banco confirmou a gravação. */
   async function mutate(operation:()=>PromiseLike<{error:unknown;data?:unknown}>,text:string){
-    if(!canEdit||!character)return;
+    if(!canEdit||!character)return false;
     const id=character.id;setBusy(true);setMessage("");
     try{
       const {error,data}=await operation();
       if(error || (Array.isArray(data)&&data.length===0))throw new Error("Conflito ou acesso recusado. Atualize o inventário antes de tentar novamente.");
-      if(selected.current!==id)return;
+      if(selected.current!==id)return true;
       setRevision(value=>value+1);setMessage(text);
-    }catch(error){if(selected.current===id)setMessage(error instanceof Error?error.message:"Não foi possível salvar o inventário.");}
+      return true;
+    }catch(error){if(selected.current===id)setMessage(error instanceof Error?error.message:"Não foi possível salvar o inventário.");return false;}
     finally{setBusy(false);}
   }
 
@@ -188,7 +190,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
   const {drag,start}=useDragOrder((dragged,over)=>{
     const ids=items.map(item=>item.id);
     void applyOrder(moveId(ids,dragged,ids.indexOf(over)),dragged);
-  });
+  },`${campaignId}-${character?.id}`);
 
   if(!character)return <section className="content generation-card"><h2>Inventário e lista de compras</h2><p>Selecione uma ficha salva na barra da sessão.</p></section>;
   const filtered=items.filter(item=>(category==="all"||item.category===category)&&(!onlyPending||!item.acquired)&&`${item.name} ${item.notes}`.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")));
@@ -225,7 +227,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
         {item.category==="weapon"&&<p>Bônus de dano: +{item.damage_bonus} · {damageTypes[item.damage_type??"superficial"]}{item.equipped?" · entra no ataque V5":""}.</p>}
         {item.category==="armor"&&<p>Proteção: {item.protection}{item.equipped?" · reduz dano superficial recebido":""}.</p>}
         <p className="inventory-notes">{item.notes}</p>
-        {isCompanionCategory(item.category)&&<CompanionPanel item={item} owner={character.name} canEdit={canEdit} busy={busy} onSave={(patch,text)=>void mutate(()=>inventory.updateItem(browserDb(),item,character.id,campaignId,patch),text)}/>}
+        {isCompanionCategory(item.category)&&<CompanionPanel item={item} owner={character.name} canEdit={canEdit} busy={busy} onSave={(patch,text)=>mutate(()=>inventory.updateItem(browserDb(),item,character.id,campaignId,patch),text)}/>}
         {!item.acquired&&<div className="inventory-acquire">
           {money&&<label>Valor pago em {money.label} por {item.name}<input type="number" min={0} max={999999} step={1} value={payments[item.id]??""} placeholder="0" onChange={event=>setPayments(current=>({...current,[item.id]:event.target.value}))}/></label>}
           <button type="button" className="primary" disabled={busy||!canEdit} onClick={()=>void acquire(item)}>Concluir aquisição de {item.name}</button>

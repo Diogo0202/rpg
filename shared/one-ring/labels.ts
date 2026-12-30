@@ -6,10 +6,13 @@ const proficiency = (id: string) => C.proficiencies.find((item) => item.id === i
 const named = (list: ReadonlyArray<{ id: string; name: string }>) => (id: string) => list.find((item) => item.id === id)?.name;
 const gear = named([...C.weapons, ...C.armor, C.helmet, ...C.shields]);
 
+// Só chave própria: "toString" e "constructor" não são atributos.
+const attribute = (code: string) => Object.prototype.hasOwnProperty.call(ATTRIBUTES, code) ? ATTRIBUTES[code] : undefined;
+
 /** Rótulo de cada código que a criação v3 grava, por campo. */
 const BY_FIELD: Record<string, (code: string) => string | undefined> = {
-  anel_bonus_atributo: (code) => ATTRIBUTES[code],
-  anel_dom_atributo: (code) => ATTRIBUTES[code],
+  anel_bonus_atributo: attribute,
+  anel_dom_atributo: attribute,
   anel_favorecida_cultura: skill,
   anel_favorecidas_chamado: skill,
   anel_maestria: skill,
