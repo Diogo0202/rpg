@@ -95,7 +95,7 @@ async function main() {
   const form = (page, name) => page.getByRole("form", { name });
   const reload = () => openArea(player, campaign.id, "Mapa narrativo");
 
-  await check("ATL-07 mapa nasce vazio e o narrador cria região, encontro e revela", async () => {
+  await check("ATL-07 mapa nasce vazio e o narrador cria regiões, rota, bênção, encontro e revela", async () => {
     await openArea(narrator, campaign.id, "Mapa narrativo");
     await narrator.getByRole("button", { name: "Criar mapa" }).click();
     await form(narrator, "Criar mapa").getByLabel("Título do mapa").fill("Mapa da mesa");
@@ -111,6 +111,22 @@ async function main() {
     await narrator.getByRole("button", { name: "Revelar Mapa da mesa" }).click();
     await narrator.getByRole("button", { name: "Revelar Ponte" }).click();
     await narrator.getByRole("button", { name: "Ocultar Ponte" }).waitFor();
+    await narrator.getByRole("button", { name: "Nova rota" }).click();
+    await form(narrator, "Criar rota").getByLabel("Nome ou condição da rota").fill("vau");
+    await form(narrator, "Criar rota").getByRole("button", { name: "Salvar" }).click();
+    await narrator.getByRole("button", { name: /^Excluir .*vau/ }).waitFor();
+    await narrator.getByRole("button", { name: "Nova bênção" }).click();
+    await form(narrator, "Criar bênção").getByLabel("Nome da bênção").fill("Orvalho");
+    await form(narrator, "Criar bênção").getByRole("button", { name: "Salvar" }).click();
+    await narrator.getByRole("button", { name: "Revelar Orvalho" }).click();
+    await narrator.getByRole("button", { name: "Ocultar Orvalho" }).waitFor();
+    await narrator.getByRole("button", { name: "Novo encontro" }).click();
+    await form(narrator, "Criar encontro").getByLabel("Nome do encontro").fill("Vigília");
+    await form(narrator, "Criar encontro").getByLabel("Região do encontro").selectOption({ label: "Ponte" });
+    await form(narrator, "Criar encontro").getByLabel("Bênção ligada").selectOption({ label: "Orvalho" });
+    await form(narrator, "Criar encontro").getByLabel("Revelado aos jogadores").check();
+    await form(narrator, "Criar encontro").getByRole("button", { name: "Salvar" }).click();
+    await narrator.getByRole("button", { name: "Editar Vigília" }).waitFor();
     await narrator.getByRole("button", { name: "Aumentar tensão" }).click();
     await narrator.getByText("Tensão 1 de 6").waitFor();
   });
@@ -121,6 +137,8 @@ async function main() {
     assert.equal(await panel.getByText("Torre").count(), 0);
     assert.equal(await panel.getByRole("button", { name: /Nova região|Revelar|Editar|Excluir|tensão$/ }).count(), 0);
     await player.getByText("Tensão 1 de 6").waitFor();
+    await panel.getByText("Bênção: Orvalho").waitFor();
+    assert.equal(await panel.getByText("vau").count(), 0);
     await player.getByRole("link", { name: "CC BY-NC-SA 4.0" }).waitFor();
   });
   await check("ATL-07 as setas escolhem a região pelo teclado", async () => {
