@@ -28,7 +28,8 @@
     "test:cofre:ui": "node --experimental-strip-types scripts/test-cofre-restore-ui.mjs",
     "test:atl-c:ui": "node --experimental-strip-types scripts/test-atl-c-ui.mjs",
     "test:atl-c:mb": "node --experimental-strip-types scripts/test-atl-c-mb.mjs",
-    "test:atl-c:maps": "node --experimental-strip-types scripts/test-atl-c-maps-ui.mjs"
+    "test:atl-c:maps": "node --experimental-strip-types scripts/test-atl-c-maps-ui.mjs",
+    "test:atl-c:map-requests": "node scripts/test-atl-c-map-requests.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10",
