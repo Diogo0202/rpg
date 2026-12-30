@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 
 import { apiClient, createSheet, createWorld, environment, startApi } from "./lib/fichas-local.mjs";
+import { createSheetBackup, toBackupFields } from "../frontend/lib/sheet-backup.ts";
 import { fieldOptions } from "../shared/rules/sheet-creation.ts";
 import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
 
@@ -22,6 +23,12 @@ const SYSTEMS = [
   { id: "vampire-v5", one: 15, three: 60, skills: ["briga", "atletismo"], skill: 3 },
   { id: "vampire-v3", one: 8, three: 36, skills: ["briga", "esportes"], skill: 3 },
   { id: "hunter", one: 15, three: 60, skills: ["briga", "atletismo"], skill: 3, extra: { triunfos: ["Arsenal", "Frota"], distincoes: [] } },
+];
+
+// Brujah tem Potência no clã e não tem Ofuscação. Custos de 1 → 2 e, para Caitiff, de 2 → 3.
+const CLANS = [
+  { id: "vampire-v5", clan: 10, out: 14, caitiff: 18 },
+  { id: "vampire-v3", clan: 5, out: 7, caitiff: 12 },
 ];
 
 function values(starter, extra) {
@@ -143,6 +150,18 @@ async function main() {
       await refused("estornar de novo", () => refund(dono));
     });
 
+    // Depois do estorno ou da recusa o traço volta ao nível do pedido: só a situação barra a aprovação.
+    await check(label("pedido estornado ou recusado não pode ser aprovado de novo"), async () => {
+      const before = await state();
+      assert.deepEqual([before.sheet.values.forca, before.sheet.values.experiencia, before.sheet.values[system.skills[0]]], [2, 30, 0]);
+      const statuses = before.advances.map((advance) => advance.status);
+      assert.deepEqual(statuses, ["refunded", "rejected"]);
+      for (const [index, status] of statuses.entries()) {
+        await refused(`aprovar pedido ${status}`, () => review(dono, before.advances[index].id, true));
+        await refused(`RPC aprovar pedido ${status}`, () => world.rest(dono.token, "rpc/review_advance", { method: "POST", body: { p_advance_id: before.advances[index].id, p_approve: true } }));
+      }
+    });
+
     await check(label("10 vezes: dois pedidos simultâneos não reservam o mesmo XP"), async () => {
       for (let round = 0; round < 10; round += 1) {
         const before = await reset({ experiencia: system.skill, ...zero });
@@ -184,8 +203,82 @@ async function main() {
   }
 }
 
+/** Modelo com as regras de criação, de onde o servidor tira as Disciplinas de cada clã. */
+async function disciplines() {
+  const port = Number(process.env.FICHAS_API_PORT);
+  const { dono, jogador } = world.accounts;
+  const campaign = await world.createCampaign("disciplinas", "dono", { jogador: "player" });
+
+  for (const [index, system] of CLANS.entries()) {
+    apiServer?.stop();
+    process.env.FICHAS_API_PORT = String(port + index + 1);
+    apiServer = await startApi(config);
+    const api = apiClient(apiServer.base);
+    const { template } = SYSTEM_STARTERS.find((item) => item.id === system.id);
+    const starter = SYSTEM_STARTERS.find((item) => item.id === system.id);
+    const [model] = await world.must(dono.token, "system_templates", { method: "POST", body: { campaign_id: campaign.id, owner_id: dono.id, name: template.name, version: template.version, status: "approved", schema: template, approved_at: new Date().toISOString() } });
+    // A restauração pelo narrador cria a ficha pronta, sem passar pela distribuição de criação.
+    const name = `ficc-cla-${system.id}`;
+    const restored = await world.must(dono.token, "rpc/restore_character_backup", { method: "POST", body: { p_campaign_id: campaign.id, p_template_id: model.id, p_backup: createSheetBackup({
+      name, template: { name: template.name, version: template.version, fields: toBackupFields(template.fields) },
+      values: values(starter, { nome: name, cla: "Brujah", disc_potencia: 1, disc_ofuscacao: 1, experiencia: 100 }), effects: [], inventory: [],
+    }) } });
+    const sheetId = (Array.isArray(restored) ? restored[0] : restored).id;
+    await world.must(dono.token, `character_sheets?id=eq.${sheetId}`, { method: "PATCH", body: { owner_id: jogador.id } });
+    const state = async () => ({
+      sheet: (await world.must(dono.token, `character_sheets?id=eq.${sheetId}&select=owner_id,values,version`))[0],
+      advances: await world.must(dono.token, `character_advances?sheet_id=eq.${sheetId}&select=trait,category,cost,status&order=created_at`),
+    });
+    const path = `/api/v1/sheets/${sheetId}/advances`;
+    const cheap = "clan_discipline";
+    const quote = async (trait, target) => {
+      const response = await api(jogador.token, `${path}/quote`, { method: "POST", body: { trait, target_level: target } });
+      assert.equal(response.status, 200, JSON.stringify(response.body));
+      return response.body;
+    };
+
+    await check(`${system.id}: o servidor cobra Disciplina do clã e de fora pela regra de cada uma, sem aceitar categoria do cliente`, async () => {
+      assert.equal((await state()).sheet.owner_id, jogador.id);
+      for (const [trait, category, cost] of [["disc_potencia", "clan_discipline", system.clan], ["disc_ofuscacao", "out_of_clan_discipline", system.out]]) {
+        const quoted = await quote(trait, 2);
+        assert.deepEqual([quoted.category, quoted.cost], [category, cost], trait);
+      }
+      const before = await state();
+      const body = () => ({ trait: "disc_ofuscacao", target_level: 2, expected_version: before.sheet.version, operation_id: crypto.randomUUID() });
+      for (const [label, call] of [
+        ["cotação", () => api(jogador.token, `${path}/quote`, { method: "POST", body: { trait: "disc_ofuscacao", target_level: 2, category: cheap } })],
+        ["compra", () => api(jogador.token, path, { method: "POST", body: { ...body(), category: cheap, cost: system.clan } })],
+        ["RPC", () => world.rest(jogador.token, "rpc/purchase_advance", { method: "POST", body: { p_sheet_id: sheetId, p_trait: "disc_ofuscacao", p_target_level: 2, p_expected_version: before.sheet.version, p_operation_id: crypto.randomUUID(), p_category: cheap } })],
+      ]) {
+        const response = await call();
+        assert.ok(response.status >= 400, `${label}: ${response.status}`);
+        assert.deepEqual(await state(), before, label);
+      }
+      for (const trait of ["disc_ofuscacao", "disc_potencia"]) {
+        const now = await state();
+        const response = await api(jogador.token, path, { method: "POST", body: { trait, target_level: 2, expected_version: now.sheet.version, operation_id: crypto.randomUUID() } });
+        assert.equal(response.status, 200, JSON.stringify(response.body));
+      }
+      const after = await state();
+      assert.deepEqual([after.sheet.values.disc_ofuscacao, after.sheet.values.disc_potencia, after.sheet.values.experiencia], [2, 2, 100 - system.out - system.clan]);
+      assert.deepEqual(after.advances, [
+        { trait: "disc_ofuscacao", category: "out_of_clan_discipline", cost: system.out, status: "applied" },
+        { trait: "disc_potencia", category: "clan_discipline", cost: system.clan, status: "applied" },
+      ]);
+    });
+
+    await check(`${system.id}: Caitiff tem custo próprio`, async () => {
+      const [row] = await world.must(dono.token, `character_sheets?id=eq.${sheetId}&select=values`);
+      await world.must(dono.token, `character_sheets?id=eq.${sheetId}`, { method: "PATCH", body: { values: { ...row.values, cla: "Caitiff" } } });
+      const quoted = await quote("disc_potencia", 3);
+      assert.deepEqual([quoted.category, quoted.cost], ["caitiff_discipline", system.caitiff]);
+    });
+  }
+}
+
 try {
   await main();
+  await disciplines();
 } catch (error) {
   results.push([false, "preparação", error.stack]);
 } finally {
