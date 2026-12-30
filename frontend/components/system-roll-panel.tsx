@@ -79,7 +79,7 @@ function signed(value: number) {
 
 function describeRing(result: OneRingResult): string {
   const mark = result.automatic_success ? " · Runa de Gandalf" : result.automatic_failure ? " · Olho de Sauron, falha automática" : result.eye_of_sauron ? " · Olho de Sauron" : "";
-  return `${result.success ? "Sucesso" : "Falha"}${mark} · total ${result.total} · Feito ${result.feat_dice.join(" / ")} · perícia ${result.success_dice.join(" · ") || "nenhum dado"}${result.weary ? " · Cansado" : ""}${result.miserable ? " · Miserável" : ""}${result.wounded ? " · Ferido" : ""}${result.success_icons ? ` · ${result.success_icons} ícone(s)` : ""}`;
+  return `${result.success ? "Sucesso" : "Falha"}${mark} · total ${result.total} · Feito ${result.feat_dice.join(" / ")} · perícia ${result.success_dice.join(" · ") || "nenhum dado"}${result.weary ? " · Cansado" : ""}${result.miserable ? " · Miserável" : ""}${result.wounded ? " · Ferido" : ""}${result.success_icons ? ` · ${result.success_icons} ícone(s)` : ""}${result.notes?.length ? ` · ${result.notes.join(" · ")}` : ""}`;
 }
 
 function describe(result: RollResult): string {
