@@ -9,3 +9,5 @@
 .eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .1em; opacity: .75; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
 .actions button { min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+/* Em tela estreita o seletor de tema fica fixo no topo; o cabeçalho começa abaixo dele. */
+@media (max-width: 520px) { .page { padding-top: calc(4.5rem + env(safe-area-inset-top)); } }

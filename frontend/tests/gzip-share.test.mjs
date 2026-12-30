@@ -3,7 +3,7 @@ import test from "node:test";
 import { gzipSync } from "node:zlib";
 
 import { gzipText, readBackupFile } from "../lib/gzip.ts";
-import { shareUrl, tokenFromHash } from "../lib/sheet-share.ts";
+import { sharedRows, shareUrl, tokenFromHash } from "../lib/sheet-share.ts";
 
 const MB = 1_048_576;
 const blob = (value) => new Blob([value]);
@@ -55,4 +55,13 @@ test("o token fica no fragmento e só o formato exato é aceito", () => {
   assert.equal(url.search, "");
   assert.equal(tokenFromHash(url.hash), token);
   for (const bad of ["", "#", `#${token}x`, `#${token.slice(1)}`, `#${"A".repeat(42)}/`]) assert.equal(tokenFromHash(bad), null);
+});
+
+test("a página pública mostra os campos calculados e marca o que não dá para calcular", () => {
+  const field = (id, kind, expression = null) => ({ id, label: id, kind, required: false, options: [], expression });
+  const backup = {
+    values: { forca: 3, nome: "Ana" },
+    template: { fields: [field("nome", "text"), field("forca", "number"), field("dobro", "formula", "forca * 2"), field("carga", "formula", "vigor + 1"), field("vigor", "number"), field("ataque", "roll", "1d20")] },
+  };
+  assert.deepEqual(sharedRows(backup).map((row) => [row.id, row.value]), [["nome", "Ana"], ["forca", "3"], ["dobro", "6"], ["carga", "pendente"]]);
 });

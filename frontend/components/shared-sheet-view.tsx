@@ -8,9 +8,7 @@ import { damageTypeLabel } from "../lib/damage-types";
 import { downloadGzip, downloadText } from "../lib/download";
 import { gzipText } from "../lib/gzip";
 import { validateBackup, type SheetBackup } from "../lib/sheet-backup";
-import { readableFields } from "../lib/sheet-history";
-import { tokenFromHash } from "../lib/sheet-share";
-import type { SheetTemplate } from "../../shared/rules/sheet-template";
+import { sharedRows, tokenFromHash } from "../lib/sheet-share";
 import styles from "./shared-sheet-view.module.css";
 
 type State = { kind: "loading" } | { kind: "unavailable" } | { kind: "failed" } | { kind: "sheet"; sheet: SheetBackup };
@@ -51,7 +49,7 @@ export function SharedSheetView() {
 
   const { sheet } = state;
   const fileName = sheet.name.replace(/[^\p{L}\p{N}_-]+/gu, "-");
-  const fields = readableFields(sheet.template as unknown as SheetTemplate, sheet.values);
+  const fields = sharedRows(sheet);
   const inventory = sheet.inventory ?? [];
   return <main className={styles.page}>
     <header>

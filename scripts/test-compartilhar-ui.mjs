@@ -47,12 +47,16 @@ async function main() {
   const template = templateSchema("Noturno", 1);
   const text = (id, label, extra = {}) => ({ id, label, kind: "text", required: false, options: [], expression: null, ...extra });
   template.fields.push(text("ambicao", "Ambição"), text("compulsao_atual", "Compulsão atual", { private: true }), text("segredos", "Segredos", { private: true }));
+  const formula = (id, label, expression) => ({ id, label, kind: "formula", required: false, options: [], expression });
+  template.fields.push({ id: "reserva", label: "Reserva", kind: "number", required: false, options: [], expression: null, private: true },
+    formula("soma_oculta", "Soma oculta", "forca + reserva"), formula("sem_dado", "Sem dado", "bonus + 1"),
+    { id: "bonus", label: "Bônus", kind: "number", required: false, options: [], expression: null });
   const [stored] = await world.must(dono.token, "system_templates", { method: "POST", body: { campaign_id: campaign.id, owner_id: dono.id, name: template.name, version: template.version, status: "approved", schema: template, approved_at: new Date().toISOString() } });
   const [sheet] = await world.must(jogador.token, "character_sheets", {
     method: "POST",
     body: {
       campaign_id: campaign.id, template_id: stored.id, owner_id: jogador.id, name: "Noturna <b>Teste</b>",
-      values: { nome: "Noturna <b>Teste</b>", segredos: SECRET, compulsao_atual: "Paranoia", ambicao: "nota pública" },
+      values: { forca: 3, reserva: 7, nome: "Noturna <b>Teste</b>", segredos: SECRET, compulsao_atual: "Paranoia", ambicao: "nota pública" },
       effects: [{ id: "e1", label: "Ferida", delta: -1, enabled: true, applies_to_tags: [], exempt_tags: [], remaining_scenes: null, source_note: "ORIGEM-INTERNA" }],
     },
   });
@@ -112,8 +116,12 @@ async function main() {
     await guest.getByRole("heading", { level: 1, name: "Noturna <b>Teste</b>" }).waitFor();
     const text = await guest.locator("main").innerText();
     for (const expected of ["nota pública", "Ferida (-1)", "Faca", "com cabo gasto"]) assert.ok(text.includes(expected), expected);
+    // templateSchema já traz a fórmula "dobro" = forca * 2.
+    const shown = (label) => guest.locator("dl div", { has: guest.locator("dt", { hasText: new RegExp(`^${label}$`) }) }).locator("dd").innerText();
+    assert.equal(await shown("Dobro"), "6");
+    assert.equal(await shown("Sem dado"), "pendente");
     const html = await guest.content();
-    for (const hidden of [SECRET, "SEGREDO-DO-NARRADOR", "ORIGEM-INTERNA", "Paranoia", "Segredos", "Compulsão atual", jogador.email, jogador.id, campaign.id, sheet.id, campaign.name]) {
+    for (const hidden of [SECRET, "SEGREDO-DO-NARRADOR", "ORIGEM-INTERNA", "Paranoia", "Segredos", "Compulsão atual", "Reserva", "soma_oculta", "Soma oculta", jogador.email, jogador.id, campaign.id, sheet.id, campaign.name]) {
       assert.ok(!html.includes(hidden), `vazou: ${hidden}`);
     }
     assert.equal(await guest.locator("main img").count(), 0);
@@ -138,13 +146,15 @@ async function main() {
     if (shots) {
       await guest.screenshot({ path: join(shots, "publica-1440.png"), fullPage: true });
       await guest.setViewportSize({ width: 390, height: 844 });
+      const [switcher, eyebrow] = await Promise.all([guest.locator(".theme-switcher").boundingBox(), guest.locator("main header p").first().boundingBox()]);
+      assert.ok(switcher.y + switcher.height <= eyebrow.y, "o seletor de tema cobre o cabeçalho");
       await guest.screenshot({ path: join(shots, "publica-390.png"), fullPage: true });
       assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "rolagem lateral em 390 px");
     }
   });
 
   await check("a ficha do link mostra o estado atual", async () => {
-    await world.must(jogador.token, `character_sheets?id=eq.${sheet.id}`, { method: "PATCH", body: { values: { nome: "Noturna", segredos: SECRET, ambicao: "nota nova" } } });
+    await world.must(jogador.token, `character_sheets?id=eq.${sheet.id}`, { method: "PATCH", body: { values: { forca: 3, reserva: 7, nome: "Noturna", segredos: SECRET, ambicao: "nota nova" } } });
     await guest.reload({ waitUntil: "networkidle" });
     await guest.getByText("nota nova").waitFor();
   });
