@@ -126,6 +126,7 @@ async function main() {
           // Retrato é um recorte da própria página e vai ao Storage real.
           const photo = { name: "retrato.png", mimeType: "image/png", buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 64, height: 64 } }) };
           await copy(page, name).locator('input[type="file"]').setInputFiles(photo);
+          await copy(page, name).getByRole("button", { name: "Confirmar enquadramento" }).click();
           await copy(page, name).getByText("Foto escolhida: retrato.png").waitFor();
         }
         await copy(page, name).getByRole("button", { name: "Restaurar cópia na campanha" }).click();
@@ -135,7 +136,13 @@ async function main() {
       const restored = await sheetsOf(target.id);
       assert.deepEqual(restored.map((sheet) => sheet.name), Object.keys(originals).sort());
       for (const sheet of restored) assert.deepEqual(await stateOf(sheet.id), originals[sheet.name], `${format}: ${sheet.name}`);
-      assert.ok(restored.find((sheet) => sheet.name === "ficc-Lívia").portrait_path, "o retrato não foi ligado à ficha V5");
+      const linked = restored.find((sheet) => sheet.name === "ficc-Lívia").portrait_path;
+      assert.ok(linked, "o retrato não foi ligado à ficha V5");
+      // A principal está no Storage real e o mestre consegue assiná-la.
+      const signed = await fetch(`${config.url}/storage/v1/object/sign/character-portraits/${linked}`, {
+        method: "POST", headers: { apikey: config.publishable, Authorization: `Bearer ${dono.token}`, "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 60 }),
+      });
+      assert.equal(signed.status, 200, "o arquivo do retrato não está no Storage");
       if (shots) await page.screenshot({ path: join(shots, `cofre-restaurado-${sources.length}.png`), fullPage: true });
     });
   }

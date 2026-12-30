@@ -9,7 +9,8 @@ import { fromUniversalText, isNexusSystem, readDocument, toUniversal, toUniversa
 import { browserDb } from "../lib/data/browser";
 import { listBackupItems } from "../lib/data/inventory";
 import { listApprovedTemplates, listBackupSheets, restoreSheetBackup, updateSheetPortrait } from "../lib/data/sheets";
-import { validatePortraitFile } from "../lib/portraits";
+import { validatePortraitFile, type PortraitFraming } from "../lib/portraits";
+import { PortraitCropper } from "./portrait-cropper";
 import { removePortrait, uploadPortrait } from "../lib/portrait-upload";
 import { printableSheetHtml } from "../lib/printable-sheet";
 import {
@@ -154,7 +155,8 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
   const [loaded, setLoaded] = useState(false);
   const [atlasSource, setAtlasSource] = useState("");
   // Fotos escolhidas por cópia; só existem em memória e não entram no cofre nem no backup.
-  const [photos, setPhotos] = useState<Record<string, File>>({});
+  const [photos, setPhotos] = useState<Record<string, { file: File; framing?: PortraitFraming }>>({});
+  const [framingCopy, setFramingCopy] = useState<{ copyId: string; file: File; framing?: PortraitFraming } | null>(null);
   const mayCopy = canEditSheets || canManageTemplates;
   const key = vaultKey(viewerId);
   const copiesRef=useRef(copies);copiesRef.current=copies;
@@ -170,6 +172,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     setTagDrafts({});
     setRenameDrafts({});
     setPhotos({});
+    setFramingCopy(null);
     setAtlasSource("");
     setCopies([]);
     copiesRef.current=[];
@@ -352,8 +355,8 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     if (!file) return;
     const problem = validatePortraitFile(file);
     if (problem) { setNotice(problem); return; }
-    setPhotos((current) => ({ ...current, [copyId]: file }));
-    setNotice("Foto escolhida. Ela será enviada ao restaurar a cópia.");
+    setFramingCopy({ copyId, file });
+    setNotice("Ajuste o enquadramento e confirme. A foto só é enviada ao restaurar a cópia.");
   }
 
   async function restoreRemote(row:StoredCopy){
@@ -368,7 +371,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
       const template=compatibleTemplate(backup);
       if(!template)throw new Error("A campanha precisa ter um modelo aprovado com os mesmos campos antes de restaurar esta cópia.");
       if(!photo&&!portraitOptional(template))throw new Error("Escolha a foto do personagem antes de restaurar esta cópia.");
-      if(photo)uploaded=await uploadPortrait(campaignId,viewerId,photo);
+      if(photo)uploaded=await uploadPortrait(campaignId,viewerId,photo.file,photo.framing);
       if(!current()){if(uploaded)await removePortrait(uploaded);return;}
       const {data,error}=await restoreSheetBackup(browserDb(),campaignId,template.id,backup);
       if(error||!data){
@@ -384,6 +387,8 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
           const result=await updateSheetPortrait(browserDb(),{id:sheet.id,campaignId,version:sheet.version??1},uploaded);
           linked=!result.error&&Boolean(result.data);
         }catch{linked=false;}
+        // O banco recusa apagar se a ficha afinal ficou apontando para a foto.
+        if(!linked)await removePortrait(uploaded);
       }
       if(!current())return;
       setSheets(list=>[...list,sheet]);
@@ -398,11 +403,11 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
   function importAtlas(records: AtlasRecord[]) {
     if (copiesRef.current.length + preservedRef.current.length + records.length > MAX_VAULT_DOCUMENTS) { setNotice("O cofre não tem espaço para todas as fichas do arquivo. Nada foi importado."); return; }
     try {
-      const chosen: Record<string, File> = {};
+      const chosen: Record<string, { file: File }> = {};
       const rows = records.map((record) => {
         const row = { ...makeStoredCopy(record.backup!), metadata: record.metadata };
         // O adaptador só devolve retrato que passa em validatePortraitFile.
-        if (record.portrait) chosen[row.id] = portraitFile(record.portrait);
+        if (record.portrait) chosen[row.id] = { file: portraitFile(record.portrait) };
         return row;
       });
       if (commit([...copiesRef.current, ...rows], `${rows.length} ficha(s) do Atlas importada(s) para o cofre local.`)) {
@@ -508,11 +513,15 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
           <label>Tags, separadas por virgula<input maxLength={700} value={tagDrafts[row.id] ?? (metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA).tags.join(", ")} onChange={(event) => setTagDrafts((current) => ({ ...current, [row.id]: event.target.value }))} /></label>
           <button type="button" disabled={busy} onClick={() => saveMetadata(row)}>Salvar metadados</button>
         </fieldset>
-        {mayCopy && compatibleTemplate(row.backup) ? <label className={styles.rename}>
+        {mayCopy && compatibleTemplate(row.backup) ? <><label className={styles.rename}>
           {portraitOptional(compatibleTemplate(row.backup)!) ? "Foto para restaurar (opcional)" : "Foto para restaurar (obrigatória)"}
           <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { choosePhoto(row.id, event.target.files?.[0]); event.target.value = ""; }} />
-          <small>{photos[row.id] ? `Foto escolhida: ${photos[row.id].name}` : "Nenhuma foto escolhida."}</small>
-        </label> : null}
+          <small>{photos[row.id] ? `Foto escolhida: ${photos[row.id].file.name}` : "Nenhuma foto escolhida."}</small>
+        </label>
+          {photos[row.id] && framingCopy?.copyId !== row.id ? <button type="button" disabled={busy} onClick={() => setFramingCopy({ copyId: row.id, ...photos[row.id] })}>Ajustar enquadramento</button> : null}
+          {framingCopy?.copyId === row.id ? <PortraitCropper file={framingCopy.file} initial={framingCopy.framing} busy={busy}
+            onConfirm={(framing) => { setPhotos((current) => ({ ...current, [row.id]: { file: framingCopy.file, framing } })); setFramingCopy(null); setNotice("Foto escolhida. Ela será enviada ao restaurar a cópia."); }}
+            onCancel={() => { setFramingCopy(null); setNotice("Enquadramento cancelado."); }} /> : null}</> : null}
         <div className={styles.actions}><button type="button" disabled={busy || !loaded} onClick={() => renameCopy(row)}>Salvar nome</button><button type="button" onClick={() => duplicateCopy(row)} disabled={busy || !loaded || total >= MAX_VAULT_DOCUMENTS}>Duplicar</button>
           <button type="button" disabled={busy} onClick={() => downloadJson(`${row.backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.json`, row.backup)}>Exportar JSON</button><button type="button" disabled={busy} onClick={() => {
             try { downloadJson(fileName(row.backup.name), toUniversal(row.backup, row.origin)); setNotice("Arquivo no formato universal preparado para baixar."); }

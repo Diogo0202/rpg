@@ -1,4 +1,4 @@
-.picker { display: flex; align-items: center; gap: 1rem; padding: .9rem; border: 1px solid #51463b; border-radius: 12px; background: rgba(12,12,15,.35); }
+.picker { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: .9rem; border: 1px solid #51463b; border-radius: 12px; background: rgba(12,12,15,.35); }
 .controls { display: grid; gap: .4rem; min-width: 0; }
 .label { color: #e4ddd3; font-weight: 600; }
 .required { margin-left: .5rem; padding: .1rem .45rem; border-radius: 999px; background: #453925; color: #f0d6ad; font-size: .72rem; font-weight: 600; }
