@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
-import { createWorld, environment, localUrl, root, waitFor } from "./lib/fichas-local.mjs";
+import { createWorld, environment, localUrl, root, startApi, waitFor } from "./lib/fichas-local.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.RPG_PLAYWRIGHT_MODULE || "playwright");
 const config = environment();
@@ -13,6 +13,7 @@ const world = createWorld(config, "bui");
 const results = [];
 const webBase = process.env.FICHAS_WEB_URL ? localUrl(process.env.FICHAS_WEB_URL, "FICHAS_WEB_URL") : `http://localhost:${process.env.FICHAS_WEB_PORT || 3101}`;
 let webServer;
+let apiServer;
 let browser;
 
 async function check(label, run) {
@@ -88,12 +89,20 @@ async function openArea(page, campaignId, area) {
 async function main() {
   const accounts = await world.createAccounts();
   const campaign = await world.createCampaign("mesa");
-  webServer = await startWeb("http://127.0.0.1:9");
+  apiServer = await startApi(config, { webOrigin: webBase });
+  webServer = await startWeb(apiServer.base);
   browser = await chromium.launch();
   const narrator = await login(accounts.mestre);
   const player = await login(accounts.jogador);
   const form = (page, name) => page.getByRole("form", { name });
   const reload = () => openArea(player, campaign.id, "Mapa narrativo");
+  narrator.on("dialog", (dialog) => void dialog.accept());
+  const { dono } = accounts;
+  const rows = (table) => world.must(dono.token, `${table}?campaign_id=eq.${campaign.id}&select=*&order=updated_at`);
+  const elsewhere = (table, id, values) => world.must(dono.token, `${table}?id=eq.${id}`, { method: "PATCH", body: values });
+  const erase = (table, id) => world.must(dono.token, `${table}?id=eq.${id}`, { method: "DELETE" });
+  const click = (name) => narrator.getByRole("button", { name, exact: true }).click();
+  const alert = (text) => narrator.getByRole("alert").filter({ hasText: text }).waitFor();
 
   await check("ATL-07 mapa nasce vazio e o narrador cria regiões, rota, bênção, encontro e revela", async () => {
     await openArea(narrator, campaign.id, "Mapa narrativo");
@@ -158,6 +167,140 @@ async function main() {
     assert.equal(await player.getByRole("heading", { name: "Bênção de Abrigo" }).count(), 0);
     assert.equal(await player.getByRole("button", { name: "Acrescentar rito" }).count(), 0);
   });
+
+  await check("ATL-07 editar, ocultar e excluir região, rota e encontro pela interface", async () => {
+    await openArea(narrator, campaign.id, "Mapa narrativo");
+    await click("Editar Ponte");
+    await form(narrator, "Editar região").getByLabel("Nome da região").fill("Ponte Velha");
+    await form(narrator, "Editar região").getByRole("button", { name: "Salvar" }).click();
+    await narrator.getByRole("button", { name: "Editar Ponte Velha", exact: true }).waitFor();
+    await click("Editar Ponte Velha e Torre: vau");
+    await form(narrator, "Editar rota").getByLabel("Nome ou condição da rota").fill("balsa");
+    await form(narrator, "Editar rota").getByRole("button", { name: "Salvar" }).click();
+    await click("Revelar Ponte Velha e Torre: balsa");
+    await click("Ocultar Ponte Velha e Torre: balsa");
+    await narrator.getByRole("button", { name: "Revelar Ponte Velha e Torre: balsa", exact: true }).waitFor();
+    await click("Editar Vigília");
+    const encounter = form(narrator, "Editar encontro");
+    await encounter.getByLabel("Sinal visível").fill("sino ao longe");
+    await encounter.getByLabel("Dificuldade").fill("13");
+    await encounter.getByLabel("Ameaça").selectOption("alto");
+    await encounter.getByLabel("Consequência").fill("SEGREDO-consequencia");
+    await encounter.getByRole("button", { name: "Salvar" }).click();
+    await narrator.getByText("Ameaça: alto").waitFor();
+    await reload();
+    const panel = player.locator('section[aria-labelledby="mapa-narrativo-titulo"]');
+    await panel.getByText("Sinal: sino ao longe").waitFor();
+    assert.equal(await panel.getByText(/SEGREDO|Ameaça|Dificuldade/).count(), 0);
+    await click("Ocultar Vigília");
+    await narrator.getByRole("button", { name: "Revelar Vigília", exact: true }).waitFor();
+    await reload();
+    await panel.getByRole("button", { name: "Região Ponte Velha" }).waitFor();
+    assert.equal(await panel.getByText("Vigília").count(), 0);
+    await click("Excluir Vigília");
+    await click("Excluir Ponte Velha e Torre: balsa");
+    await click("Excluir Torre");
+    await narrator.getByRole("button", { name: "Editar Torre", exact: true }).waitFor({ state: "detached" });
+    assert.deepEqual((await rows("narrative_map_regions")).map((row) => row.name), ["Ponte Velha"]);
+    assert.equal((await rows("narrative_map_routes")).length, 0);
+    assert.equal((await rows("narrative_map_encounters")).length, 0);
+    await click("Ocultar Ponte Velha");
+    await narrator.getByRole("button", { name: "Revelar Ponte Velha", exact: true }).waitFor();
+  });
+  await check("ATL-07 conflito mantém o texto e permite gravar por cima ou descartar", async () => {
+    const [region] = await rows("narrative_map_regions");
+    const description = () => form(narrator, "Editar região").getByLabel("Descrição visível");
+    await click("Editar Ponte Velha");
+    await description().fill("texto do mestre");
+    await elsewhere("narrative_map_regions", region.id, { description: "texto do dono" });
+    await form(narrator, "Editar região").getByRole("button", { name: "Salvar" }).click();
+    await alert("Outra gravação mudou este item");
+    assert.equal(await description().inputValue(), "texto do mestre");
+    assert.equal((await rows("narrative_map_regions"))[0].description, "texto do dono");
+    await click("Gravar sobre a versão nova");
+    await form(narrator, "Editar região").waitFor({ state: "detached" });
+    assert.equal((await rows("narrative_map_regions"))[0].description, "texto do mestre");
+    await click("Editar Ponte Velha");
+    await description().fill("outro texto");
+    await elsewhere("narrative_map_regions", region.id, { description: "segunda do dono" });
+    await form(narrator, "Editar região").getByRole("button", { name: "Salvar" }).click();
+    await alert("Outra gravação mudou este item");
+    await click("Descartar o meu texto");
+    assert.equal((await rows("narrative_map_regions"))[0].description, "segunda do dono");
+    await click("Editar Ponte Velha");
+    await description().fill("texto de linha excluída");
+    await erase("narrative_map_regions", region.id);
+    await form(narrator, "Editar região").getByRole("button", { name: "Salvar" }).click();
+    await alert("Este item foi excluído");
+    assert.equal(await description().inputValue(), "texto de linha excluída");
+    assert.equal(await narrator.getByRole("button", { name: /^(Salvar|Gravar sobre)/ }).count(), 0);
+    await click("Descartar o meu texto");
+  });
+  await check("ATL-09 editar, conflito e excluir rito pela interface", async () => {
+    await openArea(narrator, campaign.id, "Companhia");
+    const fresh = narrator.getByRole("form", { name: "Novo rito da campanha" });
+    for (const [label, value] of [["Nome", "Rito da mesa"], ["Teste", "t"], ["Efeito", "e"], ["Custo", "c"], ["Fonte (obrigatória)", "Caderno, p. 1"]]) await fresh.getByLabel(label, { exact: true }).fill(value);
+    await fresh.getByRole("button", { name: "Acrescentar rito" }).click();
+    await click("Editar Rito da mesa");
+    const edit = narrator.getByRole("form", { name: "Editar rito da campanha" });
+    const effect = edit.locator("label", { hasText: "Efeito" }).locator("textarea");
+    await effect.fill("efeito editado");
+    await edit.getByRole("button", { name: "Salvar alterações" }).click();
+    await edit.waitFor({ state: "detached" });
+    let [rite] = await rows("one_ring_campaign_rites");
+    assert.equal(rite.effect, "efeito editado");
+    await click("Editar Rito da mesa");
+    await effect.fill("efeito do mestre");
+    await elsewhere("one_ring_campaign_rites", rite.id, { effect: "efeito do dono" });
+    await edit.getByRole("button", { name: "Salvar alterações" }).click();
+    await alert("Outra pessoa mudou este rito");
+    assert.equal(await effect.inputValue(), "efeito do mestre");
+    await click("Gravar sobre a versão nova");
+    await edit.waitFor({ state: "detached" });
+    [rite] = await rows("one_ring_campaign_rites");
+    assert.equal(rite.effect, "efeito do mestre");
+    await click("Editar Rito da mesa");
+    await effect.fill("efeito sem rito");
+    await erase("one_ring_campaign_rites", rite.id);
+    await edit.getByRole("button", { name: "Salvar alterações" }).click();
+    await alert("Este rito foi excluído");
+    assert.equal(await effect.inputValue(), "efeito sem rito");
+    await click("Descartar o meu texto");
+    for (const [label, value] of [["Nome", "Rito curto"], ["Teste", "t"], ["Efeito", "e"], ["Custo", "c"], ["Fonte (obrigatória)", "Caderno, p. 2"]]) await fresh.getByLabel(label, { exact: true }).fill(value);
+    await fresh.getByRole("button", { name: "Acrescentar rito" }).click();
+    await click("Excluir Rito curto");
+    await narrator.getByRole("heading", { name: "Rito curto" }).waitFor({ state: "detached" });
+    assert.equal((await rows("one_ring_campaign_rites")).length, 0);
+  });
+  await check("ATL-06 rolador com Sombra na Esperança máxima joga dois dados de Feito e usa o pior", async () => {
+    const schema = JSON.parse(readFileSync(join(root, "backend", "tests", "fixtures", "one_ring_starter.json"), "utf8"));
+    const [template] = await world.must(dono.token, "system_templates", {
+      method: "POST",
+      body: { campaign_id: campaign.id, owner_id: dono.id, name: schema.name, version: 2, status: "approved", approved_at: new Date().toISOString(), schema },
+    });
+    await world.must(dono.token, "character_sheets", {
+      method: "POST",
+      body: {
+        campaign_id: campaign.id, template_id: template.id, owner_id: accounts.jogador.id, name: "anel-heroi",
+        values: {
+          nome: "anel-heroi", linhagem: "Bardeses", corpo: 5, coracao: 5, astucia: 4, base_vigor: 20, base_esperanca: 8, base_aparar: 12,
+          athletics: 3, valor: 2, sabedoria: 1, vigor_marcha: 20, carga: 5, esperanca: 9, sombra: 10, cicatrizes: 3,
+        },
+      },
+    });
+    await openArea(player, campaign.id, "Outros roladores");
+    await player.getByLabel("Personagem da sessão").selectOption({ label: "anel-heroi" });
+    const answered = player.waitForResponse((response) => response.url().endsWith("/api/v1/system-rolls/one-ring") && response.request().method() === "POST");
+    await player.getByRole("button", { name: "Rolar", exact: true }).click();
+    const roll = await (await answered).json();
+    // Runa (12) é o melhor resultado e o Olho (11) é o pior.
+    const rank = (die) => die === 12 ? 13 : die === 11 ? 0 : die;
+    assert.equal(roll.feat_dice.length, 2);
+    assert.equal(rank(roll.feat_die), Math.min(...roll.feat_dice.map(rank)));
+    const entry = player.locator("li", { hasText: "Feito" }).first();
+    await entry.getByText(`Feito ${roll.feat_dice.join(" / ")}`).waitFor();
+    await entry.getByText("Sombra no máximo de Esperança: a jogada é desfavorecida").waitFor();
+  });
 }
 
 try { await main(); }
@@ -165,6 +308,7 @@ catch (error) { results.push([false, "preparo", error.message]); }
 finally {
   await browser?.close();
   webServer?.stop();
+  apiServer?.stop();
   const failures = await world.cleanup();
   for (const [ok, label, detail] of results) console.log(`${ok ? "ok " : "FALHOU"} ${label}${detail ? `\n      ${detail}` : ""}`);
   if (failures.length) console.log("limpeza:", failures.join("\n"));
