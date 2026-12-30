@@ -119,6 +119,7 @@ async function webCreate(page, campaign, templateName, name, texts, extra = asyn
     if (await finish.count()) break;
     await nextStep(page);
   }
+  if (!await finish.count()) { await shot(page, "dbg-web"); throw new Error("sem botão final na web"); }
   await finish.click();
   await page.getByText("Ficha salva e selecionada").first().waitFor();
 }
@@ -195,6 +196,70 @@ async function main() {
     await shot(player, "mm-web-rolagens");
   });
 
+  const chronicle = (sheet) => world.must(mestre.token, `chronicle_activity?sheet_id=eq.${sheet.id}&select=used_trait_ids,created_by`);
+  /** O selo só conta quando o Canvas desenhou alguma coisa. */
+  const drawn = (page, id) => eventually(() => page.locator(`[data-state-fx="${id}"] canvas`).first().evaluate((canvas) =>
+    canvas.width > 0 && canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value !== 0)).catch(() => false),
+  Boolean, `animação ${id} não apareceu`);
+  const stored = async (name, values) => {
+    const sheet = await sheetByName(campaign, name);
+    await world.must(dono.token, `character_sheets?id=eq.${sheet.id}`, { method: "PATCH", body: { values: { ...sheet.values, ...values } } });
+    return sheet;
+  };
+
+  await check("SIS-07 web: o jogador cria a ficha de MÖRK BORG com os sorteios do assistente", async () => {
+    await webCreate(player, campaign, "MÖRK BORG", "Grima", {}, async (page) => {
+      const all = page.getByRole("button", { name: "Rolar o personagem inteiro" });
+      if (!await all.count() || await page.getByText(/presságio\(s\)\. Confira/).count()) return;
+      await page.getByRole("button", { name: "Sem classe", exact: true }).or(page.getByRole("radio", { name: "Sem classe" })).first().click();
+      await all.click();
+    });
+    const sheet = await sheetByName(campaign, "Grima");
+    assert.equal(sheet.owner_id, jogador.id);
+    assert.ok(sheet.values.pv_max >= 1 && Number.isInteger(sheet.values.presenca), JSON.stringify(sheet.values));
+  });
+
+  await check("SIS-07 web: teste, ataque e gravação na mesa, com os dados animados", async () => {
+    const sheet = await sheetByName(campaign, "Grima");
+    await openRoller(player, campaign, sheet.id);
+    const tray = player.getByRole("dialog", { name: "Rolagem de dados" });
+    for (const [index, button] of ["Rolar teste", "Atacar"].entries()) {
+      await player.getByRole("button", { name: button }).click();
+      await tray.waitFor();
+      await shot(player, `mb-web-${index}`);
+      await player.keyboard.press("Escape");
+      await tray.waitFor({ state: "hidden" });
+      const rows = await eventually(() => chronicle(sheet), (list) => list.length === index + 1, `${button} sem registro`);
+      assert.equal(rows.at(-1).created_by, jogador.id);
+    }
+    const before = await sheetByName(campaign, "Grima");
+    await player.getByRole("button", { name: "Passar um dia sem comida" }).click();
+    const after = await eventually(() => sheetByName(campaign, "Grima"), (row) => row.version > before.version, "a ação não gravou a ficha");
+    assert.notDeepEqual(after.values, before.values);
+  });
+
+  await check("SIS-07 web: estados de MÖRK BORG animados na ficha, e o mestre vê a ficha no grupo", async () => {
+    const sheet = await stored("Grima", { infeccionado: true, zonzo: true, pv_atual: 0 });
+    await openSheet(player, campaign, sheet.id);
+    for (const id of ["caido", "doente", "atordoado"]) await drawn(player, id);
+    await shot(player, "mb-web-estados");
+    const narrator = await loginWeb(stack.browser, config, mestre);
+    await openCampaign(narrator, campaign);
+    await narrator.locator("nav button", { hasText: "Status para o narrador" }).first().click();
+    await narrator.getByLabel("Somente ativos na sessão").uncheck();
+    await narrator.getByText("Grima", { exact: true }).and(narrator.locator(":not(option)")).first().waitFor();
+    await narrator.waitForTimeout(1500);
+    await shot(narrator, "mb-web-mesa");
+    await narrator.context().close();
+  });
+
+  await check("SIS-01 web: condição de M&M animada na tela da ficha", async () => {
+    const sheet = await stored("Vigia", { condicoes: ["Atordoado"] });
+    await openSheet(player, campaign, sheet.id);
+    await drawn(player, "reeling");
+    await shot(player, "mm-web-condicao");
+  });
+
   const phone = await loginMobile(stack.browser, jogador, campaign.name);
 
   await check("SIS-01 celular: o jogador cria o herói, edita e a compra acima do limite é recusada", async () => {
@@ -238,6 +303,26 @@ async function main() {
     await shot(phone, "mm-mob-recusa");
   });
 
+  await check("SIS-03 celular: a recusa do banco chega à tela de sincronização com o texto da regra", async () => {
+    // Os 2 pontos livres são gastos no servidor enquanto o aparelho, sem rede, tenta usá-los.
+    await goMobile(phone, "Fichas");
+    await phone.locator("a", { hasText: "Faísca" }).first().click();
+    await phone.context().setOffline(true);
+    try {
+      const sheet = await sheetByName(campaign, "Faísca");
+      await world.must(dono.token, `character_sheets?id=eq.${sheet.id}`, { method: "PATCH", body: { values: { ...sheet.values, per_percepcao: sheet.values.per_percepcao + 4 } } });
+      await phone.locator("#edit-forca").fill("5");
+      await phone.getByRole("button", { name: "Salvar ficha" }).click();
+      await phone.getByText("Ficha salva neste aparelho.").last().waitFor();
+    } finally { await phone.context().setOffline(false); }
+    const server = await sheetByName(campaign, "Faísca");
+    await mobileSync(phone);
+    await phone.locator('a[href="/sincronizacao"]').first().click();
+    await phone.getByText(/faltam 2 pontos de poder para essa compra/).first().waitFor();
+    await shot(phone, "mm-mob-recusa-banco");
+    assert.deepEqual(await sheetByName(campaign, "Faísca"), server);
+  });
+
   await check("SIS-02 celular: teste, ataque e resistência sem rede, com a ficha do aparelho", async () => {
     await goMobile(phone, "Dados");
     await phone.getByRole("tab", { name: /Mutantes|M&M/ }).click();
@@ -266,6 +351,51 @@ async function main() {
       phone.off("request", watch);
       await context.setOffline(false);
     }
+  });
+
+  await check("SIS-07 celular: cria a ficha de MÖRK BORG, rola e a gravação chega ao banco", async () => {
+    await mobileCreate(phone, "MÖRK BORG", { nome: "Ossuda" }, async (page) => {
+      const all = page.getByRole("button", { name: "Rolar o personagem inteiro" });
+      if (!await all.count() || await page.getByText(/presságio\(s\)\. Confira/).count()) return;
+      await page.locator("select#nova-classe").selectOption({ label: "Sem classe" });
+      await all.click();
+    });
+    await phone.waitForTimeout(1500);
+    await mobileSync(phone);
+    const created = await eventually(() => sheetByName(campaign, "Ossuda"), Boolean, "a ficha não chegou ao banco");
+    assert.equal(created.owner_id, jogador.id);
+    await goMobile(phone, "Dados");
+    await phone.getByRole("tab", { name: "d20 MÖRK BORG" }).click();
+    await phone.getByRole("combobox", { name: /^Ficha/ }).first().selectOption({ label: "Ossuda" });
+    await shot(phone, "mb-mob-rolador");
+    const history = phone.locator("ol.space-y-2 > li");
+    for (const [tab, button] of [["Teste", "Rolar teste"], ["Ataque", "Atacar"], ["Descanso e dias", "Dia sem comida"]]) {
+      await phone.getByRole("tab", { name: tab, exact: true }).or(phone.getByRole("button", { name: tab, exact: true })).first().click();
+      await phone.getByRole("button", { name: button }).first().click();
+      await phone.waitForTimeout(1500);
+      await shot(phone, `mb-mob-${button.split(" ")[0]}`);
+      await phone.keyboard.press("Escape");
+      const overlay = phone.getByText("Toque para fechar");
+      if (await overlay.count()) await overlay.click();
+      await overlay.waitFor({ state: "hidden" });
+    }
+    assert.ok(await history.count() >= 2, "rolagens fora do histórico");
+    await mobileSync(phone);
+    await eventually(() => sheetByName(campaign, "Ossuda"), (row) => row.values.dias_fome !== created.values.dias_fome || row.values.dias_comida !== created.values.dias_comida, "a ação do celular não chegou ao banco");
+  });
+
+  await check("SIS-07/01 celular: estados e condição animados na tela da ficha", async () => {
+    await stored("Ossuda", { infeccionado: true, pv_atual: 0 });
+    await stored("Faísca", { condicoes: ["Atordoado"] });
+    await mobileSync(phone);
+    await goMobile(phone, "Fichas");
+    await phone.locator("a", { hasText: "Ossuda" }).first().click();
+    for (const id of ["caido", "doente"]) await drawn(phone, id);
+    await shot(phone, "mb-mob-estados");
+    await goMobile(phone, "Fichas");
+    await phone.locator("a", { hasText: "Faísca" }).first().click();
+    await drawn(phone, "reeling");
+    await shot(phone, "mm-mob-condicao");
   });
 }
 
