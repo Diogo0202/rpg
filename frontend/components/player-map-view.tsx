@@ -11,13 +11,14 @@ import { kitForSystem } from "../lib/map-kits";
 import { redactForViewer, viewerMasks } from "../lib/map-visibility";
 import { MapCanvas, PIN_RADIUS, type CanvasPointer } from "./map-editor/map-canvas";
 import { usePortraitUrls } from "./portrait-picker";
+import { useImageUrls } from "../lib/campaign-images";
 import { MapInteractionsPanel } from "./map-interactions-panel";
 import { webMapRpc } from "../lib/map-interactions-rpc";
 import styles from "./saved-maps-panel.module.css";
 import editorStyles from "./map-editor/map-editor.module.css";
 
 type SharedMap = { id: string; name: string; version: number; system_key: string | null; updated_at: string };
-type LoadedMap = { id: string; name: string; version: number; system_key: string | null; document: MapDocumentV2 };
+type LoadedMap = { id: string; name: string; version: number; system_key: string | null; document: MapDocumentV2; backgroundPath: string | null };
 
 /**
  * Players read maps only through get_player_map (GM-only pins, shadows and
@@ -63,10 +64,10 @@ export function PlayerMapView({ campaignId, viewerId }: { campaignId: string; vi
     void mapRepo.getPlayerMap(browserDb(), selectedId).then(({ data, error }) => {
       if (!active) return;
       if (error || !data) { setLoaded(null); setMessage("Este mapa não está mais compartilhado."); return; }
-      const row = data as { id: string; name: string; version: number; system_key: string | null; document: unknown };
+      const row = data as { id: string; name: string; version: number; system_key: string | null; document: unknown; background_path?: string | null };
       const parsed = parseMapDocument(row.document, row.system_key);
       if (!parsed.document) { setMessage(parsed.error); return; }
-      setLoaded({ id: row.id, name: row.name, version: row.version, system_key: row.system_key, document: parsed.document });
+      setLoaded({ id: row.id, name: row.name, version: row.version, system_key: row.system_key, document: parsed.document, backgroundPath: row.background_path ?? null });
     });
     return () => { active = false; };
   }, [selectedId, revision]);
@@ -81,6 +82,7 @@ export function PlayerMapView({ campaignId, viewerId }: { campaignId: string; vi
     const document = redactForViewer(loaded.document, viewer);
     return { document, vision: viewerMasks(document, viewer) };
   }, [loaded, viewerId, ownSheetIds]);
+  const backgroundUrls = useImageUrls([loaded?.backgroundPath ?? null]);
   const portraitUrls = usePortraitUrls((loaded?.document.pins ?? []).map((pin) => pin.portrait_path));
 
   function onPointer(event: CanvasPointer) {
@@ -124,6 +126,7 @@ export function PlayerMapView({ campaignId, viewerId }: { campaignId: string; vi
     {maps.length === 0 ? <p className={styles.empty}>O narrador ainda não compartilhou nenhum mapa.</p>
       : loaded && view ? <div className={editorStyles.stage}>
         <MapCanvas document={view.document} kit={kitForSystem(loaded.system_key ?? loaded.document.system_key)} portraitUrls={portraitUrls}
+          backgroundUrl={loaded.backgroundPath ? backgroundUrls[loaded.backgroundPath] ?? null : null}
           mode="player" movablePinIds={movable} label={`Mapa ${loaded.name}, visto de cima`} onPointer={onPointer} vision={view.vision} />
       </div> : <p className={styles.empty}>Carregando mapa…</p>}
     {loaded && view && <MapInteractionsPanel key={`${campaignId}/${viewerId}/${loaded.id}`} mapId={loaded.id} campaignId={campaignId}

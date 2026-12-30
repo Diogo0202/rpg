@@ -29,6 +29,7 @@ from app.adapters.inbound.http import (
     v5_actions,
     v5_sanguine,
     voice_sessions,
+    campaign_images,
 )
 from app.security import ApiSecurityMiddleware
 from app.shared_concurrency import SharedAdmissionMiddleware
@@ -51,6 +52,7 @@ ROUTERS = (
     marketplace.maintenance_router,
     campaign_invites.router,
     voice_sessions.router,
+    campaign_images.router,
     experience.router,
     hunter.router,
     one_ring_company.router,

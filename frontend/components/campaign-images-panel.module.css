@@ -1,0 +1,16 @@
+.panel { display: grid; gap: 16px; padding: 20px; }
+.message { min-height: 1.2em; }
+.forms { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.panel form { display: grid; gap: 10px; align-content: start; }
+.panel label { display: grid; gap: 4px; }
+.panel .check { display: flex; gap: 8px; align-items: center; }
+.panel .check input { width: auto; flex: none; margin: 0; }
+.panel input, .panel textarea, .panel select { padding: 8px; max-width: 100%; }
+.panel button { padding: 8px 12px; justify-self: start; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.list li { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.list li > div { display: grid; gap: 8px; min-width: 0; }
+.list img, .placeholder { width: 100%; height: 180px; object-fit: contain; background: rgba(0, 0, 0, .25); }
+.placeholder { display: grid; place-items: center; }
+.panel dd { overflow-wrap: anywhere; margin: 0 0 6px; }
+.used { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

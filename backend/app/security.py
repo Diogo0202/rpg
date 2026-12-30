@@ -115,6 +115,12 @@ _USER_LIMITS: dict[str, Limit] = {
 }
 
 
+BODY_LIMIT = 1_048_576
+# Só o envio de imagem da campanha aceita mais de 1 MB; a rota confere os mesmos 5 MB.
+IMAGE_BODY_LIMIT = 5 * 1_048_576
+_IMAGE_UPLOAD = re.compile(r"/api/v1/campaigns/[0-9a-fA-F-]{36}/images")
+
+
 def _category(path: str) -> str:
     if path.endswith("/extractions/draft"):
         return "extraction"
@@ -268,12 +274,13 @@ class ApiSecurityMiddleware:
         state["extraction_worker_authenticated"] = worker_authenticated
         body_messages: list[dict[str, Any]] = []
         body_size = 0
+        body_limit = IMAGE_BODY_LIMIT if method == "POST" and _IMAGE_UPLOAD.fullmatch(path) else BODY_LIMIT
         while True:
             message = await receive()
             if message["type"] == "http.disconnect":
                 return
             body_size += len(message.get("body", b""))
-            if body_size > 1_048_576:
+            if body_size > body_limit:
                 await _send_json(send, 413, b'{"detail":"corpo excede o limite"}')
                 return
             body_messages.append(message)

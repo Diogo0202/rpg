@@ -2,7 +2,7 @@ import type { Db } from "./db.ts";
 
 /** Mapas da campanha: o narrador lê e grava a tabela; os jogadores usam as RPCs de mapa compartilhado. */
 
-export const MAP_COLUMNS = "id,campaign_id,name,document,version,system_key,shared_with_players,updated_at";
+export const MAP_COLUMNS = "id,campaign_id,name,document,version,system_key,shared_with_players,updated_at,background_image_id";
 
 export function listMaps(db: Db, campaignId: string) {
   return db.from("maps").select(MAP_COLUMNS).eq("campaign_id", campaignId).order("updated_at", { ascending: false });

@@ -13,8 +13,8 @@ export const webBase = `http://localhost:${process.env.FICHAS_WEB_PORT || 3130}`
 export const mobileBase = `http://127.0.0.1:${process.env.ATL_MOBILE_PORT || 4193}`;
 
 /** API, Next e, se pedido, o app do celular, todos apontando para o banco local. */
-export async function startStack(config, { mobile = false } = {}) {
-  const api = await startApi(config, { webOrigin: `${webBase},${mobileBase}` });
+export async function startStack(config, { mobile = false, apiEnv = {} } = {}) {
+  const api = await startApi(config, { webOrigin: `${webBase},${mobileBase}`, env: apiEnv });
   const stops = [api.stop];
   const stopAll = () => stops.reverse().forEach((stop) => stop());
   const spawned = async (cwd, args, env, ready) => {

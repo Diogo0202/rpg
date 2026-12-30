@@ -28,6 +28,7 @@ import { MusicCuesPanel } from "./music-cues-panel";
 import { SecondInquisitionPanel } from "./second-inquisition-panel";
 import { ChronicleDiagnosticPanel } from "./chronicle-diagnostic-panel";
 import { SystemRollPanel } from "./system-roll-panel";
+import { CampaignImagesPanel } from "./campaign-images-panel";
 import { AiAssistancePanel } from "./ai-assistance-panel";
 import { CampaignMembersPanel } from "./campaign-members-panel";
 import { AffiliateLinks } from "./affiliate-links";
@@ -37,7 +38,7 @@ import { OneRingRitesPanel } from "./one-ring-rites-panel";
 import { NarrativeMapPanel } from "./narrative-map-panel";
 import { MarketplaceImportsPanel } from "./marketplace-imports-panel";
 
-type Area = "companhia" | "biblioteca" | "regras" | "compendio" | "grupo" | "si" | "cronica" | "efeitos" | "fichas" | "marketplace" | "cofre" | "inventario" | "acoes" | "sangue" | "vinculos" | "sistemas" | "diario" | "experiencia" | "musica" | "mundo" | "mapa" | "narrativo" | "mesa" | "geracao" | "v5" | "ai" | "participantes";
+type Area = "companhia" | "biblioteca" | "regras" | "compendio" | "grupo" | "si" | "cronica" | "efeitos" | "fichas" | "marketplace" | "cofre" | "inventario" | "acoes" | "sangue" | "vinculos" | "sistemas" | "diario" | "experiencia" | "musica" | "mundo" | "mapa" | "imagens" | "narrativo" | "mesa" | "geracao" | "v5" | "ai" | "participantes";
 type Book = { name: string; kind: string; state: "Pronto" | "Em revisão" | "Na fila" };
 
 const initialBooks: Book[] = [];
@@ -64,6 +65,7 @@ const areas: Array<{ id: Area; label: string; detail: string }> = [
   { id: "musica", label: "Música", detail: "Playlists e trilhas de sessão" },
   { id: "mundo", label: "Mundo", detail: "Entidades e consequências" },
   { id: "mapa", label: "Mapas", detail: "Muros, casas, portas e pins" },
+  { id: "imagens", label: "Imagens", detail: "Envio, geração e fundo de mapa" },
   { id: "narrativo", label: "Mapa narrativo", detail: "Regiões, encontros e bênçãos de Shadowlords" },
   { id: "mesa", label: "Mesa", detail: "Iniciativa e turnos" },
   { id: "geracao", label: "Geração", detail: "Mapas, personagens e itens" },
@@ -152,6 +154,7 @@ function Workbench({ campaignId, campaignName, viewerId, isOwner, canManageTempl
         {area === "mapa" && (canManageTemplates
           ? <SavedMapsPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} />
           : <PlayerMapView campaignId={campaignId} viewerId={viewerId} />)}
+        {area === "imagens" && <CampaignImagesPanel key={campaignId} campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} />}
         {area === "mesa" && <SceneModePanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} />}
 
         {area === "mundo" && <><WorldLibraryPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} /><NarratorToolsPanel key={campaignId} campaignId={campaignId} canManage={canManageTemplates} /></>}
