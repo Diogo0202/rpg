@@ -1,5 +1,5 @@
 begin;
-select plan(33);
+select plan(34);
 
 insert into auth.users(id,aud,role,email) values
  ('0d500000-0000-4000-8000-000000000001','authenticated','authenticated','demo-dono@example.test'),
@@ -22,6 +22,8 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','0d500000-0000-4000-8000-000000000001',true);
 select is((select count(*) from public.demon_reference_entries), 15::bigint, 'referência tem 15 entradas');
 select is((select count(*) from public.demon_reference_entries where source_page is null or source_title = ''), 0::bigint, 'toda entrada tem página');
+select is((select string_agg(name || ':' || coalesce(lore_field, 'pendente'), ', ' order by position) from public.demon_reference_entries where kind = 'forma'),
+  'Ellil:pendente, Antu:pendente, Zaltu:pendente, Kishar:dou_terra, Anshar:dou_firmamento', 'Doutrina sem fonte fica pendente');
 select is(public.import_demon_reference('0d510000-0000-4000-8000-000000000001'), 15, 'dono importa tudo');
 select is(public.import_demon_reference('0d510000-0000-4000-8000-000000000001'), 0, 'segundo clique não duplica');
 select set_config('request.jwt.claim.sub','0d500000-0000-4000-8000-000000000002',true);
