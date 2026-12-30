@@ -1,14 +1,16 @@
 // ATL-04 e ATL-05: células e rolagens de Caçador com contas reais, na API e na tela.
 // Uso: set -a; . env-a; set +a; FICHAS_API_PORT=8111 node scripts/test-atl-a-cacador.mjs
+// O container do banco sai de DB_URL (ou SUPABASE_URL); ATL_DB_CONTAINER força outro.
 // (ATL_ONLY filtra pelo rótulo, ATL_SHOTS grava telas).
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
-import { apiClient, createWorld, environment, startApi } from "./lib/fichas-local.mjs";
+import { apiClient, createWorld, dbContainer, environment, startApi } from "./lib/fichas-local.mjs";
 import { login, openArea, playwright, reporter, startWeb, webBase } from "./lib/atl-a.mjs";
 
 const config = environment();
+const database = dbContainer();
 const world = createWorld(config, "atlc");
 const { check, summary } = reporter();
 const AREA = "Outros roladores";
@@ -285,7 +287,7 @@ end $$;
 select pg_sleep(3);
 commit;
 `;
-  const child = spawn("docker", ["exec", "-i", process.env.ATL_DB_CONTAINER || "supabase_db_atl-a", "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1"]);
+  const child = spawn("docker", ["exec", "-i", database, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1"]);
   let out = "";
   let errors = "";
   let begun;

@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
-import { localUrl, root, waitFor } from "./fichas-local.mjs";
+import { localUrl, root, waitFor, stopOnExit } from "./fichas-local.mjs";
 
 export function playwright() {
   return createRequire(import.meta.url)(process.env.RPG_PLAYWRIGHT_MODULE || "playwright");
@@ -56,7 +56,7 @@ export async function startWeb(config, apiBase) {
     },
     stdio: "ignore",
   });
-  const stop = () => { child.kill(); writeFileSync(nextEnv, original); };
+  const stop = stopOnExit(() => { child.kill(); writeFileSync(nextEnv, original); });
   try { await waitFor(`${base}/login`, 60000); } catch (error) { stop(); throw error; }
   return { stop };
 }

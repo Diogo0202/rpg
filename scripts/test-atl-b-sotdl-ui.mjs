@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 
 import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
-import { apiClient, createWorld, environment, localUrl, portraitPath, root, startApi, waitFor } from "./lib/fichas-local.mjs";
+import { apiClient, createWorld, environment, localUrl, portraitPath, root, startApi, waitFor, stopOnExit } from "./lib/fichas-local.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.RPG_PLAYWRIGHT_MODULE || "playwright");
 const config = environment();
@@ -26,7 +26,7 @@ async function startWeb(apiBase) {
       NEXT_TELEMETRY_DISABLED: "1", SUPABASE_SERVICE_ROLE_KEY: "",
     },
   });
-  const stop = () => { child.kill(); writeFileSync(nextEnv, original); };
+  const stop = stopOnExit(() => { child.kill(); writeFileSync(nextEnv, original); });
   try { await waitFor(`${webBase}/login`, 45000); } catch (error) { stop(); throw error; }
   return { stop };
 }

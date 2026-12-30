@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { localUrl, root, waitFor } from "./fichas-local.mjs";
+import { localUrl, root, waitFor, stopOnExit } from "./fichas-local.mjs";
 
 export async function startWeb(config, webBase, apiBase) {
   const front = join(root, "frontend");
@@ -18,7 +18,7 @@ export async function startWeb(config, webBase, apiBase) {
       NEXT_TELEMETRY_DISABLED: "1", SUPABASE_SERVICE_ROLE_KEY: "",
     },
   });
-  const stop = () => { child.kill(); writeFileSync(nextEnv, original); };
+  const stop = stopOnExit(() => { child.kill(); writeFileSync(nextEnv, original); });
   try { await waitFor(`${webBase}/login`, 45000); } catch (error) { stop(); throw error; }
   return { stop };
 }

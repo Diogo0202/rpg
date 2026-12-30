@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 
 import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
-import { apiClient, createWorld, environment, PASSWORD, portraitPath, root, startApi, waitFor } from "./lib/fichas-local.mjs";
+import { apiClient, createWorld, environment, PASSWORD, portraitPath, root, startApi, waitFor, stopOnExit } from "./lib/fichas-local.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.RPG_PLAYWRIGHT_MODULE || "playwright");
 const config = environment();
@@ -35,7 +35,7 @@ async function startMobile(apiBase) {
     env: { ...process.env, RPG_MOBILE_LOCAL_BUILD: "1", VITE_SUPABASE_URL: config.url, VITE_SUPABASE_PUBLISHABLE_KEY: config.publishable, VITE_NEXUS_API_URL: apiBase, SUPABASE_SERVICE_ROLE_KEY: "" },
   });
   // Encerra só o grupo de processos que este teste abriu.
-  const stop = () => { try { process.kill(-child.pid); } catch { child.kill(); } };
+  const stop = stopOnExit(() => { try { process.kill(-child.pid); } catch { child.kill(); } });
   try { await waitFor(`${mobileBase}/mais`, 150000); } catch (error) { stop(); throw error; }
   return { stop };
 }

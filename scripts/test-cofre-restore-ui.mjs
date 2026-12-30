@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
-import { createWorld, environment, localUrl, root, startApi, waitFor } from "./lib/fichas-local.mjs";
+import { createWorld, environment, localUrl, root, startApi, waitFor, stopOnExit } from "./lib/fichas-local.mjs";
 import { createSheetBackup, toBackupFields } from "../frontend/lib/sheet-backup.ts";
 import { fieldOptions } from "../shared/rules/sheet-creation.ts";
 import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
@@ -47,7 +47,7 @@ async function startWeb(apiBase) {
     },
     stdio: "ignore",
   });
-  const stop = () => { child.kill(); writeFileSync(nextEnv, original); };
+  const stop = stopOnExit(() => { child.kill(); writeFileSync(nextEnv, original); });
   try { await waitFor(`${webBase}/login`, 60000); } catch (error) { stop(); throw error; }
   return { stop };
 }

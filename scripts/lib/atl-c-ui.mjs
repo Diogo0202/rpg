@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
-import { PASSWORD, localUrl, root, startApi, waitFor } from "./fichas-local.mjs";
+import { PASSWORD, localUrl, root, startApi, stopOnExit, waitFor } from "./fichas-local.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.RPG_PLAYWRIGHT_MODULE || "playwright");
 
@@ -21,7 +21,7 @@ export async function startStack(config, { mobile = false, apiEnv = {} } = {}) {
     // ATL_REUSE=1 aproveita um servidor já de pé, para repetir um teste sem subir tudo de novo.
     if (process.env.ATL_REUSE === "1" && await fetch(ready).then(() => true, () => false)) return;
     const child = spawn(process.execPath, args, { cwd, env: { ...process.env, SUPABASE_SERVICE_ROLE_KEY: "", ...env }, stdio: "ignore" });
-    stops.push(() => child.kill());
+    stops.push(stopOnExit(() => child.kill()));
     await waitFor(ready, 90000);
   };
   try {
@@ -29,7 +29,7 @@ export async function startStack(config, { mobile = false, apiEnv = {} } = {}) {
     // O next dev reescreve este arquivo versionado; devolvemos o conteúdo ao sair.
     const nextEnv = join(front, "next-env.d.ts");
     const original = readFileSync(nextEnv);
-    stops.push(() => writeFileSync(nextEnv, original));
+    stops.push(stopOnExit(() => writeFileSync(nextEnv, original)));
     await spawned(front, [join(front, "node_modules", "next", "dist", "bin", "next"), "dev", "-p", new URL(webBase).port], {
       NEXT_PUBLIC_SUPABASE_URL: config.url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: config.publishable, NEXT_PUBLIC_API_URL: api.base,
       NEXT_PUBLIC_CLARITY_ENABLED: "false", NEXT_PUBLIC_ADSENSE_ENABLED: "false", NEXT_TELEMETRY_DISABLED: "1",

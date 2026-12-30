@@ -5,6 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createTestDatabase } from "./test-db.mjs";
+import { stopOnExit } from "./lib/fichas-local.mjs";
 import { SyncEngine, MemorySyncStore, FastApiSyncTransport } from "../mobile/src/lib/mobile-sync/index.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -109,6 +110,7 @@ const api = spawn(path.join(root, "backend/.venv/Scripts/python.exe"), ["-m", "u
   env: { ...process.env, SUPABASE_URL: `http://127.0.0.1:${bridgePort}`, SUPABASE_PUBLISHABLE_KEY: "test-publishable-key", SUPABASE_SERVICE_ROLE_KEY: "", API_CONCURRENCY_BACKEND: "process", VERCEL: "", AWS_LAMBDA_FUNCTION_NAME: "", K_SERVICE: "", WEB_CONCURRENCY: "1", CORS_ORIGINS: "http://127.0.0.1:4183" },
   stdio: ["ignore", "pipe", "pipe"], windowsHide: true,
 });
+stopOnExit(() => api.kill());
 for (const stream of [api.stdout, api.stderr]) stream.on("data", (chunk) => { output = (output + chunk).slice(-12000); });
 const baseUrl = `http://127.0.0.1:${apiPort}`;
 let mobile;
@@ -125,6 +127,7 @@ try {
       cwd: path.join(root, "mobile"), windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
       env: { ...process.env, VITE_NEXUS_API_URL: baseUrl, VITE_SUPABASE_URL: `http://127.0.0.1:${bridgePort}`, VITE_SUPABASE_PUBLISHABLE_KEY: "test-publishable-key" },
     });
+    stopOnExit(() => mobile.kill());
     for (const stream of [mobile.stdout, mobile.stderr]) stream.on("data", (chunk) => { output = (output + chunk).slice(-12000); });
     console.log(JSON.stringify({ fixture: "local only; fake Auth plus actual FastAPI/PostgreSQL", app: "http://127.0.0.1:4183", api: baseUrl, auth: `http://127.0.0.1:${bridgePort}`, accounts: [...fixtureEmails.keys()], password: "fixture-only", stop: `DELETE http://127.0.0.1:${bridgePort}/__fixture/stop` }));
     await new Promise((resolve) => { stopFixture = resolve; });

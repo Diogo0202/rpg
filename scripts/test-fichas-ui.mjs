@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 
 import {
-  apiClient, createSheet, createTemplate, createWorld, environment, localUrl, portraitPath, root, startApi, templateSchema, waitFor,
+  apiClient, createSheet, createTemplate, createWorld, environment, localUrl, portraitPath, root, startApi, templateSchema, waitFor, stopOnExit
 } from "./lib/fichas-local.mjs";
 import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
 import { evaluateOneRing } from "../shared/one-ring/creation.ts";
@@ -51,7 +51,7 @@ async function startWeb(apiBase) {
     },
     stdio: "ignore",
   });
-  const stop = () => { child.kill(); writeFileSync(nextEnv, original); };
+  const stop = stopOnExit(() => { child.kill(); writeFileSync(nextEnv, original); });
   try { await waitFor(`${webBase}/login`, 45000); } catch (error) { stop(); throw error; }
   return { stop };
 }
