@@ -16,10 +16,22 @@ const world = createWorld(config);
 const results = [];
 let api;
 let server;
+let vite;
 
 async function check(label, run) {
   try { await run(); results.push([true, label]); }
   catch (error) { results.push([false, label, error.message.split("\n").slice(0, 12).join("\n      ")]); }
+}
+
+/** As funções do aplicativo móvel, carregadas pelo Vite dele (resolve "@/" e TypeScript). */
+async function mobileModules(paths) {
+  const { createServer } = await import("../mobile/node_modules/vite/dist/node/index.js");
+  vite = await createServer({
+    root: join(root, "mobile"), configFile: false, appType: "custom", logLevel: "error",
+    resolve: { alias: { "@": join(root, "mobile", "src") } },
+    server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true },
+  });
+  return Object.assign({}, ...await Promise.all(paths.map((path) => vite.ssrLoadModule(path))));
 }
 
 async function main() {
@@ -502,6 +514,75 @@ async function main() {
     assert.deepEqual(await sync(jogador, [marked("fica-jogador-valida", 2, true)]), ["applied"]);
   });
 
+  // FIC-17: herói evoluído de O Um Anel v3 pelas funções que a tela do celular usa.
+  const app = await mobileModules(["/src/lib/nexus/sheet-import.ts", "/src/lib/nexus/remote-adapter.ts", "/src/lib/nexus/records.ts", "/src/lib/nexus/sheets.ts", "/src/lib/sheet-backup.ts"]);
+  const ring = SYSTEM_STARTERS.find((starter) => starter.id === "one-ring").template;
+  await world.must(dono.token, "system_templates", {
+    method: "POST",
+    body: { campaign_id: gate.id, owner_id: dono.id, name: ring.name, version: ring.version, status: "approved", approved_at: new Date().toISOString(), schema: ring },
+  });
+  const born = ringCases()[0];
+  const evolved = {
+    ...born.expected.values, nome: "fica-veterano", awe: 6, travel: 5, scan: 4, machados: 5, valor: 5, sabedoria: 5,
+    sombra: 4, cicatrizes: 2, pontos_aventura: 14, pontos_habilidade: 9, experiencia: 6, vigor_marcha: 20, esperanca: 3, tesouro: 120,
+    pericias_favorecidas: ["Viagem", "Exploração", "Busca", "Caçada", "Enigma"],
+    virtudes: ["Resiliência", "Maestria", "Confiança"], recompensas: ["Afiada", "Atroz", "Justa"],
+  };
+  const carried = [
+    ...born.expected.inventory.map((item, index) => ({ ...item, sheet_id: "arquivo", resource_cost: 0, notes: "", sort_order: index })),
+    { sheet_id: "arquivo", name: "fica-corda", category: "equipment", quantity: 3, resource_cost: 0, damage_bonus: 0, protection: 0, notes: "achada em jogo", acquired: true, equipped: false, sort_order: 9 },
+  ];
+  const [veteran] = app.parseBackupText(JSON.stringify(app.exportSheet({
+    name: "fica-veterano", system_key: "one-ring", template_name: ring.name, template_version: ring.version, values: evolved, effects: [],
+  }, carried)));
+  const templatesOf = async (account) => (await world.must(account.token, `system_templates?campaign_id=eq.${gate.id}&select=*`)).map((row) => ({ id: row.id, data: row }));
+  const marksRestore = async (account) => (await api(account.token, `/api/v1/campaigns/${gate.id}/sync/capabilities`)).body.entity_fields.character_sheets.includes("restore");
+  // Mesma montagem da fila: a ficha com a marca e os itens dependentes dela.
+  const heroQueue = (input) => {
+    const operation = (entity, data, depends_on) => {
+      const remote = app.toRemoteCreate(entity, data);
+      return {
+        operation_id: randomUUID(), entity_type: remote.entityType, entity_id: randomUUID(), action: "create", base_version: 0, depends_on,
+        changes: app.creationChanges(entity === "character_sheets" ? { ...remote.data, restore: true } : remote.data),
+      };
+    };
+    const sheet = operation("character_sheets", input, []);
+    return [sheet, ...veteran.inventory.map((item) => operation("character_inventory", { ...item, sheet_id: sheet.entity_id }, [sheet.operation_id]))];
+  };
+  const veteranStored = async () => {
+    const sheets = await world.must(dono.token, `character_sheets?campaign_id=eq.${gate.id}&name=eq.fica-veterano&select=id,values`);
+    const items = await world.must(dono.token, `character_inventory?campaign_id=eq.${gate.id}&select=*&order=sort_order`);
+    return { sheets, items: items.filter((item) => sheets.some((sheet) => sheet.id === item.sheet_id)), all: items.length };
+  };
+  await check("FIC-17 celular: jogador não grava o herói evoluído, pela tela nem forçando a fila", async () => {
+    assert.equal(await marksRestore(jogador), false);
+    const templates = await templatesOf(jogador);
+    assert.throws(() => app.importedSheetInput(veteran, "connected", templates, false), /quem mestra a campanha/);
+    const before = await veteranStored();
+    const forced = heroQueue(app.importedSheetInput(veteran, "connected", templates, true));
+    const statuses = await sync(jogador, forced);
+    assert.ok(!statuses.includes("applied"), JSON.stringify(statuses));
+    assert.deepEqual(await veteranStored(), before);
+    assert.deepEqual(before.sheets, []);
+  });
+  await check("FIC-17 celular: o mestre importa o herói evoluído de O Um Anel v3 igual ao arquivo, sem duplicar", async () => {
+    const input = app.importedSheetInput(veteran, "connected", await templatesOf(mestre), await marksRestore(mestre));
+    const queue = heroQueue(input);
+    assert.deepEqual(await sync(mestre, queue), queue.map(() => "applied"));
+    const check = async () => {
+      const { sheets, items } = await veteranStored();
+      assert.equal(sheets.length, 1);
+      assert.deepEqual(sheets[0].values, veteran.values);
+      assert.deepEqual(
+        items.map((item) => Object.fromEntries(Object.keys(veteran.inventory[0]).map((key) => [key, item[key]]))),
+        veteran.inventory.map((item) => ({ ...item, custom_values: item.custom_values ?? {} })),
+      );
+    };
+    await check();
+    assert.deepEqual(await sync(mestre, queue), queue.map(() => "duplicate"));
+    await check();
+  });
+
   // Pedido de IA já gerado: a geração precisa de provedor pago, a aprovação não.
   const hash = execFileSync(process.env.FICHAS_PYTHON || "python3", ["-c",
     "import json,sys; from app.application.ai.service import template_hash; print(template_hash(json.load(sys.stdin)))"],
@@ -586,6 +667,7 @@ catch (error) { crashed = error; }
 finally {
   const leftovers = await world.cleanup();
   server?.stop();
+  await vite?.close();
   for (const [ok, label, detail] of results) console.log(`${ok ? "ok  " : "FALHA"} ${label}${ok ? "" : `\n      ${detail}`}`);
   const failed = results.filter(([ok]) => !ok).length;
   console.log(`\n${results.length - failed} passaram, ${failed} falharam.`);
