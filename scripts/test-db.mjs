@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite-pgvector";
 import { pgtap } from "@electric-sql/pglite-pgtap";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -36,13 +37,15 @@ export const SUPABASE_FIXTURE = `
     alter table storage.objects enable row level security;
     grant usage on schema storage to authenticated;
     grant select,insert,update,delete on storage.objects to authenticated;
+    -- O Supabase concede EXECUTE em toda função nova de public; revogar só de PUBLIC não basta.
+    alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
     -- Supabase supplies this publication before application migrations.
     create publication supabase_realtime;
 `;
 
 /** Local Postgres WASM only: no network, Supabase project or credentials. */
 export async function createTestDatabase({ through } = {}) {
-  const db = new PGlite({ extensions: { vector, pgtap } });
+  const db = new PGlite({ extensions: { vector, pgtap, pgcrypto } });
   await db.exec(`${SUPABASE_FIXTURE}
     create extension pgtap;
   `);

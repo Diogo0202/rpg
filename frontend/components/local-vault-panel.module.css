@@ -14,6 +14,7 @@
 .remoteList,.copyList { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; }
 .remoteList li,.copyList li { align-items: center; padding: .8rem; border: 1px solid #454047; border-radius: 11px; background: rgba(12,12,15,.35); }
 .remoteList li>span { min-width: 0; }
+.remoteList li { flex-wrap: wrap; }
 .copyList li { display: grid; grid-template-columns: minmax(10rem,1fr) minmax(11rem,1fr); align-items: end; }
 .copyTitle { align-self: center; min-width: 0; overflow-wrap: anywhere; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }

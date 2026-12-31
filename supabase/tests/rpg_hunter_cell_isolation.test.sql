@@ -44,9 +44,9 @@ select is((select concat_ws(',', (select count(*) from public.hunter_cells where
 select set_config('request.jwt.claim.sub', '7a000000-0000-0000-0000-000000000003', true);
 select throws_ok($$insert into public.hunter_cells (campaign_id, name) values ('7b000000-0000-0000-0000-000000000001', 'Invasão')$$, '42501', null, 'jogador cannot create a cell');
 select throws_ok($$insert into public.hunter_cell_targets (cell_id, campaign_id, name) values ('7e000000-0000-0000-0000-000000000001', '7b000000-0000-0000-0000-000000000001', 'Invasor')$$, '42501', null, 'jogador cannot add a target');
-update public.hunter_cells set notes = 'jogador' where id = '7e000000-0000-0000-0000-000000000001';
+update public.hunter_cells set name = 'jogador' where id = '7e000000-0000-0000-0000-000000000001';
 update public.hunter_cell_members set role = 'jogador' where cell_id = '7e000000-0000-0000-0000-000000000001';
-update public.hunter_cell_targets set notes = 'jogador' where cell_id = '7e000000-0000-0000-0000-000000000001';
+update public.hunter_cell_targets set status = 'fugitivo' where cell_id = '7e000000-0000-0000-0000-000000000001';
 update public.hunter_cell_bonds set description = 'jogador' where cell_id = '7e000000-0000-0000-0000-000000000001';
 delete from public.hunter_cell_bonds where cell_id = '7e000000-0000-0000-0000-000000000001';
 delete from public.hunter_cell_members where cell_id = '7e000000-0000-0000-0000-000000000001';
@@ -55,9 +55,9 @@ delete from public.hunter_cells where id = '7e000000-0000-0000-0000-000000000001
 select set_config('request.jwt.claim.sub', '7a000000-0000-0000-0000-000000000004', true);
 select throws_ok($$insert into public.hunter_cells (campaign_id, name) values ('7b000000-0000-0000-0000-000000000001', 'Invasão')$$, '42501', null, 'convidado cannot create a cell');
 select throws_ok($$insert into public.hunter_cell_targets (cell_id, campaign_id, name) values ('7e000000-0000-0000-0000-000000000001', '7b000000-0000-0000-0000-000000000001', 'Invasor')$$, '42501', null, 'convidado cannot add a target');
-update public.hunter_cells set notes = 'convidado' where id = '7e000000-0000-0000-0000-000000000001';
+update public.hunter_cells set name = 'convidado' where id = '7e000000-0000-0000-0000-000000000001';
 update public.hunter_cell_members set role = 'convidado' where cell_id = '7e000000-0000-0000-0000-000000000001';
-update public.hunter_cell_targets set notes = 'convidado' where cell_id = '7e000000-0000-0000-0000-000000000001';
+update public.hunter_cell_targets set status = 'fugitivo' where cell_id = '7e000000-0000-0000-0000-000000000001';
 update public.hunter_cell_bonds set description = 'convidado' where cell_id = '7e000000-0000-0000-0000-000000000001';
 delete from public.hunter_cell_bonds where cell_id = '7e000000-0000-0000-0000-000000000001';
 delete from public.hunter_cell_members where cell_id = '7e000000-0000-0000-0000-000000000001';
@@ -66,9 +66,9 @@ delete from public.hunter_cells where id = '7e000000-0000-0000-0000-000000000001
 select set_config('request.jwt.claim.sub', '7a000000-0000-0000-0000-000000000005', true);
 select throws_ok($$insert into public.hunter_cells (campaign_id, name) values ('7b000000-0000-0000-0000-000000000001', 'Invasão')$$, '42501', null, 'fora cannot create a cell');
 select throws_ok($$insert into public.hunter_cell_targets (cell_id, campaign_id, name) values ('7e000000-0000-0000-0000-000000000001', '7b000000-0000-0000-0000-000000000001', 'Invasor')$$, '42501', null, 'fora cannot add a target');
-update public.hunter_cells set notes = 'fora' where id = '7e000000-0000-0000-0000-000000000001';
+update public.hunter_cells set name = 'fora' where id = '7e000000-0000-0000-0000-000000000001';
 update public.hunter_cell_members set role = 'fora' where cell_id = '7e000000-0000-0000-0000-000000000001';
-update public.hunter_cell_targets set notes = 'fora' where cell_id = '7e000000-0000-0000-0000-000000000001';
+update public.hunter_cell_targets set status = 'fugitivo' where cell_id = '7e000000-0000-0000-0000-000000000001';
 update public.hunter_cell_bonds set description = 'fora' where cell_id = '7e000000-0000-0000-0000-000000000001';
 delete from public.hunter_cell_bonds where cell_id = '7e000000-0000-0000-0000-000000000001';
 delete from public.hunter_cell_members where cell_id = '7e000000-0000-0000-0000-000000000001';
@@ -76,9 +76,9 @@ delete from public.hunter_cell_targets where cell_id = '7e000000-0000-0000-0000-
 delete from public.hunter_cells where id = '7e000000-0000-0000-0000-000000000001';
 reset role;
 select is((select concat_ws(',', (select count(*) from public.hunter_cells where campaign_id = '7b000000-0000-0000-0000-000000000001'), (select count(*) from public.hunter_cell_members where campaign_id = '7b000000-0000-0000-0000-000000000001'), (select count(*) from public.hunter_cell_targets where campaign_id = '7b000000-0000-0000-0000-000000000001'), (select count(*) from public.hunter_cell_bonds where campaign_id = '7b000000-0000-0000-0000-000000000001'))), '1,2,1,1', 'readers delete nothing');
-select is((select concat_ws('|', (select notes from public.hunter_cells where id = '7e000000-0000-0000-0000-000000000001'),
+select is((select concat_ws('|', (select name from public.hunter_cells where id = '7e000000-0000-0000-0000-000000000001'),
   (select string_agg(role, '' order by role) from public.hunter_cell_members where cell_id = '7e000000-0000-0000-0000-000000000001'),
-  (select notes from public.hunter_cell_targets where cell_id = '7e000000-0000-0000-0000-000000000001'),
-  (select description from public.hunter_cell_bonds where cell_id = '7e000000-0000-0000-0000-000000000001'))), '|líder||', 'readers change nothing');
+  (select status from public.hunter_cell_targets where cell_id = '7e000000-0000-0000-0000-000000000001'),
+  (select description from public.hunter_cell_bonds where cell_id = '7e000000-0000-0000-0000-000000000001'))), 'Vigília|líder|ativo|', 'readers change nothing');
 select * from finish();
 rollback;

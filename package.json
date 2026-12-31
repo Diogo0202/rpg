@@ -25,6 +25,7 @@
     "test:mobile:ui": "npm --prefix mobile test",
     "test:mobile:integration": "node --experimental-strip-types scripts/test-mobile-integration.mjs",
     "test:fichas:api": "node scripts/test-fichas-api.mjs",
+    "test:atl-b:demonio": "node --experimental-strip-types scripts/test-atl-b-demonio.mjs",
     "test:atl-b:ritos": "node scripts/test-atl-b-ritos-api.mjs",
     "test:atl-b:mapa": "node scripts/test-atl-b-mapa-api.mjs",
     "test:atl-b:ui": "node scripts/test-atl-b-ui.mjs",
@@ -36,6 +37,7 @@
     "test:cofre:ui": "node --experimental-strip-types scripts/test-cofre-restore-ui.mjs",
     "test:atl-a:api": "node scripts/test-atl-a-api.mjs",
     "test:atl-a:ui": "node scripts/test-atl-a-ui.mjs",
+    "test:atl-a:celulas": "node scripts/test-atl-a-celulas.mjs",
     "test:atl-a:cacador": "node scripts/test-atl-a-cacador.mjs",
     "test:atl-a:npcs": "node scripts/test-atl-a-npcs.mjs",
     "test:atl-c:mm": "node --experimental-strip-types scripts/test-atl-c-mm.mjs",
@@ -46,7 +48,16 @@
     "test:atl-c:providers-ui": "node --experimental-strip-types scripts/test-atl-c-providers-ui.mjs",
     "check:gemini-image": "node scripts/check-gemini-image.mjs",
     "test:atl-c:tutor": "node scripts/test-atl-c-tutor.mjs",
-    "test:atl-c:map-requests": "node scripts/test-atl-c-map-requests.mjs"
+    "test:atl-c:map-requests": "node scripts/test-atl-c-map-requests.mjs",
+    "test:retrato:ui": "node scripts/test-retrato-ui.mjs",
+    "test:atlas-vault:ui": "node --experimental-strip-types scripts/test-atlas-vault-ui.mjs",
+    "test:compartilhar:ui": "node --experimental-strip-types scripts/test-compartilhar-ui.mjs",
+    "test:cofre:local:ui": "node scripts/test-cofre-ui.mjs",
+    "test:cofre:print": "node --experimental-strip-types scripts/test-print-parity.mjs",
+    "test:inventario:ui": "node --experimental-strip-types scripts/test-inventario-ui.mjs",
+    "test:inventario:concorrencia": "node --experimental-strip-types scripts/test-inventario-concorrencia.mjs",
+    "test:experiencia:api": "node --experimental-strip-types scripts/test-experiencia-api.mjs",
+    "test:experiencia:ui": "node --experimental-strip-types scripts/test-experiencia-ui.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10",

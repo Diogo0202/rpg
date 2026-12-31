@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 
-import { convertAtlasText, type AtlasAnswers, type AtlasRecord, type AtlasStatus } from "../lib/atlas-import";
+import { atlasReportDocument, convertAtlasText, type AtlasAnswers, type AtlasRecord, type AtlasStatus } from "../lib/atlas-import";
+import { downloadText } from "../lib/download";
 import styles from "./local-vault-panel.module.css";
 
 const groups: [AtlasStatus, string][] = [["dropped", "Sem destino"], ["reshaped", "Convertido com mudança de forma"], ["converted", "Convertido"]];
@@ -58,6 +59,7 @@ export function AtlasImportReport({ source, busy, onImport, onCancel }: Props) {
     {pending > 0 && <p className={styles.problem}>Faltam escolhas obrigatórias em {pending} ficha(s).</p>}
     <div className={styles.actions}>
       <button type="button" disabled={busy || !ready.length || pending > 0 || (losses && !confirmed)} onClick={() => onImport(ready)}>Importar {ready.length} ficha(s) do Atlas</button>
+      <button type="button" disabled={busy || !records.length} onClick={() => downloadText("relatorio-atlas.json", JSON.stringify(atlasReportDocument(records), null, 2))}>Baixar relatório</button>
       <button type="button" disabled={busy} onClick={onCancel}>Cancelar</button>
     </div>
   </section>;

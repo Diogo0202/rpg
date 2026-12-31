@@ -9,7 +9,7 @@ import { sessionJson, type SessionMessages } from "./api/session.ts";
 export type AdjustedSheet = { id: string; name: string; version: number; values: Record<string, unknown> };
 export type SheetEvent = {
   id: number;
-  kind: "adjust" | "experience" | "meta_currency";
+  kind: "adjust" | "experience" | "meta_currency" | "damage" | "purchase";
   field_id: string;
   currency_id: string | null;
   delta: number;

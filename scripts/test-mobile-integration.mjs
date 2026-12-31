@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import path from "node:path";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createTestDatabase } from "./test-db.mjs";
 import { stopOnExit } from "./lib/fichas-local.mjs";
@@ -105,7 +106,10 @@ const bridge = createServer(async (req, res) => {
 const bridgePort = await listen(bridge), reservation = createServer();
 const apiPort = await listen(reservation); await close(reservation);
 let output = "";
-const api = spawn(path.join(root, "backend/.venv/Scripts/python.exe"), ["-m", "uvicorn", "app.main:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(apiPort), "--no-access-log"], {
+const python = process.env.FICHAS_PYTHON
+  || [path.join(root, "backend/.venv/bin/python"), path.join(root, "backend/.venv/Scripts/python.exe")].find(existsSync)
+  || "python3";
+const api = spawn(python, ["-m", "uvicorn", "app.main:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(apiPort), "--no-access-log"], {
   cwd: root,
   env: { ...process.env, SUPABASE_URL: `http://127.0.0.1:${bridgePort}`, SUPABASE_PUBLISHABLE_KEY: "test-publishable-key", SUPABASE_SERVICE_ROLE_KEY: "", API_CONCURRENCY_BACKEND: "process", VERCEL: "", AWS_LAMBDA_FUNCTION_NAME: "", K_SERVICE: "", WEB_CONCURRENCY: "1", CORS_ORIGINS: "http://127.0.0.1:4183" },
   stdio: ["ignore", "pipe", "pipe"], windowsHide: true,

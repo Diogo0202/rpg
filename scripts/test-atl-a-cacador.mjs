@@ -59,6 +59,16 @@ async function sheet(campaignId, templateId, creator, owner, name) {
 const service = (path) => world.must("service", path);
 const one = async (path) => (await service(path))[0];
 const cellRow = (id) => one(`hunter_cells?id=eq.${id}&select=*`);
+const notesOf = async (id) => (await one(`hunter_cell_secrets?cell_id=eq.${id}&select=notes`))?.notes ?? "";
+const targetRows = () => service(`hunter_cell_targets?campaign_id=eq.${campaign.id}&select=id,name,status,updated_at,hunter_target_secrets(threat,notes)`);
+const targetNotes = async () => [(await targetRows())[0].hunter_target_secrets].flat()[0]?.notes;
+const saveCell = async (token, id, patch) => world.must(token, "rpc/save_hunter_cell", { method: "POST", body: { p_cell_id: id, p_version: (await cellRow(id)).version, p_patch: patch } });
+/** Grava as notas do alvo como outra pessoa faria, com a versão atual. */
+const saveTarget = async (token, threat, notes) => {
+  const [target] = await targetRows();
+  const stored = await one(`hunter_cell_targets?id=eq.${target.id}&select=kind`);
+  return world.must(token, "rpc/save_hunter_target", { method: "POST", body: { p_target_id: target.id, p_updated_at: target.updated_at, p_name: target.name, p_kind: stored.kind, p_threat: threat, p_notes: notes } });
+};
 const sheetValues = async (id) => (await one(`character_sheets?id=eq.${id}&select=values`)).values;
 const roll = (role, sheetId, body) => api(accounts[role].token, `/api/v1/hunter/sheets/${sheetId}/rolls`, { method: "POST", body });
 const post = (role, path, body) => api(accounts[role].token, `/api/v1/hunter/${path}`, { method: "POST", body });
@@ -77,7 +87,8 @@ async function rollUntil(role, sheetId, body, wanted) {
 async function makeCell(name, extra = {}) {
   const { mestre } = accounts;
   const id = randomUUID();
-  await world.must(mestre.token, "hunter_cells", { method: "POST", body: { id, campaign_id: campaign.id, name, notes: "inicial", ...extra } });
+  await world.must(mestre.token, "hunter_cells", { method: "POST", body: { id, campaign_id: campaign.id, name, ...extra } });
+  await saveCell(mestre.token, id, { notes: "inicial" });
   return id;
 }
 
@@ -85,7 +96,8 @@ async function apiCases() {
   const { dono, mestre } = accounts;
   const tables = ["hunter_cells", "hunter_cell_members", "hunter_cell_targets", "hunter_cell_bonds"];
   let cellId;
-  const read = async (role) => Promise.all(tables.map(async (table) => (await world.rest(accounts[role].token, `${table}?${table === "hunter_cells" ? "id" : "cell_id"}=eq.${cellId}&select=*`)).body));
+  const columns = { hunter_cells: "*,notes", hunter_cell_targets: "*,notes,threat" };
+  const read = async (role) => Promise.all(tables.map(async (table) => (await world.rest(accounts[role].token, `${table}?${table === "hunter_cells" ? "id" : "cell_id"}=eq.${cellId}&select=${columns[table] ?? "*"}`)).body));
 
   await check("ATL-04 API célula completa criada pelo mestre, editada pelo dono e relida pelos cinco com conta", async () => {
     cellId = await makeCell("Vigília", { desperation: 1 });
@@ -93,15 +105,16 @@ async function apiCases() {
     const [target] = await world.must(mestre.token, "hunter_cell_targets", { method: "POST", body: { cell_id: cellId, campaign_id: campaign.id, name: "O Vizinho" } });
     await world.must(mestre.token, "hunter_cell_bonds", { method: "POST", body: { cell_id: cellId, campaign_id: campaign.id, from_sheet_id: sheets.jogador.id, to_target_id: target.id, kind: "suspeita" } });
     const patch = (path, body) => world.must(dono.token, path, { method: "PATCH", body });
-    await patch(`hunter_cells?id=eq.${cellId}`, { notes: "editada pelo dono" });
+    await saveCell(dono.token, cellId, { notes: "editada pelo dono" });
     await patch(`hunter_cell_members?cell_id=eq.${cellId}&sheet_id=eq.${sheets.jogador2.id}`, { role: "batedor" });
-    await patch(`hunter_cell_targets?id=eq.${target.id}`, { threat: 4, notes: "visto na ponte" });
+    await saveTarget(dono.token, 4, "visto na ponte");
     await patch(`hunter_cell_bonds?cell_id=eq.${cellId}`, { description: "sumiu à noite" });
     for (const role of ["dono", "mestre", "jogador", "jogador2", "convidado"]) {
       const [cells, members, targets, bonds] = await read(role);
-      assert.equal(cells[0].notes, "editada pelo dono", role);
+      const manager = role === "dono" || role === "mestre";
+      assert.equal(cells[0].notes, manager ? "editada pelo dono" : null, role);
       assert.deepEqual(members.map((item) => item.role).sort(), ["batedor", "líder"], role);
-      assert.deepEqual([targets[0].threat, targets[0].notes], [4, "visto na ponte"], role);
+      assert.deepEqual([targets[0].threat, targets[0].notes], manager ? [4, "visto na ponte"] : [null, null], role);
       assert.equal(bonds[0].description, "sumiu à noite", role);
     }
     assert.deepEqual(await read("fora"), [[], [], [], []]);
@@ -115,7 +128,7 @@ async function apiCases() {
       assert.equal(created.status, 403, role);
       for (const table of tables) {
         const filter = `${table}?${table === "hunter_cells" ? "id" : "cell_id"}=eq.${cellId}`;
-        const changed = await world.rest(token, filter, { method: "PATCH", body: table === "hunter_cell_members" ? { role } : table === "hunter_cell_bonds" ? { description: role } : { notes: role } });
+        const changed = await world.rest(token, filter, { method: "PATCH", body: table === "hunter_cell_members" ? { role } : table === "hunter_cell_bonds" ? { description: role } : { name: role } });
         assert.deepEqual(changed.body, [], `${role} alterou ${table}`);
         const removed = await world.rest(token, filter, { method: "DELETE" });
         assert.deepEqual(removed.body, [], `${role} apagou ${table}`);
@@ -145,9 +158,10 @@ async function apiCases() {
 
   await check("ATL-04 API gravação com versão vencida não toca a célula", async () => {
     const stored = await cellRow(cellId);
-    const stale = await world.must(mestre.token, `hunter_cells?id=eq.${cellId}&version=eq.${stored.version - 1}`, { method: "PATCH", body: { notes: "vencida" } });
+    const notes = await notesOf(cellId);
+    const stale = await world.must(mestre.token, "rpc/save_hunter_cell", { method: "POST", body: { p_cell_id: cellId, p_version: stored.version - 1, p_patch: { notes: "vencida" } } });
     assert.deepEqual(stale, []);
-    assert.equal((await cellRow(cellId)).notes, stored.notes);
+    assert.equal(await notesOf(cellId), notes);
   });
 
   const mine = () => sheets.jogador.id;
@@ -361,7 +375,7 @@ async function uiCases() {
     await openCells(master, `${cellName} da Ponte`);
     await panel(master).getByText("A Síndica do 4º · Antagonista · ameaça 3").waitFor();
     assert.equal(await cellForm(master).getByLabel("Notas").inputValue(), "rondas às terças");
-    assert.deepEqual([(await stored()).name, (await rows("hunter_cell_targets"))[0].notes, (await rows("hunter_cell_bonds"))[0].kind], [`${cellName} da Ponte`, "tem as chaves", "divida"]);
+    assert.deepEqual([(await stored()).name, await targetNotes(), (await rows("hunter_cell_bonds"))[0].kind], [`${cellName} da Ponte`, "tem as chaves", "divida"]);
     await shot(master, "atl04-mestre");
   });
 
@@ -369,31 +383,30 @@ async function uiCases() {
     await openCells(master, "da Ponte");
     await cellForm(master).getByLabel("Notas").fill("texto do mestre");
     const current = await stored();
-    await world.must(dono.token, `hunter_cells?id=eq.${current.id}`, { method: "PATCH", body: { danger: 3, notes: "texto do dono" } });
+    await saveCell(dono.token, current.id, { danger: 3, notes: "texto do dono" });
     await cellForm(master).getByRole("button", { name: "Salvar célula" }).click();
     await status(master, "Nada foi sobrescrito");
     await cellForm(master).getByRole("alert").getByText("texto do dono").waitFor();
     assert.equal(await cellForm(master).getByLabel("Notas").inputValue(), "texto do mestre", "o rascunho sumiu");
-    assert.equal((await stored()).notes, "texto do dono");
+    assert.equal(await notesOf(current.id), "texto do dono");
     await cellForm(master).getByRole("button", { name: "Salvar o que mudei por cima" }).click();
     await status(master, "Célula atualizada.");
     const after = await stored();
-    assert.deepEqual([after.notes, after.danger], ["texto do mestre", 3], "o Perigo do dono foi desfeito");
+    assert.deepEqual([await notesOf(after.id), after.danger], ["texto do mestre", 3], "o Perigo do dono foi desfeito");
   });
 
   await check("ATL-04 tela conflito no alvo preserva o formulário", async () => {
     await openCells(master, "da Ponte");
     await panel(master).getByRole("button", { name: "editar A Síndica do 4º" }).click();
     await panel(master).getByLabel("Notas do alvo").fill("anotação do mestre");
-    const [target] = await rows("hunter_cell_targets");
-    await world.must(dono.token, `hunter_cell_targets?id=eq.${target.id}`, { method: "PATCH", body: { notes: "anotação do dono" } });
+    await saveTarget(dono.token, 3, "anotação do dono");
     await panel(master).getByRole("button", { name: "Salvar alteração" }).click();
     await status(master, "Nada foi sobrescrito");
     assert.equal(await panel(master).getByLabel("Notas do alvo").inputValue(), "anotação do mestre");
-    assert.equal((await rows("hunter_cell_targets"))[0].notes, "anotação do dono");
+    assert.equal(await targetNotes(), "anotação do dono");
     await panel(master).getByRole("button", { name: "Salvar por cima" }).click();
     await status(master, "Alteração salva.");
-    assert.equal((await rows("hunter_cell_targets"))[0].notes, "anotação do mestre");
+    assert.equal(await targetNotes(), "anotação do mestre");
   });
 
   await check("ATL-04 tela nome de célula repetido não apaga o que foi digitado", async () => {
@@ -408,8 +421,8 @@ async function uiCases() {
     for (const role of ["jogador", "jogador2", "convidado"]) {
       const page = pages[role] = await login(browser, config, accounts[role], { reducedMotion: "reduce" });
       await openCells(page, "da Ponte");
-      await panel(page).getByText("texto do mestre").waitFor();
       await panel(page).getByText("A Síndica do 4º").first().waitFor();
+      assert.equal(await panel(page).getByText("texto do mestre").count(), 0, `${role} vê as notas`);
       assert.equal(await panel(page).getByRole("button", { name: /Salvar|editar|remover|Excluir|Criar|Incluir|Registrar|Perigo|Desesperação [+−]/ }).count()
         - await panel(page).locator("button[aria-pressed]").count(), 0, `${role} vê botões de edição`);
     }

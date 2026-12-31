@@ -54,7 +54,7 @@ describe("InventoryEditor custom fields", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar item" }));
     await waitFor(() => expect(fixture.update).toHaveBeenCalledWith(
       "character_inventory", "item", expect.arrayContaining([
-        { path: ["custom_values"], value: { peso: 3.5, material: "Madeira" } },
+        expect.objectContaining({ path: ["custom_values"], value: { peso: 3.5, material: "Madeira" } }),
       ]),
     ));
   });
@@ -69,7 +69,7 @@ describe("InventoryEditor custom fields", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar item" }));
     await waitFor(() => expect(fixture.update).toHaveBeenCalledWith(
       "character_inventory", "item", expect.arrayContaining([
-        { path: ["custom_values"], value: { peso: 2, material: "Ferro" } },
+        expect.objectContaining({ path: ["custom_values"], value: { peso: 2, material: "Ferro" } }),
       ]),
     ));
   });
@@ -85,8 +85,8 @@ describe("InventoryEditor custom fields", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar item" }));
     await waitFor(() => expect(fixture.update).toHaveBeenCalledWith(
       "character_inventory", "item", expect.arrayContaining([
-        { path: ["category"], value: "weapon" },
-        { path: ["damage_type"], value: "aggravated" },
+        expect.objectContaining({ path: ["category"], value: "weapon" }),
+        expect.objectContaining({ path: ["damage_type"], value: "aggravated" }),
       ]),
     ));
   });
@@ -114,7 +114,7 @@ describe("InventoryEditor custom fields", () => {
     fireEvent.click(screen.getByLabelText("Equipado"));
     fireEvent.click(screen.getByRole("button", { name: "Salvar item" }));
     await waitFor(() => expect(fixture.update).toHaveBeenCalledWith(
-      "character_inventory", "item", expect.arrayContaining([{ path: ["equipped"], value: true }]),
+      "character_inventory", "item", expect.arrayContaining([expect.objectContaining({ path: ["equipped"], value: true })]),
     ));
   });
 
@@ -134,5 +134,38 @@ describe("InventoryEditor custom fields", () => {
     render(<InventoryEditor sheetId="sheet" />);
     fireEvent.click(screen.getByRole("button", { name: "Adicionar item" }));
     expect(screen.queryByLabelText("Adicionar do catálogo")).toBeNull();
+  });
+});
+
+describe("InventoryEditor companion profile", () => {
+  const wolf = { species: "Canino", health: 5, damage_taken: 2 };
+  beforeEach(() => {
+    fixture.hasTemplate = true;
+    fixture.systemKey = undefined;
+    fixture.version = undefined;
+    fixture.worn = [{ name: "Lobo", category: "animal", quantity: 1, resource_cost: 0, damage_bonus: 0, protection: 0, notes: "", acquired: true, equipped: false, sort_order: 1, companion: wolf }];
+    fixture.update.mockReset().mockResolvedValue(undefined);
+  });
+
+  const sent = () => Object.fromEntries((fixture.update.mock.calls[0][2] as { path: string[]; value: unknown }[]).map((change) => [change.path[0], change.value]));
+
+  it("shows the profile and keeps it when the item is edited", async () => {
+    render(<InventoryEditor sheetId="sheet" />);
+    expect(screen.getByText("Canino · Vitalidade 3/5")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Editar Lobo" }));
+    fireEvent.change(screen.getByLabelText("Nome do item"), { target: { value: "Lobo velho" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar item" }));
+    await waitFor(() => expect(fixture.update).toHaveBeenCalled());
+    expect(sent().name).toBe("Lobo velho");
+    expect(sent().companion).toEqual(wolf);
+  });
+
+  it("clears the profile together with a category that cannot hold it", async () => {
+    render(<InventoryEditor sheetId="sheet" />);
+    fireEvent.click(screen.getByRole("button", { name: "Editar Lobo" }));
+    fireEvent.change(screen.getByLabelText("Categoria"), { target: { value: "equipment" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar item" }));
+    await waitFor(() => expect(fixture.update).toHaveBeenCalled());
+    expect(sent().companion).toBeNull();
   });
 });

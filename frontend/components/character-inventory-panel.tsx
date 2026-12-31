@@ -4,7 +4,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCharacterSession } from "../lib/character-session";
 import { browserDb, currentUserId } from "../lib/data/browser";
 import * as inventory from "../lib/data/inventory";
-import { approvedTemplateSchema, sheetTemplateId } from "../lib/data/sheets";
+import { approvedTemplateSchema, findSheet } from "../lib/data/sheets";
+import { companionFromProfile, companionSummary, isCompanionCategory, type CompanionProfile } from "../../shared/rules/companion";
+import { CompanionPanel } from "./companion-panel";
+import { MONEY_FIELDS } from "../lib/inventory-money";
+import { moveId, useDragOrder } from "../lib/use-drag-order";
 import type { SheetField, FieldValue } from "../../shared/rules/sheet-template";
 import { inventoryPresets, presetDraft, PRESET_GROUPS } from "../../shared/rules/inventory-presets";
 import { CharacterShoppingLists } from "./character-shopping-lists";
@@ -13,13 +17,15 @@ import { ATLAS_EQUIPMENT,filterAtlasEquipment,type AtlasEquipmentCategory,type A
 
 const categories = { weapon: "Arma", armor: "Armadura", equipment: "Equipamento", clothing: "Roupa", dwelling: "Moradia", vehicle: "Veículo", mount: "Montaria", animal: "Animal" };
 type Category = keyof typeof categories;
-type Item = { custom_values?:Record<string,FieldValue>;id:string;name:string;category:Category;quantity:number;resource_cost:number;damage_bonus:number;damage_type?:DamageType;protection:number;notes:string;acquired:boolean;equipped:boolean;sort_order:number;version:number };
+type Item = { companion?:CompanionProfile|null;custom_values?:Record<string,FieldValue>;id:string;name:string;category:Category;quantity:number;resource_cost:number;damage_bonus:number;damage_type?:DamageType;protection:number;notes:string;acquired:boolean;equipped:boolean;sort_order:number;version:number };
 const damageTypes = DAMAGE_TYPE_LABELS;
 type Draft = Omit<Item,"id"|"equipped"|"version">;
 const empty: Draft = { name:"",category:"equipment",quantity:1,resource_cost:0,damage_bonus:0,damage_type:"superficial",protection:0,notes:"",acquired:false,sort_order:0 };
 
+const counted = (total: number, word: string) => `${total} ${total === 1 ? word : `${word}s`}`;
+
 export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:string;canEdit:boolean }) {
-  const { character } = useCharacterSession();
+  const { character, acceptSavedCharacter } = useCharacterSession();
   const selected = useRef(character?.id); selected.current=character?.id;
   const [items,setItems]=useState<Item[]>([]);
   const [customFields,setCustomFields]=useState<SheetField[]>([]);
@@ -43,6 +49,10 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
   const [catalogComparison,setCatalogComparison]=useState<string[]>([]);
   const [favorites,setFavorites]=useState<string[]>([]);
   const [onlyFavorites,setOnlyFavorites]=useState(false);
+  const [sheetValues,setSheetValues]=useState<Record<string,unknown>>({});
+  const [payments,setPayments]=useState<Record<string,string>>({});
+  // Uma operação por item e valor: repetir o envio depois de uma falha não cobra duas vezes.
+  const operations=useRef<Record<string,{amount:number;id:string}>>({});
 
   useEffect(()=>{
     let active=true;setFavorites([]);
@@ -69,7 +79,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
   }
 
   useEffect(()=>{
-    setItems([]);setCustomFields([]);setSystemKey(null);setOneRing(false);setEditing(null);setDraft(empty);setComparison([]);setMessage("");
+    setItems([]);setCustomFields([]);setSystemKey(null);setOneRing(false);setEditing(null);setDraft(empty);setComparison([]);setMessage("");setSheetValues({});setPayments({});
   },[campaignId,character?.id]);
 
   useEffect(()=>{
@@ -83,8 +93,10 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
         if(!active)return;
         if(error)throw error;
         setItems((data??[]) as Item[]);
-        const {data:sheet,error:sheetError}=await sheetTemplateId(db,id,campaignId);
+        const {data:found,error:sheetError}=await findSheet(db,id,campaignId,"template_id,values");
+        const sheet=found as unknown as {template_id:string;values:Record<string,unknown>}|null;
         if(sheetError||!sheet)throw new Error("Modelo da ficha indisponível.");
+        if(active)setSheetValues(sheet.values??{});
         const {data:template,error:templateError}=await approvedTemplateSchema(db,sheet.template_id,campaignId);
         if(templateError||!template)throw new Error("Modelo aprovado indisponível.");
         if(active){setCustomFields(Array.isArray(template.schema?.inventory_schema)?template.schema.inventory_schema as SheetField[]:[]);setSystemKey(template.schema?.system_key);setOneRing(template.schema?.system_key==="one-ring"&&template.schema?.rules_profile_version===3);}
@@ -93,26 +105,92 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
     void load();return()=>{active=false;};
   },[campaignId,character?.id,revision]);
 
+  /** Devolve `true` só quando o banco confirmou a gravação. */
   async function mutate(operation:()=>PromiseLike<{error:unknown;data?:unknown}>,text:string){
-    if(!canEdit||!character)return;
+    if(!canEdit||!character)return false;
     const id=character.id;setBusy(true);setMessage("");
     try{
       const {error,data}=await operation();
       if(error || (Array.isArray(data)&&data.length===0))throw new Error("Conflito ou acesso recusado. Atualize o inventário antes de tentar novamente.");
-      if(selected.current!==id)return;
+      if(selected.current!==id)return true;
       setRevision(value=>value+1);setMessage(text);
-    }catch(error){if(selected.current===id)setMessage(error instanceof Error?error.message:"Não foi possível salvar o inventário.");}
+      return true;
+    }catch(error){if(selected.current===id)setMessage(error instanceof Error?error.message:"Não foi possível salvar o inventário.");return false;}
     finally{setBusy(false);}
   }
 
   function save(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!character)return;
     const db=browserDb();
-    const patch={...draft,name:draft.name.trim()};
+    const patch={...draft,name:draft.name.trim(),companion:isCompanionCategory(draft.category)?draft.companion??null:null};
     void mutate(()=>editing
       ?inventory.updateItem(db,editing,character.id,campaignId,patch)
       :inventory.insertItem(db,character.id,campaignId,patch),"Item salvo.");
   }
+
+  async function applyOrder(ids:readonly string[],movedId:string){
+    if(!canEdit||!character||busy)return;
+    const previous=items;
+    if(ids.every((value,index)=>previous[index]?.id===value))return;
+    const id=character.id;
+    const next=ids.map(value=>previous.find(item=>item.id===value)!);
+    const moved=next.find(item=>item.id===movedId)!;
+    setItems(next);setBusy(true);setMessage("");
+    try{
+      const {data,error}=await inventory.reorderItems(browserDb(),id,next);
+      if(selected.current!==id)return;
+      if(error){
+        // Recusa: a tela volta ao que havia e relê o banco.
+        setItems(previous);setRevision(value=>value+1);
+        setMessage("A nova ordem não foi salva porque o inventário mudou ou o acesso foi recusado. A lista foi recarregada.");
+        return;
+      }
+      setItems((data??[]) as Item[]);
+      setMessage(`${moved.name} movido para a posição ${ids.indexOf(movedId)+1} de ${ids.length}.`);
+    }catch{
+      if(selected.current===id){setItems(previous);setRevision(value=>value+1);setMessage("Não foi possível salvar a nova ordem. A lista foi recarregada.");}
+    }finally{setBusy(false);}
+  }
+
+  function move(item:Item,direction:"up"|"down"){
+    const ids=items.map(value=>value.id);
+    const next=moveId(ids,item.id,ids.indexOf(item.id)+(direction==="up"?-1:1));
+    if(next===ids)return;
+    void applyOrder(next,item.id);
+  }
+
+  async function acquire(item:Item){
+    if(!canEdit||!character||busy)return;
+    const id=character.id;
+    const amount=money?Number(payments[item.id]||0):0;
+    if(!Number.isInteger(amount)||amount<0||amount>999999){setMessage("Informe um valor inteiro de 0 a 999999.");return;}
+    const known=operations.current[item.id];
+    const operation=known&&known.amount===amount?known:{amount,id:crypto.randomUUID()};
+    operations.current[item.id]=operation;
+    setBusy(true);setMessage("");
+    try{
+      const {data,error}=await inventory.acquireItem(browserDb(),item,amount,operation.id);
+      if(selected.current!==id)return;
+      if(error){
+        setRevision(value=>value+1);
+        setMessage(error.message==="insufficient funds"
+          ?`Saldo insuficiente em ${money?.label}: o item continua pendente e o saldo não mudou.`
+          :"A aquisição não foi concluída. O item ou a ficha mudou, ou o acesso foi recusado.");
+        return;
+      }
+      delete operations.current[item.id];
+      const result=data as unknown as {sheet:Parameters<typeof acceptSavedCharacter>[0]};
+      acceptSavedCharacter(result.sheet);
+      setRevision(value=>value+1);
+      setMessage(amount?`${item.name} adquirido por ${amount} em ${money?.label}.`:`${item.name} adquirido.`);
+    }catch{if(selected.current===id)setMessage("Sem resposta do servidor. Tente de novo: a mesma operação não cobra duas vezes.");}
+    finally{setBusy(false);}
+  }
+
+  const {drag,start}=useDragOrder((dragged,over)=>{
+    const ids=items.map(item=>item.id);
+    void applyOrder(moveId(ids,dragged,ids.indexOf(over)),dragged);
+  },`${campaignId}-${character?.id}`);
 
   if(!character)return <section className="content generation-card"><h2>Inventário e lista de compras</h2><p>Selecione uma ficha salva na barra da sessão.</p></section>;
   const filtered=items.filter(item=>(category==="all"||item.category===category)&&(!onlyPending||!item.acquired)&&`${item.name} ${item.notes}`.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")));
@@ -120,6 +198,10 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
   const catalog=filterAtlasEquipment(ATLAS_EQUIPMENT,{query:catalogQuery,category:catalogCategory,era:catalogEra,maxResources:catalogMax,damageKind:catalogDamage}).filter(item=>!onlyFavorites||favorites.includes(item.id));
 
   const presets=inventoryPresets(systemKey);
+  const money=typeof systemKey==="string"?MONEY_FIELDS[systemKey]:undefined;
+  const balance=money?Number(sheetValues[money.field]??0):0;
+  const filtering=Boolean(query)||category!=="all"||onlyPending;
+  const canReorder=canEdit&&!filtering;
 
   return <section className="content inventory-layout" aria-busy={busy}>
     <article className="generation-card">
@@ -129,19 +211,30 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
         <label>Categoria<select value={category} onChange={event=>setCategory(event.target.value)}><option value="all">Todas</option>{Object.entries(categories).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
         <label className="inline-check"><input type="checkbox" checked={onlyPending} onChange={event=>setOnlyPending(event.target.checked)}/>Somente aquisições pendentes</label>
       </div>
-      <p>{items.filter(item=>item.acquired).length} adquiridos · {items.filter(item=>!item.acquired).length} pendentes.</p>
-      <p className="notice">Custo é uma classificação em Recursos, não um saldo em dinheiro. Os valores e perfis são cadastrados pela mesa.</p>
+      <p>{counted(items.filter(item=>item.acquired).length,"adquirido")} · {counted(items.filter(item=>!item.acquired).length,"pendente")}.</p>
+      <p className="notice">Custo em Recursos é uma classificação e nunca é descontado. Os valores e perfis são cadastrados pela mesa.</p>
       <button type="button" className="quiet" onClick={()=>setRevision(value=>value+1)} disabled={busy}>Atualizar</button>
-      <div className="inventory-items">{filtered.map(item=><article className="inventory-item" key={item.id}>
-        <h3>{item.name} {item.equipped&&<small>Equipado</small>}</h3>
+      {money&&<p className="inventory-balance">Saldo da ficha: {balance} em {money.label}. O valor pago é o combinado na mesa.</p>}
+      {filtering&&items.length>1&&<p className="notice">Limpe a busca e os filtros para reordenar o inventário.</p>}
+      <div className="inventory-items">{filtered.map((item,index)=><article className={`inventory-item${drag?.id===item.id?" is-dragging":""}${drag&&drag.overId===item.id&&drag.id!==item.id?" is-drop-target":""}`} key={item.id} data-drag-id={item.id}>
+        <h3>{canReorder&&<span className="inventory-drag" aria-hidden="true" title={`Arrastar ${item.name}`} onPointerDown={event=>start(item.id,event)}>⠿</span>}{item.name} {item.equipped&&<small>Equipado</small>}</h3>
+        {canReorder&&items.length>1&&<div className="inventory-move">
+          <button type="button" className="quiet" aria-disabled={busy||index===0} onClick={()=>{if(!busy)move(item,"up");}} aria-label={`Mover ${item.name} para cima`}>↑ Mover para cima</button>
+          <button type="button" className="quiet" aria-disabled={busy||index===filtered.length-1} onClick={()=>{if(!busy)move(item,"down");}} aria-label={`Mover ${item.name} para baixo`}>↓ Mover para baixo</button>
+        </div>}
         <p>{categories[item.category]} · Quantidade {item.quantity} · Recursos {item.resource_cost} · {item.acquired?"Adquirido":"Pendente"}</p>
         {resources!==null&&item.resource_cost>resources&&<p className="notice">Custo acima de Recursos {resources} da ficha.</p>}
         {item.category==="weapon"&&<p>Bônus de dano: +{item.damage_bonus} · {damageTypes[item.damage_type??"superficial"]}{item.equipped?" · entra no ataque V5":""}.</p>}
         {item.category==="armor"&&<p>Proteção: {item.protection}{item.equipped?" · reduz dano superficial recebido":""}.</p>}
         <p className="inventory-notes">{item.notes}</p>
+        {isCompanionCategory(item.category)&&<CompanionPanel item={item} owner={character.name} canEdit={canEdit} busy={busy} onSave={(patch,text)=>mutate(()=>inventory.updateItem(browserDb(),item,character.id,campaignId,patch),text)}/>}
+        {!item.acquired&&<div className="inventory-acquire">
+          {money&&<label>Valor pago em {money.label} por {item.name}<input type="number" min={0} max={999999} step={1} value={payments[item.id]??""} placeholder="0" onChange={event=>setPayments(current=>({...current,[item.id]:event.target.value}))}/></label>}
+          <button type="button" className="primary" disabled={busy||!canEdit} onClick={()=>void acquire(item)}>Concluir aquisição de {item.name}</button>
+        </div>}
         {Object.entries(item.custom_values??{}).map(([key,value])=><p key={key}>{customFields.find(field=>field.id===key)?.label??key}: {Array.isArray(value)?value.join(", "):typeof value==="boolean"?(value?"Sim":"Não"):String(value)}</p>)}
         <div className="actions">
-          <button className="quiet" type="button" disabled={busy||!canEdit} onClick={()=>{setEditing(item);setDraft({name:item.name,category:item.category,quantity:item.quantity,resource_cost:item.resource_cost,damage_bonus:item.damage_bonus,damage_type:item.damage_type??"superficial",protection:item.protection,notes:item.notes,acquired:item.acquired,sort_order:item.sort_order,custom_values:item.custom_values??{}});}}>Editar {item.name}</button>
+          <button className="quiet" type="button" disabled={busy||!canEdit} onClick={()=>{setEditing(item);setDraft({name:item.name,category:item.category,quantity:item.quantity,resource_cost:item.resource_cost,damage_bonus:item.damage_bonus,damage_type:item.damage_type??"superficial",protection:item.protection,notes:item.notes,acquired:item.acquired,sort_order:item.sort_order,custom_values:item.custom_values??{},companion:item.companion??undefined});}}>Editar {item.name}</button>
           <button className="quiet" type="button" disabled={busy||!canEdit} onClick={()=>void mutate(()=>inventory.deleteItem(browserDb(),item,character.id),"Item removido.")}>Excluir {item.name}</button>
           {item.acquired&&(oneRing||["weapon","armor"].includes(item.category))&&<button className="quiet" type="button" disabled={busy||!canEdit} onClick={()=>void mutate(()=>item.equipped
             ?inventory.unequipItem(browserDb(),item)
@@ -167,7 +260,7 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
         {item.animal_profile&&<details><summary>Perfil do animal</summary><p>{item.animal_profile.species} · Força {item.animal_profile.strength} · Destreza {item.animal_profile.dexterity} · Vigor {item.animal_profile.stamina} · Vitalidade {item.animal_profile.health}</p><p>{item.animal_profile.speed} · {item.animal_profile.attack}</p><p>{item.animal_profile.traits.join(", ")}</p></details>}
         <button className="quiet" type="button" aria-pressed={favorites.includes(item.id)} onClick={()=>void toggleFavorite(item.id)}>{favorites.includes(item.id)?`★ Remover ${item.name} dos favoritos`:`☆ Favoritar ${item.name}`}</button>
         <label className="inline-check"><input type="checkbox" checked={catalogComparison.includes(item.id)} disabled={!catalogComparison.includes(item.id)&&catalogComparison.length>=2} onChange={event=>setCatalogComparison(current=>event.target.checked?[...current,item.id]:current.filter(id=>id!==item.id))}/>Comparar item de referência</label>
-        <button className="quiet" type="button" disabled={!canEdit||busy} onClick={()=>{setEditing(null);setDraft({...empty,name:item.name,category:item.category,resource_cost:item.resource_cost,damage_bonus:item.damage_bonus??0,protection:item.protection,notes:[item.notes,item.animal_profile?JSON.stringify(item.animal_profile,null,2):"",`Fonte: ${item.source}`].filter(Boolean).join("\n")});setMessage("Aquisição preparada. Revise o formulário e salve para incluir na lista.");}}>Preparar aquisição</button>
+        <button className="quiet" type="button" disabled={!canEdit||busy} onClick={()=>{setEditing(null);const typed=companionFromProfile(item.animal_profile);setDraft({...empty,name:item.name,category:item.category,resource_cost:item.resource_cost,damage_bonus:item.damage_bonus??0,protection:item.protection,companion:typed?.companion,notes:[item.notes,typed?.priceLabel?`Preço de referência: ${typed.priceLabel}`:"",`Fonte: ${item.source}`].filter(Boolean).join("\n")});setMessage("Aquisição preparada. Revise o formulário e salve para incluir na lista.");}}>Preparar aquisição</button>
       </article>)}
       {catalog.length===0&&<p>Nenhum item corresponde aos filtros.</p>}
       {catalogComparison.length>0&&<div className="inventory-comparison"><h3>Comparação do arsenal</h3>{ATLAS_EQUIPMENT.filter(item=>catalogComparison.includes(item.id)).map(item=><div key={item.id}><b>{item.name}</b><p>Recursos {item.resource_cost} · Dano {item.damage_bonus??"sem valor"} · Proteção {item.protection}</p><p>{item.eras.join(", ")||"Moderna"}</p><p>{item.notes}</p></div>)}</div>}
@@ -186,12 +279,13 @@ export function CharacterInventoryPanel({ campaignId,canEdit }: { campaignId:str
               if(event.target.value==="")delete custom[field.id];else custom[field.id]=field.kind==="number"?Number(event.target.value):field.kind==="collection"?event.target.value.split(",").map(value=>value.trim()).filter(Boolean):event.target.value;
               setDraft({...draft,custom_values:custom});
             }}/>}</label>)}
-        <label>Descrição, traços ou perfil do animal<textarea rows={5} maxLength={4000} value={draft.notes} onChange={event=>setDraft({...draft,notes:event.target.value})}/></label>
+        {isCompanionCategory(draft.category)&&draft.companion&&<p className="notice">Perfil incluído: {companionSummary(draft.companion)}</p>}
+        <label>Descrição e observações<textarea rows={5} maxLength={4000} value={draft.notes} onChange={event=>setDraft({...draft,notes:event.target.value})}/></label>
         <label className="inline-check"><input type="checkbox" checked={draft.acquired} onChange={event=>setDraft({...draft,acquired:event.target.checked})}/>Adquirido</label>
         <div className="actions"><button type="submit" className="primary" disabled={busy||!canEdit}>Salvar item</button><button className="quiet" type="button" onClick={()=>{setEditing(null);setDraft(empty);}}>Novo item</button></div>
         {editing?.equipped&&<p className="notice">Desequipe o item antes de alterar sua categoria ou marcá-lo como pendente.</p>}
       </form>
     </article>
-    <CharacterShoppingLists campaignId={campaignId} sheetId={character.id} canEdit={canEdit} resources={resources} favorites={favorites}/>
+    <CharacterShoppingLists campaignId={campaignId} sheetId={character.id} canEdit={canEdit} resources={resources} favorites={favorites} onInventoryChange={()=>setRevision(value=>value+1)}/>
   </section>;
 }

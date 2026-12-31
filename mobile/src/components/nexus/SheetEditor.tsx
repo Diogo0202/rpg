@@ -9,6 +9,8 @@ import { SOTDL_SYSTEM_KEY, sotdlAdvance } from "../../../../shared/rules/sotdl-a
 import { MM_SYSTEM_KEY } from "../../../../shared/rules/mm-types.ts";
 import type { FieldValue } from "../../../../shared/rules/sheet-template.ts";
 import { useNexus, type Entity } from "@/lib/nexus/store";
+import { useLiveDraft } from "@/lib/nexus/live-draft";
+import { DraftConflicts, focusDraftConflicts } from "./DraftConflicts";
 import { FieldInput } from "./FieldInput";
 import { XP_FIELD } from "@/lib/game/table-rules";
 import { InventoryEditor } from "./InventoryEditor";
@@ -19,6 +21,8 @@ import { storePortrait } from "@/lib/nexus/portrait-store";
 import { sheetStatesOf, StateFxList, StateFxPortrait } from "./StateFx";
 import { Btn, Panel } from "./ui";
 
+const NAME_KEY = "__name";
+
 export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
   const { update, list, mode, accountId, campaignId } = useNexus();
   const portrait = useSheetPortraits()(sheet.id);
@@ -26,8 +30,12 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
   // Connected: XP only changes through increment_xp / advances on the server (Mesa tab).
   const xpLocked = mode === "connected";
   const template = templateFor(sheet.data);
-  const [values, setValues] = useState({ ...sheet.data.values });
-  const [name, setName] = useState(sheet.data.name);
+  const source: Record<string, FieldValue> = { ...sheet.data.values, [NAME_KEY]: sheet.data.name };
+  const live = useLiveDraft(source, source);
+  const { [NAME_KEY]: draftName, ...values } = live.draft!;
+  const name = String(draftName ?? "");
+  const setValues = (next: Record<string, FieldValue>) => live.edit({ ...next, [NAME_KEY]: name });
+  const setName = (next: string) => live.edit((current) => ({ ...current, [NAME_KEY]: next }));
   const [errors, setErrors] = useState<Record<string,string>>({});
   const [removed, setRemoved] = useState<string[]>([]);
   const [advanceNotes, setAdvanceNotes] = useState<string[]>([]);
@@ -55,6 +63,7 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
     <form onSubmit={async (event) => {
       event.preventDefault();
       if (needsPortrait) { toast.error("Envie a foto do personagem acima antes de salvar a ficha."); return; }
+      if (live.conflicts.length) { toast.error("Escolha um valor em cada campo em conflito antes de salvar."); focusDraftConflicts(); return; }
       const result = prepared(); if (!result) return;
       setBusy(true);
       // XP only changes through increment_xp / advances on the server: always send the stored value.
@@ -67,8 +76,8 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
         if (refusal) throw new Error(refusal);
         const advanced = sheet.data.system_key === SOTDL_SYSTEM_KEY ? sotdlAdvance(sheet.data.values, result.values) : null;
         if (advanced) result.values = advanced.values;
-        await update("character_sheets", sheet.id, [{ path: ["name"], value: result.name }, { path: ["values"], value: result.values }]);
-        setValues(result.values); setName(result.name); setAdvanceNotes(advanced?.reminders ?? []); toast.success("Ficha salva neste aparelho.");
+        await update("character_sheets", sheet.id, [{ path: ["name"], value: result.name, from: sheet.data.name }, { path: ["values"], value: result.values, from: sheet.data.values }]);
+        live.saved({ ...result.values, [NAME_KEY]: result.name }); setAdvanceNotes(advanced?.reminders ?? []); toast.success("Ficha salva neste aparelho.");
       } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível salvar."); }
       finally { setBusy(false); }
     }}>
@@ -78,6 +87,7 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
         catch(e) { toast.error(e instanceof Error ? e.message : "Exportação inválida."); }
       }}><Download className="size-4" aria-hidden />Exportar JSON</Btn><Btn type="submit" disabled={busy}><Save className="size-4" aria-hidden />{busy ? "Salvando…" : "Salvar ficha"}</Btn></>}>
         {advanceNotes.length > 0 && <div role="status" className="mb-3 text-sm text-ink"><ul aria-label="Avisos do avanço">{advanceNotes.map((note) => <li key={note}>{note}</li>)}</ul></div>}
+        <div className="mb-3 empty:hidden"><DraftConflicts conflicts={live.conflicts} onResolve={live.resolve} label={(key) => key === NAME_KEY ? "Nome da ficha" : template.fields.find((field) => field.id === key)?.label ?? key} /></div>
         {removed.length > 0 && <p role="status" className="mb-3 text-sm text-ink">Escolhas incompatíveis removidas: {removed.join(", ")}. Revise.</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           {!characterNameField(template) && <label className="text-sm font-semibold text-ink">Nome da ficha<input id="edit-__name" className="field-input mt-1" value={name} maxLength={120} aria-invalid={!!errors.__name} onChange={(e) => setName(e.target.value)} />{errors.__name && <span className="text-destructive">{errors.__name}</span>}</label>}

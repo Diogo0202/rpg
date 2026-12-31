@@ -1,9 +1,10 @@
 // SIS-06 (e o avanço da SIS-04) no celular: app móvel real (Vite) contra a API e o banco locais, login por senha e conflito de versão.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 import { SYSTEM_STARTERS } from "../shared/rules/system-starters.ts";
 import { apiClient, createWorld, environment, PASSWORD, portraitPath, root, startApi, waitFor, stopOnExit } from "./lib/fichas-local.mjs";
@@ -26,6 +27,10 @@ const until = async (run, message) => {
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   assert.fail(message);
+};
+const settled = async (read, expected, label) => {
+  let last;
+  await until(async () => isDeepStrictEqual(last = await read(), expected), label).catch(() => assert.deepEqual(last, expected, `${label} não chegou inteira`));
 };
 
 async function startMobile(apiBase) {
@@ -172,10 +177,44 @@ async function main() {
     await page.getByRole("button", { name: "Salvar ficha" }).click();
     await page.getByRole("list", { name: "Avisos do avanço" }).getByText(/Escolha 2 atributos/).waitFor();
     await syncNow(page);
-    await until(async () => (await stored(row.id)).values.nivel === 3, "o nível não chegou");
-    const values = (await stored(row.id)).values;
-    assert.deepEqual([values.bonus_saude, values.poder, values.talentos, values.forca], [6, 1, ["Elemental Attunement"], 11]);
+    // Cada número do avanço sobe num pedido próprio: espera a ficha inteira, não só o nível.
+    const advance = async () => { const v = (await stored(row.id)).values; return [v.nivel, v.bonus_saude, v.poder, v.talentos, v.forca]; };
+    await settled(advance, [3, 6, 1, ["Elemental Attunement"], 11], "a subida");
+    await go(page, `/fichas?ficha=${row.id}`);
+    await page.getByLabel(/^Nível/).first().fill("2");
+    await page.getByRole("button", { name: "Salvar ficha" }).click();
+    await page.getByRole("list", { name: "Avisos do avanço" }).getByText(/desfiz a soma do nível 3/).waitFor();
+    await syncNow(page);
+    await settled(advance, [2, 4, 0, [], 11], "a descida");
     await world.must(dono.token, `character_sheets?id=eq.${row.id}`, { method: "DELETE" });
+  });
+
+  // Revisão do lote 3: a sincronização chega com o editor aberto (vale para a ficha de qualquer sistema).
+  await check("celular: editor aberto acompanha o que outra pessoa gravou e mostra o conflito com os dois valores", async () => {
+    await openHero();
+    const patch = async (values) => {
+      const now = await stored(hero.id);
+      await world.must(dono.token, `character_sheets?id=eq.${hero.id}`, { method: "PATCH", body: { values: { ...now.values, ...values }, version: now.version + 1 } });
+    };
+    await notes().fill("Digitado com o editor aberto");
+    await patch({ conceito: "Arauto" });
+    await until(async () => (await page.getByLabel(/^Conceito/).first().inputValue()) === "Arauto", "o campo intocado não acompanhou o valor novo");
+    await page.getByRole("button", { name: "Salvar ficha" }).click();
+    await page.getByText("Ficha salva neste aparelho.").first().waitFor();
+    await syncNow(page);
+    await settled(async () => { const v = (await stored(hero.id)).values; return [v.conceito, v.notas]; }, ["Arauto", "Digitado com o editor aberto"], "a gravação");
+
+    await openHero();
+    await notes().fill("Minha versão");
+    await patch({ notas: "Versão do dono" });
+    const conflict = page.getByRole("alert").filter({ hasText: "Outra pessoa mudou" });
+    await conflict.waitFor();
+    assert.match(await conflict.innerText(), /Minha versão[\s\S]*Versão do dono/);
+    assert.equal(await notes().inputValue(), "Minha versão");
+    await page.getByRole("button", { name: "Salvar ficha" }).click();
+    assert.equal((await stored(hero.id)).values.notas, "Versão do dono");
+    await conflict.getByRole("button", { name: /^Usar o novo/ }).click();
+    assert.equal(await notes().inputValue(), "Versão do dono");
   });
 
   // Segundo companheiro, criado pela API com as mesmas escolhas.
@@ -233,6 +272,28 @@ async function main() {
     const sync = narrator.getByRole("button", { name: "Sincronizar", exact: true });
     if (await sync.count()) await sync.click();
     await until(async () => (await company()).company.society_current === start.society_current - 2, "o gasto reaplicado não chegou");
+  });
+  await check("celular: a ficha de Demônio registra forma, pacto e ritual (SIS-05)", async () => {
+    const starter = SYSTEM_STARTERS.find((item) => item.id === "demon-the-fallen").template;
+    const [demon] = await world.must(dono.token, "system_templates", { method: "POST", body: {
+      campaign_id: campaign.id, owner_id: dono.id, name: "cel-demonio", version: 1, status: "approved", approved_at: new Date().toISOString(),
+      schema: { ...starter, name: "cel-demonio" },
+    } });
+    const values = JSON.parse(execFileSync(process.env.FICHAS_PYTHON || "python3", [join(root, "scripts", "lib", "valid-sheets.py")],
+      { cwd: join(root, "backend"), env: { ...process.env, PYTHONPATH: join(root, "backend") } }).toString())["demon-the-fallen"];
+    const [row] = await world.must(dono.token, "character_sheets", { method: "POST", body: { campaign_id: campaign.id, template_id: demon.id,
+      owner_id: jogador.id, name: "Mara", portrait_path: portraitPath(campaign.id, jogador.id), values } });
+    await until(async () => { await syncNow(page); await go(page, "/fichas"); return (await page.getByText("Mara", { exact: true }).count()) > 0; }, "a ficha de Demônio não desceu");
+    await go(page, `/fichas?ficha=${row.id}`);
+    for (const [label, item] of [["Forma apocalíptica", "Zaltu"], ["Pactos", "Pacto de Fé"], ["Rituais", "Ritual de reverência"]]) {
+      await page.getByRole("textbox", { name: label, exact: true }).fill(item);
+      await page.getByRole("button", { name: `Adicionar em ${label}` }).click();
+    }
+    await page.getByRole("button", { name: "Salvar ficha" }).click();
+    await syncNow(page);
+    await until(async () => (await stored(row.id)).values.forma_apocaliptica?.length === 1, "a anotação não chegou");
+    const saved = (await stored(row.id)).values;
+    assert.deepEqual([saved.forma_apocaliptica, saved.pactos, saved.rituais], [["Zaltu"], ["Pacto de Fé"], ["Ritual de reverência"]]);
   });
 }
 

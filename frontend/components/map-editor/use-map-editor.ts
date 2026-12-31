@@ -8,6 +8,7 @@ import {
 } from "../../lib/map-document";
 import { distance, rectanglePoints, snapAngle, snapToGrid, snapToPoints, type Point } from "../../lib/map-geometry";
 import { kitForSystem } from "../../lib/map-kits";
+import { PORTRAIT_SMALL_SIZE } from "../../lib/portraits";
 import { fogCellRect, redactForViewer, viewerMasks } from "../../lib/map-visibility";
 import { buildUniversalVtt, vttImageSize } from "../../lib/map-transfer";
 import { connectRooms, copySelection, duplicateSelection, findRoom, moveSelection, pasteClip, type MapClip, type PasteResult } from "../../lib/map-editing";
@@ -173,7 +174,7 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
     const shown = redactForViewer(document, viewer);
     return { shown, vision: viewerMasks(shown, viewer) };
   }, [previewPlayers, previewViewer, document, players]);
-  const signedUrls = usePortraitUrls(data.portraitUrls ? [] : sheets.map((sheet) => sheet.portrait_path));
+  const signedUrls = usePortraitUrls(data.portraitUrls ? [] : sheets.map((sheet) => sheet.portrait_path), PORTRAIT_SMALL_SIZE);
   const portraitUrls = data.portraitUrls ?? signedUrls;
 
   function undo() {

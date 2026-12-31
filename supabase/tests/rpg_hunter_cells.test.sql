@@ -64,8 +64,8 @@ select lives_ok($$insert into public.hunter_cell_members (cell_id, campaign_id, 
 select throws_ok($$insert into public.hunter_cell_members (cell_id, campaign_id, sheet_id) values
   ('59000000-0000-0000-0000-000000000001', '29000000-0000-0000-0000-000000000001', '49000000-0000-0000-0000-000000000003')$$,
   '23503', null, 'a sheet from another campaign cannot join');
-select lives_ok($$insert into public.hunter_cell_targets (id, cell_id, campaign_id, name, kind, threat) values
-  ('69000000-0000-0000-0000-000000000001', '59000000-0000-0000-0000-000000000001', '29000000-0000-0000-0000-000000000001', 'O Senhor do Cais', 'antagonista', 4)$$, 'the master adds an antagonist');
+select lives_ok($$insert into public.hunter_cell_targets (id, cell_id, campaign_id, name, kind) values
+  ('69000000-0000-0000-0000-000000000001', '59000000-0000-0000-0000-000000000001', '29000000-0000-0000-0000-000000000001', 'O Senhor do Cais', 'antagonista')$$, 'the master adds an antagonist');
 select lives_ok($$insert into public.hunter_cell_bonds (cell_id, campaign_id, from_sheet_id, to_sheet_id, to_target_id, kind) values
   ('59000000-0000-0000-0000-000000000001', '29000000-0000-0000-0000-000000000001', '49000000-0000-0000-0000-000000000001', '49000000-0000-0000-0000-000000000002', null, 'confianca'),
   ('59000000-0000-0000-0000-000000000001', '29000000-0000-0000-0000-000000000001', '49000000-0000-0000-0000-000000000002', null, '69000000-0000-0000-0000-000000000001', 'juramento')$$,

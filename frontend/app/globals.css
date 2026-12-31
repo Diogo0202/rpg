@@ -191,6 +191,7 @@ nav { display:grid; gap:5px; } .nav { border:0; background:transparent; color:#e
 .inline-check { display:flex;align-items:center;gap:8px; }
 .inline-check input { display:inline-block;width:auto;margin:0; }
 .inventory-item { border-top:1px solid var(--line);padding:20px 0; }
+.shopping-remove { margin-left:12px; }
 .inventory-item h3 { margin:0 0 10px; }
 .inventory-item h3 small { color:var(--moss);font-size:12px;padding:4px 8px;border:1px solid var(--moss); }
 .inventory-notes { white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55; }
@@ -311,3 +312,17 @@ button:disabled { cursor:not-allowed;opacity:.55; }
 :root[data-theme="demon-lord"] .theme-switcher { background:#15130f;border-color:#c9a14a;color:#ebe0c9;box-shadow:0 6px 22px #0008; }
 :root[data-theme="demon-lord"] .theme-switcher select { background:#15130f;border-color:#c9a14a;color:#ebe0c9; }
 @media(max-width:520px) { .theme-switcher { top:calc(10px + env(safe-area-inset-top));right:10px;bottom:auto; } }
+/* INV-01/02/05: reordenar, concluir aquisição e companheiro */
+.inventory-drag { display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:6px;cursor:grab;touch-action:none;user-select:none;vertical-align:middle;font-size:20px;color:var(--muted); }
+.inventory-item.is-dragging { opacity:.5; }
+.inventory-item.is-drop-target { outline:3px solid var(--accent);outline-offset:4px; }
+.inventory-move { margin-bottom:10px; }
+.inventory-balance { margin-top:16px; }
+.inventory-items { margin-top:12px; }
+.inventory-move,.companion-vitality { display:flex;flex-wrap:wrap;gap:8px;align-items:center; }
+.inventory-move button[aria-disabled="true"],.companion-vitality button[aria-disabled="true"] { opacity:.45; }
+.inventory-acquire { display:flex;flex-wrap:wrap;gap:10px;align-items:end; }
+.inventory-acquire input { display:block;width:160px;padding:10px;margin-top:6px;background:var(--panel);border:1px solid var(--line); }
+.companion-panel { border-left:3px solid var(--moss);padding-left:12px;margin:12px 0;overflow-wrap:anywhere; }
+.companion-numbers { display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px; }
+.companion-numbers input { width:100%;min-width:0; }

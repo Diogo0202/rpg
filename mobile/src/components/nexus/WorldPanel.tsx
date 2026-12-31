@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { useLiveDraft } from "@/lib/nexus/live-draft";
+import { DraftConflicts, focusDraftConflicts } from "./DraftConflicts";
 import { MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import type { JsonValue } from "@/lib/mobile-sync/index.ts";
 import { useNexus, type Entity, type PathSet } from "@/lib/nexus/store";
@@ -73,6 +75,8 @@ function worldDraft(entity?: Entity<WorldData>): WorldDraft {
     : { kind: "npc", name: "", description: "", tags: "" };
 }
 
+const WORLD_LABELS: Record<string, string> = { kind: "Tipo", name: "Nome", description: "Descrição", tags: "Tags" };
+
 // The tactical map creator is desktop/web only; the mobile app keeps world entities.
 export function WorldPanel() {
   const { list, create, update, remove, mode } = useNexus();
@@ -81,7 +85,13 @@ export function WorldPanel() {
   const entities = list<WorldData>("world_entities").sort((a, b) =>
     a.data.name.localeCompare(b.data.name, "pt-BR"),
   );
-  const [worldForm, setWorldForm] = useState<WorldDraft | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const current = entities.find((entity) => entity.id === editing);
+  const live = useLiveDraft<Record<string, unknown>>(current ? worldDraft(current) : undefined);
+  const worldForm = live.draft as WorldDraft | null;
+  const setWorldForm = (next: WorldDraft) => live.edit(next);
+  const openWorld = (entity?: Entity<WorldData>) => { setEditing(entity?.id ?? null); live.open(worldDraft(entity)); };
+  const closeWorld = () => { setEditing(null); live.close(); };
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -89,13 +99,14 @@ export function WorldPanel() {
   const saveWorld = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!worldForm) return;
+    if (live.conflicts.length) { setError("Escolha um valor em cada campo em conflito antes de salvar."); focusDraftConflicts(); return; }
     setBusy(true);
     setError("");
     try {
       const value = checkedWorld(worldForm, mode);
-      if (worldForm.id) await update("world_entities", worldForm.id, sets(value, entityFields));
+      if (worldForm.id) await update("world_entities", worldForm.id, sets(value, entityFields).map((set) => ({ ...set, from: (current?.data as Record<string, JsonValue> | undefined)?.[set.path[0]!] })));
       else await create("world_entities", value as unknown as Record<string, JsonValue>);
-      setWorldForm(null);
+      closeWorld();
       setStatus(
         connected
           ? "Entidade adicionada à fila; aguardando confirmação do servidor."
@@ -131,7 +142,7 @@ export function WorldPanel() {
           <Btn
             type="button"
             onClick={() => {
-              setWorldForm(worldDraft());
+              openWorld();
               setError("");
             }}
           >
@@ -171,7 +182,7 @@ export function WorldPanel() {
                       variant="ghost"
                       aria-label={`Editar ${entity.data.name}`}
                       onClick={() => {
-                        setWorldForm(worldDraft(entity));
+                        openWorld(entity);
                         setError("");
                       }}
                     >
@@ -258,6 +269,7 @@ export function WorldPanel() {
                 onChange={(event) => setWorldForm({ ...worldForm, tags: event.target.value })}
               />
             </label>
+            <DraftConflicts conflicts={live.conflicts} onResolve={live.resolve} label={(key) => WORLD_LABELS[key] ?? key} />
             <div className="flex flex-wrap gap-2">
               <Btn type="submit" disabled={busy}>
                 {busy ? "Guardando…" : "Guardar entidade"}
@@ -266,7 +278,7 @@ export function WorldPanel() {
                 type="button"
                 variant="outline"
                 disabled={busy}
-                onClick={() => setWorldForm(null)}
+                onClick={closeWorld}
               >
                 Cancelar
               </Btn>

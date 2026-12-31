@@ -11,6 +11,9 @@ const NUMERIC_FIELDS = [
   ["corruption", "corrupcao", "Corrupção"],
 ] as const;
 
+/** Mínimos dos campos na ficha inicial; a descida nunca passa deles. */
+const MINIMUMS: Record<string, number> = { bonus_saude: -10, poder: 0, bonus_percepcao: -10, deslocamento: 0, corrupcao: 0 };
+
 const key = (name: string) => name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/\s+/).filter(Boolean).join(" ");
 const integer = (value: unknown) => typeof value === "number" && Number.isInteger(value) ? value : null;
 
@@ -22,7 +25,46 @@ function rowReminders(row: SotdlPathRow): string[] {
   else if (row.languages) notes.push(`Acrescente um idioma ou uma profissão (${source}).`);
   if (row.magic) notes.push(`Registre a magia do nível: tradição ou feitiço (${source}).`);
   if (row.talents === null) notes.push(`Anote os talentos do nível: os nomes ainda não foram conferidos (${source}).`);
+  notes.push(`Se a ficha já esteve no nível ${row.level}, confira: o campo pode já conter a soma (${source}).`);
   return notes;
+}
+
+/** Linhas das trilhas escritas na ficha, para um nível. */
+function rowsFor(values: Record<string, unknown>, level: number): SotdlPathRow[] {
+  return Object.entries(TIER_FIELDS).flatMap(([tier, field]) => {
+    const chosen = values[field];
+    if (typeof chosen !== "string" || !chosen.trim()) return [];
+    return SOTDL_PATH_ROWS.filter((row) => row.tier === tier && row.level === level && key(row.path) === key(chosen));
+  });
+}
+
+/**
+ * Desfaz um nível. As trilhas vêm da ficha gravada, porque a pessoa pode apagar o nome da trilha ao descer.
+ */
+function undoLevel<T extends Record<string, unknown>>(before: Record<string, unknown>, after: T, previous: number): { values: T; reminders: string[] } {
+  const result: Record<string, unknown> = { ...after };
+  const reminders: string[] = [];
+  const rows = rowsFor(before, previous);
+  const kept = new Set(Array.from({ length: previous - 1 }, (_, index) => index + 1)
+    .flatMap((level) => rowsFor(before, level)).flatMap((row) => row.talents ?? []));
+  for (const row of rows) {
+    const source = `${row.path}, ${SOTDL_PATH_BOOK} p. ${row.page}`;
+    for (const [attribute, target, label] of NUMERIC_FIELDS) {
+      const amount = row[attribute];
+      const stored = integer(before[target]);
+      if (!amount || stored === null) continue;
+      const undone = Math.max(MINIMUMS[target], stored - amount);
+      if (result[target] === stored) result[target] = undone;
+      else if (result[target] !== undone) reminders.push(`${label} foi editado à mão; não tirei o +${amount} (${source}).`);
+    }
+    const talents = result.talentos;
+    if (Array.isArray(talents)) result.talentos = talents.filter((name) => kept.has(name) || !row.talents?.includes(name));
+    reminders.push(`O nível desceu: desfiz a soma do nível ${previous}; confira se ela tinha sido aplicada (${source}).`);
+    if (row.attributes || row.languages || row.magic) reminders.push(`Desfaça à mão o que você escolheu nesse nível: atributos, idioma, profissão ou magia (${source}).`);
+    if (row.talents === null) reminders.push(`Apague à mão os talentos desse nível (${source}).`);
+  }
+  if (!rows.length) reminders.push(`O nível desceu: não há página conferida para o nível ${previous}; ajuste à mão o que você somou.`);
+  return { values: result as T, reminders };
 }
 
 /**
@@ -32,7 +74,8 @@ function rowReminders(row: SotdlPathRow): string[] {
 export function sotdlAdvance<T extends Record<string, unknown>>(before: Record<string, unknown>, after: T): { values: T; reminders: string[] } {
   const previous = integer(before.nivel ?? 0);
   const level = integer(after.nivel ?? 0);
-  if (previous !== null && level !== null && level < previous) return { values: after, reminders: ["O nível desceu: o que os níveis somaram continua na ficha; ajuste à mão."] };
+  if (previous !== null && level !== null && level === previous - 1) return undoLevel(before, after, previous);
+  if (previous !== null && level !== null && level < previous) return { values: after, reminders: ["O nível desceu mais de um degrau: o que os níveis somaram continua na ficha; ajuste à mão."] };
   if (previous === null || level === null || level !== previous + 1) return { values: after, reminders: [] };
   const result: Record<string, unknown> = { ...after };
   const reminders: string[] = [];
