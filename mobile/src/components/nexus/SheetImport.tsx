@@ -3,6 +3,7 @@ import { Upload } from "lucide-react";
 import { toast } from "sonner";
 import { parseBackupText, type SheetBackup } from "@/lib/sheet-backup.ts";
 import { importedSheetInput } from "@/lib/nexus/sheet-import";
+import { syncsEffects } from "@/lib/nexus/conditions";
 import { useNexus } from "@/lib/nexus/store";
 import { portraitOptional } from "@/lib/nexus/portraits";
 import { deletePortrait, storePortrait } from "@/lib/nexus/portrait-store";
@@ -24,11 +25,11 @@ function EntryRow({ entry, disabled, onPick, onRemove }: { entry: Entry; disable
 
 export function SheetImport({ onImported }: { onImported: (id: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
-  const { create, remove, mode, list, accountId, campaignId } = useNexus();
+  const { create, remove, mode, capabilities, list, accountId, campaignId } = useNexus();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [entries, setEntries] = useState<Entry[]>([]);
-  const prepare = (doc: SheetBackup) => importedSheetInput(doc, mode, list<Record<string, JsonValue>>("system_templates"));
+  const prepare = (doc: SheetBackup) => importedSheetInput(doc, mode, list<Record<string, JsonValue>>("system_templates"), syncsEffects(mode, capabilities));
   const ready = entries.length > 0 && entries.every((entry) => entry.optional || entry.photo);
 
   const importDocs = async () => {

@@ -403,3 +403,30 @@ def test_restore_mark_is_advertised_only_to_managers(role, advertised):
     from app.application.mobile_sync.service import writable_fields
 
     assert ("restore" in writable_fields(role)["character_sheets"]) is advertised
+
+
+EFFECT = {"id": "e1", "label": "Cego", "delta": 0, "enabled": True, "applies_to_tags": [], "exempt_tags": [], "remaining_scenes": None, "source_note": None}
+
+
+def effects_change(path):
+    changes = [{"path": path, "before": {"exists": True, "value": []}, "after": {"exists": True, "value": [EFFECT]}}]
+    return mutation(action="update", base_version=1, changes=changes, entity_type="character_sheets")
+
+
+def test_sheet_conditions_travel_as_a_whole_list(monkeypatch):
+    calls = stub_upstream(monkeypatch)
+    response = client.post(f"/api/v1/campaigns/{CAMPAIGN_ID}/sync/push", headers={"Authorization": JWT}, json=push_payload([effects_change(["effects"])]))
+    assert response.status_code == 200, response.text
+    assert calls[0][2]["json"]["p_mutations"][0]["changes"][0]["after"]["value"] == [EFFECT]
+
+
+def test_sheet_conditions_refuse_a_path_inside_the_list():
+    response = client.post(f"/api/v1/campaigns/{CAMPAIGN_ID}/sync/push", headers={"Authorization": JWT}, json=push_payload([effects_change(["effects", "0"])]))
+    assert response.status_code == 422, response.text
+
+
+@pytest.mark.parametrize("role", ["owner", "master", "player"])
+def test_sheet_conditions_are_advertised(role):
+    from app.application.mobile_sync.service import writable_fields
+
+    assert "effects" in writable_fields(role)["character_sheets"]

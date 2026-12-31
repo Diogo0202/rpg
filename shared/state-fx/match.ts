@@ -14,7 +14,7 @@ export type StateEffect = { label: string; enabled?: boolean; remaining_scenes?:
 
 // Regex sources over text without accents or punctuation; "@" is the gender and plural ending of an -o word.
 // Sheets missing here are near repeats of a particle state: only the Mutantes & Malfeitores list names them.
-const TERMS: Record<ParticleFxId, string> & Partial<Record<SheetFxId, string>> = {
+export const TERMS: Record<ParticleFxId, string> & Partial<Record<SheetFxId, string>> = {
   sangrando: "sangrando|sangramentos?|sangrad@|bleed|bleeding",
   envenenado: "envenenad@|envenenamentos?|venenos?|intoxicad@|intoxicacao|poison|poisoned",
   doente: "doentes?|doencas?|enferm@|enfermidades?|febre|praga|sick|diseased?",
@@ -129,6 +129,20 @@ const MM_FX = new Map(MM_CONDITIONS.map((condition) => [plain(condition.name), c
 /** Mutantes & Malfeitores names 28 conditions of its own; any other text follows the general terms. */
 const fxInSystem = (system: string | undefined, label: string) =>
   (system === MM_SYSTEM_KEY ? MM_FX.get(plain(label)) : undefined) ?? stateFxForLabel(label);
+
+const wholeName = (label: string) => label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const WHOLE_NAMES = (Object.entries(TERMS) as Array<[StateFxId, string]>)
+  .map(([id, source]) => [id, new RegExp(`^(?:${source.replace(/@/g, "(?:o|a|os|as)")})$`)] as const);
+
+/**
+ * The state other players may see for a condition: only when the whole label is the name of a state, so free
+ * text never leaves the sheet. Mirrors private.public_state_id in supabase/migrations/20270120100000.
+ */
+export function publicStateId(system: string | null | undefined, label: string): StateFxId | null {
+  const name = wholeName(label);
+  const mm = system === MM_SYSTEM_KEY ? MM_CONDITIONS.find((condition) => wholeName(condition.name) === name) : undefined;
+  return mm?.fx ?? WHOLE_NAMES.find(([, pattern]) => pattern.test(name))?.[0] ?? null;
+}
 
 const number = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : 0;
 

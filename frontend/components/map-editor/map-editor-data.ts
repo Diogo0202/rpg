@@ -1,7 +1,9 @@
 import { browserDb } from "../../lib/data/browser";
 import { listMapSheetOptions, saveMap } from "../../lib/data/maps";
+import { listTableStates } from "../../lib/data/sheets";
 import { createEntity, listMapEntityOptions } from "../../lib/data/world";
 import type { MapDocumentV2 } from "../../lib/map-document";
+import { sheetStatesFromRows, type SheetStates } from "../../lib/map-pin-states";
 import type { EntityOption, SheetOption } from "./pin-creator";
 
 export type EditableMap = {
@@ -25,7 +27,16 @@ export type MapEditorData = {
   saveMap: (map: EditableMap, patch: MapPatch) => Promise<EditableMap | null>;
   /** Fixed portrait URLs; when set, Storage is never queried. */
   portraitUrls?: Record<string, string>;
+  /** Estados das fichas para os pinos; sem ela, o mapa fica sem estados. */
+  loadSheetStates?: (campaignId: string) => Promise<SheetStates>;
 };
+
+/** Estados que a pessoa atual pode ver, lidos da view da mesa. */
+export async function loadTableStates(campaignId: string): Promise<SheetStates> {
+  const { data, error } = await listTableStates(browserDb(), campaignId);
+  if (error) throw new Error("Não foi possível ler os estados das fichas.");
+  return sheetStatesFromRows(data);
+}
 
 /** Adaptador da porta sobre os repositórios de mapas e do mundo. */
 export const supabaseMapData: MapEditorData = {
@@ -47,4 +58,5 @@ export const supabaseMapData: MapEditorData = {
     if (error) throw new Error("O banco recusou o mapa. Confira estruturas e pins.");
     return (data as EditableMap | null) ?? null;
   },
+  loadSheetStates: loadTableStates,
 };

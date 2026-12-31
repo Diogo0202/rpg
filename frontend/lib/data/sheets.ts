@@ -111,6 +111,16 @@ export function listPublicSheets(db: Db, campaignId: string) {
     .eq("campaign_id", campaignId).order("name");
 }
 
+/** O que os pinos do mapa precisam de cada ficha visível à mesa: estados, sem texto livre nem Torpor oculto. */
+export function listTableStates(db: Db, campaignId: string) {
+  return db.from("party_status_public").select("id,values,states").eq("campaign_id", campaignId);
+}
+
+/** Mostra ou esconde da mesa o Torpor de uma ficha de Vampiro V3. Só quem mestra consegue. */
+export function revealTorpor(db: Db, sheetId: string, revealed: boolean) {
+  return db.rpc("v3_reveal_torpor", { p_sheet_id: sheetId, p_revealed: revealed });
+}
+
 export function listApprovedTemplateSchemas(db: Db, campaignId: string) {
   return db.from("system_templates").select("id, schema").eq("campaign_id", campaignId).eq("status", "approved");
 }

@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { buildChronicleContext, newRollKey, withChronicle } from "../lib/chronicle-context";
 import type { FieldValue } from "../../shared/rules/sheet-template";
 import { v3Derived, v3Traits } from "../../shared/rules/v3-rules";
+import { browserDb } from "../lib/data/browser";
+import { revealTorpor } from "../lib/data/sheets";
 import { authenticatedPost, authenticatedPostWithChronicle } from "./character-effects-panel";
 import styles from "./system-roll-panel.module.css";
 
@@ -45,6 +47,7 @@ export function V3VampirePanel({ character, campaignId, onSheet, canManage = fal
   const [message, setMessage] = useState("");
   const [history, setHistory] = useState<Entry[]>([]);
   const [lifeState, setLifeState] = useState("unknown");
+  const [revealed, setRevealed] = useState(false);
   const [note, setNote] = useState("");
   const [confirmDeath, setConfirmDeath] = useState(false);
   const operationIds = useRef(new Map<string, string>());
@@ -61,8 +64,12 @@ export function V3VampirePanel({ character, campaignId, onSheet, canManage = fal
   useEffect(() => {
     const current = new AbortController();
     setLifeState("unknown");
+    setRevealed(false);
     void authenticatedPost(`/api/v1/system-rolls/vampire-v3/sheets/${character.id}/state`, {}, current.signal)
-      .then((result: { state?: string }) => { if (!current.signal.aborted && ["active", "torpor", "final_death"].includes(result.state ?? "")) setLifeState(result.state!); })
+      .then((result: { state?: string; revealed?: boolean }) => {
+        if (current.signal.aborted || !["active", "torpor", "final_death"].includes(result.state ?? "")) return;
+        setLifeState(result.state!); setRevealed(result.revealed === true);
+      })
       .catch(() => { if (!current.signal.aborted) setMessage("Não foi possível consultar o estado V3. Atualize a ficha antes de agir."); });
     return () => current.abort();
   }, [character.id, character.version]);
@@ -113,7 +120,7 @@ export function V3VampirePanel({ character, campaignId, onSheet, canManage = fal
       { operation_id: operationId, action, ...extra }, signal) as ActionResult;
     if (signal.aborted) return;
     operationIds.current.delete(key);
-    if (result.state) setLifeState(result.state);
+    if (result.state) { setLifeState(result.state); if (result.state !== "torpor") setRevealed(false); }
     const test = result.test;
     const sheet = result.sheet?.values ?? {};
     const parts = [
@@ -125,6 +132,14 @@ export function V3VampirePanel({ character, campaignId, onSheet, canManage = fal
     ].filter(Boolean);
     push(title, parts.join(" · ") || "Aplicado.");
     if (result.sheet?.values) onSheet?.(result.sheet.values, result.sheet.version);
+  });
+
+  const reveal = (next: boolean) => run(async (signal) => {
+    const { error } = await revealTorpor(browserDb(), character.id, next);
+    if (signal.aborted) return;
+    if (error) throw new Error("Não foi possível mudar quem vê o Torpor. Atualize a ficha e tente de novo.");
+    setRevealed(next);
+    push("Torpor", next ? "Revelado à mesa." : "Oculto da mesa.");
   });
 
   const turnKey = turn.trim() || undefined;
@@ -160,6 +175,8 @@ export function V3VampirePanel({ character, campaignId, onSheet, canManage = fal
       <p>Para Despertar, confirme no registro o repouso e o teste de Despertar resolvidos pela mesa. O comando gasta 1 ponto de sangue.</p>
       <button type="button" disabled={note.trim().length < 12} onClick={() => void act("alimentar", "Alimentação", { amount, note })}>Registrar alimentação</button>
       <button type="button" disabled={note.trim().length < 12} onClick={() => void act("torpor", "Torpor", { note })}>Entrar em Torpor</button>
+      {lifeState === "torpor" && <p>{revealed ? "A mesa vê o Torpor no mapa." : "Só você e o dono da ficha veem o Torpor no mapa."}{" "}
+        <button type="button" onClick={() => void reveal(!revealed)}>{revealed ? "Ocultar Torpor da mesa" : "Revelar Torpor à mesa"}</button></p>}
       <button type="button" disabled={note.trim().length < 12 || lifeState !== "torpor"} onClick={() => void act("despertar", "Despertar", { note })}>Confirmar Despertar</button>
       <label><input type="checkbox" checked={confirmDeath} onChange={(event) => setConfirmDeath(event.target.checked)} /> Confirmo a Morte Final permanente</label>
       <button type="button" disabled={!confirmDeath || note.trim().length < 12} onClick={() => void act("morte_final", "Morte Final", { note })}>Registrar Morte Final</button>

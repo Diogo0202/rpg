@@ -6,6 +6,8 @@ import {
   V3_QUEUEABLE, clampInt, describeV3Action, describeV3Roll, v3ActionBody, v3EffectivePool, v3RollBody, v3Verdict,
   type V3Action, type V3ActionResult, type V3DamageKind, type V3RollResult,
 } from "@/lib/game/table-rules";
+import { revealTorpor } from "../../../../frontend/lib/data/sheets";
+import { getSupabaseAuth } from "@/lib/nexus/auth";
 import { Btn, Panel } from "@/components/nexus/ui";
 import { StateFxIcon } from "@/components/nexus/StateFx";
 import { Check, DiceRow, Field, History, QueueBanner, StatusLine, inputClass, type HistoryItem } from "./TableUi";
@@ -37,14 +39,19 @@ export function V3TablePanel({ sheet, api }: { sheet: Sheet; api: TableApi }) {
   const [last, setLast] = useState<{ key: string; result: V3RollResult } | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [lifeState, setLifeState] = useState("unknown");
+  const [revealed, setRevealed] = useState(false);
   const [note, setNote] = useState("");
   const [confirmDeath, setConfirmDeath] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setLifeState("unknown"); setConfirmDeath(false);
+    setLifeState("unknown"); setRevealed(false); setConfirmDeath(false);
     if (api.request && api.online) void api.request("GET", `/api/v1/system-rolls/vampire-v3/sheets/${sheet.id}/state`)
-      .then((result) => { const state = (result as { state?: string })?.state; if (active && state && ["active", "torpor", "final_death"].includes(state)) setLifeState(state); })
+      .then((result) => {
+        const life = result as { state?: string; revealed?: boolean } | null;
+        if (!active || !life?.state || !["active", "torpor", "final_death"].includes(life.state)) return;
+        setLifeState(life.state); setRevealed(life.revealed === true);
+      })
       .catch(() => { if (active) setMessage({ text: "Não foi possível consultar o estado V3. Reconecte antes de rolar.", tone: "error" }); });
     return () => { active = false; };
   }, [sheet.id, sheet.version, api.request, api.online]);
@@ -106,10 +113,20 @@ export function V3TablePanel({ sheet, api }: { sheet: Sheet; api: TableApi }) {
     const key = `${action}:${JSON.stringify(body)}`;
     const result = await api.request("POST", path, { ...body, operation_id: ops.take(key) }) as V3ActionResult;
     ops.done(key);
-    if (result.state) setLifeState(result.state);
+    if (result.state) { setLifeState(result.state); if (result.state !== "torpor") setRevealed(false); }
     push(title, describeV3Action(result));
     setMessage({ text: `${title}: ${describeV3Action(result)}`, tone: "info" });
     api.refreshSheet();
+  });
+
+  const reveal = (next: boolean) => guard(async () => {
+    const client = getSupabaseAuth();
+    if (!client || offline) throw new Error("Sem conexão: quem vê o Torpor é decidido no servidor.");
+    const { error } = await revealTorpor(client, sheet.id, next);
+    if (error) throw new Error("Não foi possível mudar quem vê o Torpor. Sincronize e tente de novo.");
+    setRevealed(next);
+    push("Torpor", next ? "Revelado à mesa." : "Oculto da mesa.");
+    setMessage({ text: next ? "Torpor revelado à mesa." : "Torpor oculto da mesa.", tone: "info" });
   });
 
   const turnKey = turn.trim() || undefined;
@@ -189,6 +206,10 @@ export function V3TablePanel({ sheet, api }: { sheet: Sheet; api: TableApi }) {
       {api.narrator && <Panel title="Decisões do narrador">
         <Field label="Registro da decisão" htmlFor={`${idp}-note`}><input id={`${idp}-note`} className={inputClass} value={note} maxLength={240} onChange={(event) => setNote(event.target.value)} /></Field>
         <p className="text-xs text-ink-muted">Para Despertar, registre o repouso e o teste resolvidos pela mesa. O comando gasta 1 sangue.</p>
+        {lifeState === "torpor" && <div className="mt-3 space-y-2">
+          <p className="text-sm text-ink">{revealed ? "A mesa vê o Torpor no mapa." : "Só você e o dono da ficha veem o Torpor no mapa."}</p>
+          <Btn className="w-full" variant="outline" disabled={busy || offline} onClick={() => void reveal(!revealed)}>{revealed ? "Ocultar Torpor da mesa" : "Revelar Torpor à mesa"}</Btn>
+        </div>}
         <fieldset disabled={busy || offline || !api.request || lifeState === "unknown" || lifeState === "final_death" || note.trim().length < 12} className="grid gap-2 mt-3">
           <Btn variant="outline" onClick={() => void act("alimentar", "Alimentação", { amount, note })}>Registrar alimentação</Btn>
           <Btn variant="outline" onClick={() => void act("torpor", "Torpor", { note })}>Entrar em Torpor</Btn>

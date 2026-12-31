@@ -38,7 +38,11 @@ describe("remote model adapters", () => {
     expect(toRemoteCreate("character_sheets", { template_id: "00000000-0000-4000-8000-000000000005", name: "Mara", values: { nome: "Mara" } })).toEqual({
       entityType: "character_sheets", data: { template_id: "00000000-0000-4000-8000-000000000005", name: "Mara", values: { nome: "Mara" } },
     });
-    expect(() => toRemoteCreate("character_sheets", { template_id: "bad", name: "Mara", values: {}, effects: [] })).toThrow(/campo\(s\) sem suporte/);
+    expect(() => toRemoteCreate("character_sheets", { template_id: "bad", name: "Mara", values: {}, system_key: "v5" })).toThrow(/campo\(s\) sem suporte/);
+    const effect = { id: "e1", label: "Cego", delta: 0, enabled: true, applies_to_tags: [], exempt_tags: [], remaining_scenes: null, source_note: null };
+    const input = { template_id: "00000000-0000-4000-8000-000000000005", name: "Mara", values: {} };
+    expect(toRemoteCreate("character_sheets", { ...input, effects: [effect] }).data.effects).toEqual([effect]);
+    expect(() => toRemoteCreate("character_sheets", { ...input, effects: [{ ...effect, delta: 99 }] })).toThrow(/delta/);
   });
 
   it("removes database metadata from inventory view data and validates native session sequence", () => {

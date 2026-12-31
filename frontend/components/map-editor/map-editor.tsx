@@ -5,6 +5,9 @@ import { lazy, Suspense } from "react";
 import { MapCanvas } from "./map-canvas";
 import { EMPTY_FOG, TOOLS } from "./editor-model";
 import { supabaseMapData, type EditableMap, type MapEditorData } from "./map-editor-data";
+import { publicStates } from "../../lib/map-pin-states";
+import { useSheetStates } from "../../lib/use-sheet-states";
+import { MapStatesList } from "./pin-states";
 import { PinCreator } from "./pin-creator";
 import { FogCard, LayersCard, MapSettingsCard, SelectedPinCard, SelectedStructureCard, ToolOptionsCard } from "./side-panels";
 import { TerrainCard } from "./terrain-panel";
@@ -28,6 +31,10 @@ type Props = {
 export function MapEditor({ campaignId, viewerId, map, onSaved, onDelete, data = supabaseMapData }: Props) {
   const editor = useMapEditor({ campaignId, viewerId, map, onSaved, data });
   const { document, kit, history, tool, selection, view, pins, terrain } = editor;
+  const loadStates = data.loadSheetStates;
+  const hasSheetPins = document?.pins.some((pin) => pin.sheet_id) ?? false;
+  const allStates = useSheetStates(loadStates && hasSheetPins ? () => loadStates(campaignId) : null, `${campaignId}:${map.id}`);
+  const sheetStates = view.previewPlayers ? publicStates(allStates) : allStates;
 
   if (!document) return <p className={styles.error} role="alert">{editor.initialError || "Este mapa não pode ser aberto no editor."}</p>;
 
@@ -59,9 +66,10 @@ export function MapEditor({ campaignId, viewerId, map, onSaved, onDelete, data =
           <MapCanvas document={view.preview?.shown ?? document} kit={kit} portraitUrls={pins.portraitUrls} portraitPaths={pins.portraitPaths} mode={view.previewPlayers ? "player" : "editor"}
             selectedId={view.previewPlayers ? null : selection.selectedId} draft={editor.draft} layers={view.layers} label={`Mapa ${editor.map.name}, visto de cima`}
             onPointer={editor.onPointer} panMode={tool === "pan"} vision={view.preview?.vision ?? null}
-            fogOutlines={!view.previewPlayers && (tool === "fog" || fog.enabled) ? fog.regions : null} />
+            sheetStates={sheetStates} fogOutlines={!view.previewPlayers && (tool === "fog" || fog.enabled) ? fog.regions : null} />
         </div>
       )}
+      <MapStatesList pins={(view.preview?.shown ?? document).pins} states={sheetStates} />
       <p className={styles.status} role="status" aria-live="polite">{editor.message || (history.dirty ? "Alterações ainda não salvas." : "")}</p>
     </div>
 

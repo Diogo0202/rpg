@@ -1,3 +1,5 @@
+import { validateEffects } from "../sheet-backup.ts";
+import { assertEffectsFit } from "./conditions";
 import type { JsonValue, SyncRecord } from "@/lib/mobile-sync/index.ts";
 
 export type RemotePathSet = { path: string[]; value: JsonValue | undefined };
@@ -53,9 +55,10 @@ function assertOnlyKeys(data: Record<string, JsonValue>, allowed: readonly strin
 export function toRemoteCreate(type: string, input: Record<string, JsonValue>): { entityType: string; data: Record<string, JsonValue> } {
   const entityType = remoteEntityType(type), data = { ...input };
   if (entityType === "character_sheets") {
-    assertOnlyKeys(data, ["template_id", "name", "values"], "Ficha");
+    assertOnlyKeys(data, ["template_id", "name", "values", "effects"], "Ficha");
     if (typeof data.template_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.template_id)) throw new Error("A ficha precisa usar o ID de um modelo aprovado da campanha.");
     if (typeof data.name !== "string" || !data.name.trim() || data.name.length > 120 || !data.values || typeof data.values !== "object" || Array.isArray(data.values)) throw new Error("Nome ou valores de ficha inválidos.");
+    if (data.effects !== undefined) assertEffectsFit(validateEffects(data.effects));
   } else if (entityType === "character_inventory") {
     assertOnlyKeys(data, ["sheet_id", "name", "category", "quantity", "resource_cost", "damage_bonus", "damage_type", "protection", "notes", "acquired", "equipped", "sort_order", "custom_values", "companion"], "Inventário");
   } else if (entityType === "world_entities") {

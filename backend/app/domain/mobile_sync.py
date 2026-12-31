@@ -23,7 +23,8 @@ ENTITY_FIELDS: dict[str, frozenset[str]] = {
     "campaigns": frozenset({"name", "description"}),
     "character_inventory": frozenset({"sheet_id", "name", "category", "quantity", "resource_cost", "damage_bonus", "damage_type", "protection", "notes", "acquired", "equipped", "sort_order", "custom_values", "companion"}),
     "system_templates": frozenset({"name", "schema", "page_references"}),
-    "character_sheets": frozenset({"template_id", "name", "values"}),
+    # effects só viaja inteiro (fora de JSON_FIELDS); o banco valida a lista.
+    "character_sheets": frozenset({"template_id", "name", "values", "effects"}),
     "world_entities": frozenset({"kind", "name", "body"}),
     "world_relations": frozenset({"from_entity_id", "to_entity_id", "relation_type", "notes"}),
     "maps": frozenset({"name", "document", "grid_kind", "isometric"}),
