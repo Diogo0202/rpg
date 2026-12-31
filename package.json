@@ -49,6 +49,7 @@
     "check:gemini-image": "node scripts/check-gemini-image.mjs",
     "test:atl-c:tutor": "node scripts/test-atl-c-tutor.mjs",
     "test:atl-c:map-requests": "node scripts/test-atl-c-map-requests.mjs",
+    "test:atl-c:map-draft": "node --experimental-strip-types scripts/test-atl-c-map-draft.mjs",
     "test:retrato:ui": "node scripts/test-retrato-ui.mjs",
     "test:atlas-vault:ui": "node --experimental-strip-types scripts/test-atlas-vault-ui.mjs",
     "test:compartilhar:ui": "node --experimental-strip-types scripts/test-compartilhar-ui.mjs",
