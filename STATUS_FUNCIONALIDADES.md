@@ -6,9 +6,9 @@ Esta revisão substitui a avaliação de 15/10/2026 e incorpora as entregas do [
 
 **Nota de 29/12/2026:** MÖRK BORG ficou jogável na web e no celular. O que foi conferido e os limites estão no [checklist do sistema](docs/CHECKLIST_MORK_BORG.md). Os percentuais abaixo não incluem o sistema.
 
-**Nota de 30/12/2026:** os itens COF, INV e EXP foram revistos conforme o [critério de cofre e inventário](docs/CRITERIO_COFRE_INVENTARIO.md), com Supabase local. As migrations de `20270114100000` a `20270114121000` já estão no Supabase de destino (conferido em 31/12/2026); os itens abaixo que ainda as citam como pendentes não foram reavaliados.
+**Nota de 30/12/2026:** os itens COF, INV e EXP foram revistos conforme o [critério de cofre e inventário](docs/CRITERIO_COFRE_INVENTARIO.md), com Supabase local. As migrations de `20270114100000` a `20270114121000` já estão no Supabase de destino (conferido em 31/12/2026); os percentuais de COF-07, COF-08, INV-01, INV-02 e INV-05 ainda não foram reavaliados por isso.
 
-**Nota de 31/12/2026:** os itens ATL e SIS foram revistos conforme o [critério de Atlas e sistemas](docs/CRITERIO_ATLAS_SISTEMAS.md), com Supabase local. Doze migrations dessa entrega, com datas de `20270110120000` a `20270115100000`, ainda não foram aplicadas no Supabase de destino. Aplique-as antes de publicar a web e publique a web logo em seguida. O `supabase db push` precisa de `--include-all`, porque onze delas têm data anterior às últimas da `main`.
+**Nota de 31/12/2026:** os itens ATL e SIS foram revistos conforme o [critério de Atlas e sistemas](docs/CRITERIO_ATLAS_SISTEMAS.md), com Supabase local. As doze migrations dessa entrega, de `20270110120000` a `20270115100000`, entraram no Supabase de destino com o merge do PR #28. Os números são definitivos: renumerar faria o banco aplicá-las de novo. Nenhum item foi testado com login no endereço publicado.
 
 ## Critério dos percentuais
 
@@ -22,9 +22,9 @@ Os percentuais são estimativas de conclusão do escopo descrito em cada item. E
 
 ## Resumo
 
-- **76,0% de conclusão do aplicativo**, pela média simples de 156 funcionalidades.
-- **39 implementadas:** 25,0% dos itens.
-- **111 em processo:** 71,2% dos itens; 101 delas estão em 75%.
+- **76,9% de conclusão do aplicativo**, pela média simples de 159 funcionalidades.
+- **45 implementadas:** 28,3% dos itens.
+- **108 em processo:** 67,9% dos itens; 98 delas estão em 75%.
 - **6 não implementadas:** 3,8% dos itens.
 - **Fichas modulares:** treze itens (FIC) passaram de 75% para 100% depois dos testes com contas reais no Supabase local. A média era 67,5%.
 - **Comparação com a versão de 15/10/2026, antes dessa mudança:** os mesmos 144 itens passaram de 56,9% para 67,4%. Os outros 12 itens cobrem sistemas e módulos que estavam fora da conta. O resumo antigo mostrava 142 itens e 52,6% porque não foi recalculado em novembro.
@@ -235,18 +235,18 @@ Evidências: [compêndio](frontend/components/compendium-panel.tsx), [índice de
 - **COF-04 | 100% | Implementada:** impressão com tema por sistema, campos derivados recalculados (ou marcados como pendentes) e escaping dos valores. Salvar PDF depende do navegador. 1038 comparações com a API sem diferença (`scripts/test-print-parity.mjs`) e `frontend/tests/printable-sheet.test.mjs`. Os PDFs A4 gerados pelo Chromium foram conferidos visualmente em 30/12/2026, em 10 temas. As fontes dependem do aparelho de quem imprime.
 - **COF-05 | 100% | Implementada:** ficha e cofre do Atlas passam por um relatório antes de gravar, baixável em JSON com os dados sem destino, entram no cofre e são restaurados na campanha (`scripts/test-atlas-vault-ui.mjs`, 4 de 4, e `frontend/tests/atlas-import.test.mjs`).
 - **COF-06 | 100% | Implementada:** nível opcional, conceito e tags locais, filtros por nível e tag, quatro ordenações e até 20 filtros nomeados por conta, conferidos com login real no Supabase local (`scripts/test-cofre-ui.mjs`, 9 de 9). Os metadados não entram no backup JSON v1.
-- **COF-07 | 75% | Em processo:** enquadramento e zoom por mouse, toque e teclado, com variantes WebP de 128, 512 e 1024 px (`scripts/test-retrato-ui.mjs`, 11 de 11, e `rpg_portrait_variants.test.sql`). Falta aplicar a migration `20270114100000` no Supabase de destino. O celular mantém o recorte central.
-- **COF-08 | 75% | Em processo:** link de leitura com validade de 1 hora a 30 dias, revogação, QR code e cofre em `.json.gz` (`scripts/test-compartilhar-ui.mjs`, 6 de 6, e `rpg_sheet_share_links.test.sql`, 48 asserções). Faltam as migrations `20270114101000` e `20270114120000` no Supabase de destino. Por decisão do dono do projeto, as observações dos itens não saem no link público: o banco as devolve vazias e o painel avisa.
+- **COF-07 | 75% | Em processo:** enquadramento e zoom por mouse, toque e teclado, com variantes WebP de 128, 512 e 1024 px (`scripts/test-retrato-ui.mjs`, 11 de 11, e `rpg_portrait_variants.test.sql`). A migration `20270114100000` já está no Supabase de destino. O celular mantém o recorte central.
+- **COF-08 | 75% | Em processo:** link de leitura com validade de 1 hora a 30 dias, revogação, QR code e cofre em `.json.gz` (`scripts/test-compartilhar-ui.mjs`, 6 de 6, e `rpg_sheet_share_links.test.sql`, 48 asserções). As migrations `20270114101000` e `20270114120000` já estão no Supabase de destino. Por decisão do dono do projeto, as observações dos itens não saem no link público: o banco as devolve vazias e o painel avisa.
 
 Evidências: [validador](frontend/lib/sheet-backup.ts), [cofre](frontend/components/local-vault-panel.tsx), [RPC](supabase/migrations/20261015100000_restore_character_backup.sql) e [testes de domínio](frontend/tests/domain.test.mjs).
 
 ## Inventário, arsenal e experiência
 
-- **INV-01 | 75% | Em processo:** inventário relacional por ficha, CRUD, busca, categoria, quantidade e reordenação por arraste ou botões, gravada numa transação (`scripts/test-inventario-ui.mjs`, 16 de 16, e `rpg_inventory_reorder.test.sql`). Falta aplicar a migration `20270114110000` no Supabase de destino.
-- **INV-02 | 75% | Em processo:** aquisição pendente ou concluída, pagamento atômico em `moedas`, `prata` e `tesouro` e envio das listas de compras ao inventário (`scripts/test-inventario-ui.mjs` e `rpg_inventory_acquire.test.sql`, 29 asserções). Recursos não é descontado. Falta aplicar a migration `20270114111000` no Supabase de destino.
+- **INV-01 | 75% | Em processo:** inventário relacional por ficha, CRUD, busca, categoria, quantidade e reordenação por arraste ou botões, gravada numa transação (`scripts/test-inventario-ui.mjs`, 16 de 16, e `rpg_inventory_reorder.test.sql`). A migration `20270114110000` já está no Supabase de destino.
+- **INV-02 | 75% | Em processo:** aquisição pendente ou concluída, pagamento atômico em `moedas`, `prata` e `tesouro` e envio das listas de compras ao inventário (`scripts/test-inventario-ui.mjs` e `rpg_inventory_acquire.test.sql`, 29 asserções). Recursos não é descontado. A migration `20270114111000` já está no Supabase de destino.
 - **INV-03 | 100% | Implementada:** RPC de equipamento exclusivo para arma ou armadura adquirida, com versão e restrições no banco. Disputas simultâneas no Postgres 17 local ficam com um vencedor e sem deadlock (`scripts/test-inventario-concorrencia.mjs`, 8 de 8).
 - **INV-04 | 100% | Implementada:** catálogo de 65 registros Atlas com busca, categoria, era, Recursos e tipo de dano, comparação de até dois itens e preparação de aquisição, conferidos com login real no Supabase local (`scripts/test-inventario-ui.mjs`).
-- **INV-05 | 75% | Em processo:** animais, montarias e veículos com perfil tipado, painel, impressão própria e preservação em cópia, restauração, formato universal, link de leitura e sincronização. O celular mostra o perfil sem editar. Limite: o celular desatualizado não salva o inventário de uma ficha em que algum item tenha perfil; é preciso atualizar o app. Evidências: `rpg_inventory_companion.test.sql` (24 asserções) e `scripts/test-inventario-ui.mjs`. Faltam as migrations `20270114112000`, `20270114120000` e `20270114121000` no Supabase de destino.
+- **INV-05 | 75% | Em processo:** animais, montarias e veículos com perfil tipado, painel, impressão própria e preservação em cópia, restauração, formato universal, link de leitura e sincronização. O celular mostra o perfil sem editar. Limite: o celular desatualizado não salva o inventário de uma ficha em que algum item tenha perfil; é preciso atualizar o app. Evidências: `rpg_inventory_companion.test.sql` (24 asserções) e `scripts/test-inventario-ui.mjs`. As migrations `20270114112000`, `20270114120000` e `20270114121000` já estão no Supabase de destino.
 - **INV-06 | 100% | Implementada:** arma equipada no dano do ataque V5 e armadura do alvo reduzindo só o dano superficial, com contas reais no Supabase local (`scripts/test-inventario-ui.mjs`). Sem validação no Supabase de destino.
 - **INV-07 | 100% | Implementada:** favoritos por conta e listas de compras com totais e compartilhamento com o narrador; a matriz de papéis foi conferida no Supabase local (`scripts/test-inventario-ui.mjs` e `rpg_inventory_combat_shopping.test.sql`). Sem validação no Supabase de destino.
 - **EXP-01 | 100% | Implementada:** cálculo de custo acumulado por graduação de atributo, habilidade, disciplina, disciplina fora do clã e Potência de Sangue. Confirmado em 30/12/2026 (`frontend/tests/experience-math.test.mjs` e `rpg_experience_advances.test.sql`, 54 asserções).
@@ -257,15 +257,15 @@ Evidências: [inventário](frontend/components/character-inventory-panel.tsx), [
 ## Sessões, facções e extensões Atlas
 
 - **ATL-01 | 100% | Implementada:** sessões com sequência, título, data, resumo e estado; eventos ligados a sessão ou facção, em ordem cronológica. Conferido com contas reais no Supabase local, com aviso quando duas pessoas editam a mesma sessão (`npm run test:atl-a:api` e `test:atl-a:ui`).
-- **ATL-02 | 75% | Em processo:** facções com objetivo, relógio, tensão, ruptura e preferências de alerta por pessoa, conferidas com contas reais no Supabase local. O alerta só dispara com o Diário aberto, e o som não foi ouvido por uma pessoa. Falta aplicar a migration `20270110120000` no Supabase de destino.
+- **ATL-02 | 75% | Em processo:** facções com objetivo, relógio, tensão, ruptura e preferências de alerta por pessoa, conferidas com contas reais no Supabase local. O alerta só dispara com o Diário aberto, e o som não foi ouvido por uma pessoa.
 - **ATL-03 | 100% | Implementada:** cues musicais por sessão, tipo de cena, duração, brief, notas, URL HTTPS e player sem autoplay. O teste no navegador confirma que nenhum áudio é pedido antes do clique. Conferido com contas reais no Supabase local.
-- **ATL-04 | 75% | Em processo:** células de Caçador com Perigo, Desespero, membros, alvos e vínculos, conferidas com cinco papéis no Supabase local. Só dono e mestres leem notas e ameaça; nome, tipo e situação do alvo seguem visíveis à campanha. Falta aplicar a migration `20270115100000` e publicar a web em seguida.
-- **ATL-05 | 75% | Em processo:** rolagem de Caçador no servidor, com Forçar a Barra, Aflição, nova rolagem e efeito no Perigo da célula (`npm run test:atl-a:cacador`, 20 de 20). Faltam aplicar as migrations `20270110130000` e `20270110150000` e conferir no livro a nova rolagem com Força de Vontade, o máximo e a Redenção.
+- **ATL-04 | 100% | Implementada:** células de Caçador com Perigo, Desespero, membros, alvos e vínculos, conferidas com cinco papéis no Supabase local. Só dono e mestres leem notas e ameaça; nome, tipo e situação do alvo seguem visíveis à campanha.
+- **ATL-05 | 75% | Em processo:** rolagem de Caçador no servidor, com Forçar a Barra, Aflição, nova rolagem e efeito no Perigo da célula (`npm run test:atl-a:cacador`, 20 de 20). Falta conferir no livro a nova rolagem com Força de Vontade, o máximo e a Redenção.
 - **ATL-06 | 75% | Em processo:** rolador de O Um Anel com Cansado, Miserável, Ferido, Sombra e jornada, com login real no Supabase local. A conferência dos números está em docs/UM_ANEL_FICHA.md. Seguem sem fonte quanto de Sombra um teste reduz e a região que favorece o dado do Feito.
-- **ATL-07 | 75% | Em processo:** mapas narrativos com regiões, rotas, encontros, bênçãos e tensão; o jogador recebe do banco só o que foi revelado (`npm run test:atl-b:mapa`, 8 de 8). O mapa nasce vazio porque a autorização dos autores de Shadowlords está pendente. Falta aplicar a migration `20270111110000`.
-- **ATL-08 | 75% | Em processo:** favoritos e anotações privadas de NPC, exportação em JSON, Markdown e impressão, e dossiês do narrador com seções reordenáveis (`npm run test:atl-a:npcs`, 10 de 10). Falta aplicar a migration `20270110140000`.
-- **ATL-09 | 75% | Em processo:** catálogo com 11 ritos de O Um Anel, ritos da campanha com fonte obrigatória e favoritos por pessoa (`npm run test:atl-b:ritos`, 10 de 10). Convidado não favorita. Falta aplicar a migration `20270111100000`.
-- **ATL-10 | 75% | Em processo:** envio de imagens para armazenamento privado, com procedência, cotas e fundo de mapa; geração pelo Google Gemini desligada de fábrica, com teto próprio de US$ 15 por mês (`npm run test:atl-c:images`, 24 de 24, com provedor falso). Faltam as migrations `20270112120000` e `20270112130000`, a chave e uma imagem real. O celular não mostra o fundo.
+- **ATL-07 | 100% | Implementada:** mapas narrativos com regiões, rotas, encontros, bênçãos e tensão; o jogador recebe do banco só o que foi revelado (`npm run test:atl-b:mapa`, 8 de 8). O mapa nasce vazio porque a autorização dos autores de Shadowlords está pendente.
+- **ATL-08 | 100% | Implementada:** favoritos e anotações privadas de NPC, exportação em JSON, Markdown e impressão, e dossiês do narrador com seções reordenáveis (`npm run test:atl-a:npcs`, 10 de 10).
+- **ATL-09 | 100% | Implementada:** catálogo com 11 ritos de O Um Anel, ritos da campanha com fonte obrigatória e favoritos por pessoa (`npm run test:atl-b:ritos`, 10 de 10). Convidado não favorita.
+- **ATL-10 | 75% | Em processo:** envio de imagens para armazenamento privado, com procedência, cotas e fundo de mapa; geração pelo Google Gemini desligada de fábrica, com teto próprio de US$ 15 por mês (`npm run test:atl-c:images`, 24 de 24, com provedor falso). Faltam a chave e uma imagem real. O celular não mostra o fundo.
 
 Evidências: [diário](frontend/components/campaign-journal-panel.tsx), [música](frontend/components/music-cues-panel.tsx), [roladores](frontend/components/system-roll-panel.tsx), [motores](backend/app/domain/system_rolls.py) e [comparação completa](COMPARACAO_RPG_ATLAS.md).
 
@@ -273,14 +273,14 @@ Evidências: [diário](frontend/components/campaign-journal-panel.tsx), [música
 
 - **SIS-01 | 100% | Implementada:** Mutantes & Malfeitores 3ª edição, ficha guiada com 166 campos, orçamento de pontos de poder, limites por Nível de Poder e calculadora de poderes, na web e no celular, com login real no Supabase local. Sem validação no Supabase de destino.
 - **SIS-02 | 100% | Implementada:** Mutantes & Malfeitores, rolagens de teste, ataque e resistência com d20 3D, relidas com login real no Supabase local e com uso sem conexão no celular (`npm run test:atl-c:mm`, 46 de 46).
-- **SIS-03 | 75% | Em processo:** Mutantes & Malfeitores, avanço conferido na API, nos editores e também na gravação direta no banco e na sincronização, com casos comuns às três linguagens. Falta aplicar a migration `20270112090000`.
+- **SIS-03 | 100% | Implementada:** Mutantes & Malfeitores, avanço conferido na API, nos editores e também na gravação direta no banco e na sincronização, com casos comuns às três linguagens.
 - **SIS-04 | 75% | Em processo:** Shadow of the Demon Lord, criação de nível 0, rolador d20 e avanço conferido na API, com subida e descida de nível. As 48 linhas de benefícios do Companion foram conferidas no livro. Faltam as ancestralidades e trilhas do livro básico, cujo PDF não tem texto legível.
-- **SIS-05 | 50% | Em processo:** Demônio: A Queda, com criação guiada, evocação registrada pelo narrador e catálogo importável de evocações, formas, rituais e pactos. O catálogo tem só 15 entradas com página, e a Doutrina de Ellil, Antu e Zaltu está pendente. Faltam o conteúdo do Módulo Básico, a migration `20270111130000` e a tela do catálogo no celular.
+- **SIS-05 | 50% | Em processo:** Demônio: A Queda, com criação guiada, evocação registrada pelo narrador e catálogo importável de evocações, formas, rituais e pactos. O catálogo tem só 15 entradas com página, e a Doutrina de Ellil, Antu e Zaltu está pendente. Faltam o conteúdo do Módulo Básico e a tela do catálogo no celular.
 - **SIS-06 | 100% | Implementada:** O Um Anel v3, com construtor e Companhia compartilhada, na web e no celular, com contas reais e conflito de versão no Supabase local (`npm run test:atl-b:companhia` e `test:atl-b:companhia:mobile`). Sem validação hospedada.
 - **SIS-07 | 100% | Implementada:** MÖRK BORG, jogável na web e no celular, com campanha, ficha e rolagens conferidas com login real no Supabase local (`npm run test:atl-c:mb`, 37 de 37). A licença ainda precisa ser confirmada antes da publicação.
-- **SIS-08 | 75% | Em processo:** objetos interativos de mapa e pedidos dos jogadores, com corredores, cópia de pins, repetição e estoque concorrente corrigidos e testados com login real. Falta impedir que o editor descarte um desenho não salvo quando chega uma versão nova do mapa. Sem rede, o celular grava só nome e desenho.
-- **SIS-09 | 75% | Em processo:** sala de voz no Discord criada e encerrada pelo narrador, testada com um Discord falso. Faltam a migration `20270112110000`, o bot e um teste real.
-- **SIS-10 | 75% | Em processo:** tutor matemático por IA, desligado por padrão, com teto de US$ 15 por mês separado do de imagens e devolução da reserva quando o provedor recusa. Testado com provedor falso (`npm run test:atl-c:tutor`, 12 de 12). Faltam a migration `20270112130000` e o provedor real.
+- **SIS-08 | 100% | Implementada:** objetos interativos de mapa e pedidos dos jogadores, com corredores, cópia de pins, repetição e estoque concorrente corrigidos e testados com login real. Quando outra sessão muda o mapa, o desenho não salvo só sai da tela por escolha da pessoa (`npm run test:atl-c:map-draft`, 16 de 16, com duas sessões). Sem rede, o celular grava só nome e desenho.
+- **SIS-09 | 75% | Em processo:** sala de voz no Discord criada e encerrada pelo narrador, testada com um Discord falso. Faltam o bot e um teste real.
+- **SIS-10 | 75% | Em processo:** tutor matemático por IA, desligado por padrão, com teto de US$ 15 por mês separado do de imagens e devolução da reserva quando o provedor recusa. Testado com provedor falso (`npm run test:atl-c:tutor`, 12 de 12). Falta o provedor real.
 
 Evidências: [Mutantes & Malfeitores](docs/CHECKLIST_MM.md), [Shadow of the Demon Lord](docs/CHECKLIST_SOTDL.md), [Demônio](docs/DEMONIO_A_QUEDA_IMPLEMENTACAO.md), [O Um Anel](docs/UM_ANEL_V3_ENTREGA.md), [mapas interativos](docs/STATUS_MAPAS_INTERATIVOS_20261116.md) e [tutor de IA](docs/AI_ASSISTANCE.md).
 
@@ -288,13 +288,13 @@ Evidências: [Mutantes & Malfeitores](docs/CHECKLIST_MM.md), [Shadow of the Demo
 
 Resultados de 29/12/2026, salvo indicação:
 
-- **Web:** 1.137 testes de domínio aprovados (31/12/2026).
-- **API:** 2.896 testes aprovados (31/12/2026).
-- **Banco:** 103 arquivos pgTAP e 2.377 asserções sem falha, em banco local descartável com 120 migrations (31/12/2026).
+- **Web:** 1.154 testes de domínio aprovados (31/12/2026).
+- **API:** 2.901 testes aprovados (31/12/2026).
+- **Banco:** 105 arquivos pgTAP e 2.444 asserções sem falha, em banco local descartável com 121 migrations (31/12/2026).
 - **Mobile, regras:** 57 aprovados, 3 pulados, sem falhas (31/12/2026).
 - **Mobile, telas:** 282 aprovados em 31/12/2026, sem falhas. O build padrão e o `build:local` geram `_shell.html` e `sw.js`.
 - **GitHub Actions:** a `main` está aprovada, com testes e build da web e testes da API. O workflow também roda as migrations e o pgTAP em banco local descartável. Ele não cobre o mobile.
-- **Supabase de destino:** as 108 migrations da `main` estão aplicadas, com as mesmas versões do repositório (conferido em 31/12/2026). Cada merge aplica as novas, e a verificação “Supabase Preview” mostra o resultado. Todas as tabelas públicas têm RLS ativa. O banco ainda não tem campanhas nem fichas.
+- **Supabase de destino:** as 121 migrations da `main` estão aplicadas, com as mesmas versões do repositório (conferido em 31/12/2026). Cada merge aplica as novas, e a verificação “Supabase Preview” mostra o resultado. Todas as tabelas públicas têm RLS ativa. Em 31/12/2026, depois do merge do PR #28, o banco não tinha campanhas nem fichas.
 - Não há registro de teste de ponta a ponta com mestre e jogador em contas reais, nem de instalação em aparelho físico.
 - A varredura de segurança HawkScan está pendente por falta de `HAWK_API_KEY`.
 
