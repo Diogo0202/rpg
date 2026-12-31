@@ -11,6 +11,9 @@ import { kitForSystem } from "../lib/map-kits";
 import { PORTRAIT_SMALL_SIZE } from "../lib/portraits";
 import { redactForViewer, viewerMasks } from "../lib/map-visibility";
 import { MapCanvas, PIN_RADIUS, type CanvasPointer } from "./map-editor/map-canvas";
+import { loadTableStates } from "./map-editor/map-editor-data";
+import { MapStatesList } from "./map-editor/pin-states";
+import { useSheetStates } from "../lib/use-sheet-states";
 import { usePortraitUrls } from "./portrait-picker";
 import { useImageUrls } from "../lib/campaign-images";
 import { MapInteractionsPanel } from "./map-interactions-panel";
@@ -86,6 +89,9 @@ export function PlayerMapView({ campaignId, viewerId }: { campaignId: string; vi
   const backgroundUrls = useImageUrls([loaded?.backgroundPath ?? null]);
   const portraitUrls = usePortraitUrls((loaded?.document.pins ?? []).map((pin) => pin.portrait_path), PORTRAIT_SMALL_SIZE);
 
+  const hasSheetPins = loaded?.document.pins.some((pin) => pin.sheet_id) ?? false;
+  const sheetStates = useSheetStates(hasSheetPins ? () => loadTableStates(campaignId) : null, `${campaignId}:${loaded?.id ?? ""}`);
+
   function onPointer(event: CanvasPointer) {
     if (!loaded) return;
     if (event.kind === "down") {
@@ -128,7 +134,8 @@ export function PlayerMapView({ campaignId, viewerId }: { campaignId: string; vi
       : loaded && view ? <div className={editorStyles.stage}>
         <MapCanvas document={view.document} kit={kitForSystem(loaded.system_key ?? loaded.document.system_key)} portraitUrls={portraitUrls}
           backgroundUrl={loaded.backgroundPath ? backgroundUrls[loaded.backgroundPath] ?? null : null}
-          mode="player" movablePinIds={movable} label={`Mapa ${loaded.name}, visto de cima`} onPointer={onPointer} vision={view.vision} />
+          mode="player" movablePinIds={movable} label={`Mapa ${loaded.name}, visto de cima`} onPointer={onPointer} vision={view.vision} sheetStates={sheetStates} />
+        <MapStatesList pins={view.document.pins} states={sheetStates} />
       </div> : <p className={styles.empty}>Carregando mapa…</p>}
     {loaded && view && <MapInteractionsPanel key={`${campaignId}/${viewerId}/${loaded.id}`} mapId={loaded.id} campaignId={campaignId}
       viewerId={viewerId} canManage={false} document={view.document} rpc={webMapRpc}

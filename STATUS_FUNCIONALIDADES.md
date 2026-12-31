@@ -202,6 +202,9 @@ Evidências: [painel do grupo](frontend/components/party-status-panel.tsx) e [mi
 - **MOD-06 | 75% | Em processo:** explicação dos bônus e penalidades na interface, com limites recalculados no servidor antes da rolagem.
 - **MOD-07 | 75% | Em processo:** trilhas visuais de dano superficial/agravado com ajustes persistidos e penalidades automáticas no contexto físico ou mental. Rolagem e previsão compartilham o cálculo. Conversão automática do excesso de dano e teste remoto pendentes.
 - **MOD-08 | 75% | Em processo:** 78 animações de estados em Canvas 2D (`shared/state-fx/`): 51 de partículas, com ideias de emissor do Effekseer e desenho próprio, e 27 folhas geradas por `scripts/condition-fx`. Aparecem nas etiquetas e no retrato da ficha, na web e no celular, e param com movimento reduzido. Galeria em `/dev/state-fx`. Falta ver o painel do grupo com login real.
+- **MOD-09 | 75% | Em processo:** estados nos pinos de personagem do mapa, na web e no celular: os três mais graves e um contador "+N", com os nomes em texto abaixo do mapa. A releitura é a cada 15 segundos. A mesa recebe só nomes do catálogo, porque texto livre fica na ficha. Falta testar com contas reais.
+- **MOD-10 | 75% | Em processo:** Torpor do V3 oculto da mesa até o narrador revelar (`v3_reveal_torpor`), com botão na web e no celular. O V20 fica para quando o sistema entrar na main.
+- **MOD-11 | 75% | Em processo:** condições no celular: marcar, desligar, encerrar cena, remover e importar backup com condições. Depende de a API e a migration `20270120100000` estarem publicadas.
 
 Evidências: [motor de modificadores](backend/app/domain/modifiers.py), [rotas](backend/app/adapters/inbound/http/modifiers.py), [painel](frontend/components/character-effects-panel.tsx), [estado da sessão](frontend/lib/character-session.tsx) e [migration de efeitos](supabase/migrations/20261014141000_character_effects.sql).
 

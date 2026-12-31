@@ -5,6 +5,12 @@ import { MapCanvas } from "../../../../frontend/components/map-editor/map-canvas
 import { parseMapDocument, createEmptyDocument, type MapDocumentV2 } from "../../../../frontend/lib/map-document";
 import { kitForSystem } from "../../../../frontend/lib/map-kits";
 import type { CanvasPointer } from "../../../../frontend/components/map-editor/map-canvas";
+import { MapStatesList } from "../../../../frontend/components/map-editor/pin-states";
+import { listTableStates } from "../../../../frontend/lib/data/sheets";
+import { sheetStatesFromRows, type SheetStates } from "../../../../frontend/lib/map-pin-states";
+import { useSheetStates } from "../../../../frontend/lib/use-sheet-states";
+import type { SheetData } from "@/lib/nexus/sheets";
+import { sheetStatesOf } from "./StateFx";
 import { getSupabaseAuth } from "@/lib/nexus/auth";
 import { useNexus, type Entity } from "@/lib/nexus/store";
 import { DEVICE_PORTRAIT_KEY, useSheetPortraits, useSignedPortraits } from "@/lib/nexus/portraits";
@@ -28,6 +34,13 @@ function editable(entity: Entity<MapRecord>, campaignId: string): EditableMap {
     shared_with_players: entity.data.shared_with_players === true,
     updated_at: entity.data.updated_at ?? "",
   };
+}
+
+/** Estados que a pessoa atual pode ver, lidos da view da mesa. */
+async function tableStates(client: NonNullable<ReturnType<typeof getSupabaseAuth>>, campaignId: string): Promise<SheetStates> {
+  const { data, error } = await listTableStates(client, campaignId);
+  if (error) throw new Error("Não foi possível ler os estados das fichas.");
+  return sheetStatesFromRows(data);
 }
 
 /** A chave `device:` só vale neste aparelho e não entra no documento gravado. */
@@ -96,6 +109,8 @@ export function MapPanel() {
   }));
   const portraitKey = JSON.stringify(portraitUrls);
 
+  // O aparelho não guarda o Torpor do V3: sem conexão, valem os últimos estados lidos do servidor.
+  const serverStates = useRef<{ campaignId: string; states: SheetStates } | null>(null);
   const localData = useMemo<MapEditorData>(() => ({
     portraitUrls,
     async loadReferences() {
@@ -106,6 +121,15 @@ export function MapPanel() {
         sheets: sheets.map((item) => ({ id: item.id, name: String(item.data.name ?? "Ficha"), portrait_path: portraitOf(item.id).path ?? null, owner_id: null })),
         entities: entities.filter((item) => item.data.kind === "npc" || item.data.kind === "item").map((item) => ({ id: item.id, name: String(item.data.name ?? "Entidade"), kind: item.data.kind as "npc" | "item" })),
       };
+    },
+    async loadSheetStates() {
+      if (mode === "connected" && client && navigator.onLine) {
+        const states = await tableStates(client, campaignId);
+        serverStates.current = { campaignId, states };
+        return states;
+      }
+      if (mode === "connected" && serverStates.current?.campaignId === campaignId) return serverStates.current.states;
+      return Object.fromEntries(list<SheetData>("character_sheets").map((entry) => [entry.id, sheetStatesOf(entry.data)] as const).filter(([, states]) => states.length > 0));
     },
     async createEntity(_campaign, _viewer, kind, name) {
       const id = await create("world_entities", { kind, name, description: "", tags: [] });
@@ -265,6 +289,9 @@ function PlayerMaps({ campaignId, viewerId }: { campaignId: string; viewerId: st
 
   const portraitUrls = useSignedPortraits(loaded?.document.pins.map((pin) => pin.portrait_path) ?? []);
 
+  const hasSheetPins = loaded?.document.pins.some((pin) => pin.sheet_id) ?? false;
+  const sheetStates = useSheetStates(auth && hasSheetPins ? () => tableStates(auth, campaignId) : null, `${campaignId}:${loaded?.id ?? ""}`);
+
   const onPointer = (event: CanvasPointer) => {
     if (!loaded || !auth) return;
     if (event.kind === "down") {
@@ -296,8 +323,9 @@ function PlayerMaps({ campaignId, viewerId }: { campaignId: string; viewerId: st
     {message && <p role="status" aria-live="polite" className="mb-3 text-sm text-ink-muted">{message}</p>}
     {!maps.length ? <Empty>Nenhum mapa compartilhado pelo narrador.</Empty> : loaded && <>
       <div className="overflow-hidden rounded-lg border border-border touch-pan-y">
-        <MapCanvas document={loaded.document} kit={kitForSystem(loaded.system_key ?? loaded.document.system_key)} portraitUrls={portraitUrls} mode="player" movablePinIds={movable} label={`Mapa ${loaded.name}`} onPointer={onPointer} />
+        <MapCanvas document={loaded.document} kit={kitForSystem(loaded.system_key ?? loaded.document.system_key)} portraitUrls={portraitUrls} mode="player" movablePinIds={movable} label={`Mapa ${loaded.name}`} onPointer={onPointer} sheetStates={sheetStates} />
       </div>
+      <MapStatesList pins={loaded.document.pins} states={sheetStates} />
       {ActionsPanel && <ActionsPanel key={`${campaignId}:${loaded.id}:${viewerId}`} mapId={loaded.id} campaignId={campaignId} viewerId={viewerId} canManage={false} document={loaded.document} rpc={requests.rpc} sheets={ownSheets} onChanged={() => setRefresh((value) => value + 1)} />}
     </>}
   </Panel>;

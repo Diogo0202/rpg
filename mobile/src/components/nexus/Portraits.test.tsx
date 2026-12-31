@@ -17,6 +17,7 @@ const env = vi.hoisted(() => ({
       id: string,
     ) => Promise<{ sheets: Array<{ id: string; portrait_path: string | null }> }>;
     saveMap: (map: unknown, patch: unknown) => Promise<unknown>;
+    loadSheetStates: (id: string) => Promise<Record<string, Array<{ id: string }>>>;
   },
   store: vi.fn(async () => undefined),
   remove: vi.fn(async () => undefined),
@@ -231,6 +232,20 @@ describe("retrato nos mapas", () => {
     expect((await env.editorData!.loadReferences("campaign")).sheets).toEqual([
       expect.objectContaining({ id: "s1", portrait_path: "campaign/u/a.webp" }),
     ]);
+  });
+
+  it("keeps the last Torpor read from the server when the connection drops", async () => {
+    nexus("connected");
+    const states = { system_key: "vampire-v3", conditions: [], life_state: "torpor", life_revealed: false };
+    env.client = fakeClient([{ id: "s1", portrait_path: null, values: {}, states }] as never, [map]);
+    render(<MapPanel />);
+    await waitFor(() => expect(env.editorData).not.toBeNull());
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    try {
+      expect((await env.editorData!.loadSheetStates("campaign")).s1?.[0]?.id).toBe("torpor");
+      online.mockReturnValue(false);
+      expect((await env.editorData!.loadSheetStates("campaign")).s1?.[0]?.id).toBe("torpor");
+    } finally { online.mockRestore(); }
   });
 
   it("uses device photos in local mode and never saves the device key", async () => {

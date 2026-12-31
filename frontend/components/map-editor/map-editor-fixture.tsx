@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { createEmptyDocument } from "../../lib/map-document";
 import { generateWorldDocument } from "../../lib/map-world";
+import { sheetStatesFromRows } from "../../lib/map-pin-states";
 import { MapEditor, type EditableMap, type MapEditorData } from "./map-editor";
 import type { EntityOption, SheetOption } from "./pin-creator";
 
@@ -30,6 +31,12 @@ const PORTRAITS: Record<string, string> = {
   [SHEETS[1].portrait_path as string]: portrait("BF", "#2f4a3a", "#b55b32"),
 };
 
+/** Linhas como as de party_status_public: Lia com seis estados (Torpor oculto), Bram com dois. */
+const STATES = sheetStatesFromRows([
+  { id: SHEETS[0].id, values: {}, states: { system_key: "vampire-v3", conditions: ["cego", "surdo", "sangrando", "cansado", "assustado"], life_state: "torpor", life_revealed: false } },
+  { id: SHEETS[1].id, values: {}, states: { system_key: null, conditions: ["envenenado", "ferido"], life_state: null, life_revealed: null } },
+]);
+
 function makeMap(systemKey: string, id: string, name: string, biomeId?: string): EditableMap {
   const document = biomeId
     ? generateWorldDocument({ systemKey, biomeId, seed: id.slice(-8), includeStarterStructures: true })
@@ -52,6 +59,7 @@ export function MapEditorFixture() {
 
   const data = useMemo<MapEditorData>(() => ({
     portraitUrls: PORTRAITS,
+    async loadSheetStates() { return STATES; },
     async loadReferences() { return { sheets: SHEETS, entities }; },
     async createEntity(_campaign, _viewer, kind, name) {
       const entity: EntityOption = { id: crypto.randomUUID(), kind, name };

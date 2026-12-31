@@ -19,6 +19,12 @@ describe("applyEditorBase", () => {
     expect(() => applyEditorBase(record, [{ path: ["name"], value: "Meu nome", from: "Antiga" }])).toThrow(STALE_RECORD);
   });
 
+  it("recusa a lista de condições que mudou depois que a tela desenhou", () => {
+    const a = { id: "a" }, b = { id: "b" }, c = { id: "c" };
+    expect(() => applyEditorBase({ effects: [a, b] }, [{ path: ["effects"], value: [a, c], from: [a] }])).toThrow(STALE_RECORD);
+    expect(applyEditorBase({ effects: [a] }, [{ path: ["effects"], value: [a, c], from: [a] }])).toHaveLength(1);
+  });
+
   it("deixa passar quem não informa a base", () => {
     const sets = [{ path: ["values", "ativo_na_sessao"], value: true }];
     expect(applyEditorBase(record, sets)).toEqual(sets);

@@ -13,6 +13,7 @@ import { useLiveDraft } from "@/lib/nexus/live-draft";
 import { DraftConflicts, focusDraftConflicts } from "./DraftConflicts";
 import { FieldInput } from "./FieldInput";
 import { XP_FIELD } from "@/lib/game/table-rules";
+import { ConditionsPanel } from "./ConditionsPanel";
 import { InventoryEditor } from "./InventoryEditor";
 import { SystemCredit } from "./SystemCredit";
 import { PortraitField, PortraitImage } from "./PortraitField";
@@ -103,6 +104,7 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
       </Panel>
     </form>
     {sheet.data.system_key==="one-ring" && <Panel title="Lembretes de combate e Sombra"><ul>{oneRingReminders(values).map(note=><li key={note.id}>{note.text} (p. {note.page})</li>)}</ul></Panel>}
+    <ConditionsPanel sheet={sheet} />
     <InventoryEditor sheetId={sheet.id} />
     <SystemCredit systemKey={sheet.data.system_key} />
   </div>;

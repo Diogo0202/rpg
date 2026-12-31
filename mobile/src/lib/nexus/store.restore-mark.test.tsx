@@ -68,6 +68,11 @@ describe("marca de restauração na fila", () => {
   it("fica de fora quando o servidor não a anuncia (jogador ou servidor antigo)", async () => {
     expect(await queued(["name", "template_id", "values"], true)).not.toHaveProperty("restore");
   });
+  it("cria a ficha com a lista de condições vazia só quando o servidor a recebe", async () => {
+    expect((await queued(["effects", "name", "template_id", "values"], false)).effects).toEqual({ exists: true, value: [] });
+    cleanup();
+    expect(await queued(["name", "template_id", "values"], false)).not.toHaveProperty("effects");
+  });
   it("fica de fora da criação comum", async () => {
     expect(await queued(["name", "restore", "template_id", "values"], false)).not.toHaveProperty("restore");
   });

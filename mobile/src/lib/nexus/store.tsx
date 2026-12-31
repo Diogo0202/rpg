@@ -43,6 +43,7 @@ import { fromRemoteRecord, remoteEntityType, toRemoteCreate, toRemotePath } from
 import { useAutoSync } from "./use-auto-sync";
 import { usePortraitFlush } from "./portrait-flush";
 import { applyEditorBase } from "./live-draft";
+import { syncsEffects } from "./conditions";
 import { clearPortraits, deletePortrait } from "./portrait-store";
 import { NexusContext, type Entity, type NexusContextValue as Ctx, type NexusUser, type PathSet } from "./context";
 
@@ -275,6 +276,8 @@ export function NexusProvider({ children }: { children: ReactNode }) {
       ? { ...input, sequence: nextSessionSequence(current), status: input.status ?? "planned" }
       : input;
     const remote = connected ? toRemoteCreate(type, createInput) : { entityType: type, data: input };
+    // A lista vazia vai junto para a condição marcada antes da primeira sincronização ter a mesma base do servidor.
+    if (connected && remote.entityType === "character_sheets" && syncsEffects("connected", capabilities)) remote.data = { effects: [], ...remote.data };
     const dependsOn = (opts?.dependsOnEntities ?? []).flatMap(([dependencyType, id]) =>
       pendingOperationIds(current.outbox, connected ? remoteEntityType(dependencyType) : dependencyType, id));
     const mutation = await active.enqueue({

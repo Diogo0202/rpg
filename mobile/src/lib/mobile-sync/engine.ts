@@ -1,5 +1,5 @@
 import { createSyncId } from "../../../../shared/sync/core.ts";
-import { fieldValuesEqual, projectRecord, validateChanges } from "./merge.ts";
+import { fieldValuesEqual, jsonbBytes, projectRecord, validateChanges } from "./merge.ts";
 import { pendingEntries } from "./store.ts";
 import type { EnqueueInput, JsonValue, OutboxEntry, SheetAdjustmentIntent, SyncChange, SyncConfig, SyncMutation, SyncPartition, SyncRecord, SyncResult, SyncState, SyncStore, SyncTransport } from "./types.ts";
 
@@ -20,7 +20,8 @@ function fieldAt(record: SyncRecord | undefined, path: string[]): { exists: fals
   }
   return node === undefined ? { exists: false } : { exists: true, value: node };
 }
-function mutationBytes(mutation: SyncMutation): number { return new TextEncoder().encode(JSON.stringify(mutation)).byteLength; }
+/** O banco mede a operação como jsonb e recusa acima de 32 KB; medir igual evita guardar na fila o que ele não aceita. */
+const mutationBytes = (mutation: SyncMutation): number => jsonbBytes(mutation);
 function projectMutation(record: SyncRecord | undefined, mutation: SyncMutation): SyncRecord | undefined {
   const nextVersion = (record?.version ?? mutation.base_version) + 1;
   if (mutation.action === "delete") return { entity_type: mutation.entity_type, id: mutation.entity_id, version: nextVersion, data: {}, deleted: true };

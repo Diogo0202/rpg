@@ -70,6 +70,18 @@ test("the inventory template comes only from an approved template of the same ca
   ]);
 });
 
+test("table states come from the public view and the Torpor reveal goes through the RPC", () => {
+  const { db, calls } = fakeDb();
+  sheets.listTableStates(db, "c1");
+  sheets.revealTorpor(db, "s1", true);
+  sheets.readLifeState(db, "s1");
+  assert.deepEqual(calls, [
+    [["from", "party_status_public"], ["select", "id,values,states"], ["eq", "campaign_id", "c1"]],
+    [["rpc", "v3_reveal_torpor", { p_sheet_id: "s1", p_revealed: true }]],
+    [["rpc", "v3_life_state", { p_sheet_id: "s1" }]],
+  ]);
+});
+
 test("sheet writes keep the campaign and version guards", () => {
   const { db, calls } = fakeDb();
   const sheet = { id: "s1", campaignId: "c1", version: 7 };

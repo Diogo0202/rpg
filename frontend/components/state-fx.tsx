@@ -24,6 +24,11 @@ function FxLayers({ id, size, children }: { id: StateFxId; size: number; childre
   </>;
 }
 
+/** Animation alone, for places where the state name is already written next to it. */
+export function StateFxIcon({ id, size = 28 }: { id: StateFxId; size?: number }) {
+  return STATE_FX[id] ? <FxLayers id={id} size={size} /> : null;
+}
+
 /** Decorative animation beside the state name, which always stays as text. */
 export function StateFxBadge({ id, label, size = 28 }: { id: StateFxId; label?: string; size?: number }) {
   return <span className={styles.badge} data-state-fx={id}>

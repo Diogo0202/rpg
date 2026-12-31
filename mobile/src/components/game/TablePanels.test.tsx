@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { GameRequest } from "@/lib/game/api";
 import type { TableApi } from "./useTableApi";
@@ -8,6 +8,9 @@ import { V5RollPanel } from "./V5RollPanel";
 import { V5BloodPanel } from "./V5BloodPanel";
 import { V5SanguinePanel } from "./V5SanguinePanel";
 import { ExperienceTablePanel } from "./ExperienceTablePanel";
+
+const auth = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock("@/lib/nexus/auth", async (original) => ({ ...(await original<typeof import("@/lib/nexus/auth")>()), getSupabaseAuth: () => auth }));
 
 const SHEET = "22222222-2222-4222-8222-222222222222";
 const ROLL = "33333333-3333-4333-8333-333333333333";
@@ -55,6 +58,41 @@ describe("V3 table panel", () => {
     await waitFor(() => expect(screen.getByText("Estado: Morte Final.")).toBeInTheDocument());
     expect(screen.getByRole("button", { name: /^Rolar$/ })).toBeDisabled();
     expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets only the narrator reveal and hide the Torpor", async () => {
+    auth.rpc.mockReset().mockResolvedValue({ error: null });
+    const request = vi.fn(async () => ({ state: "torpor", revealed: false })) as unknown as GameRequest;
+    const view = render(<V3TablePanel sheet={sheet} api={fakeApi(request)} />);
+    await waitFor(() => expect(screen.getByText(/Estado: Torpor/)).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: /Revelar Torpor/ })).toBeNull();
+    view.unmount();
+    render(<V3TablePanel sheet={sheet} api={fakeApi(request, { narrator: true })} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Revelar Torpor à mesa" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ocultar Torpor da mesa" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Revelar Torpor à mesa" })).toBeEnabled());
+    expect(auth.rpc.mock.calls).toEqual([
+      ["v3_reveal_torpor", { p_sheet_id: SHEET, p_revealed: true }],
+      ["v3_reveal_torpor", { p_sheet_id: SHEET, p_revealed: false }],
+    ]);
+    auth.rpc.mockResolvedValue({ error: { message: "denied" } });
+    fireEvent.click(screen.getByRole("button", { name: "Revelar Torpor à mesa" }));
+    await waitFor(() => expect(screen.getByText(/Não foi possível mudar quem vê o Torpor/)).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Revelar Torpor à mesa" })).toBeInTheDocument();
+  });
+
+  it("rereads who sees the Torpor, because a reveal elsewhere keeps the sheet version", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      auth.rpc.mockReset().mockResolvedValue({ data: { state: "torpor", revealed: true }, error: null });
+      const request = vi.fn(async () => ({ state: "torpor", revealed: false })) as unknown as GameRequest;
+      render(<V3TablePanel sheet={sheet} api={fakeApi(request, { narrator: true })} />);
+      await act(async () => undefined);
+      expect(screen.getByRole("button", { name: "Revelar Torpor à mesa" })).toBeInTheDocument();
+      await act(async () => { vi.advanceTimersByTime(15_000); });
+      expect(auth.rpc).toHaveBeenCalledWith("v3_life_state", { p_sheet_id: SHEET });
+      expect(screen.getByRole("button", { name: "Ocultar Torpor da mesa" })).toBeInTheDocument();
+    } finally { vi.useRealTimers(); }
   });
 
   it("queues blood spending offline and blocks server tests", async () => {

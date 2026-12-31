@@ -7,6 +7,8 @@ import { pointAlongPolyline, type Point } from "../../lib/map-geometry";
 import { findDoor, findFloor, findPinIcon, findProp, findWall, type MapKit } from "../../lib/map-kits";
 import { initials } from "../../lib/portraits";
 import { renderDoorGraphic, renderFloorPattern, renderPropShapes, renderWallLayers } from "./map-art";
+import { pinTitle, type SheetStates } from "../../lib/map-pin-states";
+import { PinStatesLayer } from "./pin-states";
 import { TerrainLayer } from "./terrain-layer";
 import styles from "./map-editor.module.css";
 
@@ -47,13 +49,15 @@ type Props = {
   backgroundUrl?: string | null;
   /** Editor overlay: outlines of fog regions (reveal in green, hide in red). */
   fogOutlines?: FogRegion[] | null;
+  /** Estados por ficha; os pinos de personagem mostram os três mais graves. */
+  sheetStates?: SheetStates;
 };
 
 const pointsAttr = (points: Point[]) => points.map(([x, y]) => `${x},${y}`).join(" ");
 
 /** Top-down SVG renderer shared by the master's editor and the players' view. */
 export function MapCanvas(props: Props) {
-  const { document, kit, portraitUrls, portraitPaths = {}, mode, selectedId, draft, layers = ALL_LAYERS, movablePinIds, label, onPointer, panMode, vision, fogOutlines, backgroundUrl } = props;
+  const { document, kit, portraitUrls, portraitPaths = {}, mode, selectedId, draft, layers = ALL_LAYERS, movablePinIds, label, onPointer, panMode, vision, fogOutlines, backgroundUrl, sheetStates } = props;
   const uid = useId().replace(/:/g, "");
   const svgRef = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 });
@@ -206,7 +210,7 @@ export function MapCanvas(props: Props) {
     const selected = pin.id === selectedId;
     const movable = movablePinIds?.has(pin.id);
     return <g key={pin.id} transform={`translate(${pin.x} ${pin.y})`} className={`${styles.pin} ${mode === "editor" && pin.gm_only ? styles.gmOnly : ""} ${movable ? styles.movable : ""}`}>
-      <title>{pin.label}</title>
+      <title>{pinTitle(pin.label, pin.sheet_id ? sheetStates?.[pin.sheet_id] : undefined)}</title>
       <circle r={radius + 22} fill="rgba(0,0,0,.45)" />
       {url
         ? <><clipPath id={`${uid}-clip-${pin.id}`}><circle r={radius} /></clipPath><image href={url} x={-radius} y={-radius} width={radius * 2} height={radius * 2} clipPath={`url(#${uid}-clip-${pin.id})`} preserveAspectRatio="xMidYMid slice" /></>
@@ -297,5 +301,7 @@ export function MapCanvas(props: Props) {
       width={Math.abs(draft.to[0] - draft.from[0])} height={Math.abs(draft.to[1] - draft.from[1])} fill="rgba(240,199,127,.12)" />}
     {draft?.type === "brush" && <circle cx={draft.center[0]} cy={draft.center[1]} r={draft.radius} className={styles.draft} fill="rgba(240,199,127,.08)" />}
   </svg>
+    {sheetStates && layers.pins && <PinStatesLayer pins={document.pins} states={sheetStates} svgRef={svgRef}
+      view={{ x: view.x, y: view.y, width: viewWidth, height: viewHeight }} radiusOf={(pin) => PIN_RADIUS[pin.size ?? "medium"]} />}
   </div>;
 }
