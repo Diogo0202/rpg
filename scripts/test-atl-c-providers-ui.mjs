@@ -38,8 +38,11 @@ async function main() {
   await world.createAccounts(["dono", "jogador"]);
   const { dono, jogador } = world.accounts;
   const campaign = await world.createCampaign("mesa", "dono", { jogador: "player" });
-  const document = { version: 2, width: 4000, height: 3000, system_key: null, grid: { kind: "square", size: 250, visible: true }, background: "grass", structures: [], pins: [] };
-  await world.must(dono.token, "maps", { method: "POST", body: { campaign_id: campaign.id, name: "Porão", created_by: dono.id, document, shared_with_players: true } });
+  const document = { version: 2, width: 4000, height: 3000, system_key: "one-ring", grid: { kind: "square", size: 250, visible: true }, background: "grass", structures: [
+    { id: "piso", type: "area", material: "wood_planks", points: [[500, 500], [1800, 500], [1800, 1500], [500, 1500]] },
+    { id: "lago", type: "area", material: "water", points: [[2200, 1500], [3500, 1500], [3500, 2500], [2200, 2500]] },
+  ], pins: [] };
+  await world.must(dono.token, "maps", { method: "POST", body: { campaign_id: campaign.id, name: "Porão", created_by: dono.id, system_key: "one-ring", document, shared_with_players: true } });
 
   stack = await startStack(config, { apiEnv: {
     SUPABASE_SERVICE_ROLE_KEY: config.service,
@@ -86,15 +89,36 @@ async function main() {
     await shot(master, "imagens-narrador");
   });
 
+  /** Fundo de imagem e texturas juntos: a imagem sobre o piso base, e as áreas texturizadas por cima dela. */
+  const backgroundAndTextures = async (page) => {
+    const image = page.getByTestId("map-background");
+    await image.waitFor();
+    const map = image.locator("xpath=..");
+    const layers = await map.evaluate((svg) => {
+      const nodes = [...svg.children];
+      const picture = nodes.findIndex((node) => node.getAttribute("data-testid") === "map-background");
+      const areas = [...svg.querySelectorAll('polygon[fill^="url("]')].map((polygon) => {
+        const id = polygon.getAttribute("fill").slice(5, -1);
+        return { floor: id.split("-floor-")[1], shapes: svg.querySelector(`[id="${id}"]`)?.childElementCount ?? 0,
+          aboveImage: Boolean(svg.children[picture].compareDocumentPosition(polygon) & Node.DOCUMENT_POSITION_FOLLOWING) };
+      });
+      return { base: nodes[picture - 1]?.getAttribute("fill") ?? "", areas };
+    });
+    assert.match(layers.base, /-floor-grass\)$/);
+    assert.deepEqual(layers.areas.map((area) => [area.floor, area.aboveImage, area.shapes > 1]), [["wood_planks", true, true], ["water", true, true]]);
+    const href = await image.getAttribute("href");
+    assert.equal(await page.evaluate(async (url) => { const picture = new Image(); picture.src = url; await picture.decode(); return picture.naturalWidth; }, href), 200);
+  };
+
   await check("imagens: usar como fundo aparece no editor e no mapa do jogador", async () => {
     await card(master, "Planta baixa").getByLabel("Usar como fundo do mapa").selectOption({ label: "Porão" });
     await images(master).getByText("Imagem usada no mapa Porão.").waitFor();
     await card(master, "Planta baixa").getByText("Fundo de Porão").waitFor();
     await nav(master, "Mapas");
-    await master.getByTestId("map-background").waitFor();
+    await backgroundAndTextures(master);
     await shot(master, "mapa-fundo-narrador");
     await nav(player, "Mapas");
-    await player.getByTestId("map-background").waitFor();
+    await backgroundAndTextures(player);
     await shot(player, "mapa-fundo-jogador");
   });
 

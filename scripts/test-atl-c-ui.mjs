@@ -114,6 +114,7 @@ async function webCreate(page, campaign, templateName, name, texts, extra = asyn
     const file = page.locator('input[type="file"]');
     if (await file.count()) {
       await file.setInputFiles(portrait());
+      await page.getByRole("button", { name: "Confirmar enquadramento" }).click();
       await page.getByText("Foto enviada.").waitFor();
     }
     if (await finish.count()) break;
