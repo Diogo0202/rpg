@@ -11,15 +11,16 @@ import styles from "./system-roll-panel.module.css";
  * ATL-04: Hunter cells persisted per campaign (migration 20261026190000). Members read; owner and masters edit.
  * F4: Desesperação (Desperation) and Perigo (Danger) live only here; a sheet joins one cell (hunter_cell_members).
  */
-type Cell = { id: string; name: string; danger: number; desperation: number; notes: string; version: number };
+/** Notas e ameaça chegam nulas para quem não é dono nem mestre. */
+type Cell = { id: string; name: string; danger: number; desperation: number; notes: string | null; version: number };
 type Member = { cell_id: string; sheet_id: string; role: string };
-type Target = { id: string; cell_id: string; name: string; kind: "antagonista" | "alvo"; status: string; threat: number; notes: string; updated_at: string };
+type Target = { id: string; cell_id: string; name: string; kind: "antagonista" | "alvo"; status: string; threat: number | null; notes: string | null; updated_at: string };
 type Bond = { id: string; cell_id: string; from_sheet_id: string; to_sheet_id: string | null; to_target_id: string | null; kind: string; description: string };
 type Sheet = { id: string; name: string };
 
 const STATUSES: Record<string, string> = { ativo: "Ativo", vigiado: "Vigiado", neutralizado: "Neutralizado", fugitivo: "Fugitivo" };
 const BOND_KINDS: Record<string, string> = { confianca: "Confiança", divida: "Dívida", rivalidade: "Rivalidade", juramento: "Juramento", suspeita: "Suspeita", protecao: "Proteção" };
-type CellChanges = Partial<Pick<Cell, "name" | "danger" | "desperation" | "notes">>;
+type CellChanges = Partial<{ name: string; danger: number; desperation: number; notes: string }>;
 /** Só os campos que a pessoa mexeu, com a versão da célula que estava na tela quando ela começou. */
 type CellDraft = { version: number; changes: CellChanges };
 /** Formulário aberto de um membro, alvo ou vínculo; `base` é o que a pessoa leu ao abrir. */
@@ -82,7 +83,7 @@ export function HunterCellsPanel({ campaignId, canManage, refreshKey = 0, onChan
 
   const cell = cells.find((item) => item.id === selectedId) ?? cells[0];
   const draft = cell ? drafts[cell.id] : undefined;
-  const shown = cell ? { name: cell.name, danger: cell.danger, desperation: cell.desperation, notes: cell.notes, ...draft?.changes } : null;
+  const shown = cell ? { name: cell.name, danger: cell.danger, desperation: cell.desperation, notes: cell.notes ?? "", ...draft?.changes } : null;
   const conflict = Boolean(cell && draft && draft.version !== cell.version);
 
   function change(changes: CellChanges) {
@@ -129,7 +130,7 @@ export function HunterCellsPanel({ campaignId, canManage, refreshKey = 0, onChan
   async function saveDraft(version: number) {
     if (!cell || !draft) return;
     const changes = { ...draft.changes, ...(draft.changes.name === undefined ? {} : { name: draft.changes.name.trim() }) };
-    const { name, danger, desperation, notes } = { ...cell, ...changes };
+    const { name, danger, desperation, notes } = { ...cell, notes: cell.notes ?? "", ...changes };
     if (name.length < 2 || name.length > 120 || [danger, desperation].some((value) => !Number.isInteger(value) || value < 0 || value > 5) || notes.length > 4000) {
       setMessage("O nome tem de 2 a 120 caracteres, Perigo e Desesperação vão de 0 a 5 e as notas até 4000."); return;
     }
@@ -177,7 +178,7 @@ export function HunterCellsPanel({ campaignId, canManage, refreshKey = 0, onChan
     event.preventDefault();
     const name = targetDraft.name.trim();
     if (!cell || name.length < 2 || name.length > 120) { setMessage("O alvo precisa de um nome de 2 a 120 caracteres."); return; }
-    if (await write(() => hunter.addCellTarget(browserDb(), { cellId: cell.id, campaignId, name, kind: targetDraft.kind, threat: targetDraft.threat, notes: targetDraft.notes.slice(0, 2000) }), "Alvo registrado."))
+    if (await write(() => hunter.addCellTarget(browserDb(), { cellId: cell.id, name, kind: targetDraft.kind, threat: targetDraft.threat, notes: targetDraft.notes.slice(0, 2000) }), "Alvo registrado."))
       setTargetDraft({ name: "", kind: "antagonista", threat: 1, notes: "" });
   }
   async function addBond(event: FormEvent) {
@@ -240,6 +241,7 @@ export function HunterCellsPanel({ campaignId, canManage, refreshKey = 0, onChan
   return <section className={`content ${styles.panel}`} aria-label="Células de caçadores">
     <header className={styles.header}><div><p className={styles.eyebrow}>CAÇADOR · CÉLULAS</p><h2>Células da campanha</h2></div><p>{canManage ? "Você edita as células como mestre." : "Leitura para os membros da campanha; o mestre edita."}</p><button type="button" onClick={() => setRevision((value) => value + 1)}>Atualizar células</button></header>
     {message && <p className={styles.message} role="status">{message}</p>}
+    {canManage && <p className={styles.note}>Notas e ameaça: só você e os mestres leem.</p>}
     <div className={styles.layout}>
       <article className={styles.card}>
         <h3>Células</h3>
@@ -284,10 +286,10 @@ export function HunterCellsPanel({ campaignId, canManage, refreshKey = 0, onChan
         </form>}
 
         <h3>Antagonistas e alvos</h3>
-        <ul className={styles.rows}>{cellTargets.map((target) => { const open = editing("target", target.id); return <li key={target.id}><span>{target.name} · {target.kind === "alvo" ? "Alvo" : "Antagonista"} · ameaça {target.threat} · {STATUSES[target.status] ?? target.status}{target.notes ? ` · ${target.notes}` : ""}</span>
+        <ul className={styles.rows}>{cellTargets.map((target) => { const open = editing("target", target.id); return <li key={target.id}><span>{target.name} · {target.kind === "alvo" ? "Alvo" : "Antagonista"} {canManage && target.threat !== null ? ` · ameaça ${target.threat}` : ""} · {STATUSES[target.status] ?? target.status}{target.notes ? ` · ${target.notes}` : ""}</span>
           {canManage && <span>
             <select aria-label={`Situação de ${target.name}`} value={target.status} disabled={busy} onChange={(event) => void write(() => hunter.setCellTargetStatus(browserDb(), target.id, event.target.value), "Situação atualizada.")}>{Object.entries(STATUSES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-            <button type="button" aria-label={`editar ${target.name}`} disabled={busy} onClick={() => setEdit({ type: "target", id: target.id, base: target.updated_at, name: target.name, kind: target.kind, threat: target.threat, notes: target.notes })}>editar</button>
+            <button type="button" aria-label={`editar ${target.name}`} disabled={busy} onClick={() => setEdit({ type: "target", id: target.id, base: target.updated_at, name: target.name, kind: target.kind, threat: target.threat ?? 1, notes: target.notes ?? "" })}>editar</button>
             <button type="button" aria-label={`remover ${target.name}`} disabled={busy} onClick={() => void write(() => hunter.removeCellTarget(browserDb(), target.id), "Alvo removido.")}>remover</button>
           </span>}
           {open && editForm(open, target.name)}</li>; })}</ul>

@@ -117,9 +117,11 @@ test("a cancellable query receives the screen's signal", () => {
 test("hunter cell updates are guarded by version and bonds point to one kind of target", () => {
   const { db, calls } = fakeDb();
   hunter.updateCell(db, { id: "cell", version: 2 }, { danger: 1, desperation: 3, notes: "" });
+  hunter.addCellTarget(db, { cellId: "cell", name: "Alvo", kind: "alvo", threat: 3, notes: "n" });
   hunter.addCellBond(db, { cellId: "cell", campaignId: "c1", fromSheetId: "s1", kind: "confianca", description: "", toSheetId: null, toTargetId: "t1" });
   assert.deepEqual(calls, [
-    [["from", "hunter_cells"], ["update", { danger: 1, desperation: 3, notes: "" }], ["eq", "id", "cell"], ["eq", "version", 2], ["select", "id"]],
+    [["rpc", "save_hunter_cell", { p_cell_id: "cell", p_version: 2, p_patch: { danger: 1, desperation: 3, notes: "" } }]],
+    [["rpc", "add_hunter_target", { p_cell_id: "cell", p_name: "Alvo", p_kind: "alvo", p_threat: 3, p_notes: "n" }]],
     [["from", "hunter_cell_bonds"], ["insert", { cell_id: "cell", campaign_id: "c1", from_sheet_id: "s1", kind: "confianca", description: "", to_sheet_id: null, to_target_id: "t1" }]],
   ]);
 });

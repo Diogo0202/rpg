@@ -37,6 +37,7 @@
     "test:cofre:ui": "node --experimental-strip-types scripts/test-cofre-restore-ui.mjs",
     "test:atl-a:api": "node scripts/test-atl-a-api.mjs",
     "test:atl-a:ui": "node scripts/test-atl-a-ui.mjs",
+    "test:atl-a:celulas": "node scripts/test-atl-a-celulas.mjs",
     "test:atl-a:cacador": "node scripts/test-atl-a-cacador.mjs",
     "test:atl-a:npcs": "node scripts/test-atl-a-npcs.mjs",
     "test:atl-c:mm": "node --experimental-strip-types scripts/test-atl-c-mm.mjs",
