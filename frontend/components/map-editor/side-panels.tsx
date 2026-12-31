@@ -12,7 +12,7 @@ type Props = { editor: MapEditorState; document: MapDocumentV2 };
 
 const LAYER_LABELS = [["terrain", "Relevo e bioma"], ["contours", "Curvas de nível"], ["foliage", "Vegetação e cenário"], ["areas", "Pisos e casas"], ["shadows", "Sombras"], ["walls", "Muros e portas"], ["props", "Objetos"], ["pins", "Pins"], ["grid", "Grade"], ["fog", "Regiões de névoa"]] as const;
 
-export function MapSettingsCard({ editor, document, onDelete }: Props & { onDelete: () => void }) {
+export function MapSettingsCard({ editor, document, onDelete, blocked }: Props & { onDelete: () => void; blocked: boolean }) {
   const { kit, commit, map, view, players } = editor;
   return <section className={styles.card} aria-label="Mapa">
     <label>Nome do mapa<input value={map.name} maxLength={160} onChange={(event) => map.setName(event.target.value)} /></label>
@@ -37,7 +37,7 @@ export function MapSettingsCard({ editor, document, onDelete }: Props & { onDele
       </select>
     </label>}
     <div className={styles.row}>
-      <button type="button" className={`${styles.tool} ${styles.primary}`} disabled={map.saving} onClick={() => void map.save()}>{map.saving ? "Salvando…" : "Salvar mapa"}</button>
+      <button type="button" className={`${styles.tool} ${styles.primary}`} disabled={map.saving || blocked} onClick={() => void map.save()}>{map.saving ? "Salvando…" : "Salvar mapa"}</button>
       <button type="button" className={`${styles.tool} ${styles.danger}`} disabled={map.saving} onClick={onDelete}>Excluir</button>
     </div>
     <div className={styles.row}>

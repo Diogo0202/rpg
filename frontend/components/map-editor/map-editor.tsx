@@ -2,6 +2,7 @@
 
 import { lazy, Suspense } from "react";
 
+import type { MapDocumentV2 } from "../../lib/map-document";
 import { MapCanvas } from "./map-canvas";
 import { EMPTY_FOG, TOOLS } from "./editor-model";
 import { supabaseMapData, type EditableMap, type MapEditorData } from "./map-editor-data";
@@ -24,13 +25,17 @@ type Props = {
   map: EditableMap;
   onSaved: (map: EditableMap) => void;
   onDelete: () => void;
+  /** A gravação encontrou outra versão: quem lista os mapas precisa reler. */
+  onStale?: () => void;
+  /** Presente quando o mapa foi apagado em outra sessão. */
+  removed?: { onSaveCopy: (copy: { name: string; document: MapDocumentV2 }) => void; onDiscard: () => void };
   data?: MapEditorData;
   backgroundUrl?: string | null;
 };
 
 /** Master-only top-down editor. Players see the redacted copy via get_player_map. */
-export function MapEditor({ campaignId, viewerId, map, onSaved, onDelete, data = supabaseMapData, backgroundUrl = null }: Props) {
-  const editor = useMapEditor({ campaignId, viewerId, map, onSaved, data });
+export function MapEditor({ campaignId, viewerId, map, onSaved, onDelete, onStale, removed, data = supabaseMapData, backgroundUrl = null }: Props) {
+  const editor = useMapEditor({ campaignId, viewerId, map, onSaved, onStale, data });
   const { document, kit, history, tool, selection, view, pins, terrain } = editor;
   const loadStates = data.loadSheetStates;
   const hasSheetPins = document?.pins.some((pin) => pin.sheet_id) ?? false;
@@ -44,9 +49,30 @@ export function MapEditor({ campaignId, viewerId, map, onSaved, onDelete, data =
   const fog = document.fog ?? EMPTY_FOG;
   const placedSheetIds = new Set(document.pins.flatMap((pin) => pin.sheet_id ? [pin.sheet_id] : []));
   const panelProps = { editor, document };
+  const { conflict } = editor;
+  const list = (items: string[]) => items.join(", ");
 
   return <div className={styles.editor}>
     <div className={styles.stageColumn}>
+      {removed ? <section className={styles.conflict} aria-labelledby="map-removed"><div role="alert">
+        <h3 id="map-removed">Este mapa foi apagado em outra sessão</h3>
+        <p>O seu desenho não salvo continua nesta tela. Descartar apaga o desenho e não pode ser desfeito.</p>
+        </div>
+        <div className={styles.row}>
+          <button type="button" className={`${styles.tool} ${styles.primary}`} onClick={() => removed.onSaveCopy({ name: editor.map.name, document })}>Salvar meu desenho como mapa novo</button>
+          <button type="button" className={`${styles.tool} ${styles.danger}`} onClick={removed.onDiscard}>Descartar meu desenho</button>
+        </div>
+      </section> : conflict && <section className={styles.conflict} aria-labelledby="map-conflict"><div role="alert">
+        <h3 id="map-conflict">O mapa mudou em outra sessão</h3>
+        <p>{conflict.theirs.length ? `Na outra sessão: ${list(conflict.theirs)}.` : "A outra sessão gravou o mapa sem mudar o desenho."}</p>
+        <p>{conflict.mine.length ? `Carregar o mapa novo apaga do seu desenho: ${list(conflict.mine)}. Isso não pode ser desfeito.` : "Carregar o mapa novo apaga os passos que você ainda pode refazer."}</p>
+        <p>{conflict.overwritten.length ? `Continuar com o meu desenho: ao salvar, você desfaz da outra sessão: ${list(conflict.overwritten)}.` : "Continuar com o meu desenho não desfaz nada do que a outra sessão gravou."}{conflict.newBackground ? " A imagem de fundo nova continua no mapa." : ""}</p>
+        </div>
+        <div className={styles.row}>
+          <button type="button" className={`${styles.tool} ${styles.primary}`} onClick={editor.keepMine}>Continuar com o meu desenho</button>
+          <button type="button" className={`${styles.tool} ${styles.danger}`} onClick={editor.loadTheirs}>Carregar o mapa novo</button>
+        </div>
+      </section>}
       <div className={styles.toolbar} role="toolbar" aria-label="Ferramentas do mapa">
         <div className={styles.toolGroup}>{TOOLS.map((item) => <button key={item.id} type="button" className={styles.tool} aria-pressed={tool === item.id} disabled={view.previewPlayers} title={item.hint} onClick={() => editor.changeTool(item.id)}>{item.label}</button>)}</div>
         <div className={styles.toolGroup}>
@@ -73,11 +99,11 @@ export function MapEditor({ campaignId, viewerId, map, onSaved, onDelete, data =
       )}
       <MapStatesList pins={(view.preview?.shown ?? document).pins} states={sheetStates} />
       {backgroundUrl && (fog.enabled || fog.line_of_sight) && <p className={styles.hint}>Com névoa ou linha de visão ligada, os jogadores não recebem a imagem de fundo.</p>}
-      <p className={styles.status} role="status" aria-live="polite">{editor.message || (history.dirty ? "Alterações ainda não salvas." : "")}</p>
+      <p className={styles.status} role="status" aria-live="polite">{editor.message || (editor.edited ? "Alterações ainda não salvas." : "")}</p>
     </div>
 
     <aside className={styles.side}>
-      <MapSettingsCard {...panelProps} onDelete={onDelete} />
+      <MapSettingsCard {...panelProps} onDelete={onDelete} blocked={Boolean(conflict || removed)} />
       {!pins.pinDraft && tool === "terrain" && <TerrainCard {...panelProps} />}
       {!pins.pinDraft && tool === "fog" && <FogCard {...panelProps} />}
       {pins.pinDraft && <PinCreator key={pins.pinDraft.pin.id} kit={kit} pin={pins.pinDraft.pin} isNew={pins.pinDraft.isNew} sheets={pins.sheets} entities={pins.entities}

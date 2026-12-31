@@ -8,14 +8,16 @@ import { listApprovedTemplateSchemas } from "../lib/data/sheets";
 import { listEntityIds } from "../lib/data/world";
 import { listMemberIds } from "../lib/data/campaign";
 import { downloadText } from "../lib/download";
-import { createEmptyDocument, parseMapDocument } from "../lib/map-document";
+import { createEmptyDocument, parseMapDocument, type MapDocumentV2 } from "../lib/map-document";
 import { useImageUrls } from "../lib/campaign-images";
 import { listImagePaths } from "../lib/data/images";
 import { webMapRpc } from "../lib/map-interactions-rpc";
 import { MAX_IMPORT_BYTES, prepareMapImport } from "../lib/map-transfer";
 import { generateWorldDocument, worldProfileForSystem, WORLD_SYSTEM_OPTIONS } from "../lib/map-world";
 import { MapInteractionsPanel } from "./map-interactions-panel";
+import { draftedMaps, draftKey, dropDraft, readDraft } from "./map-editor/draft-store";
 import { MapEditor, type EditableMap } from "./map-editor/map-editor";
+import { campaignFilter, useTableChannel } from "../lib/realtime/hooks";
 import styles from "./saved-maps-panel.module.css";
 
 const SYSTEM_OPTIONS: Array<{ id: string; label: string }> = [...WORLD_SYSTEM_OPTIONS, { id: "shadowlords", label: "Shadowlords (medieval)" }];
@@ -38,11 +40,22 @@ export function SavedMapsPanel({ campaignId, viewerId, canManage }: { campaignId
   const [newSystem, setNewSystem] = useState("vampire-v5");
   const [newBiome, setNewBiome] = useState("");
   const [revision, setRevision] = useState(0);
+  const loadedCampaign = useRef<string | null>(null);
+  /** Linhas que sumiram do banco e ainda têm desenho guardado nesta aba. */
+  const [removedIds, setRemovedIds] = useState<ReadonlySet<string>>(new Set());
+  const reload = () => setRevision((value) => value + 1);
+
+  // Só um aviso de mudança trafega aqui; o conteúdo é relido pela tabela.
+  useTableChannel({
+    topic: canManage ? `master-maps-${campaignId}` : null,
+    listeners: [{ table: "map_notifications", filter: campaignFilter(campaignId) }],
+    onChange: reload,
+  });
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setMessage("");
+    // Reler não desmonta o editor: a tela de carregamento é só da primeira vez.
+    if (loadedCampaign.current !== campaignId) { setLoading(true); setMessage(""); }
     if (!canManage) { setMaps([]); setLoading(false); return; }
     const db = browserDb();
     void Promise.all([
@@ -51,7 +64,11 @@ export function SavedMapsPanel({ campaignId, viewerId, canManage }: { campaignId
     ]).then(([mapResult, templateResult]) => {
       if (!active) return;
       if (mapResult.error) { setMessage("Não foi possível carregar os mapas salvos desta campanha."); setLoading(false); return; }
-      const rows = (mapResult.data ?? []) as EditableMap[];
+      const fresh = (mapResult.data ?? []) as EditableMap[];
+      const gone = draftedMaps(viewerId, campaignId).filter((draft) => !fresh.some((item) => item.id === draft.id));
+      const rows = [...fresh, ...gone];
+      loadedCampaign.current = campaignId;
+      setRemovedIds(new Set(gone.map((item) => item.id)));
       setMaps(rows);
       setSelectedId((current) => rows.some((item) => item.id === current) ? current : rows[0]?.id ?? null);
       const systemKey = (templateResult.data ?? []).map((row) => (row.schema as { system_key?: string } | null)?.system_key)
@@ -60,7 +77,7 @@ export function SavedMapsPanel({ campaignId, viewerId, canManage }: { campaignId
       setLoading(false);
     });
     return () => { active = false; };
-  }, [campaignId, canManage, revision]);
+  }, [campaignId, viewerId, canManage, revision]);
 
   async function createMap(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,14 +106,34 @@ export function SavedMapsPanel({ campaignId, viewerId, canManage }: { campaignId
     } finally { setBusy(false); }
   }
 
+  function forget(mapId: string) {
+    dropDraft(draftKey(viewerId, campaignId, mapId));
+    setMaps((items) => items.filter((item) => item.id !== mapId));
+    setSelectedId(null);
+  }
+
+  async function saveCopy(mapId: string, copy: { name: string; document: MapDocumentV2 }) {
+    setBusy(true);
+    try {
+      const { data, error } = await mapRepo.createMap(browserDb(), { campaignId, name: copy.name, createdBy: viewerId, systemKey: copy.document.system_key, document: copy.document });
+      if (error || !data) throw error ?? new Error("insert failed");
+      forget(mapId);
+      setMaps((items) => [data as EditableMap, ...items]);
+      setSelectedId((data as EditableMap).id);
+      setMessage("Desenho salvo como mapa novo.");
+    } catch {
+      setMessage("Não foi possível salvar o desenho como mapa novo. Ele continua nesta tela.");
+    } finally { setBusy(false); }
+  }
+
   async function deleteMap(map: EditableMap) {
-    if (!window.confirm(`Excluir o mapa ${map.name}? Esta ação não pode ser desfeita.`)) return;
+    const unsaved = readDraft(draftKey(viewerId, campaignId, map.id)) ? " O desenho não salvo também se perde." : "";
+    if (!window.confirm(`Excluir o mapa ${map.name}? Esta ação não pode ser desfeita.${unsaved}`)) return;
     setBusy(true);
     try {
       const { data, error } = await mapRepo.deleteMap(browserDb(), map, campaignId);
       if (error || !data) throw error ?? new Error("stale map");
-      setMaps((items) => items.filter((item) => item.id !== map.id));
-      setSelectedId(null);
+      forget(map.id);
       setMessage("Mapa excluído.");
     } catch {
       setMessage("Não foi possível excluir. O mapa pode ter sido alterado em outra sessão; atualize a lista.");
@@ -157,7 +194,7 @@ export function SavedMapsPanel({ campaignId, viewerId, canManage }: { campaignId
     <header className={styles.header}>
       <div><p className={styles.eyebrow}>CARTOGRAFIA DA CAMPANHA</p><h2 id={titleId}>Mapas</h2>
         <p className={styles.intro}>Mapas vistos de cima: muros, casas, portas, sombras, objetos e pins com as fotos das fichas. O tema segue o sistema: medieval no Um Anel, cidade moderna no Vampiro e no Caçador.</p></div>
-      {canManage && <button type="button" className={styles.secondaryButton} disabled={loading || busy} onClick={() => setRevision((value) => value + 1)}>Atualizar</button>}
+      {canManage && <button type="button" className={styles.secondaryButton} disabled={loading || busy} onClick={reload}>Atualizar</button>}
     </header>
     <p className={styles.message} role="status" aria-live="polite">{message}</p>
 
@@ -187,12 +224,14 @@ export function SavedMapsPanel({ campaignId, viewerId, canManage }: { campaignId
       {selected ? <MapEditor key={selected.id} campaignId={campaignId} viewerId={viewerId} map={selected}
         backgroundUrl={backgroundPath ? backgroundUrls[backgroundPath] ?? null : null}
         onSaved={(saved) => setMaps((items) => items.map((item) => item.id === saved.id ? saved : item))}
+        onStale={reload}
+        removed={removedIds.has(selected.id) ? { onSaveCopy: (copy) => void saveCopy(selected.id, copy), onDiscard: () => forget(selected.id) } : undefined}
         onDelete={() => void deleteMap(selected)} />
         : <p className={styles.empty}>Nenhum mapa ainda. Crie um acima ou use o gerador procedural na aba Geração.</p>}
-      {selected && (() => {
+      {selected && !removedIds.has(selected.id) && (() => {
         const parsed = parseMapDocument(selected.document, selected.system_key);
         return parsed.document ? <MapInteractionsPanel key={`${campaignId}/${viewerId}/${selected.id}`} mapId={selected.id} campaignId={campaignId}
-          viewerId={viewerId} canManage document={parsed.document} rpc={webMapRpc} sheets={[]} /> : null;
+          viewerId={viewerId} canManage document={parsed.document} rpc={webMapRpc} sheets={[]} onChanged={reload} /> : null;
       })()}
     </>}
   </section>;

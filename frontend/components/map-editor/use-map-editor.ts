@@ -16,6 +16,7 @@ import { readMapClip, writeMapClip } from "../../lib/map-clipboard";
 import { blobToBase64, downloadBlob, rasterizeMapSvg, type RasterFormat } from "../../lib/map-raster";
 import { buildMapPdf } from "../../lib/map-pdf";
 import { applyTerrainBrush, type TerrainBrushMode } from "../../lib/map-terrain";
+import { describeMapChanges, describeOverwritten } from "../../lib/map-draft";
 import {
   applyWorldToDocument,
   effectiveTerrainRecipe,
@@ -27,6 +28,7 @@ import {
 } from "../../lib/map-world";
 import { usePortraitUrls } from "../portrait-picker";
 import { ALL_LAYERS, type CanvasDraft, type CanvasPointer, type LayerVisibility } from "./map-canvas";
+import { draftKey, dropDraft, keepDraft, readDraft, type MapDraft } from "./draft-store";
 import type { EditableMap, MapEditorData } from "./map-editor-data";
 import {
   chosenMove, EMPTY_FOG, fogPlayers, fogRegion, HISTORY_LIMIT, hitTest, mapFilePart, nearestWall, regionTargets, SNAP_RADIUS, wholeMap,
@@ -39,20 +41,18 @@ type PinDraft = { pin: MapPin; isNew: boolean };
 type Rect = { from: Point; to: Point };
 
 /** Histórico de desfazer/refazer do documento, limitado a HISTORY_LIMIT passos. */
-function useDocumentHistory(initial: MapDocumentV2 | null) {
-  const [document, setDocument] = useState<MapDocumentV2 | null>(initial);
-  const [past, setPast] = useState<MapDocumentV2[]>([]);
-  const [future, setFuture] = useState<MapDocumentV2[]>([]);
-  const [dirty, setDirty] = useState(false);
+function useDocumentHistory(initial: MapDocumentV2 | null, restored?: MapDraft) {
+  const [document, setDocument] = useState<MapDocumentV2 | null>(restored?.document ?? initial);
+  const [past, setPast] = useState<MapDocumentV2[]>(restored?.past ?? []);
+  const [future, setFuture] = useState<MapDocumentV2[]>(restored?.future ?? []);
 
   function remember(previous: MapDocumentV2) {
     setPast((items) => [...items.slice(-(HISTORY_LIMIT - 1)), previous]);
     setFuture([]);
-    setDirty(true);
   }
 
   return {
-    document, past, future, dirty, setDirty,
+    document, past, future,
     /** Mostra um estado intermediário (arrasto) sem entrar no histórico. */
     preview: setDocument,
     commit(next: MapDocumentV2) {
@@ -66,7 +66,6 @@ function useDocumentHistory(initial: MapDocumentV2 | null) {
       setFuture((items) => [document, ...items].slice(0, HISTORY_LIMIT));
       setDocument(past[past.length - 1]);
       setPast((items) => items.slice(0, -1));
-      setDirty(true);
       return true;
     },
     redo() {
@@ -74,38 +73,40 @@ function useDocumentHistory(initial: MapDocumentV2 | null) {
       setPast((items) => [...items, document].slice(-HISTORY_LIMIT));
       setDocument(future[0]);
       setFuture((items) => items.slice(1));
-      setDirty(true);
     },
     reset(next: MapDocumentV2 | null) {
-      setDocument(next); setPast([]); setFuture([]); setDirty(false);
+      setDocument(next); setPast([]); setFuture([]);
     },
   };
 }
 
 /** Estado e comandos do editor de mapas do narrador. A vista só lê o que este hook devolve. */
-export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
-  campaignId: string; viewerId: string; map: EditableMap; onSaved: (map: EditableMap) => void; data: MapEditorData;
+export function useMapEditor({ campaignId, viewerId, map, onSaved, onStale, data }: {
+  campaignId: string; viewerId: string; map: EditableMap; onSaved: (map: EditableMap) => void; onStale?: () => void; data: MapEditorData;
 }) {
-  // A new version of the same map is a new document.
-  const initial = useMemo(() => parseMapDocument(map.document, map.system_key), [map.id, map.version]);
-  const history = useDocumentHistory(initial.document);
+  const key = draftKey(viewerId, campaignId, map.id);
+  const [restored] = useState(() => readDraft(key));
+  // A versão sobre a qual se desenha. `map` pode chegar mais novo, mandado por outra sessão.
+  const [base, setBase] = useState(restored?.base ?? map);
+  const initial = useMemo(() => parseMapDocument(base.document, base.system_key), [base]);
+  const history = useDocumentHistory(initial.document, restored);
   const { document, commit } = history;
-  const [name, setName] = useState(map.name);
-  const [shared, setShared] = useState(map.shared_with_players);
-  const [tool, setTool] = useState<Tool>("select");
+  const [name, setName] = useState(restored?.name ?? base.name);
+  const [shared, setShared] = useState(restored?.shared ?? base.shared_with_players);
+  const [tool, setTool] = useState<Tool>(restored?.tool ?? "select");
   const [houseShape, setHouseShape] = useState<"rect" | "polygon">("rect");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [corridorWidth, setCorridorWidth] = useState(500);
   const [roomVertex, setRoomVertex] = useState(0);
-  const [draftPoints, setDraftPoints] = useState<Point[]>([]);
+  const [draftPoints, setDraftPoints] = useState<Point[]>(restored?.draftPoints ?? []);
   const [cursor, setCursor] = useState<Point | null>(null);
   const [rect, setRectState] = useState<Rect | null>(null);
   // Pointer events can arrive faster than React re-renders; read the live rectangle from a ref.
   const rectRef = useRef<Rect | null>(null);
   const setRect = (next: Rect | null) => { rectRef.current = next; setRectState(next); };
-  const [pinDraft, setPinDraft] = useState<PinDraft | null>(null);
+  const [pinDraft, setPinDraft] = useState<PinDraft | null>(restored?.pinDraft ?? null);
   const [layers, setLayers] = useState<LayerVisibility>(ALL_LAYERS);
   const [snapGrid, setSnapGrid] = useState(false);
   const [previewPlayers, setPreviewPlayers] = useState(false);
@@ -116,7 +117,7 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
   const [clip, setClip] = useState<MapClip | null>(null);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [message, setMessage] = useState(initial.error);
+  const [message, setMessage] = useState(restored ? "Seu desenho não salvo continua aqui." : initial.error);
   const drag = useRef<Drag | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
@@ -140,12 +141,69 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
   const [brushCursor, setBrushCursor] = useState<Point | null>(null);
   const terrainStroke = useRef<{ base: MapDocumentV2; live: MapDocumentV2 } | null>(null);
 
-  useEffect(() => {
-    history.reset(initial.document); setName(map.name); setShared(map.shared_with_players);
-    setSelectedId(null); setDraftPoints([]); setRect(null); setPinDraft(null);
+  /** Troca o que está na tela por uma versão salva. O desenho local deixa de existir. */
+  function adopt(next: EditableMap) {
+    const parsed = parseMapDocument(next.document, next.system_key);
+    setBase(next); history.reset(parsed.document); setName(next.name); setShared(next.shared_with_players);
+    setSelectedId(null); setSelectedIds([]); setDraftPoints([]); setRect(null); setPinDraft(null);
+    drag.current = null; terrainStroke.current = null;
     // Salvar recarrega o mapa; a confirmação precisa continuar na tela.
-    if (initial.error) setMessage(initial.error);
-  }, [initial, map.name, map.shared_with_players]);
+    if (parsed.error) setMessage(parsed.error);
+  }
+
+  const redrawn = useMemo(() => document !== initial.document && JSON.stringify(document) !== JSON.stringify(initial.document), [document, initial]);
+  const edited = redrawn || name !== base.name || shared !== base.shared_with_players;
+  // Traço aberto, formulário de pin e passos para refazer também são trabalho da pessoa.
+  const hasLocal = edited || history.future.length > 0 || draftPoints.length > 0 || pinDraft !== null || rect !== null;
+  const newer = map.version > base.version && !saving ? map : null;
+  const conflict = newer && hasLocal ? newer : null;
+
+  // Sem trabalho local, a versão nova entra direto.
+  useEffect(() => {
+    if (newer && !hasLocal) adopt(newer);
+  }, [newer, hasLocal]);
+
+  useEffect(() => {
+    if (hasLocal && document) keepDraft(key, { base, document, past: history.past, future: history.future, name, shared, tool, draftPoints, pinDraft });
+    else dropDraft(key);
+  });
+
+  function describeConflict() {
+    if (!conflict) return null;
+    const theirs = parseMapDocument(conflict.document, conflict.system_key).document;
+    if (!theirs || !initial.document || !document) return null;
+    const state = (row: EditableMap, doc: MapDocumentV2) => ({ document: doc, name: row.name, shared: row.shared_with_players, backgroundId: row.background_image_id ?? null });
+    const start = state(base, initial.document);
+    const remote = state(conflict, theirs);
+    // Nome e compartilhamento que este narrador não mexeu seguem a outra sessão.
+    const mine = { ...remote, document, name: name === base.name ? conflict.name : name, shared: shared === base.shared_with_players ? conflict.shared_with_players : shared };
+    const pending = [
+      ...(draftPoints.length ? ["um traço em andamento"] : []),
+      ...(pinDraft ? ["um pin ainda em edição"] : []),
+    ];
+    return {
+      version: conflict.version,
+      theirs: describeMapChanges(start, remote),
+      mine: [...describeMapChanges(start, { ...start, document, name, shared }), ...pending],
+      // O que salvar o meu desfaz do que veio da outra sessão.
+      overwritten: describeOverwritten(start, remote, mine),
+      newBackground: (conflict.background_image_id ?? null) !== (base.background_image_id ?? null),
+    };
+  }
+
+  function keepMine() {
+    if (!conflict) return;
+    if (name === base.name) setName(conflict.name);
+    if (shared === base.shared_with_players) setShared(conflict.shared_with_players);
+    setBase(conflict);
+    setMessage("Você continua com o seu desenho. Salvar mapa agora substitui a versão da outra sessão.");
+  }
+
+  function loadTheirs() {
+    if (!conflict) return;
+    adopt(conflict);
+    setMessage("Mapa novo carregado. O desenho não salvo foi descartado.");
+  }
 
   useEffect(() => {
     setWallMaterial(kit.walls[0].id); setWallThickness(kit.walls[0].thickness); setFloorMaterial(kit.houseFloor);
@@ -513,17 +571,27 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
     return entity;
   }
 
+  // Lido depois da gravação: a pessoa pode ter continuado a desenhar enquanto o banco respondia.
+  const live = useRef<unknown[]>([]);
+  live.current = [document, name, shared, draftPoints, pinDraft];
+
   async function save() {
     if (!document || saving) return;
+    if (conflict) { setMessage("O mapa mudou em outra sessão. Escolha antes de salvar."); return; }
+    const sent = live.current;
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > 160) { setMessage("O nome do mapa deve ter entre 1 e 160 caracteres."); return; }
     const problem = validateMapDocument(document);
     if (problem) { setMessage(problem); return; }
     setSaving(true);
     try {
-      const saved = await data.saveMap(map, { name: trimmed, document, system_key: document.system_key, shared_with_players: shared });
-      if (!saved) throw new Error("O mapa foi alterado em outra sessão. Atualize a lista antes de salvar de novo.");
-      history.setDirty(false);
+      const saved = await data.saveMap(base, { name: trimmed, document, system_key: document.system_key, shared_with_players: shared });
+      if (!saved) {
+        onStale?.();
+        throw new Error("O mapa mudou em outra sessão. Nada foi gravado e o seu desenho continua aqui.");
+      }
+      if (live.current.every((value, index) => value === sent[index])) { adopt(saved); dropDraft(key); }
+      else setBase(saved);
       setMessage(shared ? "Mapa salvo e visível para os jogadores." : "Mapa salvo.");
       onSaved(saved);
     } catch (problemError) {
@@ -553,9 +621,10 @@ export function useMapEditor({ campaignId, viewerId, map, onSaved, data }: {
 
   return {
     initialError: initial.error, document, kit, history, commit, undo, redo: history.redo, stageRef, message, draft,
+    edited, conflict: describeConflict(), keepMine, loadTheirs,
     map: {
-      name, setName: (value: string) => { setName(value); history.setDirty(true); },
-      shared, setShared: (value: boolean) => { setShared(value); history.setDirty(true); },
+      name, setName,
+      shared, setShared,
       saving, save, exporting, exportPng, exportWebp, exportPdf, exportVtt,
     },
     tool, changeTool, houseShape, setHouseShape, draftPoints, setDraftPoints, finishPolyline, onPointer,

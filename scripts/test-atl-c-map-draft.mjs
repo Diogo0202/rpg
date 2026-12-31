@@ -3,6 +3,7 @@
 // Uso: as mesmas variáveis de test:fichas:api.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { join } from "node:path";
 
 import { createSheet, createTemplate, createWorld, environment } from "./lib/fichas-local.mjs";
 import { loginWeb, startStack, webBase } from "./lib/atl-c-ui.mjs";
@@ -15,6 +16,8 @@ let campaign;
 let narrator;
 let other;
 let sheetId;
+
+const shot = async (page, name) => { if (process.env.ATL_SHOTS) await page.screenshot({ path: join(process.env.ATL_SHOTS, `${name}.png`) }); };
 
 async function check(label, run) {
   try { await run(); results.push([true, label]); console.log(`ok   ${label}`); }
@@ -40,7 +43,7 @@ async function newMap(name, { structures = [], pins = [] } = {}) {
 
 const panel = (page) => page.getByRole("region", { name: "Mapas", exact: true });
 const nav = (page, label) => page.locator("nav button", { hasText: new RegExp(`^${label}`) }).click();
-const banner = (page) => page.getByRole("alertdialog", { name: "O mapa mudou em outra sessão" });
+const banner = (page) => page.getByRole("region", { name: "O mapa mudou em outra sessão" });
 const stage = (page, name) => page.getByRole("img", { name: `Mapa ${name}, visto de cima` });
 const counts = (page, structures, pins = 0) => page.getByText(`${structures} estruturas · ${pins} pins`).waitFor();
 const tool = (page, name) => page.getByRole("toolbar", { name: "Ferramentas do mapa" }).getByRole("button", { name, exact: true }).click();
@@ -262,12 +265,47 @@ async function main() {
     await counts(narrator, 2);
   });
 
+  await check("versão que chega enquanto a pessoa está em outra área pergunta na volta", async () => {
+    await both("ausente");
+    await drawHouse(narrator, "ausente");
+    await nav(narrator, "Mundo");
+    await addProp(other, "ausente");
+    await saved(other);
+    await nav(narrator, "Mapas");
+    await open(narrator, "ausente");
+    await banner(narrator).getByText("Na outra sessão: 1 estrutura criada.").waitFor();
+    await counts(narrator, 2);
+  });
+
+  await check("o que se desenha enquanto a gravação está em andamento continua na tela", async () => {
+    const id = await both("lento");
+    await drawHouse(narrator, "lento");
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await narrator.route("**/rest/v1/maps?**", async (route) => {
+      if (route.request().method() === "PATCH") await held;
+      await route.continue();
+    });
+    await save(narrator).click();
+    await narrator.getByRole("button", { name: "Salvando…" }).waitFor();
+    await addProp(narrator, "lento", 2000, 2000);
+    release();
+    await narrator.getByText(/^Mapa salvo/).waitFor();
+    await narrator.unroute("**/rest/v1/maps?**");
+    await counts(narrator, 3);
+    assert.equal((await row(id)).document.structures.length, 2);
+    await narrator.waitForTimeout(1500);
+    assert.equal(await banner(narrator).count(), 0, "a própria gravação não é outra sessão");
+    await saved(narrator);
+    assert.equal((await row(id)).document.structures.length, 3);
+  });
+
   await check("mapa apagado em outra sessão: o desenho fica até a pessoa decidir", async () => {
     const id = await both("apagado");
     await drawHouse(narrator, "apagado");
     await world.must(token("dono"), `maps?id=eq.${id}`, { method: "DELETE" });
     await refresh(narrator);
-    const gone = narrator.getByRole("alertdialog", { name: "Este mapa foi apagado em outra sessão" });
+    const gone = narrator.getByRole("region", { name: "Este mapa foi apagado em outra sessão" });
     await gone.waitFor();
     await counts(narrator, 2);
     await gone.getByRole("button", { name: "Salvar meu desenho como mapa novo" }).click();
@@ -277,6 +315,25 @@ async function main() {
     assert.equal(copies.length, 1);
     assert.notEqual(copies[0].id, id);
     assert.equal(copies[0].document.structures.length, 2);
+  });
+
+  await check("sem o aviso em tempo real, a gravação confere a versão, recusa e pergunta", async () => {
+    // O canal abre e nunca fala com o servidor: nenhum aviso chega a esta aba.
+    await narrator.routeWebSocket(/\/realtime\//, () => {});
+    await narrator.reload({ waitUntil: "networkidle" });
+    await nav(narrator, "Mapas");
+    const id = await both("sem-aviso");
+    await drawHouse(narrator, "sem-aviso");
+    await addProp(other, "sem-aviso");
+    await saved(other);
+    await narrator.waitForTimeout(1500);
+    assert.equal(await banner(narrator).count(), 0);
+    await save(narrator).click();
+    await banner(narrator).waitFor();
+    await narrator.getByText("Nada foi gravado", { exact: false }).waitFor();
+    await counts(narrator, 2);
+    assert.deepEqual((await row(id)).document.structures.map((item) => item.type), ["prop"]);
+    await shot(narrator, "mapa-mudou");
   });
 
   await check("nenhum erro de script nas telas", async () => assert.deepEqual(errors, []));

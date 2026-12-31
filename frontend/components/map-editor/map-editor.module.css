@@ -67,3 +67,7 @@
 
 @media (max-width: 1000px) { .editor { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .toolGroup { padding-right: 0; border-right: 0; } .canvas { max-height: 60vh; } .preview3dCanvas { min-height: 16rem; height: 42vh; } }
+
+.conflict { display: grid; gap: .5rem; padding: .8rem 1rem; border: 2px solid #d4b17d; border-radius: .6rem; background: #2a2318; color: #f2eee8; }
+.conflict > div[role="alert"] { display: grid; gap: .5rem; }
+.conflict h3, .conflict p { margin: 0; }
