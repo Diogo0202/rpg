@@ -161,10 +161,11 @@ async function databaseCases() {
     const before = await stored();
     await rpc("mestre", "save_hunter_cell", { p_cell_id: cellId, p_version: before.version, p_patch: { notes: `${SECRETS.cell} de novo` } });
     // Controle: uma tabela publicada precisa chegar, senão o silêncio não prova nada.
-    await must("mestre", "campaign_sessions", { method: "POST", body: { campaign_id: campaign.id, sequence_number: 1, title: "Controle", status: "planned" } });
+    await must("mestre", "campaign_sessions", { method: "POST", body: { campaign_id: campaign.id, sequence: 1, title: "Controle", status: "planned" } });
     for (let attempt = 0; attempt < 60 && !received.length; attempt += 1) await new Promise((resolve) => setTimeout(resolve, 200));
     await new Promise((resolve) => setTimeout(resolve, 1000));
     await client.removeAllChannels();
+    client.realtime.disconnect();
     assert.ok(received.some((payload) => payload.table === "campaign_sessions"), "o controle não chegou pelo Realtime");
     clean(received, "realtime");
     assert.ok(!received.some((payload) => payload.table.startsWith("hunter_")));

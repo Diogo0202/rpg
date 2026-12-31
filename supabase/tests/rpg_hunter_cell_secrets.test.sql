@@ -1,5 +1,5 @@
 begin;
-select plan(48);
+select plan(49);
 insert into auth.users (id, aud, role, email) values
   ('bb000000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'sec-dono@example.test'),
   ('bb000000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'sec-mestre@example.test'),
@@ -77,5 +77,13 @@ select set_config('request.jwt.claim.sub', 'bb000000-0000-0000-0000-000000000001
 select is((select concat_ws('|', (select notes from (select c.notes from public.hunter_cells c where c.id = 'bd000000-0000-0000-0000-000000000001') a), (select t.threat from public.hunter_cell_targets t where t.cell_id = 'bd000000-0000-0000-0000-000000000001'), (select t.notes from public.hunter_cell_targets t where t.cell_id = 'bd000000-0000-0000-0000-000000000001'))), 'segredo da célula|4|segredo do alvo', 'nothing the others tried changed a value');
 select lives_ok($$delete from public.hunter_cells where id = 'bd000000-0000-0000-0000-000000000001'$$, 'owner deletes the cell');
 select is((select concat_ws(',', (select count(*) from public.hunter_cell_secrets), (select count(*) from public.hunter_target_secrets))), '0,0', 'secrets leave with the cell');
+-- O campo calculado também é chamável por RPC: uma linha montada com a própria campanha não abre a célula alheia.
+reset role;
+insert into public.campaigns (id, owner_id, name) values ('bc000000-0000-0000-0000-000000000002', 'bb000000-0000-0000-0000-000000000005', 'Outra');
+insert into public.hunter_cells (id, campaign_id, name) values ('bd000000-0000-0000-0000-000000000002', 'bc000000-0000-0000-0000-000000000001', 'Ronda');
+insert into public.hunter_cell_secrets (cell_id, campaign_id, notes) values ('bd000000-0000-0000-0000-000000000002', 'bc000000-0000-0000-0000-000000000001', 'segredo');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'bb000000-0000-0000-0000-000000000005', true);
+select is(public.notes(jsonb_populate_record(null::public.hunter_cells, '{"id":"bd000000-0000-0000-0000-000000000002","campaign_id":"bc000000-0000-0000-0000-000000000002"}')), '', 'a forged row opens nothing');
 select * from finish();
 rollback;
