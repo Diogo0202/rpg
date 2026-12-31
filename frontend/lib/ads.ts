@@ -115,8 +115,8 @@ export function adSenseScriptUrl(clientId: string) {
 }
 
 /**
- * CSP sources to append ONLY when AdSense is enabled. The project currently ships no CSP header;
- * if one is added, merge these into the matching directives. Returns {} when disabled.
+ * CSP sources to append ONLY when AdSense is enabled. `security-headers.ts` merges these into the
+ * matching directives. Returns {} when disabled.
  */
 export function adSenseCspSources(config: AdSenseConfig = getAdSenseConfig()): Partial<Record<"script-src" | "img-src" | "frame-src" | "connect-src", string[]>> {
   if (!config.enabled) return {};
