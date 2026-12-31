@@ -43,6 +43,8 @@ type Props = {
   panMode?: boolean;
   /** Darkens what the viewer cannot see (fog and line of sight). */
   vision?: CanvasVision | null;
+  /** Signed URL of the campaign image drawn under everything else. */
+  backgroundUrl?: string | null;
   /** Editor overlay: outlines of fog regions (reveal in green, hide in red). */
   fogOutlines?: FogRegion[] | null;
 };
@@ -51,7 +53,7 @@ const pointsAttr = (points: Point[]) => points.map(([x, y]) => `${x},${y}`).join
 
 /** Top-down SVG renderer shared by the master's editor and the players' view. */
 export function MapCanvas(props: Props) {
-  const { document, kit, portraitUrls, portraitPaths = {}, mode, selectedId, draft, layers = ALL_LAYERS, movablePinIds, label, onPointer, panMode, vision, fogOutlines } = props;
+  const { document, kit, portraitUrls, portraitPaths = {}, mode, selectedId, draft, layers = ALL_LAYERS, movablePinIds, label, onPointer, panMode, vision, fogOutlines, backgroundUrl } = props;
   const uid = useId().replace(/:/g, "");
   const svgRef = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 });
@@ -245,6 +247,7 @@ export function MapCanvas(props: Props) {
       </pattern>
     </defs>
     <rect width={width} height={height} fill={`url(#${uid}-floor-${background.id})`} />
+    {backgroundUrl && <image data-testid="map-background" href={backgroundUrl} width={width} height={height} preserveAspectRatio="xMidYMid meet" />}
     {document.terrain && (
       <TerrainLayer
         terrain={document.terrain}

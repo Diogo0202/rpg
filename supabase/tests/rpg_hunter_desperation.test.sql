@@ -112,6 +112,11 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '1a000000-0000-0000-0000-000000000002', true);
 create temporary table live_roll on commit drop as
   select public.record_hunter_roll('4a000000-0000-0000-0000-000000000001', 3, 2, true, '{"edge":"Arsenal"}') as row;
+-- Dados aleatórios: esta rolagem pode ficar pendente e travaria as próximas (rpg_hunter_pending_choice).
+reset role;
+update public.hunter_roll_records set blocks_until_resolved = false;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '1a000000-0000-0000-0000-000000000002', true);
 select is((select jsonb_array_length(row -> 'roll' -> 'desperation_dice') from live_roll), 4, 'the roll reads Desperation from the cell');
 select is((select (row -> 'cell' ->> 'desperation')::integer from live_roll), 4, 'the roll reports the cell values');
 select throws_ok($$select public.record_hunter_roll('4a000000-0000-0000-0000-000000000001', 3, 2, false, '{"edge":"Frota"}')$$,

@@ -1,6 +1,6 @@
 // Apoio dos testes de fichas (FIC) contra o Supabase local: guarda de URL, contas
 // reais do Auth, PostgREST, API FastAPI e limpeza restrita ao que a execução criou.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -134,8 +134,35 @@ export async function waitFor(url, ms = 30000) {
   throw new Error(`Sem resposta de ${url}.`);
 }
 
+const owned = new Set();
+
+/** Registra um servidor que este script subiu: ele cai mesmo quando o script morre com erro. */
+export function stopOnExit(stop) {
+  const once = () => { if (owned.delete(once)) stop(); };
+  owned.add(once);
+  return once;
+}
+const stopOwned = () => {
+  for (const stop of [...owned].reverse()) try { stop(); } catch { /* segue para o próximo */ }
+};
+// Um erro não tratado derruba o processo sem passar por "exit": por isso os dois eventos.
+process.on("exit", stopOwned);
+process.on("uncaughtExceptionMonitor", stopOwned);
+for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) process.once(signal, () => process.exit(code));
+
+/** Container do Postgres do mesmo Supabase local do teste; nunca presume o de outra pessoa. */
+export function dbContainer() {
+  if (process.env.ATL_DB_CONTAINER) return process.env.ATL_DB_CONTAINER;
+  const address = process.env.DB_URL || process.env.SUPABASE_URL;
+  const port = address ? Number(new URL(address).port) + (process.env.DB_URL ? 0 : 1) : 0;
+  const found = port ? spawnSync("docker", ["ps", "--filter", `publish=${port}`, "--filter", "name=supabase_db_", "--format", "{{.Names}}"], { encoding: "utf8" }) : null;
+  const names = (found?.stdout ?? "").split("\n").filter(Boolean);
+  if (names.length !== 1) throw new Error("Não achei o container do banco deste ambiente. Defina ATL_DB_CONTAINER.");
+  return names[0];
+}
+
 /** Usa a API recebida em FICHAS_API_URL ou sobe a FastAPI real apontada para o Supabase local. */
-export async function startApi(config, { webOrigin } = {}) {
+export async function startApi(config, { webOrigin, env: extraEnv = {} } = {}) {
   if (process.env.FICHAS_API_URL) {
     const base = localUrl(process.env.FICHAS_API_URL, "FICHAS_API_URL");
     await waitFor(`${base}/health`, 5000);
@@ -154,12 +181,13 @@ export async function startApi(config, { webOrigin } = {}) {
       SUPABASE_PUBLISHABLE_KEY: config.publishable,
       SUPABASE_SERVICE_ROLE_KEY: "",
       ...(webOrigin ? { CORS_ORIGINS: webOrigin } : {}),
+      ...extraEnv,
     },
     stdio: ["ignore", "ignore", "pipe"],
   });
   let errors = "";
   child.stderr.on("data", (chunk) => { errors = (errors + chunk).slice(-4000); });
-  const stop = () => { child.kill(); };
+  const stop = stopOnExit(() => { child.kill(); });
   try { await waitFor(`${base}/health`); } catch (error) { stop(); throw new Error(`${error.message}\n${errors}`); }
   return { base, stop, log: () => errors };
 }

@@ -33,3 +33,8 @@ async def create_voice_session(
         background_tasks.add_task(request.provision)
         response.status_code = 202
     return request.view
+
+
+@router.delete("/campaigns/{campaign_id}/voice-session", status_code=204)
+async def close_voice_session(campaign_id: UUID, service: VoiceSessionService = Voice) -> None:
+    await service.close_room(campaign_id)

@@ -9,6 +9,8 @@ import { listEntityIds } from "../lib/data/world";
 import { listMemberIds } from "../lib/data/campaign";
 import { downloadText } from "../lib/download";
 import { createEmptyDocument, parseMapDocument } from "../lib/map-document";
+import { useImageUrls } from "../lib/campaign-images";
+import { listImagePaths } from "../lib/data/images";
 import { webMapRpc } from "../lib/map-interactions-rpc";
 import { MAX_IMPORT_BYTES, prepareMapImport } from "../lib/map-transfer";
 import { generateWorldDocument, worldProfileForSystem, WORLD_SYSTEM_OPTIONS } from "../lib/map-world";
@@ -140,6 +142,16 @@ export function SavedMapsPanel({ campaignId, viewerId, canManage }: { campaignId
   }
 
   const selected = maps.find((item) => item.id === selectedId) ?? null;
+  const [backgroundPath, setBackgroundPath] = useState<string | null>(null);
+  const backgroundId = selected?.background_image_id ?? null;
+  useEffect(() => {
+    let active = true;
+    setBackgroundPath(null);
+    if (!backgroundId) return;
+    void listImagePaths(browserDb(), campaignId, backgroundId).then(({ data }) => { if (active) setBackgroundPath(data?.storage_path ?? null); });
+    return () => { active = false; };
+  }, [campaignId, backgroundId]);
+  const backgroundUrls = useImageUrls([backgroundPath]);
   const titleId = `${uid}-title`;
   return <section className={styles.panel} aria-labelledby={titleId} aria-busy={loading || busy}>
     <header className={styles.header}>
@@ -173,6 +185,7 @@ export function SavedMapsPanel({ campaignId, viewerId, canManage }: { campaignId
         <button type="submit" className={styles.primaryButton} disabled={busy || !newName.trim()}>Criar mapa</button>
       </form>
       {selected ? <MapEditor key={selected.id} campaignId={campaignId} viewerId={viewerId} map={selected}
+        backgroundUrl={backgroundPath ? backgroundUrls[backgroundPath] ?? null : null}
         onSaved={(saved) => setMaps((items) => items.map((item) => item.id === saved.id ? saved : item))}
         onDelete={() => void deleteMap(selected)} />
         : <p className={styles.empty}>Nenhum mapa ainda. Crie um acima ou use o gerador procedural na aba Geração.</p>}

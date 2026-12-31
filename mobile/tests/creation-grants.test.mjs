@@ -45,7 +45,9 @@ function brujah(on = template, start = base()) {
   // free specialties: one in Ofícios (it has dots) plus one more, besides the predator's.
   return pick(values, { disciplinas: ["Potência: Corpo Letal", "Potência: Proeza", "Presença: Fascínio", "Rapidez: Graça Felina"],
     vantagens: ["Aliados •••", "Refúgio ••", "Contatos ••"], defeitos: [...values.defeitos, "Vício Irremediável ••"],
-    especialidades: [...values.especialidades, "Ofícios (Marcenaria)", "Atletismo (Corrida)"] }, on);
+    especialidades: [...values.especialidades, "Ofícios (Marcenaria)", "Atletismo (Corrida)"],
+    // FIC-15: o modelo pede ao menos uma Convicção escrita.
+    conviccao_1: "Proteger quem não pode se defender" }, on);
 }
 
 test("the mobile V5 starter carries the same grant and power rules as the web starter", () => {
@@ -142,6 +144,7 @@ test("a Brujah built through the mobile wizard passes the server's V5 template",
   const empty = pick({}, {}, fixture.template);
   assert.equal(empty.humanidade, 7);
   assert.deepEqual(violations(fixture.template, brujah(fixture.template, { ...fixture.values })), []);
+  assert.deepEqual(violations(fixture.template, { ...values, conviccao_1: "  " }), ["v5_conviccoes"]);
 });
 
 test("tampered values break the same rules the database names", () => {
@@ -165,8 +168,10 @@ test("tampered values break the same rules the database names", () => {
     [{ especialidades: ["Briga (Membros)", "Atletismo (Corrida)"] }, ["especializacoes"]],
     [{ especialidades: ["Briga (Membros)", "Ofícios (Marcenaria)", "Medicina (Cirurgia)"] }, ["especializacoes"]],
     [{ geracao: 14, potencia_sangue: 1 }, ["cla_geracao"]],
-    // Companion p. 66: a thin-blood also needs one to three thin-blood Merits and as many Flaws.
-    [{ cla: "Sangue-Ralo", disc_potencia: 0, disc_presenca: 0, disc_rapidez: 1, disc_alquimia: 0, disciplina_inicial: undefined, disciplinas: ["Rapidez: Graça Felina"], geracao: 14, potencia_sangue: 1 }, ["cla_geracao", "defeitos_pontos", "vantagens_pontos"]],
+    // FIC-15: o Sangue-Ralo leva Vantagens e Defeitos próprios, de 1 a 3 de cada, fora dos pontos comuns.
+    [{ cla: "Sangue-Ralo", disc_potencia: 0, disc_presenca: 0, disc_rapidez: 1, disc_alquimia: 0, disciplina_inicial: undefined, disciplinas: ["Rapidez: Graça Felina"], geracao: 14, potencia_sangue: 1 , vantagens: [...brujah().vantagens, "Semblante Vivo •"], defeitos: [...brujah().defeitos, "Carne Morta •"] }, ["cla_geracao"]],
+    // Sem eles, o servidor recusa também as duas contagens.
+    [{ cla: "Sangue-Ralo", disc_potencia: 0, disc_presenca: 0, disc_rapidez: 1, disc_alquimia: 0, disciplina_inicial: undefined, disciplinas: ["Rapidez: Graça Felina"], geracao: 14, potencia_sangue: 1  }, ["cla_geracao", "defeitos_pontos", "vantagens_pontos"]],
   ];
   for (const [change, expected] of cases) {
     const values = { ...brujah(), ...change };
@@ -188,7 +193,7 @@ test("a Tremere needs one level-1 ritual and a clan-gated pick on the wrong clan
 });
 
 test("the mobile V5 starter carries the web catalog, clan-generation and specialty rules", () => {
-  for (const id of ["vantagens_pontos", "defeitos_pontos", "cla_geracao", "especializacoes"]) {
+  for (const id of ["vantagens_pontos", "defeitos_pontos", "cla_geracao", "especializacoes", "v5_conviccoes"]) {
     assert.deepEqual(template.creation_rules.find((rule) => rule.id === id), fixture.template.creation_rules.find((rule) => rule.id === id), `rule ${id} drifted from the web starter`);
   }
   const labels = new Map(template.fields.map((field) => [field.id, field.label]));

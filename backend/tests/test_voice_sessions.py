@@ -60,6 +60,8 @@ class FakeBackend:
         self.discord_calls: list[httpx.Request] = []
         self.patches: list[dict] = []
         self.broadcasts: list[dict] = []
+        self.deletes = 0
+        self.close_row = {"channel_id": CHANNEL, "closing": True}
 
     @staticmethod
     def default_discord(request: httpx.Request) -> httpx.Response:
@@ -80,6 +82,16 @@ class FakeBackend:
             if self.rpc_error:
                 return httpx.Response(self.rpc_error[0], json=self.rpc_error[1])
             return httpx.Response(200, json=[self.rpc_row])
+        if request.url.path == "/rest/v1/rpc/close_campaign_voice_session":
+            assert request.headers["authorization"] == TOKEN
+            if self.rpc_error:
+                return httpx.Response(self.rpc_error[0], json=self.rpc_error[1])
+            return httpx.Response(200, json=[self.close_row])
+        if request.url.path == "/rest/v1/campaign_voice_sessions" and request.method == "DELETE":
+            assert request.headers["authorization"] == f"Bearer {SERVICE_KEY}"
+            assert request.url.params["status"] == "eq.pending"
+            self.deletes += 1
+            return httpx.Response(204)
         if request.url.path == "/rest/v1/campaign_voice_sessions" and request.method == "PATCH":
             assert request.headers["authorization"] == f"Bearer {SERVICE_KEY}"
             assert request.url.params["campaign_id"] == f"eq.{CAMPAIGN}"
@@ -245,3 +257,84 @@ def test_missing_session_is_refused(configured) -> None:
 def test_settings_repr_hides_secrets(configured) -> None:
     text = repr(discord_voice.voice_settings())
     assert BOT_TOKEN not in text and SERVICE_KEY not in text
+
+
+def _delete():
+    return _client().delete(f"/api/v1/campaigns/{CAMPAIGN}/voice-session", headers={"Authorization": TOKEN})
+
+
+def test_invalid_bot_token_marks_failed_without_leaking_it(monkeypatch, configured, caplog) -> None:
+    backend = FakeBackend(discord=lambda request, calls: httpx.Response(401, json={"message": "401: Unauthorized"}))
+    backend.install(monkeypatch)
+    with caplog.at_level(logging.DEBUG):
+        _post()
+    assert backend.patches[-1]["status"] == "failed" and "(401)" in backend.patches[-1]["error"]
+    assert "channel_id" not in backend.patches[-1]
+    assert BOT_TOKEN not in caplog.text
+
+
+def test_channel_created_without_invite_is_remembered(monkeypatch, configured) -> None:
+    def discord(request, calls):
+        if request.url.path.endswith("/invites"):
+            return httpx.Response(403, json={"message": "Missing Permissions"})
+        return FakeBackend.default_discord(request)
+
+    backend = FakeBackend(discord=discord)
+    backend.install(monkeypatch)
+    _post()
+    assert backend.patches[-1]["status"] == "failed"
+    assert backend.patches[-1]["channel_id"] == CHANNEL
+
+
+def test_close_deletes_the_channel_and_the_session(monkeypatch, configured) -> None:
+    backend = FakeBackend(discord=lambda request, calls: httpx.Response(200, json={"id": CHANNEL}))
+    backend.install(monkeypatch)
+    assert _delete().status_code == 204
+    assert [(call.method, call.url.path) for call in backend.discord_calls] == [("DELETE", f"/api/v10/channels/{CHANNEL}")]
+    assert backend.discord_calls[0].headers["authorization"] == f"Bot {BOT_TOKEN}"
+    assert backend.deletes == 1
+    assert backend.broadcasts[-1]["messages"][0]["payload"] == {"status": "closed"}
+
+
+def test_close_succeeds_when_the_channel_was_deleted_outside(monkeypatch, configured) -> None:
+    backend = FakeBackend(discord=lambda request, calls: httpx.Response(404, json={"message": "Unknown Channel"}))
+    backend.install(monkeypatch)
+    assert _delete().status_code == 204
+    assert backend.deletes == 1
+
+
+@pytest.mark.parametrize("status", [401, 403, 500])
+def test_close_refused_by_discord_keeps_the_session(monkeypatch, configured, status) -> None:
+    backend = FakeBackend(discord=lambda request, calls: httpx.Response(status, json={}))
+    backend.install(monkeypatch)
+    response = _delete()
+    assert response.status_code == 502 and f"({status})" in response.json()["detail"]
+    assert backend.deletes == 0 and backend.patches[-1]["status"] == "failed"
+    assert BOT_TOKEN not in response.text
+
+
+def test_close_without_session_calls_nothing(monkeypatch, configured) -> None:
+    backend = FakeBackend()
+    backend.close_row = {"channel_id": None, "closing": False}
+    backend.install(monkeypatch)
+    assert _delete().status_code == 204
+    assert backend.discord_calls == [] and backend.deletes == 0
+
+
+@pytest.mark.parametrize("error,status", [
+    ({"code": "42501", "message": "only the campaign owner"}, 403),
+    ({"code": "PT409", "message": "the voice room is busy"}, 409),
+])
+def test_close_refusals_from_the_database_never_reach_discord(monkeypatch, configured, error, status) -> None:
+    backend = FakeBackend(rpc_error=(400, error))
+    backend.install(monkeypatch)
+    assert _delete().status_code == status
+    assert backend.discord_calls == [] and backend.deletes == 0
+
+
+def test_api_override_only_accepts_the_local_machine(monkeypatch, configured) -> None:
+    monkeypatch.setenv("DISCORD_API_URL", "http://127.0.0.1:9999/api/v10")
+    assert discord_voice.voice_settings().api_url == "http://127.0.0.1:9999/api/v10"
+    for outside in ("https://evil.example/api", "http://10.0.0.5/api", "http://127.0.0.1.evil.example/api"):
+        monkeypatch.setenv("DISCORD_API_URL", outside)
+        assert discord_voice.voice_enabled() is False

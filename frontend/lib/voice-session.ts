@@ -61,3 +61,11 @@ export async function requestVoiceRoom(campaignId: string): Promise<{ status: Vo
   const status = body.status === "ready" || body.status === "failed" ? body.status : "pending";
   return { status, inviteUrl: safeInviteUrl(body.invite_url) };
 }
+
+/** Ends the voice room: the server deletes the Discord channel and the campaign record. */
+export async function closeVoiceRoom(campaignId: string): Promise<void> {
+  const result = await sessionSend(`/api/v1/campaigns/${encodeURIComponent(campaignId)}/voice-session`, { method: "DELETE" });
+  if (result.ok) return;
+  const detail = objectBody(result.body).detail;
+  throw new Error(typeof detail === "string" ? detail : "Não foi possível encerrar a sala de voz.");
+}

@@ -8,8 +8,11 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+import httpx
 import pytest
 
+from app.adapters.outbound.supabase.errors import SHEET_RPC_ERRORS
+from app.adapters.outbound.supabase.rest_client import _raise_for_table_status
 from app.adapters.outbound.supabase.sheet_repository import SupabaseSheetRepository
 from app.application.sheets.service import SheetService
 from app.domain.errors import InvalidInput
@@ -39,6 +42,21 @@ def hero(**changes: Any) -> dict[str, Any]:
 
 def check(before: dict[str, Any], after: dict[str, Any]) -> None:
     validate_mm_advance(RULES, before, after)
+
+
+SHARED = json.loads((Path(__file__).parents[2] / "shared" / "rules" / "mm-advance-cases.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("case", SHARED["cases"], ids=[case["name"] for case in SHARED["cases"]])
+def test_shared_case(case: dict[str, Any]) -> None:
+    """Os mesmos casos do TypeScript e do pgTAP."""
+    before = {**SHARED["base"], **case["before"]}
+    after = {key: value for key, value in {**before, **case["after"]}.items() if key not in case.get("omit", [])}
+    if case["refusal"] is None:
+        check(before, after)
+        return
+    with pytest.raises(ValueError, match=f"(?i){case['refusal']}"):
+        check(before, after)
 
 
 def test_points_left_over_and_exact_spending_are_accepted() -> None:
@@ -144,3 +162,13 @@ def test_service_saves_an_allowed_advance_and_refuses_the_rest() -> None:
     assert saved.requests[-1].method == "PATCH"
     with pytest.raises(InvalidInput, match="faltam 1 pontos"):
         save(rich, hero(experiencia=999, forca=7, vigor=4, per_percepcao=12))
+
+
+def test_a_database_refusal_keeps_the_rule_text() -> None:
+    """O ajuste atômico só é conferido pelo banco; a mensagem da regra precisa chegar à pessoa."""
+    refusal = {"code": "23514", "hint": "rpg.rule", "message": "esse nível de poder pede 15 pontos de poder ganhos"}
+    assert SHEET_RPC_ERRORS.translate(400, refusal) == (InvalidInput, refusal["message"])
+    with pytest.raises(InvalidInput, match="pede 15 pontos"):
+        _raise_for_table_status(httpx.Response(400, json=refusal), has_payload=True)
+    other = {"code": "23514", "message": "field x would leave its allowed range"}
+    assert SHEET_RPC_ERRORS.translate(400, other) == (InvalidInput, "valor sairia do limite permitido")

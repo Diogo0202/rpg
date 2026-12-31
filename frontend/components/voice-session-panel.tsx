@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { hasValidInvite, loadVoiceSession, requestVoiceRoom, voiceEnabled, type VoiceSession } from "../lib/voice-session";
+import { closeVoiceRoom, hasValidInvite, loadVoiceSession, requestVoiceRoom, voiceEnabled, type VoiceSession } from "../lib/voice-session";
 import styles from "./voice-session-panel.module.css";
 
 const STATUS_LABELS = { pending: "Criando a sala…", ready: "Sala pronta", failed: "Falhou" } as const;
@@ -54,6 +54,20 @@ export function VoiceSessionPanel({ campaignId, canManage, refreshKey }: { campa
     }
   }
 
+  async function close() {
+    if (!window.confirm("Encerrar a sala de voz? O canal é apagado no Discord.")) return;
+    setBusy(true); setNotice("");
+    try {
+      await closeVoiceRoom(campaignId);
+      setNotice("Sala encerrada.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Não foi possível encerrar a sala de voz.");
+    } finally {
+      setSession(await loadVoiceSession(campaignId).catch(() => session));
+      setBusy(false);
+    }
+  }
+
   const valid = hasValidInvite(session, now);
   if (!valid && !(canManage && enabled)) return null;
 
@@ -61,6 +75,7 @@ export function VoiceSessionPanel({ campaignId, canManage, refreshKey }: { campa
     {valid && session?.inviteUrl && <a className={styles.join} href={session.inviteUrl} target="_blank" rel="noopener noreferrer">Entrar na voz</a>}
     {canManage && enabled && <>
       {!valid && <button type="button" className={styles.create} onClick={() => void create()} disabled={busy || session?.status === "pending"}>Criar sala de voz</button>}
+      {session && session.status !== "pending" && <button type="button" className={styles.create} onClick={() => void close()} disabled={busy}>Encerrar sala</button>}
       {session && <span className={styles.state} role="status" aria-live="polite">
         Discord: {valid ? STATUS_LABELS.ready : session.status === "ready" ? "Convite expirado" : STATUS_LABELS[session.status]}
         {session.status === "failed" && session.error ? ` (${session.error})` : ""}

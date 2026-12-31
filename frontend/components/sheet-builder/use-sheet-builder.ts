@@ -14,6 +14,7 @@ import { starterDefaults, withStarterDefaults } from "../../../shared/rules/shee
 import { SYSTEM_STARTERS } from "../../../shared/rules/system-starters";
 import { characterNameField, type FieldKind, type FieldValue, type SelectDependency, type SheetField, type SheetTemplate, type StoredTemplate } from "../../../shared/rules/sheet-template";
 import { mmAdvanceProblem } from "../../../shared/rules/mm-advance";
+import { SOTDL_SYSTEM_KEY, sotdlAdvance } from "../../../shared/rules/sotdl-advance";
 import { MM_SYSTEM_KEY } from "../../../shared/rules/mm-types";
 import { reconcileDependentValues } from "../../../shared/rules/sheet-creation";
 import { authenticatedPost, authenticatedPostWithChronicle, type ModifierPreview } from "../character-effects-panel";
@@ -248,12 +249,16 @@ export function useSheetBuilder({ campaignId, viewerId, canManageTemplates, canE
       const collected = submittedValues ?? collectSheetValues(template, values, sheetName) as Record<string, FieldValue>;
       // Só a ficha nova recebe os valores do starter; a gravada fica como está.
       const payloadValues = sheetId ? collected : withStarterDefaults(template, collected);
+      let reminders: string[] = [];
       if (sheetId) {
         const stored = sheets.find((item) => item.id === sheetId);
+        const advanced = template.system_key === SOTDL_SYSTEM_KEY && stored ? sotdlAdvance(stored.values, payloadValues) : null;
+        const savedValues = advanced?.values ?? payloadValues;
+        reminders = advanced?.reminders ?? [];
         const refusal = template.system_key === MM_SYSTEM_KEY && stored ? mmAdvanceProblem(template, stored.values, payloadValues) : null;
         if (refusal) throw new Error(refusal);
         const { data, error } = await sheetRepo.updateSheetValues(browserDb(), { id: sheetId, campaignId, version: sheetVersion },
-          { name, values: payloadValues, portrait_path: portraitPath });
+          { name, values: savedValues, portrait_path: portraitPath });
         if (error || !data) throw new Error(error?.message ?? "A ficha mudou em outra sessão. Reabra antes de salvar.");
         // Só depois de gravada a ficha nova a foto anterior sai.
         saved = true;
@@ -262,6 +267,8 @@ export function useSheetBuilder({ campaignId, viewerId, canManageTemplates, canE
         setSheets((current) => current.map((item) => item.id === data.id ? data as StoredSheet : item));
         if (!isCurrent()) return;
         setSheetVersion(data.version);
+        // O formulário passa a mostrar o que o nível somou; sem isso o próximo salvar desfaria a soma.
+        if (advanced) setValues(savedValues);
         selectCharacter(data as StoredSheet);
       } else {
         const api = apiBase();
@@ -281,7 +288,7 @@ export function useSheetBuilder({ campaignId, viewerId, canManageTemplates, canE
         setMode("editor");
         setValues(payloadValues); setSheetName(name);
       }
-      setFeedback("Ficha salva e selecionada para a sessão.");
+      setFeedback(["Ficha salva e selecionada para a sessão.", ...reminders].join(" "));
     } catch (error) {
       if (isCurrent()) setFeedback(errorText(error, "Não foi possível salvar a ficha."));
       if (submittedValues) throw error;

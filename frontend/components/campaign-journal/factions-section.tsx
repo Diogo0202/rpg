@@ -21,6 +21,7 @@ function TensionClock({ item }: { item: CampaignFaction }) {
 export function FactionsSection({ journal, canManage, inputId }: Props) {
   const { factions, loading, saving } = journal;
   const [draft, setDraft] = useState<FactionDraft | null>(null);
+  const { preferences, changePreferences, alerted, announcement, preferenceMessage } = journal.ruptureAlerts;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,6 +34,13 @@ export function FactionsSection({ journal, canManage, inputId }: Props) {
         <div><p className={styles.eyebrow}>RELÓGIOS DE TENSÃO</p><h3 id={inputId("factions-title")}>Facções</h3></div>
         {canManage && <button className={styles.primaryButton} type="button" disabled={saving} onClick={() => setDraft(emptyFaction())}>Nova facção</button>}
       </div>
+      <fieldset className={styles.alertPreferences}>
+        <legend>Meus alertas de ruptura</legend>
+        <label htmlFor={inputId("alert-sound")}><input id={inputId("alert-sound")} type="checkbox" checked={preferences.sound} onChange={(event) => void changePreferences({ sound: event.target.checked })} />Som</label>
+        <label htmlFor={inputId("alert-highlight")}><input id={inputId("alert-highlight")} type="checkbox" checked={preferences.highlight} onChange={(event) => void changePreferences({ highlight: event.target.checked })} />Destaque visual</label>
+        {preferenceMessage && <p className={styles.recordMeta} role="alert">{preferenceMessage}</p>}
+      </fieldset>
+      <p className={styles.ruptureNotice} role="status" aria-live="assertive" data-testid="rupture-alert">{announcement}</p>
       {draft && canManage && (
         <form className={styles.form} onSubmit={submit}>
           <fieldset disabled={saving} className={styles.editingFields}>
@@ -52,7 +60,7 @@ export function FactionsSection({ journal, canManage, inputId }: Props) {
         <ul className={styles.factionList}>
           {factions.map((item) => {
             const broken = item.tension >= item.limit;
-            return <li className={`${styles.factionCard} ${broken ? styles.broken : ""}`} key={item.id}>
+            return <li className={`${styles.factionCard} ${broken ? styles.broken : ""} ${preferences.highlight && alerted.has(item.id) ? styles.alerted : ""}`} data-alerted={preferences.highlight && alerted.has(item.id)} key={item.id}>
               <div className={styles.recordHeading}><div><h4>{item.name}</h4><span className={styles.recordMeta}>{item.description || "Sem descrição registrada."}</span></div>{broken && <span className={styles.rupture}>Ruptura</span>}</div>
               <p className={styles.recordText}><strong>Objetivo:</strong> {item.goal || "Não informado."}</p>
               <p className={styles.recordText}><strong>Consequência:</strong> {item.consequence || "Não informada."}</p>

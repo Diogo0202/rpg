@@ -2,9 +2,9 @@ import type { CreationRule, FieldValue, GrantCase, MetaCurrency, SheetField } fr
 
 /**
  * O Um Anel 2ª edição, ficha v2 (mirrors backend/app/domain/one_ring.py).
- * Names and numbers only, no book text. Every number is marked for review against the
- * Core Rules (docs/UM_ANEL_FICHA.md): culture bases, TN = 20 - attribute, attributes
- * summing 14, at most three favoured skills and the field limits.
+ * Names and numbers only, no book text. Culture bases, TN = 20 - attribute, the total
+ * of 14 and the three favoured skills were checked page by page in a fan translation
+ * (docs/UM_ANEL_CONFERENCIA_ATL06.md). Collection limits are project choices.
  *
  * States: Cansado when current Endurance <= Load + Fatigue; Miserável when Shadow + Scars
  * >= current Hope; Ferido is a flag with its days; Surto when Shadow + Scars reach max Hope.
@@ -20,7 +20,7 @@ export const ONE_RING_SKILL_GROUPS: Array<{ attribute: string; skills: Array<[st
 export const ONE_RING_SKILLS = ONE_RING_SKILL_GROUPS.flatMap((group) => group.skills);
 export const ONE_RING_PROFICIENCIES: Array<[string, string]> = [["machados", "Machados"], ["arcos", "Arcos"], ["lancas", "Lanças"], ["espadas", "Espadas"]];
 export const ONE_RING_FAVOURED_SKILLS = 3;
-/** Culture -> [Endurance base, Hope base, Parry base]. Marked for review. */
+/** Culture -> [Endurance base, Hope base, Parry base]. Checked: beta 2.1, pp. 32-42. */
 export const ONE_RING_CULTURES: Record<string, [number, number, number]> = {
   "Anões do Povo de Durin": [22, 8, 10],
   "Bardeses": [20, 8, 12],

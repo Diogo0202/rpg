@@ -15,6 +15,7 @@ from app.domain.one_ring_creation import is_one_ring_v3
 from app.domain.sheet_calculations import calculate_sheet
 from app.domain.sheet_creation import approved_template_draft, creation_report, prepare_sheet_creation
 from app.domain.sheet_values import validate_sheet_values
+from app.domain.sotdl_paths import advance_sotdl
 from app.domain.sotdl_progression import validate_sotdl_advance
 
 SHADOW_OF_THE_DEMON_LORD = "shadow-demon-lord"
@@ -134,7 +135,7 @@ class SheetService:
             raise InvalidInput("informe nome ou valores para salvar")
         new_values = changes.get("values")
         if new_values is not None:
-            await self._check_new_values(sheet_id, new_values)
+            changes = {**changes, "values": await self._check_new_values(sheet_id, new_values)}
         updated = await self._sheets.update_sheet(sheet_id, expected_version, changes)
         if not updated:
             raise Conflict("ficha alterada ou inacessível; recarregue antes de salvar")
@@ -203,7 +204,8 @@ class SheetService:
             raise NotFound("template aprovado não encontrado nesta campanha")
         return template
 
-    async def _check_new_values(self, sheet_id: UUID, new_values: dict[str, Any]) -> None:
+    async def _check_new_values(self, sheet_id: UUID, new_values: dict[str, Any]) -> dict[str, Any]:
+        """Confere os valores e devolve os que serão gravados."""
         current = await self.get_sheet(sheet_id)
         template = await self._approved_template(UUID(current["campaign_id"]), UUID(current["template_id"]))
         validate_values(new_values, template_fields(template))
@@ -211,10 +213,13 @@ class SheetService:
         try:
             if system_key == SHADOW_OF_THE_DEMON_LORD:
                 validate_sotdl_advance(current["values"], new_values)
+                new_values, _ = advance_sotdl(current["values"], new_values)
+                validate_values(new_values, template_fields(template))
             elif system_key == MUTANTS_AND_MASTERMINDS:
                 validate_mm_advance(template_draft(template).creation_rules, current["values"], new_values)
         except ValueError as error:
             raise InvalidInput(str(error)) from error
+        return new_values
 
 
 def _hunter_problems(draft: TemplateDraft, values: dict[str, Any]) -> list[str]:

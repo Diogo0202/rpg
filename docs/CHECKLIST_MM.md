@@ -25,7 +25,8 @@ Marque `[x]` só depois de verificado (teste passando ou conferência no app).
 - [x] `mm-catalogs.test.mjs` registrado em `test:domain`
 - [x] Calculadora e editores na web e no mobile
 - [x] Animação para cada uma das 28 condições, conferida em `/dev/state-fx`
-- [ ] Animações exibidas nas telas de ficha e de mesa
+- [x] Condição animada na tela da ficha, na web e no celular (`npm run test:atl-c:ui`)
+- [ ] Animação na mesa: o painel do grupo só mostra selo de campo que o cartão publica, e `condicoes` fica fora. Decisão de produto pendente
 
 ## 4. Rolagens
 - [x] Rotas `check`, `attack` e `resistance`, com as rotas na lista de 401 de `test_api.py`
@@ -36,6 +37,6 @@ Marque `[x]` só depois de verificado (teste passando ou conferência no app).
 - [x] `docs/MM_CRIACAO_GUIADA.md`, `README.md` e `STATUS_FUNCIONALIDADES.md`
 - [x] `test:web`, `test:api`, `test:db`, `tsc` e build da web sem falhas
 - [ ] `test:mobile` (1 falha), `test:mobile:ui` (5 falhas) e `build:mobile` (falta `_shell.html`): defeitos anteriores a este sistema
-- [ ] Rolagem de ponta a ponta com campanha e login reais
+- [x] Rolagem de ponta a ponta com campanha e login reais, contra o Supabase local (`npm run test:atl-c:mm` e `test:atl-c:ui`)
 - [x] Herói NP 10 criado em `/dev/sheet-wizard`, no desktop e em 390 px
 - [ ] HawkScan (depende de `HAWK_API_KEY`)

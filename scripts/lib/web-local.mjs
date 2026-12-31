@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { localUrl, root, waitFor } from "./fichas-local.mjs";
+import { localUrl, root, waitFor, stopOnExit } from "./fichas-local.mjs";
 
 export const webBaseFor = (port = process.env.FICHAS_WEB_PORT || 3103) => `http://localhost:${port}`;
 
@@ -28,7 +28,7 @@ export async function startWeb(config, apiBase, { webBase = webBaseFor() } = {})
     },
     stdio: "ignore",
   });
-  const stop = () => { child.kill(); writeFileSync(nextEnv, original); };
+  const stop = stopOnExit(() => { child.kill(); writeFileSync(nextEnv, original); });
   try { await waitFor(`${webBase}/login`, 60000); } catch (error) { stop(); throw error; }
   return { base: webBase, stop };
 }

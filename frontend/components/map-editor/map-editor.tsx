@@ -6,7 +6,7 @@ import { MapCanvas } from "./map-canvas";
 import { EMPTY_FOG, TOOLS } from "./editor-model";
 import { supabaseMapData, type EditableMap, type MapEditorData } from "./map-editor-data";
 import { PinCreator } from "./pin-creator";
-import { FogCard, LayersCard, MapSettingsCard, SelectedPinCard, SelectedStructureCard, ToolOptionsCard } from "./side-panels";
+import { ClipboardCard, FogCard, LayersCard, MapSettingsCard, SelectedPinCard, SelectedStructureCard, ToolOptionsCard } from "./side-panels";
 import { TerrainCard } from "./terrain-panel";
 import { useMapEditor } from "./use-map-editor";
 import styles from "./map-editor.module.css";
@@ -22,10 +22,11 @@ type Props = {
   onSaved: (map: EditableMap) => void;
   onDelete: () => void;
   data?: MapEditorData;
+  backgroundUrl?: string | null;
 };
 
 /** Master-only top-down editor. Players see the redacted copy via get_player_map. */
-export function MapEditor({ campaignId, viewerId, map, onSaved, onDelete, data = supabaseMapData }: Props) {
+export function MapEditor({ campaignId, viewerId, map, onSaved, onDelete, data = supabaseMapData, backgroundUrl = null }: Props) {
   const editor = useMapEditor({ campaignId, viewerId, map, onSaved, data });
   const { document, kit, history, tool, selection, view, pins, terrain } = editor;
 
@@ -57,11 +58,13 @@ export function MapEditor({ campaignId, viewerId, map, onSaved, onDelete, data =
       ) : (
         <div className={styles.stage} ref={editor.stageRef}>
           <MapCanvas document={view.preview?.shown ?? document} kit={kit} portraitUrls={pins.portraitUrls} portraitPaths={pins.portraitPaths} mode={view.previewPlayers ? "player" : "editor"}
+            backgroundUrl={view.previewPlayers && (fog.enabled || fog.line_of_sight) ? null : backgroundUrl}
             selectedId={view.previewPlayers ? null : selection.selectedId} draft={editor.draft} layers={view.layers} label={`Mapa ${editor.map.name}, visto de cima`}
             onPointer={editor.onPointer} panMode={tool === "pan"} vision={view.preview?.vision ?? null}
             fogOutlines={!view.previewPlayers && (tool === "fog" || fog.enabled) ? fog.regions : null} />
         </div>
       )}
+      {backgroundUrl && (fog.enabled || fog.line_of_sight) && <p className={styles.hint}>Com névoa ou linha de visão ligada, os jogadores não recebem a imagem de fundo.</p>}
       <p className={styles.status} role="status" aria-live="polite">{editor.message || (history.dirty ? "Alterações ainda não salvas." : "")}</p>
     </div>
 
@@ -74,6 +77,7 @@ export function MapEditor({ campaignId, viewerId, map, onSaved, onDelete, data =
       {!pins.pinDraft && <ToolOptionsCard editor={editor} />}
       {!pins.pinDraft && selected && <SelectedStructureCard {...panelProps} selected={selected} />}
       {!pins.pinDraft && selectedPin && <SelectedPinCard editor={editor} pin={selectedPin} />}
+      {!pins.pinDraft && !view.previewPlayers && <ClipboardCard editor={editor} />}
       <LayersCard {...panelProps} />
     </aside>
   </div>;

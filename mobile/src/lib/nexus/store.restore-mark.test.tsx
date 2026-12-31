@@ -72,3 +72,22 @@ describe("marca de restauração na fila", () => {
     expect(await queued(["name", "restore", "template_id", "values"], false)).not.toHaveProperty("restore");
   });
 });
+
+// SIS-04, revisão do lote 3: a gravação de um formulário confere o valor que ele tinha como atual.
+describe("gravação a partir de um formulário desatualizado", () => {
+  it("recusa o campo mudado por outra escrita e não toca no que não foi editado", async () => {
+    await queued(["name", "template_id", "values"], false);
+    const id = (await nexus.engine!.readState()).outbox[0]!.mutation.entity_id;
+    const sheet = () => nexus.engine!.getRecord("character_sheets", id);
+    await act(async () => { await nexus.update("character_sheets", id, [{ path: ["values"], value: { lema: "novo", nota: "" } }]); });
+
+    await act(async () => {
+      await expect(nexus.update("character_sheets", id, [{ path: ["values"], value: { lema: "meu" }, from: { lema: "velho" } }])).rejects.toThrow("O registro mudou");
+    });
+    expect((await sheet())!.data.values).toEqual({ lema: "novo", nota: "" });
+
+    // O formulário ainda mostrava o lema antigo, sem edição: só a anotação sobe.
+    await act(async () => { await nexus.update("character_sheets", id, [{ path: ["values"], value: { lema: "velho", nota: "minha" }, from: { lema: "velho", nota: "" } }]); });
+    expect((await sheet())!.data.values).toEqual({ lema: "novo", nota: "minha" });
+  });
+});
