@@ -50,6 +50,7 @@ const providerEnv = {
 let off, on, budgetBefore, campaign, other;
 
 const service = (path, options) => world.must("service", path, options);
+const rpcCall = (name, body) => service(`rpc/${name}`, { method: "POST", body });
 const budget = async () => (await service("ai_budget_state?select=image_reserved_micro,image_spent_micro,reserved_micro,spent_micro,month_start"))[0];
 const resetRate = () => service("ai_budget_rate_events?created_at=gte.2000-01-01", { method: "DELETE" });
 const images = () => service(`campaign_images?campaign_id=eq.${campaign.id}&select=*&order=created_at`);
@@ -247,6 +248,46 @@ async function main() {
   const hold = (campaignId, size) => rpc("campaign_image_reserve", { p_campaign_id: campaignId, p_image_id: randomUUID(), p_bytes: size });
   let full;
 
+  await check("Gemini falso: rascunho ignorado, proporção, consumo real no livro e tetos separados", async () => {
+    await service("ai_budget_state?singleton=eq.true", { method: "PATCH", body: { reserved_micro: 0, spent_micro: 15_000_000, image_reserved_micro: 0, image_spent_micro: 0 } });
+    await resetRate();
+    await fresh({ IMAGE_GEN_PROVIDER: "gemini", IMAGE_GEN_URL: fake.base, IMAGE_GEN_MODEL: "", IMAGE_GEN_COST_MICRO_USD: "" });
+    mode = "gemini";
+    const calls = fake.calls.length;
+    const reply = await generate("dono", { width: 1024, height: 1536 });
+    assert.equal(reply.status, 201, JSON.stringify(reply.body));
+    const sent = fake.calls[calls];
+    assert.equal(sent.path, "/v1/models/gemini-nano-banana-3:generateContent");
+    assert.equal(sent.headers["x-goog-api-key"], KEY);
+    assert.ok(JSON.stringify(sent).includes("2:3") && !sent.path.includes(KEY));
+    assert.deepEqual([reply.body.provider, reply.body.width, reply.body.height], ["gemini", 64, 48]);
+    assert.deepEqual(await lastOperation(), { status: "settled", actual_micro: 37_668 });
+    const book = await budget();
+    assert.deepEqual([book.image_spent_micro, book.image_reserved_micro, book.spent_micro], [37_668, 0, 15_000_000]);
+    mode = "gemini-blocked";
+    const blocked = await generate("dono");
+    assert.equal(blocked.status, 502);
+    assert.match(blocked.body.detail, /bloqueou/);
+    assert.deepEqual(await lastOperation(), { status: "settled", actual_micro: 765 });
+    mode = "ok";
+  });
+
+  await check("tetos separados com pedidos simultâneos: cada livro admite o seu último pedido", async () => {
+    await resetRate();
+    await service("ai_budget_state?singleton=eq.true", { method: "PATCH", body: { reserved_micro: 0, spent_micro: 14_999_000, image_reserved_micro: 0, image_spent_micro: 14_999_000 } });
+    const operations = { text: randomUUID(), image: randomUUID() };
+    const reserve = (kind, operation, campaignId, user) => rpcCall("ai_budget_reserve",
+      { p_campaign_id: campaignId, p_user_id: world.accounts[user].id, p_operation_id: operation, p_reserve_micro: 1000, p_kind: kind });
+    const [text, image] = await Promise.all([
+      reserve("text", operations.text, campaign.id, "dono"), reserve("image", operations.image, other.id, "fora"),
+    ]);
+    assert.deepEqual([text.reason, image.reason], ["ok", "ok"]);
+    for (const operation of Object.values(operations)) assert.equal(await rpcCall("ai_budget_cancel", { p_operation_id: operation }), true);
+    const book = await budget();
+    assert.deepEqual([book.reserved_micro, book.image_reserved_micro], [0, 0]);
+    await service("ai_budget_state?singleton=eq.true", { method: "PATCH", body: budgetBefore });
+  });
+
   await check("última vaga: dois envios e duas gerações simultâneos, só um grava e o perdedor não paga", async () => {
     await resetRate();
     await fresh();
@@ -337,30 +378,6 @@ async function main() {
     const statuses = [];
     for (let index = 0; index < 11; index += 1) statuses.push((await upload("convidado", png(4, 4))).status);
     assert.deepEqual(statuses.slice(-2), [403, 429], statuses.join());
-  });
-
-  await check("Gemini falso: rascunho ignorado, proporção, consumo real no livro e tetos separados", async () => {
-    await service("ai_budget_state?singleton=eq.true", { method: "PATCH", body: { reserved_micro: 0, spent_micro: 15_000_000, image_reserved_micro: 0, image_spent_micro: 0 } });
-    await resetRate();
-    await fresh({ IMAGE_GEN_PROVIDER: "gemini", IMAGE_GEN_URL: fake.base, IMAGE_GEN_MODEL: "", IMAGE_GEN_COST_MICRO_USD: "" });
-    mode = "gemini";
-    const calls = fake.calls.length;
-    const reply = await generate("dono", { width: 1024, height: 1536 });
-    assert.equal(reply.status, 201, JSON.stringify(reply.body));
-    const sent = fake.calls[calls];
-    assert.equal(sent.path, "/v1/models/gemini-nano-banana-3:generateContent");
-    assert.equal(sent.headers["x-goog-api-key"], KEY);
-    assert.ok(JSON.stringify(sent).includes("2:3") && !sent.path.includes(KEY));
-    assert.deepEqual([reply.body.provider, reply.body.width, reply.body.height], ["gemini", 64, 48]);
-    assert.deepEqual(await lastOperation(), { status: "settled", actual_micro: 37_668 });
-    const book = await budget();
-    assert.deepEqual([book.image_spent_micro, book.image_reserved_micro, book.spent_micro], [37_668, 0, 15_000_000]);
-    mode = "gemini-blocked";
-    const blocked = await generate("dono");
-    assert.equal(blocked.status, 502);
-    assert.match(blocked.body.detail, /bloqueou/);
-    assert.deepEqual(await lastOperation(), { status: "settled", actual_micro: 765 });
-    mode = "ok";
   });
 
   await check("o registro da API não traz a chave do provedor", async () => {

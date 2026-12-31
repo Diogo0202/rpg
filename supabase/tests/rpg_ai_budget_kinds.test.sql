@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(26);
 
 insert into auth.users (id, aud, role, email)
 select ('3a000000-0000-0000-0000-00000000000' || n)::uuid, 'authenticated', 'authenticated', 'budget-' || n || '@example.test'
@@ -64,6 +64,11 @@ select is(pg_temp.reserve(4, 4, 8, 700, 'image'), 'ok', 'a reservation is left b
 update public.ai_budget_operations set lease_until = now() - interval '1 second' where operation_id = pg_temp.op(8);
 select public.ai_recover_stale('4a000000-0000-0000-0000-000000000004');
 select is(pg_temp.book(), '1000/0/0/1500', 'recovery frees the image reserve only');
+
+delete from public.ai_budget_rate_events;
+select pg_temp.reserve(4, 4, 10, 300, 'image');
+select ok(public.ai_budget_cancel(pg_temp.op(10)), 'cancel returns the image reserve');
+select is(pg_temp.book(), '1000/0/0/1500', 'and leaves the text book alone');
 
 -- A virada do mês zera os dois livros.
 update public.ai_budget_state set month_start = '2000-01-01', spent_micro = 15000000, image_spent_micro = 15000000;
