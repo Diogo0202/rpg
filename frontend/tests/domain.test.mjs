@@ -79,3 +79,35 @@ test("XP soma cada graduação e rejeita pedidos inválidos",()=>{
   assert.throws(()=>calculateExperienceCost("attribute",2,2));
   assert.throws(()=>calculateExperienceCost("attribute",1.5,3));
 });
+
+test("rejeita campo desconhecido em qualquer nível do backup",()=>{
+  for(const patch of [
+    value=>{value.template.owner_id="x";},
+    value=>{value.template.fields[0].onload="x";},
+    value=>{value.effects=[{id:"e",label:"E",delta:1,enabled:true,applies_to_tags:[],exempt_tags:[],remaining_scenes:null,source_note:null,sheet_id:"x"}];},
+    value=>{value.inventory=[item({sheet_id:"x"})];},
+  ]){const value=backup();patch(value);assert.throws(()=>validateBackup(value),/não reconhecidos/);}
+});
+test("rejeita constructor e prototype em qualquer profundidade",()=>{
+  for(const key of ["constructor","prototype"]){
+    const value=backup();value.inventory=[item({custom_values:{peso:1}})];
+    const poisoned=JSON.parse(JSON.stringify(value).replace('"peso":1',`"peso":1,"${key}":{"a":1}`));
+    assert.throws(()=>validateBackup(poisoned),/proibida/,key);
+  }
+});
+test("rejeita tipos trocados em valores e efeitos",()=>{
+  const boolean=backup();boolean.values.nome=true;assert.throws(()=>validateBackup(boolean),/incompatível/);
+  const list=backup();list.values.vigor=["3"];assert.throws(()=>validateBackup(list),/Coleção inválida/);
+  const effect={id:"e",label:"E",delta:"1",enabled:true,applies_to_tags:[],exempt_tags:[],remaining_scenes:null,source_note:null};
+  const delta=backup();delta.effects=[effect];assert.throws(()=>validateBackup(delta),/delta/);
+});
+test("limita a ficha a 1 MiB e o cofre a 50 fichas",()=>{
+  const big=backup();
+  // Cada item respeita os próprios limites; juntos passam de 1 MiB.
+  big.inventory=Array.from({length:300},()=>item({equipped:false,notes:"x".repeat(4000)}));
+  assert.throws(()=>validateBackup(big),/1 MB/);
+  big.inventory=big.inventory.slice(0,200);assert.equal(validateBackup(big).inventory.length,200);
+  const one=validateBackup(backup());
+  assert.equal(createVaultBackup(Array(50).fill(one)).documents.length,50);
+  assert.throws(()=>createVaultBackup(Array(51).fill(one)),/50 fichas/);
+});

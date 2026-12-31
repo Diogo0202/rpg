@@ -2,7 +2,7 @@ import { Btn } from "./ui";
 
 type Conflict = { key: string; mine: unknown; theirs: unknown };
 
-function shown(value: unknown): string {
+export function shown(value: unknown): string {
   if (value === undefined || value === null || value === "") return "(vazio)";
   if (typeof value === "boolean") return value ? "Sim" : "Não";
   if (Array.isArray(value)) return value.length ? value.map(shown).join(", ") : "(vazio)";
@@ -11,10 +11,11 @@ function shown(value: unknown): string {
 }
 
 /** Campos que outra pessoa mudou enquanto este formulário estava sendo editado. */
-export function DraftConflicts({ conflicts, label, onResolve }: {
+export function DraftConflicts({ conflicts, label, onResolve, format = shown }: {
   conflicts: Conflict[];
   label: (key: string) => string;
   onResolve: (key: string, keep: "mine" | "theirs") => void;
+  format?: (value: unknown, key: string) => string;
 }) {
   if (!conflicts.length) return null;
   return <div role="alert" tabIndex={-1} id="draft-conflicts" className="space-y-2 rounded-lg border border-destructive p-3 text-sm text-ink">
@@ -22,8 +23,8 @@ export function DraftConflicts({ conflicts, label, onResolve }: {
     <ul className="space-y-2">
       {conflicts.map((conflict) => <li key={conflict.key} className="space-y-1">
         <p className="font-semibold">{label(conflict.key)}</p>
-        <p className="break-words">O seu: {shown(conflict.mine)}</p>
-        <p className="break-words">O novo: {shown(conflict.theirs)}</p>
+        <p className="break-words">O seu: {format(conflict.mine, conflict.key)}</p>
+        <p className="break-words">O novo: {format(conflict.theirs, conflict.key)}</p>
         <div className="flex flex-wrap gap-2">
           <Btn type="button" size="sm" variant="outline" aria-label={`Manter o meu em ${label(conflict.key)}`} onClick={() => onResolve(conflict.key, "mine")}>Manter o meu</Btn>
           <Btn type="button" size="sm" variant="outline" aria-label={`Usar o novo em ${label(conflict.key)}`} onClick={() => onResolve(conflict.key, "theirs")}>Usar o novo</Btn>

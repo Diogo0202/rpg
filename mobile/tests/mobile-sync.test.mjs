@@ -436,3 +436,16 @@ test("a database lease prevents a second replica from sending during an in-fligh
 
 
 
+
+test("registro de inventário sem companion vale como nulo e apaga o perfil local antigo", async () => {
+  const server = new MemorySyncServer(), engine = new SyncEngine(config("a", "c", "device"), new MemorySyncStore(), server);
+  const event = (version, data) => ({ entity_type: "character_inventory", entity_id: "item", version, action: "upsert", record: { entity_type: "character_inventory", id: "item", version, data } });
+  await engine.applyRemote(event(1, { name: "Lobo", companion: { species: "Canino" } }));
+  assert.equal((await engine.getRecord("character_inventory", "item")).data.companion.species, "Canino");
+  // Perfil removido em outro aparelho: o banco omite a chave nula.
+  await engine.applyRemote(event(2, { name: "Lobo" }));
+  assert.equal((await engine.getRecord("character_inventory", "item")).data.companion, null);
+  // Outras entidades não ganham a chave.
+  await engine.applyRemote({ entity_type: "map_pins", entity_id: "pino", version: 1, action: "upsert", record: { entity_type: "map_pins", id: "pino", version: 1, data: { label: "A" } } });
+  assert.equal("companion" in (await engine.getRecord("map_pins", "pino")).data, false);
+});

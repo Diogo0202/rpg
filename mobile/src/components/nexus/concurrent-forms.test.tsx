@@ -68,3 +68,17 @@ describe.each(forms)("formulário de $title aberto durante a sincronização", (
     expect(valueOf(form.key)).toBe("minha");
   });
 });
+
+it("item aberto no celular leva o perfil de companheiro editado no site durante a edição", async () => {
+  const item = { sheet_id: "ficha", name: "Pônei", category: "mount", quantity: 1, resource_cost: 0, damage_bonus: 0, protection: 0, notes: "", acquired: true, equipped: false, sort_order: 0 };
+  nexus.records = { character_inventory: [{ id: "um", data: { ...item, companion: { health: 3 } } }] };
+  nexus.update.mockReset().mockResolvedValue(true);
+  const view = render(<InventoryEditor sheetId="ficha" />);
+  fireEvent.click(screen.getByRole("button", { name: "Editar Pônei" }));
+  fireEvent.change(screen.getByLabelText("Observações"), { target: { value: "minha" } });
+  nexus.records = { character_inventory: [{ id: "um", data: { ...item, companion: { health: 5 } } }] };
+  view.rerender(<InventoryEditor sheetId="ficha" />);
+  await save("Salvar item");
+  expect(valueOf("companion")).toEqual({ health: 5 });
+  expect(valueOf("notes")).toBe("minha");
+});
