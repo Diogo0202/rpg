@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useLiveDraft } from "@/lib/nexus/live-draft";
+import { DraftConflicts, focusDraftConflicts, shown } from "./DraftConflicts";
+import type { JsonValue } from "@/lib/mobile-sync/types.ts";
 import type { SheetField, FieldValue } from "../../../../shared/rules/sheet-template.ts";
 import { inventoryPresets, presetDraft, PRESET_GROUPS } from "../../../../shared/rules/inventory-presets.ts";
 import { Pencil, Trash2, Plus } from "lucide-react";
@@ -11,6 +14,12 @@ import { Btn, Empty, Panel } from "./ui";
 
 const blank: BackupInventoryItem = { name: "", category: "equipment", quantity: 1, resource_cost: 0, damage_bonus: 0, damage_type: "superficial", protection: 0, notes: "", acquired: true, equipped: false, sort_order: 0 };
 
+const INVENTORY_LABELS: Record<string, string> = {
+  name: "Nome do item", category: "Categoria", quantity: "Quantidade", resource_cost: "Custo em recursos", damage_bonus: "Bônus de dano",
+  protection: "Proteção", sort_order: "Ordem", damage_type: "Tipo de dano", custom_values: "Campos do sistema", notes: "Observações",
+  acquired: "Adquirido", equipped: "Equipado", companion: "Perfil do companheiro",
+};
+
 export function InventoryEditor({ sheetId }: { sheetId: string }) {
   const { list, get, create, update, remove } = useNexus();
   const sheet = get("character_sheets",sheetId);
@@ -22,13 +31,18 @@ export function InventoryEditor({ sheetId }: { sheetId: string }) {
   const customFields = Array.isArray(schema?.inventory_schema)?schema.inventory_schema:[];
   const presets = inventoryPresets(schema?.system_key);
   const items = list<InventoryData>("character_inventory").filter((item) => item.data.sheet_id === sheetId).sort((a,b) => a.data.sort_order - b.data.sort_order);
-  const [draft, setDraft] = useState<BackupInventoryItem | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const current = items.find((item) => item.id === editing)?.data;
+  const { sheet_id: _owner, ...source } = current ?? ({} as InventoryData);
+  const live = useLiveDraft<Record<string, unknown>>(current ? source : undefined);
+  const draft = live.draft as BackupInventoryItem | null;
+  const setDraft = (value: BackupInventoryItem | null) => value ? live.open(value) : live.close();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const set = <K extends keyof BackupInventoryItem>(key: K, value: BackupInventoryItem[K]) => setDraft((d) => d ? { ...d, [key]: value } : null);
+  const set = <K extends keyof BackupInventoryItem>(key: K, value: BackupInventoryItem[K]) => live.edit((d) => ({ ...d, [key]: value }));
   const save = async () => {
     if (!draft) return;
+    if (live.conflicts.length) { setError("Escolha um valor em cada campo em conflito antes de salvar."); focusDraftConflicts(); return; }
     setBusy(true); setError("");
     try {
       const candidate = { ...draft, name: draft.name.trim() };
@@ -37,7 +51,7 @@ export function InventoryEditor({ sheetId }: { sheetId: string }) {
       validateInventory([...all, candidate], oneRing);
       // Só o teto de tamanho da ficha; o uso já foi conferido acima.
       createSheetBackup({ name: "Inventário", template: { name: "Validação", version: 1, fields: [{ id: "nome", label: "Nome", kind: "text", required: false, options: [], expression: null }] }, values: {}, effects: [], inventory: [...all, candidate].map((item) => ({ ...item, equipped: false })) });
-      if (editing) await update("character_inventory", editing, Object.entries(candidate).map(([key, value]) => ({ path: [key], value })));
+      if (editing) await update("character_inventory", editing, Object.entries(candidate).map(([key, value]) => ({ path: [key], value, from: (source as Record<string, unknown>)[key] as JsonValue })));
       else await create("character_inventory", { ...candidate, sheet_id: sheetId }, { dependsOnEntities: [["character_sheets", sheetId]] });
       setDraft(null); setEditing(null); toast.success("Item salvo neste aparelho.");
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar."); }
@@ -78,6 +92,8 @@ export function InventoryEditor({ sheetId }: { sheetId: string }) {
         <label className="tap flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={draft.acquired} onChange={(e) => { set("acquired", e.target.checked); if (!e.target.checked) set("equipped", false); }} />Adquirido</label>
         <label className="tap flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={draft.equipped} disabled={!draft.acquired || (!oneRing && !["weapon", "armor"].includes(draft.category))} onChange={(e) => set("equipped", e.target.checked)} />Equipado</label>
       </div>
+      <DraftConflicts conflicts={live.conflicts} onResolve={live.resolve} label={(key) => INVENTORY_LABELS[key] ?? key}
+        format={(value, key) => key === "companion" && value ? companionSummary(value as NonNullable<BackupInventoryItem["companion"]>) : shown(value)} />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex gap-2"><Btn type="submit" disabled={busy}>Salvar item</Btn><Btn variant="ghost" disabled={busy} onClick={() => setDraft(null)}>Cancelar</Btn></div>
     </form>}

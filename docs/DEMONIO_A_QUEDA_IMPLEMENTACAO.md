@@ -22,6 +22,10 @@ Os arquivos de referência ficam fora do repositório. Não incluir páginas dig
 - Escolha obrigatória de uma Doutrina principal da Casa, com pontuação pelo menos igual às demais. A API e o banco rejeitam escolhas indevidas.
 - Fé atual e Vontade atual começam iguais aos valores máximos. Web e mobile acompanham alterações desses máximos durante a criação.
 
+## Catálogo da campanha (30/12/2026)
+
+A área "Demônio" da campanha importa a referência conferida e aceita cadastro manual com fonte e página. Veja `docs/DEMONIO_CATALOGO_CONFERENCIA.md` para as 15 entradas e o que falta.
+
 ## Próximas entregas obrigatórias
 
 1. Catalogar cada evocação com página, nível, teste, custo, duração, alcance e efeitos comum e de alto Tormento. Criar testes por entrada do catálogo.

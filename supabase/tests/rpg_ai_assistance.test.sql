@@ -13,8 +13,8 @@ select ok(has_function_privilege('authenticated','public.ai_approve_proposal(uui
 select ok(not has_function_privilege('anon','public.ai_approve_proposal(uuid,uuid,integer,jsonb)','execute'),'anon cannot approve proposals');
 select ok(has_function_privilege('authenticated','public.ai_reject_proposal(uuid,uuid,integer)','execute'),'authenticated manager rejection RPC is callable');
 select ok(has_function_privilege('authenticated','public.ai_publish_preparation(uuid,uuid,integer,jsonb)','execute'),'authenticated preparation publication RPC is callable');
-select ok(not has_function_privilege('authenticated','public.ai_budget_reserve(uuid,uuid,uuid,bigint)','execute'),'browser cannot reserve provider budget');
-select ok(has_function_privilege('service_role','public.ai_budget_reserve(uuid,uuid,uuid,bigint)','execute'),'backend can reserve provider budget');
+select ok(not has_function_privilege('authenticated','public.ai_budget_reserve(uuid,uuid,uuid,bigint,text)','execute'),'browser cannot reserve provider budget');
+select ok(has_function_privilege('service_role','public.ai_budget_reserve(uuid,uuid,uuid,bigint,text)','execute'),'backend can reserve provider budget');
 select ok(not has_table_privilege('authenticated','public.ai_budget_operations','select,insert,update,delete'),'clients cannot inspect or change spend ledger');
 select ok(has_table_privilege('service_role','public.ai_budget_operations','select,insert,update,delete'),'backend owns spend ledger writes');
 select ok((select pg_get_constraintdef(oid) like '%30000000%' from pg_constraint where conrelid='public.ai_budget_operations'::regclass limit 1) is not null,'budget ledger has constraints');

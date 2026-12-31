@@ -89,6 +89,11 @@ async def resolve(roll_id: UUID, payload: HunterResolveRequest, service: HunterS
     return await service.resolve(roll_id, payload.choice)
 
 
+@router.get("/sheets/{sheet_id}/pending")
+async def pending_roll(sheet_id: UUID, service: HunterService = Hunter) -> dict[str, Any]:
+    return await service.pending_roll(sheet_id)
+
+
 @router.get("/sheets/{sheet_id}/state")
 async def sheet_state(sheet_id: UUID, service: HunterService = Hunter) -> dict[str, Any]:
     return await service.sheet_state(sheet_id)

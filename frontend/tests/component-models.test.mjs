@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { filterEvents, journalMarkdown, safePart, sessionDraftOf } from "../components/campaign-journal/model.ts";
+import { DEFAULT_ALERT_PREFERENCES, detectRuptures, eventDraftOf, factionDraftOf, filterEvents, journalMarkdown, safePart, saveFailureMessage, sessionDraftOf } from "../components/campaign-journal/model.ts";
 import {
   actionTagsFor, buildNumericFields, damageKey, deriveDamageState, maxTrack, outcomeLabel, surgeBonusUsed, traitChoices,
 } from "../components/v5-action/model.ts";
+import { playRuptureSound, unlockRuptureSound } from "../components/campaign-journal/rupture-sound.ts";
 
 const event = (id, extra = {}) => ({
   id, campaign_id: "c1", session_id: null, faction_id: null, title: `Evento ${id}`, description: "", occurred_on: "2026-01-02",
@@ -32,8 +33,48 @@ test("journal markdown names removed links and escapes markdown marks", () => {
 test("journal helpers keep file names safe and drafts editable", () => {
   assert.equal(safePart("Campanha #1 / Teste"), "campanha-1-teste");
   assert.equal(safePart("***"), "campanha");
-  const draft = sessionDraftOf({ id: "s1", campaign_id: "c1", sequence: 3, title: "T", summary: "", status: "played", played_on: null, created_at: "", updated_at: "" });
-  assert.deepEqual(draft, { id: "s1", sequence: "3", title: "T", summary: "", status: "played", played_on: "" });
+  const draft = sessionDraftOf({ id: "s1", campaign_id: "c1", sequence: 3, title: "T", summary: "", status: "played", played_on: null, created_at: "", updated_at: "", sync_version: 5 });
+  assert.deepEqual(draft, { id: "s1", base: 5, sequence: "3", title: "T", summary: "", status: "played", played_on: "" });
+});
+
+test("journal drafts keep the version read and explain refused saves", () => {
+  assert.equal(eventDraftOf(event("e", { sync_version: 3 })).base, 3);
+  assert.equal(factionDraftOf({ id: "f", version: 4, tension: 0, limit: 6 }).base, 4);
+  assert.match(saveFailureMessage(new Error("stale row"), { noun: "esta sessão" }), /mudou ou excluiu esta sessão/);
+  assert.match(saveFailureMessage({ code: "23505" }, { noun: "esta sessão", sequence: 2 }), /sequência 2/);
+  assert.equal(saveFailureMessage({ code: "23505" }, { noun: "este evento" }), null);
+  assert.equal(saveFailureMessage({ code: "42501" }, { noun: "esta sessão", sequence: 2 }), null);
+});
+
+test("rupture alerts fire once per crossing and never on the first read", () => {
+  const faction = (tension, id = "f") => ({ id, name: id, tension, limit: 4 });
+  const run = (states) => {
+    let previous = null;
+    return states.map((factions) => {
+      const { next, crossed } = detectRuptures(previous, factions);
+      previous = next;
+      return crossed.map((item) => item.id);
+    });
+  };
+  assert.deepEqual(run([[faction(4)], [faction(5)]]), [[], []]);
+  assert.deepEqual(run([[faction(3)], [faction(4)], [faction(4)], [faction(5)]]), [[], ["f"], [], []]);
+  assert.deepEqual(run([[faction(3)], [faction(4)], [faction(2)], [faction(4)]]), [[], ["f"], [], ["f"]]);
+  assert.deepEqual(run([[], [faction(4)]]), [[], []]);
+  assert.deepEqual(DEFAULT_ALERT_PREFERENCES, { sound: false, highlight: true });
+});
+
+test("rupture sound stays silent until a gesture unlocks Web Audio", () => {
+  const started = [];
+  const param = { setValueAtTime() {}, exponentialRampToValueAtTime() {} };
+  const fake = {
+    state: "running", currentTime: 0, destination: {}, resume: () => Promise.resolve(),
+    createGain: () => ({ gain: param, connect() {} }),
+    createOscillator: () => ({ frequency: param, connect() {}, start: () => started.push("start"), stop() {} }),
+  };
+  assert.equal(playRuptureSound(), false);
+  unlockRuptureSound(() => fake);
+  assert.equal(playRuptureSound(), true);
+  assert.equal(started.length, 1);
 });
 
 test("v5 numeric fields skip tracks, hunger and non-integer values", () => {

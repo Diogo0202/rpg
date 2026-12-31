@@ -72,11 +72,12 @@ def roll_hunter(payload: HunterRollRequest) -> HunterRollResponse:
 
 # O Um Anel 2ª edição. A errata oficial confirma a Runa de Gandalf no resultado 12:
 # https://freeleaguepublishing.com/wp-content/uploads/2023/09/TOR_Core_Rules_Errata_2204.pdf
-# Mecânica aplicada (números e estados marcados para conferência no Core Rules,
-# listados em docs/UM_ANEL_FICHA.md):
+# Mecânica aplicada, conferida por página em docs/UM_ANEL_CONFERENCIA_ATL06.md:
 # - Dado de Feito d12: 1 a 10 somam o valor; 11 é o Olho de Sauron e vale 0; 12 é a Runa
 #   de Gandalf e dá sucesso automático. Favorecido rola dois e fica com o melhor;
-#   desfavorecido, com o pior (Runa é o melhor, Olho o pior).
+#   desfavorecido, com o pior (Runa é o melhor, Olho o pior). Favorecido e desfavorecido
+#   ao mesmo tempo se anulam (p. 20).
+# - Sombra + Cicatrizes >= Esperança máxima deixa toda jogada desfavorecida (p. 20).
 # - Dados de Sucesso d6, um por nível de perícia; cada 6 é um ícone, contado só no sucesso.
 # - Cansado: Vigor atual <= Carga (já somado o Cansaço). Dados de Sucesso 1 a 3 valem 0.
 # - Miserável: Sombra + Cicatrizes >= Esperança atual. O Olho de Sauron no dado de Feito é
@@ -96,13 +97,11 @@ class OneRingRollRequest(BaseModel):
     # When both come from the sheet, Miserable is also derived: shadow (points + scars) >= hope.
     hope: StrictInt | None = Field(default=None, ge=0, le=40)
     shadow: StrictInt | None = Field(default=None, ge=0, le=40)
+    max_hope: StrictInt | None = Field(default=None, ge=0, le=60)
     chronicle: RollChronicleContext | None = None
 
-    @model_validator(mode="after")
-    def validate_favor(self) -> OneRingRollRequest:
-        if self.favored and self.ill_favored:
-            raise ValueError("uma rolagem não pode ser favorecida e desfavorecida ao mesmo tempo")
-        return self
+    def shadow_fills_hope(self) -> bool:
+        return self.shadow is not None and self.max_hope is not None and self.max_hope > 0 and self.shadow >= self.max_hope
 
     def is_miserable(self) -> bool:
         return self.miserable or (self.hope is not None and self.shadow is not None and self.shadow >= self.hope)
@@ -141,7 +140,9 @@ def _feat_roll(favored: bool, ill_favored: bool) -> tuple[list[int], int]:
 
 
 def roll_one_ring(payload: OneRingRollRequest) -> OneRingRollResponse:
-    feat_dice, feat_die = _feat_roll(bool(payload.favored), bool(payload.ill_favored))
+    overwhelmed = payload.shadow_fills_hope()
+    ill = payload.ill_favored or overwhelmed
+    feat_dice, feat_die = _feat_roll(payload.favored and not ill, ill and not payload.favored)
     success_dice = [secrets.randbelow(6) + 1 for _ in range(payload.skill_dice)]
     weary = payload.endurance <= payload.load
     miserable = payload.is_miserable()
@@ -159,6 +160,10 @@ def roll_one_ring(payload: OneRingRollRequest) -> OneRingRollResponse:
         notes.append("Miserável: o Olho de Sauron é falha automática")
     elif miserable:
         notes.append("Miserável: um Olho de Sauron seria falha automática")
+    if overwhelmed:
+        notes.append("Sombra no máximo de Esperança: a jogada é desfavorecida")
+    if payload.favored and ill:
+        notes.append("Favorecido e desfavorecido se anulam")
     if payload.wounded:
         notes.append("Ferido: outro ferimento deixa o herói morrendo")
     return OneRingRollResponse(
@@ -180,8 +185,8 @@ def roll_one_ring(payload: OneRingRollRequest) -> OneRingRollResponse:
     )
 
 
-# Teste de Sombra: Pavor usa Valor; Ganância e Feitiçaria usam Sabedoria (conferir). O TN vem
-# da mesa. Sucesso evita os pontos; falha soma todos à Sombra (recorte marcado para conferência).
+# Teste de Sombra: Pavor usa Valor; Ganância e Feitiçaria usam Sabedoria. O TN vem
+# da mesa. Sucesso evita os pontos; falha soma todos (quanto o sucesso reduz segue pendente).
 class OneRingShadowTestRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -193,14 +198,9 @@ class OneRingShadowTestRequest(BaseModel):
     load: StrictInt = Field(ge=0, le=80)
     hope: StrictInt = Field(ge=0, le=40)
     shadow: StrictInt = Field(ge=0, le=40)
+    max_hope: StrictInt | None = Field(default=None, ge=0, le=60)
     favored: StrictBool = False
     ill_favored: StrictBool = False
-
-    @model_validator(mode="after")
-    def validate_favor(self) -> OneRingShadowTestRequest:
-        if self.favored and self.ill_favored:
-            raise ValueError("uma rolagem não pode ser favorecida e desfavorecida ao mesmo tempo")
-        return self
 
 
 class OneRingShadowTestResponse(BaseModel):
@@ -216,6 +216,7 @@ def roll_one_ring_shadow_test(payload: OneRingShadowTestRequest) -> OneRingShado
     roll = roll_one_ring(OneRingRollRequest(
         target=payload.target, skill_dice=payload.rating, endurance=payload.endurance, load=payload.load,
         favored=payload.favored, ill_favored=payload.ill_favored, hope=payload.hope, shadow=payload.shadow,
+        max_hope=payload.max_hope,
     ))
     gained = 0 if roll.success else payload.points
     after = payload.shadow + gained
@@ -231,19 +232,21 @@ def roll_one_ring_shadow_test(payload: OneRingShadowTestRequest) -> OneRingShado
 
 # Eventos de jornada: o dado de Feito escolhe o tipo de evento (Fronteira favorecido, Selvagem
 # normal, Sombria desfavorecido) e um d6 escolhe o papel testado. Cansaço, consequências e a
-# tabela de papéis são um resumo próprio, sem texto do livro, e ficam marcados para conferência.
+# tabela de papéis foram conferidos no escudo do historiador (p. 112, resumo de fã). A regra
+# de favorecimento por região segue pendente (docs/UM_ANEL_CONFERENCIA_ATL06.md).
 JourneyRegion = Literal["fronteira", "selvagem", "sombria"]
 _JOURNEY_EVENTS: list[tuple[range, str, str, int, str, str]] = [
     (range(0, 1), "infortunio_terrivel", "Infortúnio terrível", 3, "Evita o ferimento", "O alvo fica Ferido"),
-    (range(1, 2), "desespero", "Desespero", 2, "Sem efeito extra", "+2 pontos de Sombra (Pavor)"),
-    (range(2, 4), "mas_escolhas", "Más escolhas", 2, "Sem efeito extra", "+1 ponto de Sombra"),
+    (range(1, 2), "desespero", "Desespero", 2, "Sem efeito extra", "+1 ponto de Sombra (Pavor) para cada membro da Companhia"),
+    (range(2, 4), "mas_escolhas", "Más escolhas", 2, "Sem efeito extra", "+1 ponto de Sombra (Pavor)"),
     (range(4, 8), "contratempo", "Contratempo", 2, "Sem efeito extra", "+1 dia de viagem e +1 de Cansaço"),
     (range(8, 10), "atalho", "Atalho", 1, "-1 dia de viagem", "Sem efeito extra"),
     (range(10, 11), "encontro_casual", "Encontro casual", 1, "Não ganha o Cansaço deste evento", "Sem efeito extra"),
-    (range(13, 14), "visao_alegre", "Visão alegre", 0, "+1 de Esperança", "Sem efeito extra"),
+    (range(13, 14), "visao_alegre", "Visão alegre", 0, "Cada membro da Companhia recupera 1 de Esperança", "Sem efeito extra"),
 ]
-_JOURNEY_ROLES = {1: ("guia", "Guia", "travel"), 2: ("guia", "Guia", "travel"), 3: ("batedor", "Batedor", "explore"),
-                  4: ("cacador", "Caçador", "hunting"), 5: ("vigia", "Vigia", "awareness"), 6: ("vigia", "Vigia", "awareness")}
+_JOURNEY_ROLES = {1: ("batedor", "Batedor", "explore"), 2: ("batedor", "Batedor", "explore"),
+                  3: ("vigia", "Vigia", "awareness"), 4: ("vigia", "Vigia", "awareness"),
+                  5: ("cacador", "Caçador", "hunting"), 6: ("cacador", "Caçador", "hunting")}
 
 
 class JourneyEventRequest(BaseModel):

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { GameRequest } from "@/lib/game/api";
 import type { TableApi } from "./useTableApi";
@@ -117,6 +117,31 @@ describe("Hunter table panel", () => {
     await waitFor(() => expect(request).toHaveBeenCalledWith("POST", `/api/v1/hunter/rolls/${ROLL}/reroll`, { indices: [0, 1, 2] }));
     fireEvent.click(await screen.findByRole("button", { name: "Falhar e entrar em Aflição" }));
     await waitFor(() => expect(request).toHaveBeenCalledWith("POST", `/api/v1/hunter/rolls/${ROLL}/resolve`, { choice: "despair" }));
+  });
+
+  it("reopens the pending choice from the server and leads to it when a new roll is refused", async () => {
+    let pending: unknown = null;
+    const request = vi.fn(async (method: string, path: string) => {
+      if (method === "GET") return path.endsWith("/pending") ? { pending } : { cell: null, in_despair: false, edges_blocked: false, pending_redemption: null };
+      if (path.endsWith("/rolls")) {
+        pending = { ...roll, is_author: true, can_resolve: true };
+        throw Object.assign(new Error("Conflito."), { status: 409 });
+      }
+      pending = null;
+      return { ...roll, resolution: "overreach", choices: [], can_reroll: false };
+    });
+    const sheet = { id: SHEET, name: "Ana", values: { forca: 3 } };
+    render(<HunterTablePanel sheet={sheet} api={fakeApi(request as unknown as GameRequest)} />);
+    await waitFor(() => expect(request).toHaveBeenCalledWith("GET", `/api/v1/hunter/sheets/${SHEET}/pending`));
+    expect(screen.queryByRole("group", { name: "Escolha da mesa" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Rolar$/ }));
+    await screen.findByText(/Há uma escolha de Desesperação pendente/);
+    expect(screen.getByRole("group", { name: "Escolha da mesa" })).toBeInTheDocument();
+    cleanup();
+    render(<HunterTablePanel sheet={sheet} api={fakeApi(request as unknown as GameRequest)} />);
+    await screen.findByText(/Escolha pendente: decida/);
+    fireEvent.click(screen.getByRole("button", { name: /Forçar a Barra/ }));
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Escolha da mesa" })).not.toBeInTheDocument());
   });
 
   it("blocks Desperation dice, keeps Edges in Despair and shows the narrator's cell controls", async () => {

@@ -120,9 +120,51 @@ def test_one_ring_favor_selects_best_or_worst_feat_die(
     assert result.feat_die == picked
 
 
-def test_one_ring_rejects_conflicting_favor_and_invalid_bounds() -> None:
-    with pytest.raises(ValidationError):
-        OneRingRollRequest(target=1, skill_dice=1, endurance=1, load=0, favored=True, ill_favored=True)
+def test_one_ring_favored_and_ill_favored_cancel_to_one_feat_die(monkeypatch: pytest.MonkeyPatch) -> None:
+    force_rolls(monkeypatch, [4])
+    result = roll_one_ring(OneRingRollRequest(target=1, skill_dice=0, endurance=1, load=0, favored=True, ill_favored=True))
+    assert (result.feat_dice, result.feat_die) == ([5], 5)
+    assert "Favorecido e desfavorecido se anulam" in result.notes
+
+
+@pytest.mark.parametrize(("shadow", "max_hope", "favored", "dice"), [
+    (10, 10, False, [2, 7]),  # Sombra no máximo: dois dados, fica o pior
+    (9, 10, False, [2]),
+    (10, 10, True, [2]),      # favorecida anula a desvantagem
+    (3, 0, False, [2]),       # ficha sem máximo calculado não aciona a regra
+])
+def test_one_ring_shadow_at_maximum_hope_is_ill_favored(
+    monkeypatch: pytest.MonkeyPatch, shadow: int, max_hope: int, favored: bool, dice: list[int]
+) -> None:
+    force_rolls(monkeypatch, [value - 1 for value in dice])
+    result = roll_one_ring(OneRingRollRequest(
+        target=99, skill_dice=0, endurance=1, load=0, hope=20, shadow=shadow, max_hope=max_hope, favored=favored))
+    assert result.feat_dice == dice
+    assert result.feat_die == min(dice)
+    force_rolls(monkeypatch, [value - 1 for value in dice])
+    test = roll_one_ring_shadow_test(OneRingShadowTestRequest(
+        source="pavor", points=1, target=99, rating=0, endurance=1, load=0, hope=20,
+        shadow=shadow, max_hope=max_hope, favored=favored))
+    assert test.roll.feat_dice == dice
+
+
+@pytest.mark.parametrize(("die", "role", "skill"), [
+    (1, "batedor", "explore"), (2, "batedor", "explore"), (3, "vigia", "awareness"),
+    (4, "vigia", "awareness"), (5, "cacador", "hunting"), (6, "cacador", "hunting"),
+])
+def test_journey_event_target_follows_the_d6(monkeypatch: pytest.MonkeyPatch, die: int, role: str, skill: str) -> None:
+    force_rolls(monkeypatch, [2, die - 1])
+    result = roll_journey_event(JourneyEventRequest(region="selvagem"))
+    assert (result.role_die, result.role, result.skill) == (die, role, skill)
+
+
+def test_journey_despair_reaches_the_whole_company(monkeypatch: pytest.MonkeyPatch) -> None:
+    force_rolls(monkeypatch, [0, 0])
+    result = roll_journey_event(JourneyEventRequest(region="selvagem"))
+    assert result.on_failure == "+1 ponto de Sombra (Pavor) para cada membro da Companhia"
+
+
+def test_one_ring_invalid_bounds() -> None:
     with pytest.raises(ValidationError):
         OneRingRollRequest(target=1, skill_dice=True, endurance=1, load=0)
     with pytest.raises(ValidationError):
@@ -283,7 +325,7 @@ def test_journey_event_table(monkeypatch: pytest.MonkeyPatch, region: str, rolls
     assert (result.event, result.fatigue) == (event, fatigue)
     assert len(result.feat_dice) == (1 if region == "selvagem" else 2)
     assert result.role_die == rolls[-1] + 1
-    assert result.skill in {"travel", "explore", "hunting", "awareness"}
+    assert result.skill in {"explore", "hunting", "awareness"}
 
 
 def test_journey_event_rejects_unknown_region() -> None:

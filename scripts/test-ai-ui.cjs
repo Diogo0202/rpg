@@ -53,7 +53,7 @@ async function main() {
         if (url.origin !== "http://fixture.local") return route.abort();
         const suffix = url.pathname.split("/ai/")[1]; const body = req.postData() ? req.postDataJSON() : null;
         let value = null; let status = 200;
-        if (suffix === "config") value = mathMode ? { enabled: false, tutor_enabled: enabled, mode: "math_tutor", model: "fixture", budget_monthly_usd: 30 } : { enabled, model: "fixture", budget_monthly_usd: 30 };
+        if (suffix === "config") value = mathMode ? { enabled: false, tutor_enabled: enabled, mode: "math_tutor", model: "fixture", budget_monthly_usd: 15 } : { enabled, model: "fixture", budget_monthly_usd: 15 };
         else if (suffix === "tutor") {
           tutorCalls.push(body);
           if (body.explain && failNext) { failNext = false; status = 503; value = { detail: "Falha simulada do tutor." }; }

@@ -1,12 +1,14 @@
 # Funcionalidades do RPG-Atlas
 
-Atualizado em **29/12/2026**, com base no código deste repositório, nos registros de entrega e nas suítes executadas nesta data.
+Atualizado em **31/12/2026**, com base no código deste repositório, nos registros de entrega e nas suítes executadas nesta data.
 
 Esta revisão substitui a avaliação de 15/10/2026 e incorpora as entregas do [checklist final](CHECKLIST_IMPLEMENTACAO_FINAL.md), que adota outra escala. Os itens sem mudança de faixa mantêm a descrição anterior. Nenhum percentual certifica operação em produção.
 
 **Nota de 29/12/2026:** MÖRK BORG ficou jogável na web e no celular. O que foi conferido e os limites estão no [checklist do sistema](docs/CHECKLIST_MORK_BORG.md). Os percentuais abaixo não incluem o sistema.
 
-**Nota de 30/12/2026:** os itens COF, INV e EXP foram revistos conforme o [critério de cofre e inventário](docs/CRITERIO_COFRE_INVENTARIO.md), com Supabase local. As migrations de `20270114100000` em diante NÃO foram aplicadas no Supabase remoto. A web e essas migrations precisam ser publicadas juntas.
+**Nota de 30/12/2026:** os itens COF, INV e EXP foram revistos conforme o [critério de cofre e inventário](docs/CRITERIO_COFRE_INVENTARIO.md), com Supabase local. As migrations de `20270114100000` a `20270114121000` já estão no Supabase de destino (conferido em 31/12/2026); os itens abaixo que ainda as citam como pendentes não foram reavaliados.
+
+**Nota de 31/12/2026:** os itens ATL e SIS foram revistos conforme o [critério de Atlas e sistemas](docs/CRITERIO_ATLAS_SISTEMAS.md), com Supabase local. Doze migrations dessa entrega, com datas de `20270110120000` a `20270115100000`, ainda não foram aplicadas no Supabase de destino. Aplique-as antes de publicar a web e publique a web logo em seguida. O `supabase db push` precisa de `--include-all`, porque onze delas têm data anterior às últimas da `main`.
 
 ## Critério dos percentuais
 
@@ -20,10 +22,10 @@ Os percentuais são estimativas de conclusão do escopo descrito em cada item. E
 
 ## Resumo
 
-- **72,8% de conclusão do aplicativo**, pela média simples de 156 funcionalidades.
-- **33 implementadas:** 21,2% dos itens.
-- **113 em processo:** 72,4% dos itens; 101 delas estão em 75%.
-- **10 não implementadas:** 6,4% dos itens.
+- **76,0% de conclusão do aplicativo**, pela média simples de 156 funcionalidades.
+- **39 implementadas:** 25,0% dos itens.
+- **111 em processo:** 71,2% dos itens; 101 delas estão em 75%.
+- **6 não implementadas:** 3,8% dos itens.
 - **Fichas modulares:** treze itens (FIC) passaram de 75% para 100% depois dos testes com contas reais no Supabase local. A média era 67,5%.
 - **Comparação com a versão de 15/10/2026, antes dessa mudança:** os mesmos 144 itens passaram de 56,9% para 67,4%. Os outros 12 itens cobrem sistemas e módulos que estavam fora da conta. O resumo antigo mostrava 142 itens e 52,6% porque não foi recalculado em novembro.
 - O número depende desta divisão de funcionalidades. Ele não mede o esforço necessário para lançar o produto, e o item em 75% ainda não foi validado com banco e contas reais.
@@ -254,31 +256,31 @@ Evidências: [inventário](frontend/components/character-inventory-panel.tsx), [
 
 ## Sessões, facções e extensões Atlas
 
-- **ATL-01 | 75% | Em processo:** sessões com sequência, título, data, resumo e estado; eventos ligados a sessão/facção e exibidos cronologicamente.
-- **ATL-02 | 75% | Em processo:** facções com objetivo, relógio configurável, tensão e consequência de ruptura. Falta teste autenticado e preferências de alerta.
-- **ATL-03 | 75% | Em processo:** cues musicais por sessão, tipo de cena, duração, brief, notas, URL HTTPS e player sem autoplay. Migration aplicada no Supabase de destino; falta conferir o fluxo real.
-- **ATL-04 | 75% | Em processo:** células de Caçador persistidas (nome, Perigo, Desespero, notas, membros, antagonistas/alvos e vínculos) com RLS e painel na área Sistemas; pgTAP local aprovado. Migration aplicada no Supabase de destino; falta testar com contas reais.
-- **ATL-05 | 75% | Em processo:** rolador autenticado de Caçador com parada base, dificuldade, Desespero adicional opcional e dados separados; informa necessidade de decisão sobre Overreach/Despair. Sem gasto de recursos, controle completo da célula ou aplicação automática de consequências.
-- **ATL-06 | 75% | Em processo:** rolador de O Um Anel com Cansado (Carga + Cansaço), Miserável (Olho de Sauron como falha automática), Ferido, teste de Sombra e eventos de jornada; ficha v2 com Corpo/Coração/Astúcia, TN derivado e bases por cultura. Números marcados para conferência em docs/UM_ANEL_FICHA.md.
-- **ATL-07 | 0% | Não implementada:** mapas narrativos Shadowlords com regiões, rotas, encontros e bênçãos.
-- **ATL-08 | 0% | Não implementada:** favoritos de NPCs, edição pessoal, exportação e dossiê do narrador com seções ordenáveis.
-- **ATL-09 | 0% | Não implementada:** catálogo de ritos de O Um Anel com favoritos e referências autorizadas.
-- **ATL-10 | 0% | Não implementada:** envio de imagens para storage e geração de mapas/imagens por provedor externo com procedência e prompt preservados.
+- **ATL-01 | 100% | Implementada:** sessões com sequência, título, data, resumo e estado; eventos ligados a sessão ou facção, em ordem cronológica. Conferido com contas reais no Supabase local, com aviso quando duas pessoas editam a mesma sessão (`npm run test:atl-a:api` e `test:atl-a:ui`).
+- **ATL-02 | 75% | Em processo:** facções com objetivo, relógio, tensão, ruptura e preferências de alerta por pessoa, conferidas com contas reais no Supabase local. O alerta só dispara com o Diário aberto, e o som não foi ouvido por uma pessoa. Falta aplicar a migration `20270110120000` no Supabase de destino.
+- **ATL-03 | 100% | Implementada:** cues musicais por sessão, tipo de cena, duração, brief, notas, URL HTTPS e player sem autoplay. O teste no navegador confirma que nenhum áudio é pedido antes do clique. Conferido com contas reais no Supabase local.
+- **ATL-04 | 75% | Em processo:** células de Caçador com Perigo, Desespero, membros, alvos e vínculos, conferidas com cinco papéis no Supabase local. Só dono e mestres leem notas e ameaça; nome, tipo e situação do alvo seguem visíveis à campanha. Falta aplicar a migration `20270115100000` e publicar a web em seguida.
+- **ATL-05 | 75% | Em processo:** rolagem de Caçador no servidor, com Forçar a Barra, Aflição, nova rolagem e efeito no Perigo da célula (`npm run test:atl-a:cacador`, 20 de 20). Faltam aplicar as migrations `20270110130000` e `20270110150000` e conferir no livro a nova rolagem com Força de Vontade, o máximo e a Redenção.
+- **ATL-06 | 75% | Em processo:** rolador de O Um Anel com Cansado, Miserável, Ferido, Sombra e jornada, com login real no Supabase local. A conferência dos números está em docs/UM_ANEL_FICHA.md. Seguem sem fonte quanto de Sombra um teste reduz e a região que favorece o dado do Feito.
+- **ATL-07 | 75% | Em processo:** mapas narrativos com regiões, rotas, encontros, bênçãos e tensão; o jogador recebe do banco só o que foi revelado (`npm run test:atl-b:mapa`, 8 de 8). O mapa nasce vazio porque a autorização dos autores de Shadowlords está pendente. Falta aplicar a migration `20270111110000`.
+- **ATL-08 | 75% | Em processo:** favoritos e anotações privadas de NPC, exportação em JSON, Markdown e impressão, e dossiês do narrador com seções reordenáveis (`npm run test:atl-a:npcs`, 10 de 10). Falta aplicar a migration `20270110140000`.
+- **ATL-09 | 75% | Em processo:** catálogo com 11 ritos de O Um Anel, ritos da campanha com fonte obrigatória e favoritos por pessoa (`npm run test:atl-b:ritos`, 10 de 10). Convidado não favorita. Falta aplicar a migration `20270111100000`.
+- **ATL-10 | 75% | Em processo:** envio de imagens para armazenamento privado, com procedência, cotas e fundo de mapa; geração pelo Google Gemini desligada de fábrica, com teto próprio de US$ 15 por mês (`npm run test:atl-c:images`, 24 de 24, com provedor falso). Faltam as migrations `20270112120000` e `20270112130000`, a chave e uma imagem real. O celular não mostra o fundo.
 
 Evidências: [diário](frontend/components/campaign-journal-panel.tsx), [música](frontend/components/music-cues-panel.tsx), [roladores](frontend/components/system-roll-panel.tsx), [motores](backend/app/domain/system_rolls.py) e [comparação completa](COMPARACAO_RPG_ATLAS.md).
 
 ## Sistemas e módulos acrescentados à conta em 29/12/2026
 
-- **SIS-01 | 75% | Em processo:** Mutantes & Malfeitores 3ª edição, ficha guiada com 166 campos, orçamento de pontos de poder, limites por Nível de Poder e calculadora de poderes, na web e no celular. Migration `20261229100000_linear_limits.sql` aplicada no Supabase de destino; falta testar com contas reais.
-- **SIS-02 | 75% | Em processo:** Mutantes & Malfeitores, rolagens de teste, ataque e resistência com d20 3D, com uso sem conexão no celular. Falta testar com campanha e login reais.
-- **SIS-03 | 75% | Em processo:** Mutantes & Malfeitores, avanço conferido na API e nos editores. Uma gravação direta no banco não passa por essa conferência.
-- **SIS-04 | 75% | Em processo:** Shadow of the Demon Lord, criação de nível 0, rolador d20 e avanço conferido na API. Faltam os benefícios numéricos de cada nível.
-- **SIS-05 | 50% | Em processo:** Demônio: A Queda, com criação guiada e evocação registrada pelo narrador. Faltam o catálogo de evocações, as formas apocalípticas, os rituais e os pactos.
-- **SIS-06 | 75% | Em processo:** O Um Anel v3, com construtor e Companhia compartilhada, na web e no celular. Falta a validação hospedada.
-- **SIS-07 | 50% | Em processo:** MÖRK BORG, jogável na web e no celular, com regras testadas e mesa de conferência em `/dev/mork-borg`. Falta testar com campanha e login reais.
-- **SIS-08 | 50% | Em processo:** objetos interativos de mapa e pedidos dos jogadores. A revisão de 16/11/2026 registrou defeitos em corredores e na cópia de pins; não há registro de aceite.
-- **SIS-09 | 75% | Em processo:** sala de voz no Discord criada pelo narrador. Falta configurar o bot e testar.
-- **SIS-10 | 75% | Em processo:** tutor matemático por IA, com orçamento mensal e desligado por padrão. Falta testar com o provedor real.
+- **SIS-01 | 100% | Implementada:** Mutantes & Malfeitores 3ª edição, ficha guiada com 166 campos, orçamento de pontos de poder, limites por Nível de Poder e calculadora de poderes, na web e no celular, com login real no Supabase local. Sem validação no Supabase de destino.
+- **SIS-02 | 100% | Implementada:** Mutantes & Malfeitores, rolagens de teste, ataque e resistência com d20 3D, relidas com login real no Supabase local e com uso sem conexão no celular (`npm run test:atl-c:mm`, 46 de 46).
+- **SIS-03 | 75% | Em processo:** Mutantes & Malfeitores, avanço conferido na API, nos editores e também na gravação direta no banco e na sincronização, com casos comuns às três linguagens. Falta aplicar a migration `20270112090000`.
+- **SIS-04 | 75% | Em processo:** Shadow of the Demon Lord, criação de nível 0, rolador d20 e avanço conferido na API, com subida e descida de nível. As 48 linhas de benefícios do Companion foram conferidas no livro. Faltam as ancestralidades e trilhas do livro básico, cujo PDF não tem texto legível.
+- **SIS-05 | 50% | Em processo:** Demônio: A Queda, com criação guiada, evocação registrada pelo narrador e catálogo importável de evocações, formas, rituais e pactos. O catálogo tem só 15 entradas com página, e a Doutrina de Ellil, Antu e Zaltu está pendente. Faltam o conteúdo do Módulo Básico, a migration `20270111130000` e a tela do catálogo no celular.
+- **SIS-06 | 100% | Implementada:** O Um Anel v3, com construtor e Companhia compartilhada, na web e no celular, com contas reais e conflito de versão no Supabase local (`npm run test:atl-b:companhia` e `test:atl-b:companhia:mobile`). Sem validação hospedada.
+- **SIS-07 | 100% | Implementada:** MÖRK BORG, jogável na web e no celular, com campanha, ficha e rolagens conferidas com login real no Supabase local (`npm run test:atl-c:mb`, 37 de 37). A licença ainda precisa ser confirmada antes da publicação.
+- **SIS-08 | 75% | Em processo:** objetos interativos de mapa e pedidos dos jogadores, com corredores, cópia de pins, repetição e estoque concorrente corrigidos e testados com login real. Falta impedir que o editor descarte um desenho não salvo quando chega uma versão nova do mapa. Sem rede, o celular grava só nome e desenho.
+- **SIS-09 | 75% | Em processo:** sala de voz no Discord criada e encerrada pelo narrador, testada com um Discord falso. Faltam a migration `20270112110000`, o bot e um teste real.
+- **SIS-10 | 75% | Em processo:** tutor matemático por IA, desligado por padrão, com teto de US$ 15 por mês separado do de imagens e devolução da reserva quando o provedor recusa. Testado com provedor falso (`npm run test:atl-c:tutor`, 12 de 12). Faltam a migration `20270112130000` e o provedor real.
 
 Evidências: [Mutantes & Malfeitores](docs/CHECKLIST_MM.md), [Shadow of the Demon Lord](docs/CHECKLIST_SOTDL.md), [Demônio](docs/DEMONIO_A_QUEDA_IMPLEMENTACAO.md), [O Um Anel](docs/UM_ANEL_V3_ENTREGA.md), [mapas interativos](docs/STATUS_MAPAS_INTERATIVOS_20261116.md) e [tutor de IA](docs/AI_ASSISTANCE.md).
 
@@ -286,13 +288,13 @@ Evidências: [Mutantes & Malfeitores](docs/CHECKLIST_MM.md), [Shadow of the Demo
 
 Resultados de 29/12/2026, salvo indicação:
 
-- **Web:** 956 testes de domínio aprovados.
-- **API:** 2.445 testes aprovados.
-- **Banco:** 88 arquivos pgTAP e 1.843 asserções sem falha, em banco local descartável (30/12/2026).
-- **Mobile, regras:** 56 aprovados, sem falhas.
-- **Mobile, telas:** 238 aprovados em 29/12/2026, sem falhas. O build padrão e o `build:local` geram `_shell.html` e `sw.js`.
+- **Web:** 1.137 testes de domínio aprovados (31/12/2026).
+- **API:** 2.896 testes aprovados (31/12/2026).
+- **Banco:** 103 arquivos pgTAP e 2.377 asserções sem falha, em banco local descartável com 120 migrations (31/12/2026).
+- **Mobile, regras:** 57 aprovados, 3 pulados, sem falhas (31/12/2026).
+- **Mobile, telas:** 282 aprovados em 31/12/2026, sem falhas. O build padrão e o `build:local` geram `_shell.html` e `sw.js`.
 - **GitHub Actions:** a `main` está aprovada, com testes e build da web e testes da API. O workflow também roda as migrations e o pgTAP em banco local descartável. Ele não cobre o mobile.
-- **Supabase de destino:** todas as migrations da `main` estão aplicadas, com as mesmas versões do repositório (conferido em 30/12/2026). Cada merge aplica as novas, e a verificação “Supabase Preview” mostra o resultado. Todas as tabelas públicas têm RLS ativa. O banco ainda não tem campanhas nem fichas.
+- **Supabase de destino:** as 108 migrations da `main` estão aplicadas, com as mesmas versões do repositório (conferido em 31/12/2026). Cada merge aplica as novas, e a verificação “Supabase Preview” mostra o resultado. Todas as tabelas públicas têm RLS ativa. O banco ainda não tem campanhas nem fichas.
 - Não há registro de teste de ponta a ponta com mestre e jogador em contas reais, nem de instalação em aparelho físico.
 - A varredura de segurança HawkScan está pendente por falta de `HAWK_API_KEY`.
 
@@ -300,6 +302,6 @@ Resultados de 29/12/2026, salvo indicação:
 
 1. Percorrer no Supabase de destino login, campanha, modelo aprovado e ficha com dono, mestre, jogador e convidado. É o que mantém a maioria dos itens em 75%.
 2. Instalar o aplicativo em um celular e conferir os fluxos.
-3. Testar MÖRK BORG com campanha e login reais e obter a autorização dos autores de Shadowlords antes de publicar.
+3. Confirmar a licença de MÖRK BORG e obter a autorização dos autores de Shadowlords antes de publicar.
 4. Conferir nos livros os números ainda marcados para revisão.
 5. Preparar o envio e a leitura segura de PDFs autorizados, antes da busca semântica e das respostas por IA.

@@ -24,7 +24,7 @@ Marque `[x]` só depois de verificado (teste passando ou conferência no app).
 - [x] Selos de Estado: morto, Caído, Infeccionado, Zonzo e faminto
 - [x] Dados 3D com a conta e o veredito
 - [x] `/dev/mork-borg`, `/dev/sheet-wizard` (1280 e 390 px) e o app do celular (390 px, modo local) abertos no navegador, sem erro no console
-- [ ] Rolagem e gravação conferidas com login real
+- [x] Rolagem e gravação conferidas com login real na web e no celular, contra o Supabase local (`npm run test:atl-c:ui`)
 - [ ] Rolagem no aparelho Android
 
 ## 4. Limites conhecidos

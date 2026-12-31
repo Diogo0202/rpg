@@ -1,6 +1,7 @@
 /**
  * The client side of backend/app/domain/mm_progression.py, for editors that write a sheet
- * without going through the API. Returns why the change is refused, or null.
+ * without going through the API. Returns why the change is refused, or null. The database
+ * repeats the check (20270112090000_mm_advance_guard.sql); mm-advance-cases.json covers all three.
  */
 import { linearCheckTotal, linearLimitRules } from "./linear-limits.ts";
 import type { FieldValue, LinearCheck, SheetTemplate } from "./sheet-template.ts";

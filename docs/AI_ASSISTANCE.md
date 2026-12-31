@@ -49,7 +49,7 @@ O adaptador chama a [Responses API](https://developers.openai.com/api/reference/
 
 ## Gastos e falhas
 
-O coordenador PostgreSQL serializa a admissão por uma linha de orçamento compartilhada. O teto é 30.000.000 micro-USD por mês de calendário em `America/Sao_Paulo`, equivalente a US$ 30. O limite cobre chamadas feitas por este aplicativo, não despesas feitas com a mesma conta em outros serviços.
+O coordenador PostgreSQL serializa a admissão por uma linha de orçamento com dois saldos. O teto da IA de texto é 15.000.000 micro-USD por mês de calendário em `America/Sao_Paulo` (US$ 15). A geração de imagens tem outro teto de US$ 15, descrito em `LIGACAO_PROVEDORES.md`, e um não usa o saldo do outro. O limite cobre chamadas feitas por este aplicativo, não despesas feitas com a mesma conta em outros serviços.
 
 Antes de chamar o provedor, reserva o custo máximo conservador para a janela de entrada do modelo e 4.096 tokens de saída. Com os preços padrão, essa reserva é US$ 0,318432. O consumo informado pelo provedor acerta a reserva; desconto de cache não é presumido. Uma falha com cobrança incerta mantém a reserva. Não há repetição automática de chamadas pagas.
 

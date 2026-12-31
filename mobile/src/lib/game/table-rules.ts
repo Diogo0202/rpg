@@ -107,6 +107,8 @@ export type HunterRoll = {
   roll_id: string; normal_dice: number[]; desperation_dice: number[]; desperation_ones: number; successes: number;
   difficulty: number; success: boolean; critical_pairs: number; critical: boolean; desperation_consequence: "despair" | "table_choice" | null;
   resolution: HunterChoice | null; choices: HunterChoice[]; can_reroll: boolean; verdict: string; cell?: HunterCell | null;
+  /** Só na pendência lida do servidor: quem rolou, e se a pessoa atual pode decidir. */
+  is_author?: boolean; can_resolve?: boolean;
 };
 
 export const HUNTER_ATTRIBUTES: Array<[string, string]> = [

@@ -18,6 +18,7 @@ import { V5SanguinePanel } from "./v5-sanguine-panel";
 import { CampaignJournalPanel } from "./campaign-journal-panel";
 import { CharacterInventoryPanel } from "./character-inventory-panel";
 import { WorldLibraryPanel } from "./world-library-panel";
+import { NarratorToolsPanel } from "./narrator-tools-panel";
 import { SavedMapsPanel } from "./saved-maps-panel";
 import { PlayerMapView } from "./player-map-view";
 import { SceneModePanel } from "./scene-mode-panel";
@@ -27,20 +28,25 @@ import { MusicCuesPanel } from "./music-cues-panel";
 import { SecondInquisitionPanel } from "./second-inquisition-panel";
 import { ChronicleDiagnosticPanel } from "./chronicle-diagnostic-panel";
 import { SystemRollPanel } from "./system-roll-panel";
+import { CampaignImagesPanel } from "./campaign-images-panel";
 import { AiAssistancePanel } from "./ai-assistance-panel";
 import { CampaignMembersPanel } from "./campaign-members-panel";
 import { AffiliateLinks } from "./affiliate-links";
 import { clearOfflineAccount } from "../lib/one-ring-offline";
 import { OneRingCompanyPanel } from "./one-ring-company-panel";
+import { OneRingRitesPanel } from "./one-ring-rites-panel";
+import { NarrativeMapPanel } from "./narrative-map-panel";
+import { DemonCatalogPanel } from "./demon-catalog-panel";
 import { MarketplaceImportsPanel } from "./marketplace-imports-panel";
 
-type Area = "companhia" | "biblioteca" | "regras" | "compendio" | "grupo" | "si" | "cronica" | "efeitos" | "fichas" | "marketplace" | "cofre" | "inventario" | "acoes" | "sangue" | "vinculos" | "sistemas" | "diario" | "experiencia" | "musica" | "mundo" | "mapa" | "mesa" | "geracao" | "v5" | "ai" | "participantes";
+type Area = "companhia" | "demonio" | "biblioteca" | "regras" | "compendio" | "grupo" | "si" | "cronica" | "efeitos" | "fichas" | "marketplace" | "cofre" | "inventario" | "acoes" | "sangue" | "vinculos" | "sistemas" | "diario" | "experiencia" | "musica" | "mundo" | "mapa" | "imagens" | "narrativo" | "mesa" | "geracao" | "v5" | "ai" | "participantes";
 type Book = { name: string; kind: string; state: "Pronto" | "Em revisão" | "Na fila" };
 
 const initialBooks: Book[] = [];
 
 const areas: Array<{ id: Area; label: string; detail: string }> = [
-  { id: "companhia", label: "Companhia", detail: "Sociedade e Focos de O Um Anel" },
+  { id: "companhia", label: "Companhia", detail: "Sociedade, Focos e ritos de O Um Anel" },
+  { id: "demonio", label: "Demônio", detail: "Evocações, formas, rituais e pactos" },
   { id: "biblioteca", label: "Biblioteca", detail: "Livros autorizados e extração" },
   { id: "regras", label: "Regras", detail: "Busca com página de origem" },
   { id: "compendio", label: "Compêndio", detail: "Poderes e vantagens por tags" },
@@ -61,6 +67,8 @@ const areas: Array<{ id: Area; label: string; detail: string }> = [
   { id: "musica", label: "Música", detail: "Playlists e trilhas de sessão" },
   { id: "mundo", label: "Mundo", detail: "Entidades e consequências" },
   { id: "mapa", label: "Mapas", detail: "Muros, casas, portas e pins" },
+  { id: "imagens", label: "Imagens", detail: "Envio, geração e fundo de mapa" },
+  { id: "narrativo", label: "Mapa narrativo", detail: "Regiões, encontros e bênçãos de Shadowlords" },
   { id: "mesa", label: "Mesa", detail: "Iniciativa e turnos" },
   { id: "geracao", label: "Geração", detail: "Mapas, personagens e itens" },
   { id: "v5", label: "V5: risco", detail: "Fome, críticos e Vontade" },
@@ -126,7 +134,9 @@ function Workbench({ campaignId, campaignName, viewerId, isOwner, canManageTempl
           </section>
         )}
 
-        {area === "companhia" && <OneRingCompanyPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} viewerRole={canManageTemplates ? "narrator" : canEditSheets ? "player" : "guest"} />}
+        {area === "narrativo" && <NarrativeMapPanel campaignId={campaignId} canManage={canManageTemplates} />}
+        {area === "companhia" && <><OneRingCompanyPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} viewerRole={canManageTemplates ? "narrator" : canEditSheets ? "player" : "guest"} /><OneRingRitesPanel campaignId={campaignId} canManage={canManageTemplates} canFavorite={canManageTemplates || canEditSheets} /></>}
+        {area === "demonio" && <DemonCatalogPanel campaignId={campaignId} canManage={canManageTemplates} />}
         {area === "fichas" && <SheetBuilder campaignId={campaignId} viewerId={viewerId} canManageTemplates={canManageTemplates} canEditSheets={canEditSheets} />}
         {area === "marketplace" && canManageTemplates && <MarketplaceImportsPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} onOpenSheets={() => setArea("fichas")} />}
         {area === "regras" && <RulesSearchPanel campaignId={campaignId} />}
@@ -147,9 +157,10 @@ function Workbench({ campaignId, campaignName, viewerId, isOwner, canManageTempl
         {area === "mapa" && (canManageTemplates
           ? <SavedMapsPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} />
           : <PlayerMapView campaignId={campaignId} viewerId={viewerId} />)}
+        {area === "imagens" && <CampaignImagesPanel key={campaignId} campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} />}
         {area === "mesa" && <SceneModePanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} />}
 
-        {area === "mundo" && <WorldLibraryPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} />}
+        {area === "mundo" && <><WorldLibraryPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} /><NarratorToolsPanel key={campaignId} campaignId={campaignId} canManage={canManageTemplates} /></>}
 
         {area === "geracao" && <GenerationPanel campaignId={campaignId} viewerId={viewerId} canManage={canManageTemplates} />}
         {area === "v5" && <V5ProbabilityPanel />}

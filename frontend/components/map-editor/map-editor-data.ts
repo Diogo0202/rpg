@@ -15,6 +15,7 @@ export type EditableMap = {
   system_key: string | null;
   shared_with_players: boolean;
   updated_at: string;
+  background_image_id?: string | null;
 };
 
 export type MapPatch = Pick<EditableMap, "name" | "system_key" | "shared_with_players"> & { document: MapDocumentV2 };
