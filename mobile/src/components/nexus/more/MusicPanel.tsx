@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { useLiveDraft } from "@/lib/nexus/live-draft";
+import { DraftConflicts, focusDraftConflicts } from "@/components/nexus/DraftConflicts";
 import { toast } from "sonner";
 import { Btn, Empty, Panel } from "@/components/nexus/ui";
 import { errorMessage } from "@/lib/error-message";
@@ -8,33 +10,36 @@ import { MUSIC_TITLE_LIMIT, musicLinkInput, spotifyUrl, type MusicLink } from ".
 export function MusicPanel() {
   const { list, create, update, remove } = useNexus();
   const links = list<MusicLink>("music_links");
-  const [title, setTitle] = useState("");
-  const [url, setUrl] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
+  const current = links.find((item) => item.id === editing)?.data;
+  const live = useLiveDraft<Record<string, unknown>>(current ? { title: current.title, url: current.url } : undefined, { title: "", url: "" });
+  const title = String(live.draft?.title ?? "");
+  const url = String(live.draft?.url ?? "");
+  const setTitle = (value: string) => live.edit((draft) => ({ ...draft, title: value }));
+  const setUrl = (value: string) => live.edit((draft) => ({ ...draft, url: value }));
   const [error, setError] = useState("");
 
   const reset = () => {
-    setTitle("");
-    setUrl("");
+    live.open({ title: "", url: "" });
     setEditing(null);
     setError("");
   };
 
   const startEditing = (id: string, link: MusicLink) => {
     setEditing(id);
-    setTitle(link.title);
-    setUrl(link.url);
+    live.open({ title: link.title, url: link.url });
   };
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
+    if (live.conflicts.length) { setError("Escolha um valor em cada campo em conflito antes de salvar."); focusDraftConflicts(); return; }
     const input = musicLinkInput(title, url);
     if ("error" in input) {
       setError(input.error);
       return;
     }
     try {
-      if (editing) await update("music_links", editing, Object.entries(input.data).map(([key, value]) => ({ path: [key], value })));
+      if (editing) await update("music_links", editing, Object.entries(input.data).map(([key, value]) => ({ path: [key], value, from: current?.[key as keyof MusicLink] })));
       else await create("music_links", input.data);
       toast.success("Link salvo neste aparelho.");
       reset();
@@ -61,6 +66,7 @@ export function MusicPanel() {
             Link Spotify
             <input className="field-input mt-1" type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://open.spotify.com/..." required />
           </label>
+          <div className="empty:hidden sm:col-span-2"><DraftConflicts conflicts={live.conflicts} onResolve={live.resolve} label={(key) => key === "title" ? "Título" : "Link Spotify"} /></div>
           <div className="flex gap-2 sm:col-span-2">
             <Btn type="submit">{editing ? "Salvar edição" : "Adicionar link"}</Btn>
             {editing && <Btn variant="outline" onClick={reset}>Cancelar</Btn>}

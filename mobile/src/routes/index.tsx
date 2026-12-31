@@ -1,5 +1,7 @@
+import { useLiveDraft } from "@/lib/nexus/live-draft";
+import { DraftConflicts, focusDraftConflicts } from "@/components/nexus/DraftConflicts";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { BookOpen, Dices, Map, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Btn, btn, Empty, LocalGate, PageHeader, Panel, Tag } from "@/components/nexus/ui";
@@ -36,8 +38,9 @@ function MesaBody() {
   const cs = list<CampaignState>("campaign_state")[0];
   const session = get<Session>("journal_sessions", cs?.data.current_session_id);
   const sheets = list<SheetData>("character_sheets").sort((a, b) => a.data.name.localeCompare(b.data.name));
-  const [scene, setScene] = useState(cs?.data.scene ?? "");
-  useEffect(() => { setScene(cs?.data.scene ?? ""); }, [cs?.data.scene]);
+  const sceneSource = { scene: cs?.data.scene ?? "" };
+  const live = useLiveDraft<{ scene: string }>(sceneSource, sceneSource);
+  const scene = live.draft!.scene;
 
   const toggle = async (id: string, value: boolean) => {
     try { await update("character_sheets", id, [{ path: ["values", "ativo_na_sessao"], value }]); }
@@ -55,9 +58,15 @@ function MesaBody() {
               <p className="text-sm text-ink-muted">{session.data.session_date}</p>
             </div>
             {cs && (
-              <form className="space-y-2" onSubmit={async (e) => { e.preventDefault(); await update("campaign_state", cs.id, [{ path: ["scene"], value: scene }]); toast.success("Cena salva neste aparelho."); }}>
+              <form className="space-y-2" onSubmit={async (e) => {
+                e.preventDefault();
+                if (live.conflicts.length) { focusDraftConflicts(); return; }
+                try { await update("campaign_state", cs.id, [{ path: ["scene"], value: scene, from: cs.data.scene }]); live.saved({ scene }); toast.success("Cena salva neste aparelho."); }
+                catch (error) { toast.error(error instanceof Error ? error.message : "Falha ao salvar."); }
+              }}>
                 <label htmlFor="cena" className="block text-sm font-semibold text-ink">Cena</label>
-                <textarea id="cena" className="field-input min-h-20" value={scene} onChange={(e) => setScene(e.target.value)} maxLength={2000} />
+                <textarea id="cena" className="field-input min-h-20" value={scene} onChange={(e) => live.edit({ scene: e.target.value })} maxLength={2000} />
+                <DraftConflicts conflicts={live.conflicts} onResolve={live.resolve} label={() => "Cena"} />
                 <Btn type="submit" variant="ink" size="sm" disabled={scene === (cs.data.scene ?? "")}>Salvar cena</Btn>
               </form>
             )}

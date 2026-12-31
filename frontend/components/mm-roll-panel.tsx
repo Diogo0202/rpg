@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { mmDice } from "@dice3d/mutantes-malfeitores";
 import { mmResult, signed } from "@dice3d/result";
 import { MM_CONDITIONS } from "../../shared/rules/mm-conditions";
-import { MM_ABILITIES, MM_DEFENSES, MM_FIELDS, MM_NAMED_SKILLS, MM_SKILLS } from "../../shared/rules/mm-creation-data";
+import { MM_ABILITIES, MM_DEFENSES, MM_FIELDS, MM_NAMED_SKILLS, MM_SKILLS, mmTraitFields } from "../../shared/rules/mm-creation-data";
 import { MM_SYSTEM_KEY, type MmRollResult } from "../../shared/rules/mm-types";
 import { buildChronicleContext, chronicleActivityLabel, newRollKey, withChronicle, type ChronicleActivityStatus } from "../lib/chronicle-context";
 import { authenticatedPostWithChronicle } from "./character-effects-panel";
@@ -152,7 +152,7 @@ export function MmRollPanel({ character, campaignId }: { character: Sheet; campa
           minion, hero_point: heroPoint, critical,
         };
       }
-      const context = buildChronicleContext({ sheetId: characterId, campaignId, traitIds, rollKey: newRollKey("mm") });
+      const context = buildChronicleContext({ sheetId: characterId, campaignId, traitIds: traitIds.flatMap(mmTraitFields), rollKey: newRollKey("mm") });
       const { data, chronicle } = await authenticatedPostWithChronicle(`/api/v1/system-rolls/mutantes-malfeitores/${mode}`, withChronicle(payload, context), controller.signal);
       const result = data as MmRollResult;
       if (controller.signal.aborted || selectedRef.current !== characterId) return;

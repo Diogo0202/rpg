@@ -1,8 +1,8 @@
 """O Um Anel 2ª edição: derived values, states and checks of the v2 starter (shared/rules/one-ring-rules.ts).
 
-Numbers only, no book text. Every number below is marked for review against the
-Core Rules (docs/UM_ANEL_FICHA.md lists them): the culture bases, TN = 20 - attribute,
-the attribute total of 14 and the three favoured skills.
+Numbers only, no book text. The culture bases, TN = 20 - attribute, the attribute
+total of 14 and the three favoured skills were checked page by page in a fan
+translation (docs/UM_ANEL_CONFERENCIA_ATL06.md).
 
 States, described mechanically:
 - Cansado (Weary): current Endurance <= Load + Fatigue. Success dice showing 1-3 count 0.
@@ -30,7 +30,7 @@ SKILLS: dict[str, list[tuple[str, str]]] = {
 }
 SKILL_LABELS = [label for group in SKILLS.values() for _, label in group]
 FAVOURED_SKILLS = 3
-# Culture -> (Endurance base, Hope base, Parry base). Marked for review.
+# Culture -> (Endurance base, Hope base, Parry base). Checked: beta 2.1, pp. 32-42.
 CULTURES: dict[str, tuple[int, int, int]] = {
     "Anões do Povo de Durin": (22, 8, 10),
     "Bardeses": (20, 8, 12),

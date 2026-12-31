@@ -104,6 +104,8 @@ _IP_LIMITS: dict[str, Limit] = {
     "roll": Limit(180, 60),
     "generation": Limit(20, 60),
     "extraction": Limit(10, 60),
+    "image_upload": Limit(30, 60),
+    "image_generation": Limit(20, 60),
 }
 _USER_LIMITS: dict[str, Limit] = {
     "default": Limit(120, 60),
@@ -112,10 +114,23 @@ _USER_LIMITS: dict[str, Limit] = {
     "roll": Limit(120, 60),
     "generation": Limit(8, 60),
     "extraction": Limit(10, 60),
+    "image_upload": Limit(10, 60),
+    "image_generation": Limit(5, 60),
 }
 
 
-def _category(path: str) -> str:
+BODY_LIMIT = 1_048_576
+# Só o envio de imagem da campanha aceita mais de 1 MB; a rota confere os mesmos 5 MB.
+IMAGE_BODY_LIMIT = 5 * 1_048_576
+_IMAGE_UPLOAD = re.compile(r"/api/v1/campaigns/[0-9a-fA-F-]{36}/images")
+_IMAGE_GENERATION = re.compile(r"/api/v1/campaigns/[0-9a-fA-F-]{36}/images/generate")
+
+
+def _category(path: str, method: str = "GET") -> str:
+    if method == "POST" and _IMAGE_UPLOAD.fullmatch(path.rstrip("/")):
+        return "image_upload"
+    if method == "POST" and _IMAGE_GENERATION.fullmatch(path.rstrip("/")):
+        return "image_generation"
     if path.endswith("/extractions/draft"):
         return "extraction"
     if path.endswith("/probabilities"):
@@ -213,7 +228,7 @@ class ApiSecurityMiddleware:
         headers = dict(raw_headers)
         client = scope.get("client")
         ip = str(client[0]) if client else "unknown"
-        category = _category(path)
+        category = _category(path, method)
         allowed, retry = self.limiter.consume(("ip:" + ip, category), _IP_LIMITS[category])
         if not allowed:
             await _send_json(send, 429, b'{"detail":"limite de requisicoes excedido"}', [(b"retry-after", str(retry).encode())])
@@ -268,12 +283,13 @@ class ApiSecurityMiddleware:
         state["extraction_worker_authenticated"] = worker_authenticated
         body_messages: list[dict[str, Any]] = []
         body_size = 0
+        body_limit = IMAGE_BODY_LIMIT if method == "POST" and _IMAGE_UPLOAD.fullmatch(path) else BODY_LIMIT
         while True:
             message = await receive()
             if message["type"] == "http.disconnect":
                 return
             body_size += len(message.get("body", b""))
-            if body_size > 1_048_576:
+            if body_size > body_limit:
                 await _send_json(send, 413, b'{"detail":"corpo excede o limite"}')
                 return
             body_messages.append(message)

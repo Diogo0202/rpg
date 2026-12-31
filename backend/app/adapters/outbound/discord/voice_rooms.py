@@ -20,7 +20,8 @@ from typing import Any
 
 import httpx
 
-from app.domain.errors import ServiceUnavailable
+from app.adapters.outbound.local_url import is_loopback_url
+from app.domain.errors import ServiceUnavailable, UnexpectedUpstreamResponse
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +60,7 @@ class VoiceSettings:
     supabase_url: str
     bot_token: str = field(repr=False)
     service_key: str = field(repr=False)
+    api_url: str = DISCORD_API
 
 
 def _int_env(name: str, default: int, low: int, high: int) -> int:
@@ -84,7 +86,11 @@ def voice_settings() -> VoiceSettings:
         raise VoiceNotConfigured()
     if _CONTROL.search(token) or (category is not None and not _SNOWFLAKE.fullmatch(category)):
         raise VoiceNotConfigured()
+    api_url = os.getenv("DISCORD_API_URL", "").strip().rstrip("/") or DISCORD_API
+    if api_url != DISCORD_API and not is_loopback_url(api_url):
+        raise VoiceNotConfigured()
     return VoiceSettings(
+        api_url=api_url,
         guild_id=guild,
         category_id=category,
         # Discord aceita 0 (sem expiração) até 7 dias; max_uses 0 (ilimitado) até 100.
@@ -127,7 +133,7 @@ def _retry_after(response: httpx.Response) -> float | None:
     return seconds if seconds >= 0 else None
 
 
-async def discord_request(client: httpx.AsyncClient, settings: VoiceSettings, method: str, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+async def discord_request(client: httpx.AsyncClient, settings: VoiceSettings, method: str, path: str, payload: dict[str, Any] | None) -> dict[str, Any]:
     """Uma chamada ao Discord com no máximo uma nova tentativa após 429."""
     headers = {
         "Authorization": f"Bot {settings.bot_token}",
@@ -137,7 +143,7 @@ async def discord_request(client: httpx.AsyncClient, settings: VoiceSettings, me
     }
     for attempt in (1, 2):
         try:
-            response = await client.request(method, f"{DISCORD_API}{path}", headers=headers, json=payload)
+            response = await client.request(method, f"{settings.api_url}{path}", headers=headers, json=payload)
         except httpx.TimeoutException as error:
             raise DiscordError("o Discord não respondeu a tempo") from error
         except httpx.HTTPError as error:
@@ -250,6 +256,10 @@ class DiscordVoiceRooms:
         settings = self._settings or voice_settings()
         await provision_voice_room(settings, campaign_id, campaign_name, channel_id)
 
+    async def close(self, campaign_id: str, channel_id: str | None) -> None:
+        settings = self._settings or voice_settings()
+        await close_voice_room(settings, campaign_id, channel_id)
+
 
 async def provision_voice_room(settings: VoiceSettings, campaign_id: str, campaign_name: Any, channel_id: str | None) -> None:
     """Tarefa de fundo: canal + convite, grava e avisa a mesa. Nunca levanta exceção."""
@@ -270,7 +280,11 @@ async def provision_voice_room(settings: VoiceSettings, campaign_id: str, campai
                 invite_url, expires_at = await create_invite(client, settings, channel_id)
         except DiscordError as error:
             logger.warning("discord voice room failed campaign=%s reason=%s", campaign_id, error.summary)
-            if await save_session(client, settings, campaign_id, {"status": "failed", "error": error.summary}):
+            values: dict[str, Any] = {"status": "failed", "error": error.summary}
+            # Canal já criado sem convite: guarda o id para a próxima tentativa não deixar salas órfãs.
+            if channel_id:
+                values["channel_id"] = channel_id
+            if await save_session(client, settings, campaign_id, values):
                 await broadcast_voice(client, settings, campaign_id, "failed")
             return
         saved = await save_session(client, settings, campaign_id, {
@@ -279,3 +293,39 @@ async def provision_voice_room(settings: VoiceSettings, campaign_id: str, campai
         if saved:
             logger.info("discord voice room ready campaign=%s channel=%s", campaign_id, channel_id)
             await broadcast_voice(client, settings, campaign_id, "ready")
+
+
+async def delete_session(client: httpx.AsyncClient, settings: VoiceSettings, campaign_id: str) -> bool:
+    try:
+        response = await client.delete(
+            f"{settings.supabase_url}/rest/v1/campaign_voice_sessions",
+            params={"campaign_id": f"eq.{campaign_id}", "status": "eq.pending"},
+            headers={**_service_headers(settings), "Prefer": "return=minimal"},
+        )
+    except httpx.HTTPError as error:
+        logger.warning("voice session delete failed campaign=%s reason=%s", campaign_id, type(error).__name__)
+        return False
+    if response.status_code >= 400:
+        logger.warning("voice session delete failed campaign=%s status=%s", campaign_id, response.status_code)
+        return False
+    return True
+
+
+async def close_voice_room(settings: VoiceSettings, campaign_id: str, channel_id: str | None) -> None:
+    """Apaga o canal no Discord e a sessão. Canal já apagado por fora conta como encerrado."""
+    async with httpx.AsyncClient(timeout=10) as client:
+        try:
+            if channel_id and _SNOWFLAKE.fullmatch(channel_id):
+                try:
+                    await discord_request(client, settings, "DELETE", f"/channels/{channel_id}", None)
+                except DiscordError as error:
+                    if error.status != 404:
+                        raise
+        except DiscordError as error:
+            logger.warning("discord voice room close failed campaign=%s reason=%s", campaign_id, error.summary)
+            if await save_session(client, settings, campaign_id, {"status": "failed", "error": error.summary}):
+                await broadcast_voice(client, settings, campaign_id, "failed")
+            raise UnexpectedUpstreamResponse(f"Não foi possível encerrar a sala: {error.summary}.") from error
+        if not await delete_session(client, settings, campaign_id):
+            raise ServiceUnavailable("O canal foi apagado, mas a sala não saiu da lista. Tente encerrar de novo.")
+        await broadcast_voice(client, settings, campaign_id, "closed")

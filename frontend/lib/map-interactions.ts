@@ -19,6 +19,30 @@ export const MAP_ACTION_LABELS: Record<string, string> = {
 };
 export const MAP_OBJECT_LABELS: Record<MapObjectKind, string> = { door: "Porta", container: "Recipiente", clue: "Pista", passage: "Passagem" };
 
+const MAP_ERRORS: Record<string, string> = {
+  "campaign access denied": "Sua conta não pode pedir ações nesta campanha.",
+  "own character required": "Escolha uma ficha sua.",
+  "character pin is not on this map": "O marcador do seu personagem não está neste mapa.",
+  "object is not present": "O objeto não está mais no mapa.",
+  "object is not revealed": "O objeto não está revelado para você.",
+  "object is out of reach": "O objeto está fora de alcance.",
+  "a wall or closed door blocks access": "Um muro ou uma porta fechada bloqueia o caminho.",
+  "invalid door action": "Essa ação não vale para a porta.",
+  "door is already open": "A porta já está aberta.",
+  "door is not open": "A porta não está aberta.",
+  "container stock changed": "O estoque do recipiente mudou.",
+  "passage destination changed": "O destino da passagem mudou.",
+  "action does not match object": "Essa ação não vale para o objeto.",
+  "map access denied": "Você não tem acesso a este mapa.",
+  "narrator access required": "Só o narrador faz isso.",
+  "object not found": "O objeto não existe mais.",
+  "operation id already used by another request": "Este pedido já foi usado. Tente de novo.",
+  "object configuration changed": "O narrador mudou o objeto.",
+  "object configuration removed": "O narrador removeu o objeto.",
+};
+/** As funções do banco respondem em inglês; a tela mostra em português. */
+export const mapErrorText = (message: string): string => MAP_ERRORS[message] ?? message;
+
 export function mapObjectActions(kind: MapObjectKind): string[] {
   return kind === "door" ? ["open", "close"] : kind === "container" ? ["examine", "take"] : kind === "clue" ? ["examine"] : ["travel"];
 }

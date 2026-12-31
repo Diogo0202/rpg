@@ -1,0 +1,335 @@
+{
+ "base": {
+  "np_inicial": 10,
+  "nivel_poder": 10,
+  "experiencia": 0,
+  "forca": 5,
+  "vigor": 5,
+  "agilidade": 5,
+  "destreza": 5,
+  "luta": 5,
+  "intelecto": 5,
+  "prontidao": 5,
+  "presenca": 5,
+  "per_percepcao": 10,
+  "esquiva": 8,
+  "aparar": 8,
+  "fortitude": 7,
+  "vontade": 7,
+  "vantagens": [
+   "Iniciativa Aprimorada 5 (5)"
+  ],
+  "poderes": [
+   "Voo (30)"
+  ]
+ },
+ "cases": [
+  {
+   "name": "sem mudança",
+   "before": {},
+   "after": {},
+   "refusal": null
+  },
+  {
+   "name": "guardar pontos",
+   "before": {},
+   "after": {
+    "forca": 4
+   },
+   "refusal": null
+  },
+  {
+   "name": "gasto exato com ponto ganho",
+   "before": {
+    "experiencia": 2
+   },
+   "after": {
+    "forca": 6
+   },
+   "refusal": null
+  },
+  {
+   "name": "meio ponto além do saldo",
+   "before": {},
+   "after": {
+    "per_percepcao": 11
+   },
+   "refusal": "faltam 0,5 pontos de poder"
+  },
+  {
+   "name": "um ponto além do saldo",
+   "before": {
+    "experiencia": 1
+   },
+   "after": {
+    "forca": 6
+   },
+   "refusal": "faltam 1 pontos de poder"
+  },
+  {
+   "name": "pontos com marcadores contam",
+   "before": {},
+   "after": {
+    "poderes": [
+     "Voo •••••• (30)"
+    ]
+   },
+   "refusal": null
+  },
+  {
+   "name": "nível inicial maior",
+   "before": {},
+   "after": {
+    "np_inicial": 11
+   },
+   "refusal": "inicial não muda"
+  },
+  {
+   "name": "nível inicial menor",
+   "before": {},
+   "after": {
+    "np_inicial": 9
+   },
+   "refusal": "inicial não muda"
+  },
+  {
+   "name": "nível inicial apagado",
+   "before": {},
+   "after": {},
+   "refusal": "inicial não muda",
+   "omit": [
+    "np_inicial"
+   ]
+  },
+  {
+   "name": "nível sobe com 15 pontos",
+   "before": {
+    "experiencia": 15
+   },
+   "after": {
+    "nivel_poder": 11
+   },
+   "refusal": null
+  },
+  {
+   "name": "nível sem 15 pontos",
+   "before": {
+    "experiencia": 14
+   },
+   "after": {
+    "nivel_poder": 11
+   },
+   "refusal": "pede 15 pontos"
+  },
+  {
+   "name": "dois níveis pedem 30",
+   "before": {
+    "experiencia": 29
+   },
+   "after": {
+    "nivel_poder": 12
+   },
+   "refusal": "pede 30 pontos"
+  },
+  {
+   "name": "o pedido não concede os próprios pontos",
+   "before": {},
+   "after": {
+    "experiencia": 15,
+    "nivel_poder": 11
+   },
+   "refusal": "pede 15 pontos"
+  },
+  {
+   "name": "o pedido não paga a compra com os próprios pontos",
+   "before": {},
+   "after": {
+    "experiencia": 50,
+    "forca": 6
+   },
+   "refusal": "faltam 2 pontos"
+  },
+  {
+   "name": "somar pontos ganhos é aceito",
+   "before": {},
+   "after": {
+    "experiencia": 30
+   },
+   "refusal": null
+  },
+  {
+   "name": "nível abaixo do inicial",
+   "before": {},
+   "after": {
+    "nivel_poder": 9,
+    "forca": 0,
+    "vigor": 0,
+    "agilidade": 0,
+    "luta": 0,
+    "prontidao": 0
+   },
+   "refusal": "abaixo do inicial"
+  },
+  {
+   "name": "nível apagado",
+   "before": {},
+   "after": {},
+   "refusal": "abaixo do inicial",
+   "omit": [
+    "nivel_poder"
+   ]
+  },
+  {
+   "name": "nível quebrado",
+   "before": {
+    "experiencia": 30
+   },
+   "after": {
+    "nivel_poder": 10.5
+   },
+   "refusal": "número inteiro"
+  },
+  {
+   "name": "limite de perícia",
+   "before": {
+    "experiencia": 14
+   },
+   "after": {
+    "per_percepcao": 16
+   },
+   "refusal": "Percepção: passou 1"
+  },
+  {
+   "name": "limite de defesa",
+   "before": {
+    "experiencia": 14
+   },
+   "after": {
+    "esquiva": 11,
+    "aparar": 5
+   },
+   "refusal": "passou 1"
+  },
+  {
+   "name": "limite de ataque",
+   "before": {
+    "experiencia": 14
+   },
+   "after": {
+    "ataque_1_bonus": 11,
+    "ataque_1_efeito": 10
+   },
+   "refusal": "Ataque 1: passou 1"
+  },
+  {
+   "name": "limite de efeito",
+   "before": {
+    "experiencia": 14
+   },
+   "after": {
+    "efeito_1_graduacao": 11
+   },
+   "refusal": "Efeito sem teste 1: passou 1"
+  },
+  {
+   "name": "subir o nível abre o limite",
+   "before": {
+    "experiencia": 15
+   },
+   "after": {
+    "nivel_poder": 11,
+    "efeito_1_graduacao": 11
+   },
+   "refusal": null
+  },
+  {
+   "name": "item sem custo",
+   "before": {},
+   "after": {
+    "poderes": [
+     "Voo"
+    ]
+   },
+   "refusal": "pontos de poder"
+  },
+  {
+   "name": "habilidade quebrada",
+   "before": {},
+   "after": {
+    "forca": 5.5
+   },
+   "refusal": "número inteiro"
+  },
+  {
+   "name": "fração pior",
+   "before": {
+    "forca": 5.5
+   },
+   "after": {
+    "forca": 99.5
+   },
+   "refusal": "número inteiro"
+  },
+  {
+   "name": "fração corrigida",
+   "before": {
+    "forca": 5.5
+   },
+   "after": {
+    "forca": 5
+   },
+   "refusal": null
+  },
+  {
+   "name": "estado de jogo em ficha fora dos limites",
+   "before": {
+    "per_percepcao": 40,
+    "poderes": [
+     "Voo (90)",
+     "Sem custo"
+    ],
+    "nivel_poder": 13
+   },
+   "after": {
+    "dano_penalidade": 3,
+    "condicoes": [
+     "Atordoado"
+    ],
+    "notas": "x",
+    "nome": "Outro"
+   },
+   "refusal": null
+  },
+  {
+   "name": "ficha fora dos limites melhora",
+   "before": {
+    "per_percepcao": 20
+   },
+   "after": {
+    "per_percepcao": 18
+   },
+   "refusal": null
+  },
+  {
+   "name": "ficha fora dos limites piora",
+   "before": {
+    "per_percepcao": 20
+   },
+   "after": {
+    "per_percepcao": 21
+   },
+   "refusal": "passou|faltam"
+  },
+  {
+   "name": "ficha fora dos limites piora em outro ponto",
+   "before": {
+    "per_percepcao": 20
+   },
+   "after": {
+    "per_percepcao": 10,
+    "efeito_1_graduacao": 11
+   },
+   "refusal": "passou 1"
+  }
+ ]
+}

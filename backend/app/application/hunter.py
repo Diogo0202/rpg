@@ -26,6 +26,8 @@ class HunterTable(Protocol):
 
     async def resolve(self, roll_id: UUID, choice: str) -> Row: ...
 
+    async def pending_roll(self, sheet_id: UUID) -> Row | None: ...
+
     async def sheet_state(self, sheet_id: UUID) -> Row: ...
 
     async def adjust_cell(self, cell_id: UUID, operation_id: UUID, danger_delta: int, desperation_delta: int, reason: str | None) -> Row: ...
@@ -93,6 +95,20 @@ class HunterService:
 
     async def resolve(self, roll_id: UUID, choice: str) -> Row:
         return present_roll(await self._table.resolve(roll_id, choice))
+
+    async def pending_roll(self, sheet_id: UUID) -> Row:
+        """Rolagem sem escolha que trava a ficha; quem não pode decidir a vê sem os botões."""
+        payload = await self._table.pending_roll(sheet_id)
+        if not payload:
+            return {"pending": None}
+        roll = present_roll(payload)
+        if not payload.get("can_resolve"):
+            roll["choices"] = []
+        if not payload.get("can_despair", True):
+            roll["choices"] = [choice for choice in roll["choices"] if choice != "despair"]
+        if not payload.get("is_author"):
+            roll["can_reroll"] = False
+        return {"pending": roll}
 
     async def sheet_state(self, sheet_id: UUID) -> Row:
         return await self._table.sheet_state(sheet_id)

@@ -15,7 +15,8 @@ import { DiceTrayOverlay, type TrayRoll } from "./dice-tray";
 import { hunterDice } from "@dice3d/hunter";
 import { poolResult, sotdlFateResult, sotdlResult } from "@dice3d/result";
 import { HunterCellsPanel } from "./hunter-cells-panel";
-import { HunterConsequencesCard, useHunterState, type HunterRoll } from "./hunter-roll-card";
+import { ApiError } from "../lib/api/http";
+import { HUNTER_CARD_ID, HunterConsequencesCard, useHunterPending, useHunterState, type HunterRoll } from "./hunter-roll-card";
 import styles from "./system-roll-panel.module.css";
 import { isV3Sheet } from "../../shared/rules/v3-rules";
 import { isMorkBorgSheet } from "../../shared/rules/mork-borg/sheet.ts";
@@ -79,7 +80,7 @@ function signed(value: number) {
 
 function describeRing(result: OneRingResult): string {
   const mark = result.automatic_success ? " · Runa de Gandalf" : result.automatic_failure ? " · Olho de Sauron, falha automática" : result.eye_of_sauron ? " · Olho de Sauron" : "";
-  return `${result.success ? "Sucesso" : "Falha"}${mark} · total ${result.total} · Feito ${result.feat_dice.join(" / ")} · perícia ${result.success_dice.join(" · ") || "nenhum dado"}${result.weary ? " · Cansado" : ""}${result.miserable ? " · Miserável" : ""}${result.wounded ? " · Ferido" : ""}${result.success_icons ? ` · ${result.success_icons} ícone(s)` : ""}`;
+  return `${result.success ? "Sucesso" : "Falha"}${mark} · total ${result.total} · Feito ${result.feat_dice.join(" / ")} · perícia ${result.success_dice.join(" · ") || "nenhum dado"}${result.weary ? " · Cansado" : ""}${result.miserable ? " · Miserável" : ""}${result.wounded ? " · Ferido" : ""}${result.success_icons ? ` · ${result.success_icons} ícone(s)` : ""}${result.notes?.length ? ` · ${result.notes.join(" · ")}` : ""}`;
 }
 
 function describe(result: RollResult): string {
@@ -128,6 +129,7 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
   const [useDesperation, setUseDesperation] = useState(false);
   const [hunterEdge, setHunterEdge] = useState("");
   const [hunterRevision, setHunterRevision] = useState(0);
+  const [showPending, setShowPending] = useState(false);
   const [boons, setBoons] = useState(0);
   const [banes, setBanes] = useState(0);
   const [shadowSource, setShadowSource] = useState<(typeof SHADOW_SOURCES)[number][0]>("pavor");
@@ -192,12 +194,26 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
   const hunterState = useHunterState(system === "hunter" ? character?.id : null, hunterRevision);
   const hunterDespair = hunterState?.in_despair ?? inDespair(values);
   const hunterEdges = system === "hunter" ? usableEdges(values) : [];
-  const hunterLatest = system === "hunter" ? currentHistory.map((entry) => entry.result).find((result): result is HunterRoll => "roll_id" in result) ?? null : null;
+  const [hunterPending, settlePending] = useHunterPending(system === "hunter" ? character?.id : null, hunterRevision);
+  const hunterLatest = system === "hunter" ? hunterPending ?? currentHistory.map((entry) => entry.result).find((result): result is HunterRoll => "roll_id" in result) ?? null : null;
+
+  function goToPending() {
+    const card = document.getElementById(HUNTER_CARD_ID);
+    card?.scrollIntoView({ block: "center" });
+    card?.focus();
+  }
+  useEffect(() => {
+    if (showPending && hunterPending) { goToPending(); setShowPending(false); }
+  }, [showPending, hunterPending]);
 
   function replaceHunterRoll(updated: HunterRoll) {
     if (!character) return;
     const entries = history.current.get(character.id) ?? [];
-    history.current.set(character.id, entries.map((entry) => "roll_id" in entry.result && entry.result.roll_id === updated.roll_id ? { ...entry, result: updated } : entry));
+    const known = entries.some((entry) => "roll_id" in entry.result && entry.result.roll_id === updated.roll_id);
+    history.current.set(character.id, known
+      ? entries.map((entry) => "roll_id" in entry.result && entry.result.roll_id === updated.roll_id ? { ...entry, result: updated } : entry)
+      : [{ title: "Escolha pendente", at: new Date().toLocaleTimeString("pt-BR"), result: updated }, ...entries].slice(0, 8));
+    settlePending(updated);
     setHistoryRevision((revision) => revision + 1);
   }
 
@@ -211,6 +227,7 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
       load: clamp(derived.carga_total, 80),
       hope: clamp(integer(sheet.esperanca) ?? 0, 40),
       shadow: clamp(derived.sombra_total, 40),
+      maxHope: clamp(derived.esperanca_max, 60),
       wounded: sheet.ferido === true,
     };
   }
@@ -249,7 +266,7 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
         title = `Teste de Sombra · ${SHADOW_SOURCES.find(([id]) => id === shadowSource)?.[1]}`;
         result = await authenticatedPost("/api/v1/system-rolls/one-ring/shadow-test", {
           source: shadowSource, points: shadowPoints, target: shadowTarget, rating: clamp(rating, 6),
-          endurance: context.endurance, load: context.load, hope: context.hope, shadow: context.shadow, favored, ill_favored: illFavored,
+          endurance: context.endurance, load: context.load, hope: context.hope, shadow: context.shadow, max_hope: context.maxHope, favored, ill_favored: illFavored,
         }, operation.controller.signal) as ShadowResult;
       } else if (system === "shadow-demon-lord") {
         const attribute = selectedAttribute;
@@ -283,7 +300,7 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
         title = `${selectedAttribute.label}${selectedSkill ? ` + ${selectedSkill.label}` : ""}`;
         result = await postWithChronicle("/api/v1/system-rolls/one-ring", {
           target: targetValue, skill_dice: clamp(selectedSkill?.value ?? 0, 6), endurance: context.endurance, load: context.load,
-          favored, ill_favored: illFavored, miserable: miserableFlag, wounded: context.wounded, hope: context.hope, shadow: context.shadow,
+          favored, ill_favored: illFavored, miserable: miserableFlag, wounded: context.wounded, hope: context.hope, shadow: context.shadow, max_hope: context.maxHope,
         }, "one-ring", [selectedAttribute.id, selectedSkill?.id]) as OneRingResult;
       }
       if (operation.id !== operationId.current || selectedRef.current?.id !== operation.characterId) return;
@@ -323,6 +340,12 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
     } catch (error) {
       if (operation.id === operationId.current && selectedRef.current?.id === operation.characterId && !operation.controller.signal.aborted) {
         setMessage(error instanceof Error ? error.message : "Falha ao rolar.");
+        // Outra aba ou outra pessoa deixou uma escolha aberta: relê e leva até ela.
+        if (system === "hunter" && error instanceof ApiError && error.status === 409 && error.detail?.includes("pendente")) {
+          setMessage("Há uma escolha de Desesperação pendente nesta ficha. Decida no cartão Célula e consequências antes de rolar de novo.");
+          setHunterRevision((value) => value + 1);
+          setShowPending(true);
+        }
       }
     } finally {
       if (operation.id === operationId.current) { pending.current = null; setBusy(false); }
@@ -330,7 +353,7 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
   }
 
   const title = "Roladores de Caçador, O Um Anel, Shadow of the Demon Lord, Shadowlords e MÖRK BORG";
-  const cells = campaignId ? <HunterCellsPanel campaignId={campaignId} canManage={canManage} /> : null;
+  const cells = campaignId ? <HunterCellsPanel campaignId={campaignId} canManage={canManage} refreshKey={hunterRevision} onChanged={() => setHunterRevision((value) => value + 1)} /> : null;
   if (!character) return <><section className={`content ${styles.panel}`}><h2>{title}</h2><p>Selecione uma ficha da sessão.</p></section>{cells}</>;
   // Mutantes & Malfeitores: rolador próprio.
   if (isMm) return <MmRollPanel character={character} campaignId={campaignId} />;
@@ -369,7 +392,7 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
             : "Sem célula vinculada"}{hunterDespair ? " · em Desespero" : ""}.</p>
           <div className={styles.checks}><label><input type="checkbox" checked={useDesperation && !hunterDespair} disabled={hunterDespair || !hunterState?.cell?.desperation} onChange={(event) => setUseDesperation(event.target.checked)} /> Somar {hunterState?.cell?.desperation ?? 0} dado(s) de Desesperação</label></div>
           <label>Triunfo usado<select value={hunterEdge} disabled={!hunterEdges.length} onChange={(event) => setHunterEdge(event.target.value)}><option value="">Nenhum</option>{hunterEdges.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-          <p className={styles.note}>Dados de Desesperação são adicionais e opcionais, quando a ação corresponde ao Credo ({String(values.credo ?? "sem credo")}); o servidor lê o valor da célula. Um 1 neles pede a escolha da mesa. Em Desespero, nem dados de Desesperação nem Triunfos.</p>
+          <p className={styles.note}>Dados de Desesperação são adicionais e opcionais, quando a ação corresponde ao Credo ({String(values.credo ?? "sem credo")}); o servidor lê o valor da célula. Um 1 neles em um sucesso pede a escolha do jogador; em uma falha, o caçador entra em Aflição. Em Aflição não entram dados de Desesperação (Triunfos e Distinções continuam disponíveis).</p>
         </> : <>
           <div className={styles.selectGrid}>
             <label>TN<input type="number" min={1} max={99} value={target} onChange={(event) => setTarget(Number(event.target.value))} /></label>
@@ -377,8 +400,9 @@ export function SystemRollPanel({ campaignId, canManage = false }: { campaignId?
           </div>
           {favorChecks}
           <div className={styles.checks}><label><input type="checkbox" checked={miserableFlag} onChange={(event) => setMiserableFlag(event.target.checked)} /> Miserável pela mesa</label></div>
-          <p className={styles.note}>Cansado: Vigor atual ≤ Carga + Cansaço; dados de Sucesso de 1 a 3 valem 0. Miserável: Sombra + Cicatrizes ≥ Esperança atual (ou marcado pela mesa); o Olho de Sauron vira falha automática. Ferido não muda os dados.</p>
+          <p className={styles.note}>Cansado: Vigor atual ≤ Carga + Cansaço; dados de Sucesso de 1 a 3 valem 0. Miserável: Sombra + Cicatrizes ≥ Esperança atual (ou marcado pela mesa); o Olho de Sauron vira falha automática. Sombra + Cicatrizes ≥ Esperança máxima deixa a jogada desfavorecida. Ferido não muda os dados.</p>
         </>}
+        {hunterPending && <p className={styles.message}>Há uma escolha pendente nesta ficha. <button className={styles.ghostButton} type="button" onClick={goToPending}>Ir para a pendência</button></p>}
         {message && <p className={styles.message} role="status">{message}</p>}
         <button className={styles.rollButton} type="button" disabled={busy || !selectedAttribute} onClick={() => void roll()}>{busy ? "Rolando…" : "Rolar"}</button>
       </article>

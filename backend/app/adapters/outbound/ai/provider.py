@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, ValidationError, create_model
 
+from app.adapters.outbound.local_url import is_loopback_url
 from app.application.ai.ports import AIProviderError, AIUnavailable, ProviderResult
 from app.domain.models import FieldKind, TemplateDraft
 from app.domain import tutor_policy
@@ -25,6 +26,19 @@ MAX_OUTPUT_TOKENS = 4096
 BASE_INPUT_PRICE = Decimal("0.75")
 BASE_OUTPUT_PRICE = Decimal("4.50")
 API_URL = "https://api.openai.com/v1/responses"
+# Respostas em que o provedor recusa o pedido antes de gerar: não há consumo a cobrar.
+REJECTED_STATUSES = frozenset({400, 401, 403, 404, 422, 429})
+NO_USAGE = {"input_tokens": 0, "output_tokens": 0}
+
+
+def _api_url() -> str:
+    """Endereço do provedor. ``AI_API_URL`` só vale para um servidor falso na própria máquina."""
+    override = os.getenv("AI_API_URL", "").strip()
+    if not override:
+        return API_URL
+    if not is_loopback_url(override):
+        raise AIUnavailable()
+    return override
 
 
 @dataclass(frozen=True)
@@ -59,6 +73,7 @@ def provider_settings() -> ProviderSettings:
         raise AIUnavailable()
     if enabled and (not key or not key.strip()):
         raise AIUnavailable()
+    _api_url()
     reserve = int(((Decimal(MAX_CONTEXT_TOKENS) * input_price +
                     Decimal(MAX_OUTPUT_TOKENS) * output_price) * Decimal(1_000_000)
                    / Decimal(1_000_000)).to_integral_value(rounding=ROUND_CEILING))
@@ -398,7 +413,7 @@ async def generate_proposal(kind: str, context: dict[str, Any], template: dict[s
     try:
         async with asyncio.timeout(40):
             async with httpx.AsyncClient(timeout=httpx.Timeout(40)) as client:
-                async with client.stream("POST", API_URL, headers=headers, json=body) as response:
+                async with client.stream("POST", _api_url(), headers=headers, json=body) as response:
                     chunks: list[bytes] = []
                     total = 0
                     async for chunk in response.aiter_bytes():
@@ -407,10 +422,14 @@ async def generate_proposal(kind: str, context: dict[str, Any], template: dict[s
                             raise AIProviderError("invalid_output")
                         chunks.append(chunk)
                     if response.status_code >= 400:
-                        raise AIProviderError("provider_error")
+                        rejected = response.status_code in REJECTED_STATUSES
+                        raise AIProviderError("provider_error", dict(NO_USAGE) if rejected else None)
                     payload = json.loads(b"".join(chunks))
     except AIProviderError:
         raise
+    except httpx.ConnectError:
+        # A conexão nem abriu, então o pedido não chegou ao provedor.
+        raise AIProviderError("provider_error", dict(NO_USAGE)) from None
     except (httpx.HTTPError, asyncio.TimeoutError, json.JSONDecodeError, UnicodeDecodeError):
         raise AIProviderError("provider_error") from None
     if not isinstance(payload, dict):

@@ -57,6 +57,18 @@ No avanço (`backend/app/domain/mm_progression.py`):
 
 `experiencia` guarda o total de PP ganhos e nunca é descontada.
 
+A mesma conferência existe em três lugares, com os casos de `shared/rules/mm-advance-cases.json`: a API (`mm_progression.py`), os editores (`mm-advance.ts`) e o banco (`20270112090000_mm_advance_guard.sql`). O gatilho alcança o PostgREST, o sync do celular e o ajuste de um campo, e devolve a mensagem da regra.
+
+### Quem corrige fora da regra
+
+Ninguém grava uma compra sem saldo, um nível sem os 15 pontos ou um valor acima do limite: dono, mestre e jogador passam pela mesma conferência. Uma ficha que já está fora da regra continua jogável e pode ser corrigida, porque só a piora é recusada.
+
+- O mestre abre espaço somando pontos ganhos em `experiencia`. O jogador não aumenta esse campo.
+- O nível de poder inicial não muda. Para trocá-lo, o mestre cria outra ficha.
+- A ficha de M&M não troca de modelo, nem pelo mestre.
+- Restaurar uma versão anterior não conta como avanço.
+- A criação e a restauração de backup seguem as regras de criação, não estas. Só quem administra a campanha restaura um backup já avançado.
+
 ## Rolagens
 
 `POST /api/v1/system-rolls/mutantes-malfeitores/check`, `/attack` e `/resistance`. Os campos de cada pedido estão no spec, e as respostas em `shared/rules/mm-types.ts`. O celular calcula com `shared/rules/mm-rolls.ts`, sem conexão, e os 56 casos de `mm-roll-vectors.json` comparam as duas versões.

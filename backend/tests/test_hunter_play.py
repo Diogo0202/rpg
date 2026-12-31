@@ -101,6 +101,8 @@ def test_python_and_typescript_catalogs_match() -> None:
 @pytest.fixture
 def table() -> FakeSupabase:
     def fake_rpc(function: str, payload: dict[str, Any]) -> Any:
+        if function == "hunter_pending_roll" and payload["p_sheet_id"] != SHEET:
+            return None
         roll = {"id": ROLL, "normal_dice": [7, 8, 2], "desperation_dice": [1, 9], "difficulty": 2,
                 "outcome": {"successes": 3, "success": True, "critical_pairs": 0, "critical": False,
                             "desperation_ones": 1, "desperation_consequence": "table_choice"},
@@ -109,6 +111,8 @@ def table() -> FakeSupabase:
             roll = {**roll, "resolution": payload["p_choice"], "outcome": {**roll["outcome"], "final_success": payload["p_choice"] == "overreach"}}
         if function == "reroll_hunter_roll":
             roll = {**roll, "rerolled_at": "2026-10-29T00:00:00Z"}
+        if function == "hunter_pending_roll":
+            return {"roll": roll, "cell": None, "is_author": False, "can_resolve": False}
         return {"roll": roll, "cell": {"id": "c", "name": "Vigília", "danger": 2, "desperation": 2}, "in_despair": False}
 
     return FakeSupabase(on_rpc=fake_rpc)
@@ -244,3 +248,12 @@ def test_sheet_creation_refuses_a_hunter_without_starting_edges() -> None:
     assert "Na criação" in refused.json()["detail"]
     assert accepted.status_code == 201
     assert len(posted) == 1
+
+
+def test_pending_route_hides_the_buttons_from_who_cannot_decide(client) -> None:
+    headers = {"Authorization": "Bearer t"}
+    pending = client.get(f"/api/v1/hunter/sheets/{SHEET}/pending", headers=headers).json()["pending"]
+    assert pending["roll_id"] == ROLL
+    assert pending["choices"] == [] and pending["can_reroll"] is False
+    other = "00000000-0000-4000-8000-0000000000ff"
+    assert client.get(f"/api/v1/hunter/sheets/{other}/pending", headers=headers).json() == {"pending": None}

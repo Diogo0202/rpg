@@ -16,7 +16,8 @@ export type Entity<T = Record<string, JsonValue>> = {
   conflict: boolean;
 };
 
-export type PathSet = { path: string[]; value: JsonValue | undefined };
+/** `from`: valor que o formulário tinha como atual. Se o registro já mudou dele, a gravação é recusada. */
+export type PathSet = { path: string[]; value: JsonValue | undefined; from?: JsonValue | undefined };
 export type NexusUser = { id: string; email: string | null };
 
 export type NexusContextValue = {

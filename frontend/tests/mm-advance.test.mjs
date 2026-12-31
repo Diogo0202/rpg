@@ -15,6 +15,19 @@ const hero = {
 };
 const change = (changes, base = hero) => mmAdvanceProblem(template, base, { ...base, ...changes });
 
+const shared = JSON.parse(readFileSync(new URL("../../shared/rules/mm-advance-cases.json", import.meta.url), "utf8"));
+
+test("casos compartilhados com a API e o banco", () => {
+  for (const item of shared.cases) {
+    const before = { ...shared.base, ...item.before };
+    const after = { ...before, ...item.after };
+    for (const key of item.omit ?? []) delete after[key];
+    const problem = mmAdvanceProblem(template, before, after);
+    if (item.refusal === null) assert.equal(problem, null, item.name);
+    else assert.match(problem ?? "", new RegExp(item.refusal, "i"), item.name);
+  }
+});
+
 test("saldo conta meio ponto e permite guardar pontos", () => {
   assert.equal(change({}), null);
   assert.equal(change({ forca: 4 }), null);

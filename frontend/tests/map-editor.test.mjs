@@ -60,7 +60,7 @@ test("multi-room move and duplicate preserve linked doors with fresh IDs", () =>
   document.structures.push(area, wall, { id: "d1", type: "door", wall_id: wall.id, at: .25, width: 300, style: "wooden", state: "closed" });
   const moved = moveSelection(document, new Set([area.id]), 500, 250);
   assert.deepEqual(moved.structures.find((item) => item.id === wall.id).points[0], [1500, 1250]);
-  const copy = duplicateSelection(document, new Set([area.id]), 300, 300);
+  const copy = duplicateSelection(document, new Set([area.id]), 300);
   const copiedDoor = copy.document.structures.find((item) => item.type === "door" && item.id !== "d1");
   assert.ok(copiedDoor);
   assert.notEqual(copiedDoor.id, "d1");
@@ -158,6 +158,29 @@ test("generated v1 grid maps open as a legacy background", () => {
   assert.equal(parsed.document.legacy.markers.length, 1);
   assert.equal(parsed.document.background, "asphalt");
   assert.equal(redactForPlayers(parsed.document).legacy.markers.length, 0);
+});
+
+test("mover na borda encolhe o passo do conjunto, sem deformar a sala nem soltar o pin", () => {
+  const document = createEmptyDocument("one-ring");
+  const [area, wall] = houseStructures(rectanglePoints([7000, 5000], [9000, 7000]), "stone", "wood_planks", 70);
+  document.structures.push(area, wall);
+  document.pins.push({ id: "p", kind: "item", label: "Baú", x: 8000, y: 6000, gm_only: false });
+  const moved = moveSelection(document, new Set([area.id, "p"]), 3000, 3000);
+  assert.deepEqual(moved.structures[0].points, rectanglePoints([8000, 5500], [10000, 7500]));
+  assert.deepEqual([moved.pins[0].x, moved.pins[0].y], [9000, 6500]);
+});
+
+test("redimensionar a sala mantém cada porta no mesmo lado do muro", () => {
+  const document = createEmptyDocument("one-ring");
+  const [area, wall] = houseStructures(rectanglePoints([1000, 1000], [3000, 3000]), "stone", "wood_planks", 70);
+  document.structures.push(area, wall,
+    { id: "direita", type: "door", wall_id: wall.id, at: 0.375, width: 300, style: "wooden", state: "closed" },
+    { id: "baixo", type: "door", wall_id: wall.id, at: 0.625, width: 300, style: "wooden", state: "closed" });
+  let room = findRoom(document, area.id);
+  let edited = editRoomVertex(document, room, 1, [6000, 1000]);
+  edited = editRoomVertex(edited, findRoom(edited, wall.id), 2, [6000, 3000]);
+  const doors = Object.fromEntries(edited.structures.filter((item) => item.type === "door").map((door) => [door.id, pointAlongPolyline(edited.structures[1].points, door.at).point.map(Math.round)]));
+  assert.deepEqual(doors, { direita: [6000, 2000], baixo: [3500, 3000] });
 });
 
 test("enriched kits keep valid tile sizes, wall/door styles and prop shapes", () => {

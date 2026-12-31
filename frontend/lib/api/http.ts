@@ -10,6 +10,8 @@ export type ApiRequest = {
   method?: ApiMethod;
   /** Corpo enviado como JSON; `undefined` não manda corpo nem Content-Type. */
   body?: unknown;
+  /** Corpo binário enviado como está; o Content-Type vem em `headers`. Vence `body`. */
+  rawBody?: Blob;
   /** Token de acesso do Supabase; sem token, a chamada vai sem Authorization. */
   token?: string | null;
   signal?: AbortSignal;
@@ -147,7 +149,7 @@ export async function apiSend(
       response = await (fetchImpl ?? fetch)(apiUrl(base, path), {
         method: request.method ?? "GET",
         headers,
-        body: request.body === undefined ? undefined : JSON.stringify(request.body),
+        body: request.rawBody ?? (request.body === undefined ? undefined : JSON.stringify(request.body)),
         signal: controller.signal,
         ...(request.cache ? { cache: request.cache } : {}),
         ...(request.credentials ? { credentials: request.credentials } : {}),

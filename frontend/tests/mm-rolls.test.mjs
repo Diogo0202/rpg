@@ -88,3 +88,14 @@ test("mesmos resultados dos vetores compartilhados com o servidor", () => {
     assert.deepEqual(picked, vector.expected, vector.name);
   }
 });
+
+test("a crônica recebe os campos numéricos por trás de cada total rolado", async () => {
+  const { MM_FIELDS, mmTraitFields } = await import("../../shared/rules/mm-creation-data.ts");
+  const numbers = new Set(MM_FIELDS.filter((field) => field.kind === "number").map((field) => field.id));
+  assert.deepEqual(mmTraitFields("total_forca"), ["forca", "aum_forca"]);
+  assert.deepEqual(mmTraitFields("ataque_1_bonus"), ["ataque_1_bonus"]);
+  for (const field of MM_FIELDS.filter((item) => item.kind === "formula" && item.id.startsWith("total_"))) {
+    const traits = mmTraitFields(field.id);
+    assert.ok(traits.length && traits.every((id) => numbers.has(id)), `${field.id}: ${traits}`);
+  }
+});

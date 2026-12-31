@@ -142,6 +142,16 @@ export const MM_FIELDS: MmFieldSeed[] = [
 
 const ids = (fields: MmFieldSeed[]) => fields.map((field) => field.id);
 
+/**
+ * Campos numéricos por trás de um traço rolado. A crônica só registra campos numéricos, e os
+ * totais da ficha são fórmulas: "total_forca" vale "forca" e "aum_forca".
+ */
+export function mmTraitFields(id: string): string[] {
+  const field = MM_FIELDS.find((item) => item.id === id);
+  if (field?.kind !== "formula") return [id];
+  return field.expression!.split(" + ").flatMap(mmTraitFields);
+}
+
 export const MM_STEPS: Record<Exclude<CreationStep, "other">, string[]> = {
   identity: ids(identityFields),
   attributes: ids([...abilityFields, abilitySum]),

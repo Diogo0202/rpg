@@ -34,7 +34,7 @@ LOGGER = logging.getLogger(__name__)
 
 MAX_CONTENT_BYTES = 65_536
 TUTOR_MODEL = "gpt-5.4-mini-2026-03-17"
-TUTOR_MONTHLY_BUDGET_USD = 30
+TUTOR_MONTHLY_BUDGET_USD = 15
 TUTOR_RESULT_FIELD = "nexus_result"
 MAX_QUESTION_CHARS = 280
 CONTEXT_KINDS: tuple[ContextKind, ...] = ("session", "event", "entity", "sheet")
