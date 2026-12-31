@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(14);
 insert into auth.users(id,email) values
 ('17000000-0000-0000-0000-000000000001','fx-master@example.test'),
 ('17000000-0000-0000-0000-000000000002','fx-owner@example.test'),
@@ -41,6 +41,10 @@ select is(private.mobile_sync_apply_one('27000000-0000-0000-0000-000000000001','
 select is((select jsonb_array_length(effects) from public.character_sheets where name='Ana'),1,'and they are stored');
 select is(private.mobile_sync_apply_one('27000000-0000-0000-0000-000000000001','17000000-0000-0000-0000-000000000002','{"operation_id":"i","entity_type":"character_sheets","entity_id":"47000000-0000-0000-0000-000000000003","action":"create","base_version":0,"changes":[
  {"path":["template_id"],"before":{"exists":false},"after":{"exists":true,"value":"37000000-0000-0000-0000-000000000001"}},{"path":["name"],"before":{"exists":false},"after":{"exists":true,"value":"Eva"}},
- {"path":["values"],"before":{"exists":false},"after":{"exists":true,"value":{"nome":"Eva"}}}]}')->>'status','applied','a sheet without conditions is still created');
+ {"path":["values"],"before":{"exists":false},"after":{"exists":true,"value":{"nome":"Eva"}}},{"path":["effects"],"before":{"exists":false},"after":{"exists":true,"value":[]}}]}')->>'status','applied','the app creates a sheet with an empty list');
+-- Sem conexão, a ficha é criada e marcada antes da primeira sincronização: a imagem anterior é a lista vazia.
+select is(private.mobile_sync_apply_one('27000000-0000-0000-0000-000000000001','17000000-0000-0000-0000-000000000002','{"operation_id":"j","entity_type":"character_sheets","entity_id":"47000000-0000-0000-0000-000000000003","action":"update","base_version":1,"changes":[
+ {"path":["effects"],"before":{"exists":true,"value":[]},"after":{"exists":true,"value":[{"id":"a","label":"Cego","delta":0}]}}]}')->>'status','applied','a condition marked before the first sync is accepted');
+select is((select jsonb_array_length(effects) from public.character_sheets where name='Eva'),1,'and it is stored');
 select * from finish();
 rollback;

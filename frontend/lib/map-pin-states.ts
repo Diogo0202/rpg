@@ -56,6 +56,12 @@ export function pinTitle(label: string, states: readonly PinState[] = []): strin
   return states.length ? `${label}: ${states.map(pinStateName).join(", ")}` : label;
 }
 
+/**
+ * Centraliza a fileira no pino e a empurra para dentro quando ela passaria da borda. A porcentagem do translate
+ * é a largura da própria fileira, já com o contador, então não é preciso medir o texto.
+ */
+export const rowShift = (left: number, width: number) => `translateX(clamp(${-left}px, -50%, calc(${width - left}px - 100%)))`;
+
 export type MapViewport = { x: number; y: number; width: number; height: number };
 export type StateRow = { left: number; top: number; size: number; below: boolean };
 

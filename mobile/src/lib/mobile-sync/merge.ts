@@ -63,6 +63,17 @@ function canonical(value: JsonValue): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`;
 }
+/** Bytes de um valor no texto jsonb do Postgres, que põe um espaço depois de cada vírgula e dois-pontos. */
+export function jsonbBytes(value: unknown): number {
+  const separators = (node: unknown): number => {
+    if (node === null || typeof node !== "object") return 0;
+    const children = Object.values(node).filter((child) => Array.isArray(node) || child !== undefined);
+    const own = Math.max(0, children.length - 1) + (Array.isArray(node) ? 0 : children.length);
+    return children.reduce<number>((total, child) => total + separators(child), own);
+  };
+  return new TextEncoder().encode(JSON.stringify(value)).byteLength + separators(value);
+}
+
 export function fieldValuesEqual(a: FieldValue, b: FieldValue): boolean {
   return a.exists === b.exists && (!a.exists || canonical(a.value) === canonical((b as { value: JsonValue }).value));
 }

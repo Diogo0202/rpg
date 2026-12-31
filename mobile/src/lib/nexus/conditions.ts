@@ -1,13 +1,14 @@
 import type { SyncCapabilities } from "@/lib/mobile-sync/index.ts";
+import { jsonbBytes } from "../mobile-sync/merge.ts";
 import { validateEffects, type BackupEffect } from "../sheet-backup.ts";
 
 /** Condições da ficha no aplicativo. A lista viaja inteira numa operação só. */
 export const MAX_CONDITIONS = 30;
-/** Uma edição leva a lista anterior e a nova em 32 KB; metade para cada, com folga para o resto da operação. */
+/** Uma edição leva a lista anterior e a nova em 32 KB, medidos no texto do banco; metade para cada, com folga para o resto da operação. */
 const MAX_EFFECTS_BYTES = 15_000;
 
 export function assertEffectsFit(effects: readonly BackupEffect[]): void {
-  if (new TextEncoder().encode(JSON.stringify(effects)).byteLength > MAX_EFFECTS_BYTES) {
+  if (jsonbBytes(effects) > MAX_EFFECTS_BYTES) {
     throw new Error("As condições desta ficha passam do tamanho que o aplicativo envia. Encurte as observações ou edite pela versão web.");
   }
 }
@@ -15,6 +16,13 @@ export function assertEffectsFit(effects: readonly BackupEffect[]): void {
 /** Fora de uma campanha conectada a lista fica no aparelho; conectada, depende de o servidor aceitar o campo. */
 export function syncsEffects(mode: "local" | "connected", capabilities: Pick<SyncCapabilities, "entity_fields"> | null | undefined): boolean {
   return mode === "local" || capabilities?.entity_fields?.character_sheets?.includes("effects") === true;
+}
+
+/** O banco aceita condição sem os campos opcionais; aqui eles ganham o mesmo padrão da versão web. */
+export function readConditions(stored: unknown): BackupEffect[] {
+  const list = Array.isArray(stored) ? stored : [];
+  return validateEffects(list.map((effect) => effect === null || typeof effect !== "object" ? effect
+    : { enabled: true, applies_to_tags: [], exempt_tags: [], remaining_scenes: null, source_note: null, ...effect }));
 }
 
 export type NewCondition = { label: string; delta: number; scenes: string; source: string };

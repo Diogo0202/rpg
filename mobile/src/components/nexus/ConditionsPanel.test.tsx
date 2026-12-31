@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { STALE_RECORD } from "@/lib/nexus/live-draft";
 import type { SheetData } from "@/lib/nexus/sheets";
 import type { Entity } from "@/lib/nexus/store";
 import { ConditionsPanel } from "./ConditionsPanel";
@@ -26,6 +27,7 @@ describe("ConditionsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Marcar condição" }));
     await waitFor(() => expect(env.update).toHaveBeenCalledWith("character_sheets", "s1", expect.any(Array)));
     expect(sent().path).toEqual(["effects"]);
+    expect(sent().from).toEqual([cego]);
     expect(sent().value).toEqual([cego, expect.objectContaining({ label: "Surdo", delta: 0, enabled: true, remaining_scenes: null })]);
     await waitFor(() => expect(screen.getByLabelText(/Nome da condição/)).toHaveValue(""));
   });
@@ -59,6 +61,21 @@ describe("ConditionsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Marcar condição" }));
     await waitFor(() => expect(env.error).toHaveBeenCalledWith("Armazenamento local indisponível."));
     expect(screen.getByLabelText(/Nome da condição/)).toHaveValue("Surdo");
+  });
+
+  it("avisa quando a lista mudou em outra tela, sem gravar por cima", async () => {
+    env.update.mockRejectedValue(new Error(STALE_RECORD));
+    render(<ConditionsPanel sheet={sheet([cego])} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remover Cego" }));
+    await waitFor(() => expect(env.error).toHaveBeenCalledWith(expect.stringMatching(/mudaram em outra tela/)));
+  });
+
+  it("edita a condição gravada sem os campos opcionais e manda a lista original como base", async () => {
+    const short = { id: "a", label: "Cego", delta: 0 };
+    render(<ConditionsPanel sheet={sheet([short])} />);
+    fireEvent.click(screen.getByRole("checkbox"));
+    await waitFor(() => expect(sent().from).toEqual([short]));
+    expect(sent().value).toEqual([expect.objectContaining({ ...short, enabled: false })]);
   });
 
   it("não edita uma lista que não entende", () => {

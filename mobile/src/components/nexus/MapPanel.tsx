@@ -109,6 +109,8 @@ export function MapPanel() {
   }));
   const portraitKey = JSON.stringify(portraitUrls);
 
+  // O aparelho não guarda o Torpor do V3: sem conexão, valem os últimos estados lidos do servidor.
+  const serverStates = useRef<{ campaignId: string; states: SheetStates } | null>(null);
   const localData = useMemo<MapEditorData>(() => ({
     portraitUrls,
     async loadReferences() {
@@ -121,7 +123,12 @@ export function MapPanel() {
       };
     },
     async loadSheetStates() {
-      if (mode === "connected" && client && navigator.onLine) return tableStates(client, campaignId);
+      if (mode === "connected" && client && navigator.onLine) {
+        const states = await tableStates(client, campaignId);
+        serverStates.current = { campaignId, states };
+        return states;
+      }
+      if (mode === "connected" && serverStates.current?.campaignId === campaignId) return serverStates.current.states;
       return Object.fromEntries(list<SheetData>("character_sheets").map((entry) => [entry.id, sheetStatesOf(entry.data)] as const).filter(([, states]) => states.length > 0));
     },
     async createEntity(_campaign, _viewer, kind, name) {

@@ -49,7 +49,7 @@
 .pinInitials { fill: #f0d6ad; font-family: system-ui, sans-serif; font-weight: 800; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .gmOnly { opacity: .62; }
 .statesLayer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.stateRow { position: absolute; display: flex; gap: 2px; transform: translateX(-50%); }
+.stateRow { position: absolute; display: flex; gap: 2px; width: max-content; }
 .stateIcon { display: grid; place-items: center; border-radius: 50%; background: rgba(10,8,12,.72); box-shadow: 0 0 0 1px rgba(240,199,127,.55); }
 .stateHidden { box-shadow: none; outline: 1px dashed #f0c77f; opacity: .75; }
 .stateMore { display: grid; place-items: center; padding: 0 .25em; border-radius: 999px; background: #14110f; color: #fff3dd; box-shadow: 0 0 0 1px rgba(240,199,127,.55); font-family: system-ui, sans-serif; font-weight: 700; line-height: 1; }

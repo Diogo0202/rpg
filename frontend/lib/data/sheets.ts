@@ -116,6 +116,11 @@ export function listTableStates(db: Db, campaignId: string) {
   return db.from("party_status_public").select("id,values,states").eq("campaign_id", campaignId);
 }
 
+/** Estado de vida do V3 e se a mesa já vê o Torpor. */
+export function readLifeState(db: Db, sheetId: string) {
+  return db.rpc("v3_life_state", { p_sheet_id: sheetId });
+}
+
 /** Mostra ou esconde da mesa o Torpor de uma ficha de Vampiro V3. Só quem mestra consegue. */
 export function revealTorpor(db: Db, sheetId: string, revealed: boolean) {
   return db.rpc("v3_reveal_torpor", { p_sheet_id: sheetId, p_revealed: revealed });

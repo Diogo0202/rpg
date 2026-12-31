@@ -6,6 +6,7 @@ import {
   V3_QUEUEABLE, clampInt, describeV3Action, describeV3Roll, v3ActionBody, v3EffectivePool, v3RollBody, v3Verdict,
   type V3Action, type V3ActionResult, type V3DamageKind, type V3RollResult,
 } from "@/lib/game/table-rules";
+import { useTorporVisibility } from "../../../../frontend/lib/use-torpor-visibility";
 import { revealTorpor } from "../../../../frontend/lib/data/sheets";
 import { getSupabaseAuth } from "@/lib/nexus/auth";
 import { Btn, Panel } from "@/components/nexus/ui";
@@ -60,6 +61,8 @@ export function V3TablePanel({ sheet, api }: { sheet: Sheet; api: TableApi }) {
     setAttributeId(""); setAbilityId(NONE); setHistory([]); setLast(null); setWillpower(false); setSpecialty(false);
     setMessage({ text: "", tone: "info" }); ops.clear();
   }, [sheet.id, ops]);
+
+  useTorporVisibility(getSupabaseAuth, sheet.id, api.narrator && api.online && lifeState === "torpor", revealed, setRevealed);
 
   const attribute = traits.attributes.find((trait) => trait.id === attributeId) ?? traits.attributes[0];
   const ability = traits.abilities.find((trait) => trait.id === abilityId);

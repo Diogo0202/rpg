@@ -3,7 +3,7 @@
 import { useEffect, useState, type RefObject } from "react";
 
 import type { MapPin } from "../../lib/map-document";
-import { pinStateName, splitPinStates, stateRow, type MapViewport, type SheetStates } from "../../lib/map-pin-states";
+import { pinStateName, rowShift, splitPinStates, stateRow, type MapViewport, type SheetStates } from "../../lib/map-pin-states";
 import { StateFxIcon } from "../state-fx";
 import styles from "./map-editor.module.css";
 
@@ -40,7 +40,7 @@ export function PinStatesLayer({ pins, states, svgRef, view, radiusOf }: {
       const row = stateRow({ x: pin.x, y: pin.y, radius: radiusOf(pin) }, view, screen);
       if (!row) return null;
       const { shown, more } = splitPinStates(list);
-      return <span key={pin.id} className={styles.stateRow} data-pin-states={pin.id} style={{ left: row.left, top: row.top }}>
+      return <span key={pin.id} className={styles.stateRow} data-pin-states={pin.id} style={{ left: row.left, top: row.top, transform: rowShift(row.left, screen.width) }}>
         {shown.map((state) => <span key={state.id} data-state={state.id} className={`${styles.stateIcon} ${state.hidden ? styles.stateHidden : ""}`} style={{ width: row.size, height: row.size }}>
           <StateFxIcon id={state.id} size={row.size} /></span>)}
         {more > 0 && <span className={styles.stateMore} style={{ height: row.size, minWidth: row.size, fontSize: Math.max(11, row.size * 0.5) }}>+{more}</span>}

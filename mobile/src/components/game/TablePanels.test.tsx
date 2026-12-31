@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { GameRequest } from "@/lib/game/api";
 import type { TableApi } from "./useTableApi";
@@ -79,6 +79,20 @@ describe("V3 table panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Revelar Torpor à mesa" }));
     await waitFor(() => expect(screen.getByText(/Não foi possível mudar quem vê o Torpor/)).toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Revelar Torpor à mesa" })).toBeInTheDocument();
+  });
+
+  it("rereads who sees the Torpor, because a reveal elsewhere keeps the sheet version", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      auth.rpc.mockReset().mockResolvedValue({ data: { state: "torpor", revealed: true }, error: null });
+      const request = vi.fn(async () => ({ state: "torpor", revealed: false })) as unknown as GameRequest;
+      render(<V3TablePanel sheet={sheet} api={fakeApi(request, { narrator: true })} />);
+      await act(async () => undefined);
+      expect(screen.getByRole("button", { name: "Revelar Torpor à mesa" })).toBeInTheDocument();
+      await act(async () => { vi.advanceTimersByTime(15_000); });
+      expect(auth.rpc).toHaveBeenCalledWith("v3_life_state", { p_sheet_id: SHEET });
+      expect(screen.getByRole("button", { name: "Ocultar Torpor da mesa" })).toBeInTheDocument();
+    } finally { vi.useRealTimers(); }
   });
 
   it("queues blood spending offline and blocks server tests", async () => {

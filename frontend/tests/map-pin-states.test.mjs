@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { pinTitle, publicStates, sheetStatesFromRows, splitPinStates, stateRow } from "../lib/map-pin-states.ts";
+import { pinTitle, publicStates, rowShift, sheetStatesFromRows, splitPinStates, stateRow } from "../lib/map-pin-states.ts";
 import { MM_CONDITIONS } from "../../shared/rules/mm-conditions.ts";
 import { MM_SYSTEM_KEY } from "../../shared/rules/mm-types.ts";
 import { STATE_FX } from "../../shared/state-fx/catalog.ts";
@@ -50,6 +50,18 @@ test("a fileira segue o pino no zoom, com a margem do meet, e desce quando não 
   assert.equal(stateRow(pin, view, { width: 320, height: 240 }).size, 16);
   assert.equal(stateRow(pin, { x: 5000, y: 0, width: 1000, height: 750 }, { width: 800, height: 600 }), null);
   assert.equal(stateRow(pin, view, { width: 0, height: 0 }), null);
+});
+
+test("a fileira inteira fica dentro da tela perto das bordas", () => {
+  // O mesmo cálculo do CSS, com a largura da fileira em px no lugar da porcentagem.
+  const start = (left, width, row) => {
+    const [, min, max] = rowShift(left, width).match(/^translateX\(clamp\((-?[\d.]+)px, -50%, calc\((-?[\d.]+)px - 100%\)\)\)$/).map(Number);
+    return left + Math.max(min, Math.min(-row / 2, max - row));
+  };
+  assert.equal(start(400, 800, 52), 374);
+  assert.equal(start(20, 800, 52), 0);
+  assert.equal(start(790, 800, 72), 728);
+  assert.equal(start(10, 40, 72), 0);
 });
 
 const folder = new URL("../../supabase/migrations/", import.meta.url);

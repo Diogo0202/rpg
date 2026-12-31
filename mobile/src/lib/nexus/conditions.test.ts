@@ -1,5 +1,6 @@
+import { jsonbBytes } from "../mobile-sync/merge.ts";
 import { describe, expect, it } from "vitest";
-import { addCondition, assertEffectsFit, endScene, hasTimedCondition, syncsEffects } from "./conditions";
+import { addCondition, assertEffectsFit, endScene, hasTimedCondition, readConditions, syncsEffects } from "./conditions";
 
 const form = { label: " Envenenado ", delta: -1, scenes: "2", source: "" };
 
@@ -22,6 +23,23 @@ describe("condições no aplicativo", () => {
     const off = { ...timed!, id: "c", enabled: false };
     expect(endScene([timed!, open!, off]).map((effect) => effect.remaining_scenes)).toEqual([1, null, 2]);
     expect(hasTimedCondition([open!, off])).toBe(false);
+  });
+  it("completa os campos opcionais que o banco aceita sem preencher, e recusa o resto", () => {
+    expect(readConditions([{ id: "a", label: "Cego", delta: 0 }])).toEqual([
+      { id: "a", label: "Cego", delta: 0, enabled: true, applies_to_tags: [], exempt_tags: [], remaining_scenes: null, source_note: null },
+    ]);
+    expect(readConditions(undefined)).toEqual([]);
+    expect(() => readConditions([{ id: "a", label: "Cego", delta: 99 }])).toThrow(/delta/);
+    expect(() => readConditions([{ label: "Cego", delta: 0 }])).toThrow();
+    expect(() => readConditions(["Cego"])).toThrow();
+  });
+  it("mede a lista como o banco mede, com os espaços do jsonb", () => {
+    // O texto à direita é o de select '...'::jsonb::text no Postgres.
+    expect(jsonbBytes({ a: [1, 2], b: {}, c: [], d: "é, x: y", e: null })).toBe(new TextEncoder().encode('{"a": [1, 2], "b": {}, "c": [], "d": "é, x: y", "e": null}').byteLength);
+    const tags = (prefix: string) => Array.from({ length: 20 }, (_, index) => `${prefix}${String(index).padStart(3, "0")}`);
+    const list = Array.from({ length: 30 }, (_, index) => ({ ...addCondition([], { ...form, label: "Cego", delta: 0, scenes: "", source: "n".repeat(80) }, `e${index}`)[0]!, applies_to_tags: tags("t"), exempt_tags: tags("x") }));
+    expect(JSON.stringify(list).length).toBeLessThan(15_000);
+    expect(() => assertEffectsFit(list)).toThrow(/tamanho/);
   });
   it("mede os bytes e respeita o que o servidor anuncia", () => {
     const [effect] = addCondition([], { ...form, source: "é".repeat(500) }, "a");

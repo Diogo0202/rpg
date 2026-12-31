@@ -6,6 +6,7 @@ import { buildChronicleContext, newRollKey, withChronicle } from "../lib/chronic
 import type { FieldValue } from "../../shared/rules/sheet-template";
 import { v3Derived, v3Traits } from "../../shared/rules/v3-rules";
 import { browserDb } from "../lib/data/browser";
+import { useTorporVisibility } from "../lib/use-torpor-visibility";
 import { revealTorpor } from "../lib/data/sheets";
 import { authenticatedPost, authenticatedPostWithChronicle } from "./character-effects-panel";
 import styles from "./system-roll-panel.module.css";
@@ -73,6 +74,8 @@ export function V3VampirePanel({ character, campaignId, onSheet, canManage = fal
       .catch(() => { if (!current.signal.aborted) setMessage("Não foi possível consultar o estado V3. Atualize a ficha antes de agir."); });
     return () => current.abort();
   }, [character.id, character.version]);
+
+  useTorporVisibility(browserDb, character.id, canManage && lifeState === "torpor", revealed, setRevealed);
 
   const attribute = traits.attributes.find((trait) => trait.id === attributeId) ?? traits.attributes[0];
   const ability = traits.abilities.find((trait) => trait.id === abilityId);

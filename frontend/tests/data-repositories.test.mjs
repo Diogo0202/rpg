@@ -74,9 +74,11 @@ test("table states come from the public view and the Torpor reveal goes through 
   const { db, calls } = fakeDb();
   sheets.listTableStates(db, "c1");
   sheets.revealTorpor(db, "s1", true);
+  sheets.readLifeState(db, "s1");
   assert.deepEqual(calls, [
     [["from", "party_status_public"], ["select", "id,values,states"], ["eq", "campaign_id", "c1"]],
     [["rpc", "v3_reveal_torpor", { p_sheet_id: "s1", p_revealed: true }]],
+    [["rpc", "v3_life_state", { p_sheet_id: "s1" }]],
   ]);
 });
 

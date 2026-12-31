@@ -4,10 +4,11 @@ import { toast } from "sonner";
 import { STATE_FX_LIST } from "../../../../shared/state-fx/catalog.ts";
 import { publicStateId, stateFxForLabel } from "../../../../shared/state-fx/match.ts";
 import type { JsonValue } from "@/lib/mobile-sync/index.ts";
-import { addCondition, assertEffectsFit, endScene, hasTimedCondition, MAX_CONDITIONS, syncsEffects } from "@/lib/nexus/conditions";
+import { addCondition, assertEffectsFit, endScene, hasTimedCondition, MAX_CONDITIONS, readConditions, syncsEffects } from "@/lib/nexus/conditions";
+import { STALE_RECORD } from "@/lib/nexus/live-draft";
 import type { SheetData } from "@/lib/nexus/sheets";
 import { useNexus, type Entity } from "@/lib/nexus/store";
-import { validateEffects, type BackupEffect } from "@/lib/sheet-backup.ts";
+import type { BackupEffect } from "@/lib/sheet-backup.ts";
 import { StateFxIcon } from "./StateFx";
 import { Btn, Panel } from "./ui";
 
@@ -17,7 +18,7 @@ const namesFor = (system: string | null | undefined) => [...new Set(STATE_FX_LIS
 const EMPTY = { label: "", delta: "0", scenes: "", source: "" };
 
 function readEffects(stored: unknown): BackupEffect[] | null {
-  try { return validateEffects(stored ?? []); } catch { return null; }
+  try { return readConditions(stored); } catch { return null; }
 }
 
 /** Condições da ficha: marcar, desligar, encerrar cena e remover. Cada toque grava a lista e entra na fila. */
@@ -37,10 +38,11 @@ export function ConditionsPanel({ sheet }: { sheet: Entity<SheetData> }) {
     try {
       const value = next();
       assertEffectsFit(value);
-      await update("character_sheets", sheet.id, [{ path: ["effects"], value: JSON.parse(JSON.stringify(value)) as JsonValue }]);
+      await update("character_sheets", sheet.id, [{ path: ["effects"], value: JSON.parse(JSON.stringify(value)) as JsonValue, from: sheet.data.effects }]);
       return true;
     } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : "Não foi possível salvar a condição.");
+      const text = caught instanceof Error ? caught.message : "Não foi possível salvar a condição.";
+      toast.error(text === STALE_RECORD ? "As condições mudaram em outra tela. Atualizei a lista: confira e faça de novo." : text);
       return false;
     } finally { setBusy(false); }
   };
