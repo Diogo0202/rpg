@@ -150,3 +150,31 @@ test("generated v1 grid maps open as a legacy background", () => {
   assert.equal(parsed.document.background, "asphalt");
   assert.equal(redactForPlayers(parsed.document).legacy.markers.length, 0);
 });
+
+test("enriched kits keep valid tile sizes, wall/door styles and prop shapes", () => {
+  const validShapes = new Set(["rect", "circle", "ellipse", "polygon", "path", "line"]);
+  for (const kit of [MEDIEVAL_KIT, MODERN_KIT]) {
+    for (const floor of kit.floors) {
+      assert.ok(floor.tileSize && floor.tileSize >= 240, `${kit.theme}:${floor.id} needs a tileSize`);
+      assert.match(floor.fill, /^#[0-9a-fA-F]{6}$/);
+      assert.match(floor.detail, /^#[0-9a-fA-F]{6}$/);
+    }
+    for (const wall of kit.walls) {
+      assert.ok(wall.style, `${kit.theme}:${wall.id} needs a wall style`);
+      assert.match(wall.color, /^#[0-9a-fA-F]{6}$/);
+      assert.match(wall.edge, /^#[0-9a-fA-F]{6}$/);
+    }
+    for (const door of kit.doors) {
+      assert.ok(door.kind, `${kit.theme}:${door.id} needs a door kind`);
+      assert.match(door.color, /^#[0-9a-fA-F]{6}$/);
+    }
+    for (const prop of kit.props) {
+      assert.ok(prop.shapes.length >= 4, `${kit.theme}:${prop.id} should have layered shapes`);
+      for (const shape of prop.shapes) {
+        assert.ok(validShapes.has(shape.shape));
+        if (shape.shape === "path") assert.ok(shape.d.length > 0);
+      }
+    }
+  }
+});
+

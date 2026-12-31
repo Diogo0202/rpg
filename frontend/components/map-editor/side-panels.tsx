@@ -4,6 +4,7 @@ import { editRoomVertex, findRoom } from "../../lib/map-editing";
 import { kitForSystem } from "../../lib/map-kits";
 import { MAX_FOG_REGIONS, type MapDocumentV2, type MapPin, type MapStructure } from "../../lib/map-document";
 import { EMPTY_FOG, regionTargets, structureTitle, SYSTEMS } from "./editor-model";
+import { renderPropShapes } from "./map-art";
 import type { MapEditorState } from "./use-map-editor";
 import styles from "./map-editor.module.css";
 
@@ -101,8 +102,7 @@ export function ToolOptionsCard({ editor }: { editor: MapEditorState }) {
   if (tool === "prop") return <section className={styles.card} aria-label="Objetos">
     <h4>Objetos · {kit.label}</h4>
     <div className={styles.palette}>{kit.props.map((item) => <button key={item.id} type="button" className={styles.paletteItem} aria-pressed={options.propKind === item.id} onClick={() => options.setPropKind(item.id)}>
-      <svg viewBox="-55 -55 110 110" aria-hidden="true">{item.shapes.map((shape, index) => shape.shape === "rect" ? <rect key={index} x={shape.x} y={shape.y} width={shape.w} height={shape.h} rx={shape.r} fill={shape.fill} stroke={shape.stroke} />
-        : shape.shape === "circle" ? <circle key={index} cx={shape.cx} cy={shape.cy} r={shape.r} fill={shape.fill} stroke={shape.stroke} /> : <line key={index} x1={shape.x1} y1={shape.y1} x2={shape.x2} y2={shape.y2} stroke={shape.stroke} strokeWidth={shape.width} />)}</svg>
+      <svg viewBox="-55 -55 110 110" aria-hidden="true">{renderPropShapes(item.shapes)}</svg>
       {item.label}</button>)}</div>
   </section>;
 

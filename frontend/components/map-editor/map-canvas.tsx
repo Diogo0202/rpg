@@ -4,8 +4,9 @@ import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEv
 
 import type { FogRegion, MapDocumentV2, MapPin, MapStructure } from "../../lib/map-document";
 import { pointAlongPolyline, type Point } from "../../lib/map-geometry";
-import { findDoor, findFloor, findPinIcon, findProp, findWall, type FloorMaterial, type MapKit } from "../../lib/map-kits";
+import { findDoor, findFloor, findPinIcon, findProp, findWall, type MapKit } from "../../lib/map-kits";
 import { initials } from "../../lib/portraits";
+import { renderDoorGraphic, renderFloorPattern, renderPropShapes, renderWallLayers } from "./map-art";
 import styles from "./map-editor.module.css";
 
 export type CanvasPointer = { kind: "down" | "move" | "up" | "double"; point: Point; shift: boolean; button: number };
@@ -43,20 +44,6 @@ type Props = {
   /** Editor overlay: outlines of fog regions (reveal in green, hide in red). */
   fogOutlines?: FogRegion[] | null;
 };
-
-function patternMarkup(floor: FloorMaterial): ReactNode {
-  const stroke = floor.detail;
-  switch (floor.pattern) {
-    case "planks": return <><rect width="240" height="240" fill={floor.fill} /><path d="M0 60H240M0 120H240M0 180H240M80 0V60M180 60V120M40 120V180M140 180V240" stroke={stroke} strokeWidth="6" /></>;
-    case "bricks": return <><rect width="240" height="240" fill={floor.fill} /><path d="M0 0H240M0 80H240M0 160H240M60 0V80M180 0V80M120 80V160M0 80V160M60 160V240M180 160V240" stroke={stroke} strokeWidth="7" /></>;
-    case "tiles": return <><rect width="240" height="240" fill={floor.fill} /><path d="M0 0H240V240M120 0V240M0 120H240" stroke={stroke} strokeWidth="5" fill="none" /></>;
-    case "waves": return <><rect width="240" height="240" fill={floor.fill} /><path d="M0 60q30-30 60 0t60 0 60 0 60 0M0 180q30-30 60 0t60 0 60 0 60 0" stroke={stroke} strokeWidth="8" fill="none" /></>;
-    case "stripes": return <><rect width="240" height="240" fill={floor.fill} /><rect x="0" y="108" width="140" height="24" fill={stroke} /></>;
-    case "hatch": return <><rect width="240" height="240" fill={floor.fill} /><path d="M0 240L240 0M-60 60L60-60M180 300L300 180" stroke={stroke} strokeWidth="6" /></>;
-    case "dots": return <><rect width="240" height="240" fill={floor.fill} /><circle cx="50" cy="60" r="10" fill={stroke} /><circle cx="170" cy="40" r="7" fill={stroke} /><circle cx="120" cy="150" r="9" fill={stroke} /><circle cx="210" cy="200" r="8" fill={stroke} /><circle cx="30" cy="200" r="6" fill={stroke} /></>;
-    default: return <rect width="240" height="240" fill={floor.fill} />;
-  }
-}
 
 const pointsAttr = (points: Point[]) => points.map(([x, y]) => `${x},${y}`).join(" ");
 
@@ -179,9 +166,7 @@ export function MapCanvas(props: Props) {
       case "wall": {
         const wall = findWall(kit, item.material);
         return <g key={item.id} className={hiddenTag}>
-          {selected && <polyline points={pointsAttr(item.points)} fill="none" stroke="#f0c77f" strokeWidth={item.thickness + 50} strokeLinecap="round" strokeLinejoin="round" opacity={0.55} />}
-          <polyline points={pointsAttr(item.points)} fill="none" stroke={wall.edge} strokeWidth={item.thickness + 14} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={wall.dash} />
-          <polyline points={pointsAttr(item.points)} fill="none" stroke={wall.color} strokeWidth={item.thickness} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={wall.dash} />
+          {renderWallLayers(wall, pointsAttr(item.points), item.thickness, selected)}
         </g>;
       }
       case "door": {
@@ -193,12 +178,7 @@ export function MapCanvas(props: Props) {
         const depth = wall.thickness + 24;
         if (style.secret && mode === "player") return null;
         return <g key={item.id} transform={`translate(${x} ${y}) rotate(${degrees})`} className={hiddenTag}>
-          <rect x={-item.width / 2 - 10} y={-depth / 2 - 6} width={item.width + 20} height={depth + 12} fill={findFloor(kit, document.background).fill} />
-          {item.state === "open"
-            ? <><path d={`M${-item.width / 2} 0 A${item.width} ${item.width} 0 0 1 ${item.width / 2} ${-item.width}`} fill="none" stroke={style.color} strokeWidth="14" strokeDasharray="30 22" /><line x1={-item.width / 2} y1={0} x2={-item.width / 2} y2={-item.width} stroke={style.color} strokeWidth="26" /></>
-            : <rect x={-item.width / 2} y={-depth / 4} width={item.width} height={depth / 2} rx="8" fill={style.color} stroke={selected ? "#f0c77f" : "#1b1712"} strokeWidth={selected ? 22 : 8} strokeDasharray={style.secret ? "30 20" : undefined} />}
-          {item.state === "locked" && <circle cx="0" cy="0" r="26" fill="#d9b14a" stroke="#1b1712" strokeWidth="6" />}
-          {selected && item.state === "open" && <circle cx="0" cy="0" r="40" fill="none" stroke="#f0c77f" strokeWidth="14" />}
+          {renderDoorGraphic(style, item.width, depth, item.state, selected, findFloor(kit, document.background).fill)}
         </g>;
       }
       case "prop": {
@@ -206,11 +186,7 @@ export function MapCanvas(props: Props) {
         if (!definition) return null;
         const factor = (definition.size * item.scale) / 100;
         return <g key={item.id} className={hiddenTag} transform={`translate(${item.x} ${item.y}) rotate(${item.rotation}) scale(${factor})`}>
-          {definition.shapes.map((shape, index) => shape.shape === "rect"
-            ? <rect key={index} x={shape.x} y={shape.y} width={shape.w} height={shape.h} rx={shape.r} fill={shape.fill} stroke={shape.stroke} strokeWidth={2} />
-            : shape.shape === "circle"
-              ? <circle key={index} cx={shape.cx} cy={shape.cy} r={shape.r} fill={shape.fill} stroke={shape.stroke} strokeWidth={2} />
-              : <line key={index} x1={shape.x1} y1={shape.y1} x2={shape.x2} y2={shape.y2} stroke={shape.stroke} strokeWidth={shape.width} />)}
+          {renderPropShapes(definition.shapes)}
           {selected && <circle r="60" fill="none" stroke="#f0c77f" strokeWidth={6 / Math.max(0.2, factor / 3)} />}
         </g>;
       }
@@ -258,7 +234,10 @@ export function MapCanvas(props: Props) {
     onDoubleClick={(event) => onPointer?.({ kind: "double", point: toMap(event.clientX, event.clientY), shift: event.shiftKey, button: 0 })}
   >
     <defs>
-      {floors.map((floor) => <pattern key={floor.id} id={`${uid}-floor-${floor.id}`} width="240" height="240" patternUnits="userSpaceOnUse">{patternMarkup(floor)}</pattern>)}
+      {floors.map((floor) => {
+        const tile = floor.tileSize ?? 240;
+        return <pattern key={floor.id} id={`${uid}-floor-${floor.id}`} width={tile} height={tile} patternUnits="userSpaceOnUse">{renderFloorPattern(floor)}</pattern>;
+      })}
       <pattern id={`${uid}-grid`} width={document.grid.size} height={document.grid.size} patternUnits="userSpaceOnUse">
         <path d={`M${document.grid.size} 0H0V${document.grid.size}`} fill="none" stroke="rgba(230,236,226,.18)" strokeWidth="8" />
       </pattern>
