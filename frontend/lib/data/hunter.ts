@@ -7,7 +7,7 @@ export function hunterSheetState(db: Db, sheetId: string) {
 }
 
 /**
- * `notes` e `threat` são campos calculados (migration 20270113100000): só dono e mestres recebem valor,
+ * `notes` e `threat` são campos calculados (migration 20270115100000): só dono e mestres recebem valor,
  * os demais recebem nulo. A gravação deles passa pelas funções do banco, que conferem a versão.
  */
 export function listCells(db: Db, campaignId: string) {
