@@ -182,3 +182,30 @@ test("redimensionar a sala mantém cada porta no mesmo lado do muro", () => {
   const doors = Object.fromEntries(edited.structures.filter((item) => item.type === "door").map((door) => [door.id, pointAlongPolyline(edited.structures[1].points, door.at).point.map(Math.round)]));
   assert.deepEqual(doors, { direita: [6000, 2000], baixo: [3500, 3000] });
 });
+
+test("enriched kits keep valid tile sizes, wall/door styles and prop shapes", () => {
+  const validShapes = new Set(["rect", "circle", "ellipse", "polygon", "path", "line"]);
+  for (const kit of [MEDIEVAL_KIT, MODERN_KIT]) {
+    for (const floor of kit.floors) {
+      assert.ok(floor.tileSize && floor.tileSize >= 240, `${kit.theme}:${floor.id} needs a tileSize`);
+      assert.match(floor.fill, /^#[0-9a-fA-F]{6}$/);
+      assert.match(floor.detail, /^#[0-9a-fA-F]{6}$/);
+    }
+    for (const wall of kit.walls) {
+      assert.ok(wall.style, `${kit.theme}:${wall.id} needs a wall style`);
+      assert.match(wall.color, /^#[0-9a-fA-F]{6}$/);
+      assert.match(wall.edge, /^#[0-9a-fA-F]{6}$/);
+    }
+    for (const door of kit.doors) {
+      assert.ok(door.kind, `${kit.theme}:${door.id} needs a door kind`);
+      assert.match(door.color, /^#[0-9a-fA-F]{6}$/);
+    }
+    for (const prop of kit.props) {
+      assert.ok(prop.shapes.length >= 4, `${kit.theme}:${prop.id} should have layered shapes`);
+      for (const shape of prop.shapes) {
+        assert.ok(validShapes.has(shape.shape));
+        if (shape.shape === "path") assert.ok(shape.d.length > 0);
+      }
+    }
+  }
+});

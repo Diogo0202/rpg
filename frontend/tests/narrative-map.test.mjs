@@ -44,7 +44,7 @@ test("o jogador usa só a função filtrada e a edição exige a versão", () =>
 });
 
 test("o mapa nasce vazio: nenhuma migração nem tela traz conteúdo do manual", () => {
-  const sql = readFileSync(new URL("../../supabase/migrations/20270111110000_narrative_map.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../../supabase/migrations/20270115100500_narrative_map.sql", import.meta.url), "utf8");
   assert.doesNotMatch(sql, /insert\s+into/i);
   const panel = readFileSync(new URL("../components/narrative-map-panel.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(panel, /Sinalizador|Arys|Quézza/);

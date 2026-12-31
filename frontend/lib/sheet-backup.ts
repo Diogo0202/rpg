@@ -1,5 +1,6 @@
 import { isFieldActive, reconcileDependentValues } from "../../shared/rules/sheet-creation.ts";
 import type { SelectDependency, SheetTemplate } from "../../shared/rules/sheet-template.ts";
+import { isCompanionCategory, validateCompanion, type CompanionProfile } from "../../shared/rules/companion.ts";
 
 export const SHEET_BACKUP_FORMAT = "rpg-nexus-sheet" as const;
 export const VAULT_BACKUP_FORMAT = "rpg-nexus-vault" as const;
@@ -89,6 +90,8 @@ export type SheetBackup = {
 };
 
 export type BackupInventoryItem = {
+  /** Perfil de animal, montaria ou veículo; cópias antigas não têm a chave. */
+  companion?: CompanionProfile;
   custom_values?: Record<string, string | number | boolean | string[]>;
   name: string;
   category: "weapon" | "armor" | "equipment" | "clothing" | "dwelling" | "vehicle" | "mount" | "animal";
@@ -254,6 +257,11 @@ export function validateCustomItemValues(value: unknown): Record<string, string 
   return structuredClone(value) as Record<string, string | number | boolean | string[]>;
 }
 
+function validateItemCompanion(item: Record<string, unknown>, label: string): CompanionProfile {
+  if (!isCompanionCategory(item.category)) throw new Error(`${label}: só animal, montaria e veículo têm perfil.`);
+  return validateCompanion(item.companion, `${label}: perfil`);
+}
+
 /** Regras de item que valem em qualquer sistema; as do Nexus ficam em validateInventory. */
 export function validateItemBasics(item: Record<string, unknown>, label: string) {
   if (!inventoryCategories.has(item.category as BackupInventoryItem["category"])) throw new Error(`${label}: categoria inválida.`);
@@ -289,7 +297,7 @@ export function validateInventory(value: unknown, oneRingLoadout = false): Backu
   return value.map((item, index) => {
     const label = `Item ${index + 1}`;
     if (!isPlainObject(item)) throw new Error(`${label} deve ser um objeto.`);
-    exactKeys(item, ["name", "category", "quantity", "resource_cost", "damage_bonus", "damage_type", "protection", "notes", "acquired", "equipped", "sort_order", "custom_values"], label);
+    exactKeys(item, ["name", "category", "quantity", "resource_cost", "damage_bonus", "damage_type", "protection", "notes", "acquired", "equipped", "sort_order", "custom_values", "companion"], label);
     const basics = validateItemBasics(item, label);
     for (const field of ["resource_cost", "damage_bonus", "protection"] as const) {
       if (!Number.isInteger(item[field]) || (item[field] as number) < 0 || (item[field] as number) > 10) throw new Error(`${label}: ${field} deve ficar entre 0 e 10.`);
@@ -312,11 +320,12 @@ export function validateInventory(value: unknown, oneRingLoadout = false): Backu
       equipped: basics.equipped,
       sort_order: basics.sort_order,
       ...(item.custom_values === undefined ? {} : { custom_values: validateCustomItemValues(item.custom_values) }),
+      ...(item.companion === undefined || item.companion === null ? {} : { companion: validateItemCompanion(item, label) }),
     };
   });
 }
 
-function validateSheetBackup(input: unknown): SheetBackup {
+function validateSheetBackup(input: unknown, minFields = 1): SheetBackup {
   if (!isPlainObject(input)) throw new Error("O backup deve ser um objeto JSON.");
   exactKeys(input, ["format", "format_version", "name", "template", "values", "effects", "inventory"], "Backup");
   if (input.format !== SHEET_BACKUP_FORMAT || input.format_version !== SHEET_BACKUP_VERSION) {
@@ -325,7 +334,7 @@ function validateSheetBackup(input: unknown): SheetBackup {
   if (!isPlainObject(input.template)) throw new Error("O template do backup é inválido.");
   exactKeys(input.template, ["name", "version", "fields"], "Template");
   if (!Number.isSafeInteger(input.template.version) || (input.template.version as number) < 1) throw new Error("A versão do template é inválida.");
-  if (!Array.isArray(input.template.fields) || input.template.fields.length < 1 || input.template.fields.length > 200) throw new Error("O template deve conter entre 1 e 200 campos.");
+  if (!Array.isArray(input.template.fields) || input.template.fields.length < minFields || input.template.fields.length > 200) throw new Error("O template deve conter entre 1 e 200 campos.");
   const fields = input.template.fields.map(validateField);
   const fieldIds = new Set<string>();
   fields.forEach((field) => {
@@ -387,8 +396,17 @@ function validateSheetBackup(input: unknown): SheetBackup {
 }
 
 export function validateBackup(input: unknown): SheetBackup {
+  return checkedBackup(input, 1);
+}
+
+/** Projeção do link público: todos os campos do modelo podem estar escondidos. */
+export function validatePublicSheet(input: unknown): SheetBackup {
+  return checkedBackup(input, 0);
+}
+
+function checkedBackup(input: unknown, minFields: number): SheetBackup {
   assertSafeObjectTree(input);
-  const copy = validateSheetBackup(input);
+  const copy = validateSheetBackup(input, minFields);
   if (new TextEncoder().encode(JSON.stringify(copy)).byteLength > MAX_SHEET_BACKUP_BYTES) throw new Error("O arquivo da ficha ultrapassa 1 MB.");
   return copy;
 }

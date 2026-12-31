@@ -9,7 +9,7 @@ import { toJson, toMarkdown, toPrintHtml, type ExportDocument, type ExportNpc } 
 
 /**
  * ATL-08: favoritos e versão pessoal de NPCs (privados de cada pessoa) e dossiês do narrador.
- * Quem lê o quê é decidido no banco (migration 20270110140000).
+ * Quem lê o quê é decidido no banco (migration 20270115100200).
  */
 type Npc = { id: string; name: string; body: { description?: unknown } };
 type Note = { entity_id: string; favorite: boolean; personal_name: string; personal_description: string; notes: string; version: number };

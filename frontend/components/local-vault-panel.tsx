@@ -9,9 +9,13 @@ import { fromUniversalText, isNexusSystem, readDocument, toUniversal, toUniversa
 import { browserDb } from "../lib/data/browser";
 import { listBackupItems } from "../lib/data/inventory";
 import { listApprovedTemplates, listBackupSheets, restoreSheetBackup, updateSheetPortrait } from "../lib/data/sheets";
-import { validatePortraitFile } from "../lib/portraits";
+import { validatePortraitFile, type PortraitFraming } from "../lib/portraits";
+import { PortraitCropper } from "./portrait-cropper";
 import { removePortrait, uploadPortrait } from "../lib/portrait-upload";
 import { printableSheetHtml } from "../lib/printable-sheet";
+import { SheetSharePanel } from "./sheet-share-panel";
+import { gzipText, readBackupFile } from "../lib/gzip";
+import { downloadGzip } from "../lib/download";
 import {
   createSheetBackup,
   createVaultBackup,
@@ -37,6 +41,7 @@ type RemoteTemplate = { id: string; name: string; version: number; schema: unkno
 type RemoteSheet = { id: string; name: string; template_id: string; values: unknown; effects: unknown; version?: number };
 type RemoteInventory = {
   custom_values?: unknown;
+  companion?: unknown;
   sheet_id: string; name: string; category: string; quantity: number; resource_cost: number;
   damage_bonus: number; damage_type?: string; protection: number; notes: string; acquired: boolean; equipped: boolean; sort_order: number;
 };
@@ -111,7 +116,7 @@ function makeRemoteBackup(sheet: RemoteSheet, template: RemoteTemplate, inventor
       name: item.name, category: item.category, quantity: item.quantity,
       resource_cost: item.resource_cost, damage_bonus: item.damage_bonus, damage_type: item.damage_type ?? "superficial",
       protection: item.protection, notes: item.notes, acquired: item.acquired,
-      equipped: item.equipped, sort_order: item.sort_order, ...(item.custom_values===undefined?{}:{custom_values:item.custom_values}),
+      equipped: item.equipped, sort_order: item.sort_order, ...(item.custom_values===undefined?{}:{custom_values:item.custom_values}), ...(item.companion?{companion:item.companion}:{}),
     })),
   });
 }
@@ -154,7 +159,9 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
   const [loaded, setLoaded] = useState(false);
   const [atlasSource, setAtlasSource] = useState("");
   // Fotos escolhidas por cópia; só existem em memória e não entram no cofre nem no backup.
-  const [photos, setPhotos] = useState<Record<string, File>>({});
+  const [photos, setPhotos] = useState<Record<string, { file: File; framing?: PortraitFraming }>>({});
+  const [framingCopy, setFramingCopy] = useState<{ copyId: string; file: File; framing?: PortraitFraming } | null>(null);
+  const [sharing, setSharing] = useState<string | null>(null);
   const mayCopy = canEditSheets || canManageTemplates;
   const key = vaultKey(viewerId);
   const copiesRef=useRef(copies);copiesRef.current=copies;
@@ -170,6 +177,8 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     setTagDrafts({});
     setRenameDrafts({});
     setPhotos({});
+    setFramingCopy(null);
+    setSharing(null);
     setAtlasSource("");
     setCopies([]);
     copiesRef.current=[];
@@ -319,7 +328,11 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
       const draft = metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA;
       const metadata = validateVaultMetadata({ ...draft, tags: tagDrafts[row.id] === undefined ? draft.tags : parseTagsInput(tagDrafts[row.id]) });
       const next = copiesRef.current.map((item) => item.id === row.id ? { ...item, metadata, updatedAt: new Date().toISOString() } : item);
-      if (commit(next, "Metadados guardados neste navegador.")) setTagDrafts((current) => { const nextDrafts = { ...current }; delete nextDrafts[row.id]; return nextDrafts; });
+      if (!commit(next, "Metadados guardados neste navegador.")) return;
+      // Sem rascunho, os campos voltam a ler a cópia gravada. Um rascunho antigo traria as tags anteriores.
+      const drop = <T,>(current: Record<string, T>) => { const rest = { ...current }; delete rest[row.id]; return rest; };
+      setMetadataDrafts(drop);
+      setTagDrafts(drop);
     } catch (error) { setNotice(error instanceof Error ? error.message : "Metadados inválidos."); }
   }
 
@@ -352,8 +365,8 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     if (!file) return;
     const problem = validatePortraitFile(file);
     if (problem) { setNotice(problem); return; }
-    setPhotos((current) => ({ ...current, [copyId]: file }));
-    setNotice("Foto escolhida. Ela será enviada ao restaurar a cópia.");
+    setFramingCopy({ copyId, file });
+    setNotice("Ajuste o enquadramento e confirme. A foto só é enviada ao restaurar a cópia.");
   }
 
   async function restoreRemote(row:StoredCopy){
@@ -368,7 +381,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
       const template=compatibleTemplate(backup);
       if(!template)throw new Error("A campanha precisa ter um modelo aprovado com os mesmos campos antes de restaurar esta cópia.");
       if(!photo&&!portraitOptional(template))throw new Error("Escolha a foto do personagem antes de restaurar esta cópia.");
-      if(photo)uploaded=await uploadPortrait(campaignId,viewerId,photo);
+      if(photo)uploaded=await uploadPortrait(campaignId,viewerId,photo.file,photo.framing);
       if(!current()){if(uploaded)await removePortrait(uploaded);return;}
       const {data,error}=await restoreSheetBackup(browserDb(),campaignId,template.id,backup);
       if(error||!data){
@@ -384,6 +397,8 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
           const result=await updateSheetPortrait(browserDb(),{id:sheet.id,campaignId,version:sheet.version??1},uploaded);
           linked=!result.error&&Boolean(result.data);
         }catch{linked=false;}
+        // O banco recusa apagar se a ficha afinal ficou apontando para a foto.
+        if(!linked)await removePortrait(uploaded);
       }
       if(!current())return;
       setSheets(list=>[...list,sheet]);
@@ -398,11 +413,11 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
   function importAtlas(records: AtlasRecord[]) {
     if (copiesRef.current.length + preservedRef.current.length + records.length > MAX_VAULT_DOCUMENTS) { setNotice("O cofre não tem espaço para todas as fichas do arquivo. Nada foi importado."); return; }
     try {
-      const chosen: Record<string, File> = {};
+      const chosen: Record<string, { file: File }> = {};
       const rows = records.map((record) => {
         const row = { ...makeStoredCopy(record.backup!), metadata: record.metadata };
         // O adaptador só devolve retrato que passa em validatePortraitFile.
-        if (record.portrait) chosen[row.id] = portraitFile(record.portrait);
+        if (record.portrait) chosen[row.id] = { file: portraitFile(record.portrait) };
         return row;
       });
       if (commit([...copiesRef.current, ...rows], `${rows.length} ficha(s) do Atlas importada(s) para o cofre local.`)) {
@@ -453,13 +468,18 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (file.size > 50 * 1_048_576) { setNotice("O arquivo ultrapassa o limite de 50 MB."); return; }
-    try { setImportText(await file.text()); setAtlasSource(""); setNotice("Arquivo carregado. Revise e importe para o cofre local."); }
-    catch { setNotice("Não foi possível ler o arquivo selecionado."); }
+    // O limite vale para os bytes descomprimidos e é conferido durante a leitura.
+    try { setImportText(await readBackupFile(file)); setAtlasSource(""); setNotice("Arquivo carregado. Revise e importe para o cofre local."); }
+    catch (error) { setImportText(""); setNotice(error instanceof Error ? error.message : "Não foi possível ler o arquivo selecionado."); }
   }
 
-  function openPrintable(backup: SheetBackup) {
-    const url = URL.createObjectURL(new Blob([printableSheetHtml(backup)], { type: "text/html;charset=utf-8" }));
+  async function downloadCompressed(name: string, build: () => unknown) {
+    try { downloadGzip(name, await gzipText(JSON.stringify(build()))); setNotice("Arquivo compactado preparado para baixar."); }
+    catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o arquivo."); }
+  }
+
+  function openPrintable({ backup, origin }: StoredCopy) {
+    const url = URL.createObjectURL(new Blob([printableSheetHtml(backup, origin)], { type: "text/html;charset=utf-8" }));
     window.open(url, "_blank", "noopener,noreferrer");
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     setNotice("Solicitei a abertura da versão de impressão em uma nova aba. Use a opção Imprimir do navegador e escolha salvar como PDF; se a aba não aparecer, confira o bloqueio de pop-ups.");
@@ -478,7 +498,7 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
   return <section className={styles.panel} aria-labelledby="local-vault-title">
     <header className={styles.header}>
       <div><p className={styles.eyebrow}>DADOS DESTE NAVEGADOR</p><h2 id="local-vault-title">Cofre local de fichas</h2>
-        <p>As copias ficam isoladas pela conta atual. Nivel, conceito, tags e filtros ficam somente neste navegador e nao sao exportados no backup JSON v1. Restaurar uma copia na campanha cria uma nova ficha usando um modelo aprovado com os mesmos campos.</p></div>
+        <p>As cópias ficam isoladas pela conta atual. Nível, conceito, tags e filtros ficam somente neste navegador e não são exportados no backup JSON v1. Restaurar uma cópia na campanha cria uma nova ficha usando um modelo aprovado com os mesmos campos.</p></div>
       <span className={styles.count}>{total}/{MAX_VAULT_DOCUMENTS}</span>
     </header>
     <p className={styles.notice} role="status" aria-live="polite">{notice || (!loaded ? "Lendo cofre local…" : busy ? "Consultando fichas permitidas nesta campanha…" : "")}</p>
@@ -487,37 +507,43 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
       <div className={styles.sectionHeading}><h3 id="remote-vault-title">Fichas visíveis nesta campanha</h3><span>Templates aprovados pela campanha</span></div>
       {sheets.length === 0 ? <p className={styles.muted}>{busy ? "Carregando…" : "Nenhuma ficha visível pelas permissões atuais."}</p> : <ul className={styles.remoteList}>
         {sheets.map((sheet) => <li key={sheet.id}><span><strong>{sheet.name}</strong><small>{templates.find((item) => item.id === sheet.template_id)?.name ?? "Modelo não disponível"}</small></span>
-          <button type="button" disabled={!mayCopy || !loaded || total >= MAX_VAULT_DOCUMENTS} onClick={() => copyRemote(sheet)}>Copiar para cofre local</button></li>)}
+          <button type="button" disabled={!mayCopy || !loaded || total >= MAX_VAULT_DOCUMENTS} onClick={() => copyRemote(sheet)}>Copiar para cofre local</button>
+          <button type="button" aria-expanded={sharing === sheet.id} onClick={() => setSharing((current) => current === sheet.id ? null : sheet.id)}>Link de leitura</button>
+          {sharing === sheet.id ? <SheetSharePanel sheetId={sheet.id} sheetName={sheet.name} onClose={() => setSharing(null)} /> : null}</li>)}
       </ul>}
     </section>
 
     <section className={styles.local} aria-labelledby="local-copies-title">
-      <div className={styles.sectionHeading}><h3 id="local-copies-title">Minhas copias</h3><label>Buscar<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, modelo, conceito ou tag" maxLength={120} disabled={busy} /></label>
-        <label>Nivel<select disabled={busy} value={levelFilter} onChange={(event) => setLevelFilter(event.target.value)}><option value="">Todos</option>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={String(index + 1)}>{index + 1}</option>)}</select></label>
+      <div className={styles.sectionHeading}><h3 id="local-copies-title">Minhas cópias</h3><label>Buscar<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, modelo, conceito ou tag" maxLength={120} disabled={busy} /></label>
+        <label>Nível<select disabled={busy} value={levelFilter} onChange={(event) => setLevelFilter(event.target.value)}><option value="">Todos</option>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={String(index + 1)}>{index + 1}</option>)}</select></label>
         <label>Tag<input disabled={busy} value={tagFilter} maxLength={32} onChange={(event) => setTagFilter(event.target.value)} placeholder="Filtrar tag" /></label>
-        <label>Ordenar<select disabled={busy} value={sort} onChange={(event) => setSort(event.target.value as VaultSort)}><option value="updated">Atualizacao</option><option value="created">Criacao</option><option value="name">Nome</option><option value="system">Sistema/modelo</option></select></label>
+        <label>Ordenar<select disabled={busy} value={sort} onChange={(event) => setSort(event.target.value as VaultSort)}><option value="updated">Atualização</option><option value="created">Criação</option><option value="name">Nome</option><option value="system">Sistema/modelo</option></select></label>
         <label>Nome do filtro<input disabled={busy || !filtersReady} value={filterName} maxLength={48} onChange={(event) => setFilterName(event.target.value)} placeholder="Salvar filtro atual" /></label><button type="button" disabled={busy || !filtersReady || savedFilters.length >= 20} onClick={saveNamedFilter}>Salvar filtro</button>
         {savedFilters.map((filter) => <span key={filter.id}><button type="button" disabled={busy || !filtersReady} onClick={() => applySavedFilter(filter)}>{filter.name}</button><button type="button" disabled={!filtersReady} aria-label={`Excluir filtro ${filter.name}`} onClick={() => deleteNamedFilter(filter.id)}>Excluir</button></span>)}</div>
-      {visibleCopies.length === 0 ? <p className={styles.muted}>O cofre ainda não tem cópias.</p> : <ul className={styles.copyList}>{visibleCopies.map((row) => <li key={row.id}>
+      {visibleCopies.length === 0 ? <p className={styles.muted}>{copies.length === 0 ? "O cofre ainda não tem cópias." : "Nenhuma cópia corresponde aos filtros."}</p> : <ul className={styles.copyList}>{visibleCopies.map((row) => <li key={row.id}>
         <div className={styles.copyTitle}><strong>{row.backup.name}</strong><small>{row.backup.template.name} · atualizado {new Date(row.updatedAt).toLocaleString("pt-BR")}</small></div>
         <label className={styles.rename}>Renomear<input disabled={busy} value={renameDrafts[row.id] ?? row.backup.name} maxLength={120} onChange={(event) => setRenameDrafts((current) => ({ ...current, [row.id]: event.target.value }))} /></label>
         <fieldset className={styles.metadata} disabled={busy || !loaded}>
           <legend>Metadados locais, fora do backup JSON v1</legend>
-          <label>Nivel opcional<input type="number" min={1} max={100} value={(metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA).level ?? ""} onChange={(event) => setMetadataDrafts((current) => ({ ...current, [row.id]: { ...(current[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA), level: event.target.value ? Number(event.target.value) : null } }))} /></label>
+          <label>Nível opcional<input type="number" min={1} max={100} value={(metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA).level ?? ""} onChange={(event) => setMetadataDrafts((current) => ({ ...current, [row.id]: { ...(current[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA), level: event.target.value ? Number(event.target.value) : null } }))} /></label>
           <label>Conceito<textarea maxLength={500} value={(metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA).concept} onChange={(event) => setMetadataDrafts((current) => ({ ...current, [row.id]: { ...(current[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA), concept: event.target.value } }))} /></label>
-          <label>Tags, separadas por virgula<input maxLength={700} value={tagDrafts[row.id] ?? (metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA).tags.join(", ")} onChange={(event) => setTagDrafts((current) => ({ ...current, [row.id]: event.target.value }))} /></label>
+          <label>Tags, separadas por vírgula<input maxLength={700} value={tagDrafts[row.id] ?? (metadataDrafts[row.id] ?? row.metadata ?? EMPTY_VAULT_METADATA).tags.join(", ")} onChange={(event) => setTagDrafts((current) => ({ ...current, [row.id]: event.target.value }))} /></label>
           <button type="button" disabled={busy} onClick={() => saveMetadata(row)}>Salvar metadados</button>
         </fieldset>
-        {mayCopy && compatibleTemplate(row.backup) ? <label className={styles.rename}>
+        {mayCopy && compatibleTemplate(row.backup) ? <><label className={styles.rename}>
           {portraitOptional(compatibleTemplate(row.backup)!) ? "Foto para restaurar (opcional)" : "Foto para restaurar (obrigatória)"}
           <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { choosePhoto(row.id, event.target.files?.[0]); event.target.value = ""; }} />
-          <small>{photos[row.id] ? `Foto escolhida: ${photos[row.id].name}` : "Nenhuma foto escolhida."}</small>
-        </label> : null}
+          <small>{photos[row.id] ? `Foto escolhida: ${photos[row.id].file.name}` : "Nenhuma foto escolhida."}</small>
+        </label>
+          {photos[row.id] && framingCopy?.copyId !== row.id ? <button type="button" disabled={busy} onClick={() => setFramingCopy({ copyId: row.id, ...photos[row.id] })}>Ajustar enquadramento</button> : null}
+          {framingCopy?.copyId === row.id ? <PortraitCropper file={framingCopy.file} initial={framingCopy.framing} busy={busy}
+            onConfirm={(framing) => { setPhotos((current) => ({ ...current, [row.id]: { file: framingCopy.file, framing } })); setFramingCopy(null); setNotice("Foto escolhida. Ela será enviada ao restaurar a cópia."); }}
+            onCancel={() => { setFramingCopy(null); setNotice("Enquadramento cancelado."); }} /> : null}</> : null}
         <div className={styles.actions}><button type="button" disabled={busy || !loaded} onClick={() => renameCopy(row)}>Salvar nome</button><button type="button" onClick={() => duplicateCopy(row)} disabled={busy || !loaded || total >= MAX_VAULT_DOCUMENTS}>Duplicar</button>
-          <button type="button" disabled={busy} onClick={() => downloadJson(`${row.backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.json`, row.backup)}>Exportar JSON</button><button type="button" disabled={busy} onClick={() => {
+          <button type="button" disabled={busy} onClick={() => downloadJson(`${row.backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.json`, row.backup)}>Exportar JSON</button><button type="button" disabled={busy} onClick={() => void downloadCompressed(`${row.backup.name.replace(/[^\p{L}\p{N}_-]+/gu, "-")}.json.gz`, () => row.backup)}>Exportar .json.gz</button><button type="button" disabled={busy} onClick={() => {
             try { downloadJson(fileName(row.backup.name), toUniversal(row.backup, row.origin)); setNotice("Arquivo no formato universal preparado para baixar."); }
             catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o arquivo."); }
-          }}>Exportar formato universal</button><button type="button" disabled={busy} onClick={() => openPrintable(row.backup)}>Abrir versão de impressão / salvar PDF</button>
+          }}>Exportar formato universal</button><button type="button" disabled={busy} onClick={() => openPrintable(row)}>Abrir versão de impressão / salvar PDF</button>
           <button type="button" disabled={busy||!mayCopy||!compatibleTemplate(row.backup)||(!photos[row.id]&&!portraitOptional(compatibleTemplate(row.backup)!))} onClick={()=>void restoreRemote(row)}>Restaurar cópia na campanha</button>
           <button type="button" className={styles.danger} disabled={busy || !loaded} onClick={() => commit(copies.filter((item) => item.id !== row.id), "Cópia removida apenas do cofre local.")}>Excluir</button></div>
       </li>)}</ul>}
@@ -532,15 +558,15 @@ export function LocalVaultPanel({ campaignId, viewerId, canEditSheets, canManage
       <div className={styles.actions}><button type="button" disabled={copies.length === 0} onClick={() => {
         try { downloadJson("rpg-nexus-cofre.json", createVaultBackup(copies.map((row) => row.backup))); setNotice("Backup completo do cofre preparado para baixar."); }
         catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o backup."); }
-      }}>Exportar cofre completo</button><button type="button" disabled={total === 0} onClick={() => {
+      }}>Exportar cofre completo</button><button type="button" disabled={copies.length === 0} onClick={() => void downloadCompressed("rpg-nexus-cofre.json.gz", () => createVaultBackup(copies.map((row) => row.backup)))}>Exportar cofre completo (.json.gz)</button><button type="button" disabled={total === 0} onClick={() => {
         try { downloadJson("rpg-nexus-cofre.universal.json", toUniversalVault([...copies.map((row) => toUniversal(row.backup, row.origin)), ...preserved.map((row) => row.document)])); setNotice("Cofre no formato universal preparado para baixar."); }
         catch (error) { setNotice(error instanceof Error ? error.message : "Falha ao preparar o arquivo."); }
       }}>Exportar cofre no formato universal</button></div>
-      <label className={styles.fileInput}>Selecionar arquivo JSON<input disabled={busy} type="file" accept="application/json,.json" onChange={(event) => void readImportFile(event)} /></label>
+      <label className={styles.fileInput}>Selecionar arquivo JSON<input disabled={busy} type="file" accept="application/json,application/gzip,.json,.gz" onChange={(event) => void readImportFile(event)} /></label>
       <label className={styles.importLabel}>Ou cole o conteúdo JSON<textarea disabled={busy} value={importText} onChange={(event) => { setImportText(event.target.value); setAtlasSource(""); }} rows={6} maxLength={50 * 1_048_576} placeholder="Backup de uma ficha ou do cofre completo" /></label>
       <div className={styles.actions}><button type="button" onClick={importCopies} disabled={busy || !loaded || !importText.trim() || total >= MAX_VAULT_DOCUMENTS}>Validar e importar para cofre local</button></div>
       {atlasSource && <AtlasImportReport key={atlasSource} source={atlasSource} busy={busy || !loaded} onImport={importAtlas} onCancel={() => { setAtlasSource(""); setNotice("Importação do Atlas cancelada. Nada foi salvo."); }} />}
-      <p className={styles.muted}>Aceita backups do RPG Nexus, arquivos no formato universal e arquivos JSON do RPG Atlas (Vampiro V5, Caçador e O Um Anel).</p>
+      <p className={styles.muted}>Aceita backups do RPG Nexus, arquivos no formato universal e arquivos JSON do RPG Atlas (Vampiro V5, Caçador e O Um Anel). O arquivo selecionado pode estar em .json.gz.</p>
       <p className={styles.muted}>O arquivo individual aceita até 1 MB. O backup completo aceita até 50 fichas e 50 MB. Expressões de fórmula e rolagem são texto, nunca executado durante a importação.</p>
     </section>
   </section>;

@@ -9,7 +9,7 @@ import { browserDb } from "../lib/data/browser";
 import { sheetContext, templateSchema } from "../lib/data/sheets";
 import styles from "./sheet-resources-panel.module.css";
 
-type Resources = { sheetId: string; ownerId: string; experienceField: string | null; currencies: MetaCurrency[] };
+type Resources = { sheetId: string; ownerId: string; experienceField: string | null; currencies: MetaCurrency[]; fieldLabels: Map<string, string> };
 
 function numeric(values: Record<string, unknown>, field: string): number {
   const value = values[field];
@@ -45,7 +45,7 @@ export function SheetResourcesPanel({ viewerId, canManage }: { viewerId: string;
       if (!active) return;
       if (templateError || !template) { setMessage("Não foi possível ler o modelo desta ficha."); return; }
       const schema = template.schema as SheetTemplate;
-      setResources({ sheetId: characterId, ownerId: sheet.owner_id, experienceField: schema.experience_field ?? null, currencies: schema.meta_currencies ?? [] });
+      setResources({ sheetId: characterId, ownerId: sheet.owner_id, experienceField: schema.experience_field ?? null, currencies: schema.meta_currencies ?? [], fieldLabels: new Map((schema.fields ?? []).map((field) => [field.id, field.label])) });
       try { if (active) setEvents(await listSheetEvents(characterId)); } catch { /* the log is informative only */ }
     })();
     return () => { active = false; };
@@ -107,7 +107,7 @@ export function SheetResourcesPanel({ viewerId, canManage }: { viewerId: string;
     </ul>
     {events.length > 0 && <details className={styles.log}><summary>Últimos ajustes ({events.length})</summary><ol>
       {events.map((event) => <li key={event.id}>
-        <span>{event.kind === "experience" ? "Experiência" : event.currency_id ? labels.get(event.currency_id) ?? event.currency_id : event.field_id}: {event.value_before} → {event.value_after}{event.reason ? ` · ${event.reason}` : ""}</span>
+        <span>{event.kind === "experience" ? "Experiência" : event.currency_id ? labels.get(event.currency_id) ?? event.currency_id : resources.fieldLabels.get(event.field_id) ?? event.field_id}: {event.value_before} → {event.value_after}{event.reason ? ` · ${event.reason}` : ""}</span>
         <time dateTime={event.created_at}>{new Date(event.created_at).toLocaleString("pt-BR")}</time>
       </li>)}
     </ol></details>}

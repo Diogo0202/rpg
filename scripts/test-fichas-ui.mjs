@@ -223,6 +223,7 @@ async function main() {
     await picker(page, "Modelo").selectOption(template.id);
     await sheetName(page).fill("Lia Prado");
     await page.locator('input[type="file"]').setInputFiles({ name: "retrato.png", mimeType: "image/png", buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 64, height: 64 } }) });
+    await page.getByRole("button", { name: "Confirmar enquadramento" }).click();
     await page.getByText("Foto enviada.").waitFor();
     await input(page, "Força").fill("4");
     await input(page, "Cor").selectOption("verde");
@@ -520,6 +521,7 @@ async function main() {
       if (/Revis/.test(title)) break;
       if (/Retrato/.test(title)) {
         await wizard.locator('input[type="file"]').setInputFiles({ name: "retrato.png", mimeType: "image/png", buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 64, height: 64 } }) });
+        await page.getByRole("button", { name: "Confirmar enquadramento" }).click();
         await page.getByText("Foto enviada.").waitFor();
       } else {
         // Atributos 10: modificador de Sabedoria zero, para as escolhas de origem serem previsíveis.

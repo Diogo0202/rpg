@@ -57,7 +57,7 @@ No avanço (`backend/app/domain/mm_progression.py`):
 
 `experiencia` guarda o total de PP ganhos e nunca é descontada.
 
-A mesma conferência existe em três lugares, com os casos de `shared/rules/mm-advance-cases.json`: a API (`mm_progression.py`), os editores (`mm-advance.ts`) e o banco (`20270112090000_mm_advance_guard.sql`). O gatilho alcança o PostgREST, o sync do celular e o ajuste de um campo, e devolve a mensagem da regra.
+A mesma conferência existe em três lugares, com os casos de `shared/rules/mm-advance-cases.json`: a API (`mm_progression.py`), os editores (`mm-advance.ts`) e o banco (`20270115100600_mm_advance_guard.sql`). O gatilho alcança o PostgREST, o sync do celular e o ajuste de um campo, e devolve a mensagem da regra.
 
 ### Quem corrige fora da regra
 

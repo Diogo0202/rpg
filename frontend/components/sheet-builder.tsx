@@ -41,8 +41,8 @@ function SheetPickerCard({ builder, campaignId, viewerId, canManageTemplates, ca
     </label>
     {templateId && canEditSheets && sheetId && !portraitPath && !portraitOptional
       ? <p className="sheet-feedback" role="alert">Esta ficha está sem retrato. Envie a foto abaixo para voltar a salvar a ficha.</p> : null}
-    {templateId && canEditSheets && <PortraitPicker campaignId={campaignId} uploaderId={viewerId} value={portraitPath} name={sheetName}
-      required={!sheetId || (!portraitPath && !portraitOptional)} disabled={busy} onChange={(path) => { builder.setPortraitPath(path); builder.setFeedback(sheetId ? "Novo retrato enviado. Salve a ficha para aplicá-lo." : ""); }} />}
+    {templateId && canEditSheets && <PortraitPicker key={`${campaignId}-${viewerId}-${sheetId}`} campaignId={campaignId} uploaderId={viewerId} value={portraitPath} name={sheetName}
+      required={!sheetId || (!portraitPath && !portraitOptional)} disabled={busy} onChange={(path) => { if (builder.changePortrait(path)) builder.setFeedback(sheetId ? "Novo retrato enviado. Salve a ficha para aplicá-lo." : ""); }} />}
     <div className="actions">
       <button className="primary" type="button" onClick={() => void builder.saveSheet()} disabled={busy || !templateId || !canEditSheets}>Salvar ficha</button>
       <button className="quiet" type="button" onClick={() => { builder.chooseTemplate(templateId); builder.setMode("guided"); }}>Nova ficha</button>
@@ -78,7 +78,7 @@ export function SheetBuilder(props: Props) {
       loading={builder.loading} loadError={builder.loadError} feedback={builder.feedback} calculationError={templateId ? builder.calculationError : ""}
       onChooseTemplate={builder.chooseTemplate} onNameChange={builder.changeCharacterName} onValueChange={builder.setValue}
       onSave={() => builder.saveSheet()} onOpenEditor={canManageTemplates ? () => builder.setMode("editor") : undefined}
-      viewerId={viewerId} portraitPath={builder.portraitPath} onPortraitChange={builder.setPortraitPath}
+      viewerId={viewerId} portraitPath={builder.portraitPath} onPortraitChange={builder.changePortrait}
     />;
   }
 

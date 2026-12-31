@@ -42,7 +42,16 @@
     "test:atl-c:ui": "node --experimental-strip-types scripts/test-atl-c-ui.mjs",
     "test:atl-c:mb": "node --experimental-strip-types scripts/test-atl-c-mb.mjs",
     "test:atl-c:maps": "node --experimental-strip-types scripts/test-atl-c-maps-ui.mjs",
-    "test:atl-c:map-requests": "node scripts/test-atl-c-map-requests.mjs"
+    "test:atl-c:map-requests": "node scripts/test-atl-c-map-requests.mjs",
+    "test:retrato:ui": "node scripts/test-retrato-ui.mjs",
+    "test:atlas-vault:ui": "node --experimental-strip-types scripts/test-atlas-vault-ui.mjs",
+    "test:compartilhar:ui": "node --experimental-strip-types scripts/test-compartilhar-ui.mjs",
+    "test:cofre:local:ui": "node scripts/test-cofre-ui.mjs",
+    "test:cofre:print": "node --experimental-strip-types scripts/test-print-parity.mjs",
+    "test:inventario:ui": "node --experimental-strip-types scripts/test-inventario-ui.mjs",
+    "test:inventario:concorrencia": "node --experimental-strip-types scripts/test-inventario-concorrencia.mjs",
+    "test:experiencia:api": "node --experimental-strip-types scripts/test-experiencia-api.mjs",
+    "test:experiencia:ui": "node --experimental-strip-types scripts/test-experiencia-ui.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10",

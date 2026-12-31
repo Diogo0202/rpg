@@ -5,7 +5,7 @@ import test from "node:test";
 import { ONE_RING_RITES, RITE_DISCIPLINES, catalogKey, catalogRites, filterRites } from "../../shared/one-ring/rites.ts";
 import * as data from "../lib/data/one-ring-rites.ts";
 
-const sql = readFileSync(new URL("../../supabase/migrations/20270111100000_one_ring_rites.sql", import.meta.url), "utf8");
+const sql = readFileSync(new URL("../../supabase/migrations/20270115100400_one_ring_rites.sql", import.meta.url), "utf8");
 
 test("o catálogo tem os 11 ritos, seis próprios com página e cinco originais", () => {
   assert.equal(ONE_RING_RITES.length, 11);

@@ -143,3 +143,15 @@ test("bloco do Nexus usa o validador do backup e não perde valor em silêncio",
   assert.throws(change((d) => { d.inventory[0].data.name = "Outro"; }), /name/);
   assert.throws(change((d) => { d.inventory[0].data.resource_cost = 99; }), /resource_cost/);
 });
+
+test("data.companion escalar em sistema desconhecido segue o contrato da versão 1", () => {
+  for (const companion of ["familiar", false, 3, ["a", "b"]]) {
+    const document = { ...dnd(), system: { id: "outro-jogo", block_version: 1 }, inventory: [{ name: "Gato", category: "animal", quantity: 1, notes: "", acquired: true, equipped: false, sort_order: 0, data: { companion } }] };
+    const [result] = read(document);
+    assert.equal(result.kind, "preserved");
+    assert.deepEqual(result.document.inventory[0].data, { companion });
+    // Nos sistemas do Nexus a chave continua sendo o perfil tipado.
+    assert.throws(() => read({ ...toUniversal(createSheetBackup({ name: "n", template: { name: "M", version: 1, fields: [{ id: "nome", label: "Nome", kind: "text", required: false, options: [], expression: null }] }, values: {}, effects: [] })), inventory: [{ ...document.inventory[0], data: { companion, resource_cost: 0, damage_bonus: 0, protection: 0 } }] }), /perfil/);
+  }
+  assert.throws(() => read({ ...dnd(), inventory: [{ name: "Gato", category: "animal", quantity: 1, notes: "", acquired: true, equipped: false, sort_order: 0, data: { companion: null } }] }), /atributo/);
+});
