@@ -32,7 +32,7 @@ Regras de formato e experiência:
 
 Consentimento: segue o padrão do Clarity (`localStorage`, leitura protegida por `try/catch`), com chave própria `rpg-nexus-ads-consent`. O pedido aparece dentro do espaço reservado do bloco inline (não é pop-up). Nada é carregado antes de "Permitir anúncios"; "Desativar anúncios" revoga e recarrega a página.
 
-CSP: o projeto ainda não envia cabeçalho CSP, então nada foi alterado. Se um CSP for adicionado, use `adSenseCspSources()` de `lib/ads.ts`, que retorna as origens somente quando o AdSense está habilitado (e `{}` caso contrário).
+CSP: `lib/security-headers.ts` envia a política completa em modo de observação e já soma `adSenseCspSources()` de `lib/ads.ts`, que retorna as origens somente quando o AdSense está habilitado (e `{}` caso contrário).
 
 ## Links de afiliado
 
