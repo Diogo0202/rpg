@@ -19,7 +19,7 @@ export function listCellMembers(db: Db, campaignId: string) {
 }
 
 export function listCellTargets(db: Db, campaignId: string) {
-  return db.from("hunter_cell_targets").select("id,cell_id,name,kind,status,threat,notes,updated_at").eq("campaign_id", campaignId).order("threat", { ascending: false });
+  return db.from("hunter_cell_targets").select("id,cell_id,name,kind,status,threat,notes,updated_at").eq("campaign_id", campaignId).order("threat", { ascending: false }).order("name");
 }
 
 export function listCellBonds(db: Db, campaignId: string) {
