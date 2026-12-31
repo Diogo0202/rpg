@@ -141,9 +141,10 @@ class Store:
 
 class Ledger:
     def __init__(self):
-        self.events, self.admit, self.operations = [], {"admitted": True}, set()
+        self.events, self.admit, self.operations, self.kinds, self.tokens = [], {"admitted": True}, set(), [], []
 
-    async def reserve(self, campaign, user, operation, micro):
+    async def reserve(self, campaign, user, operation, micro, kind="text"):
+        self.kinds.append(kind)
         if operation in self.operations:
             return {"admitted": False, "reason": "duplicate"}
         if self.admit.get("admitted"):
@@ -155,6 +156,7 @@ class Ledger:
         return True
 
     async def settle(self, operation, micro, input_tokens, output_tokens):
+        self.tokens.append((input_tokens, output_tokens))
         self.events.append(("settle", micro))
         return True
 

@@ -184,10 +184,14 @@ class SupabaseAiPrivateStore:
     async def recover_stale(self, campaign_id: UUID) -> Any:
         return await self._rpc("ai_recover_stale", {"p_campaign_id": str(campaign_id)})
 
-    async def reserve(self, campaign_id: str, user_id: str, operation_id: str, reserve_micro: int) -> Any:
-        return await self._rpc("ai_budget_reserve", {
-            "p_campaign_id": campaign_id, "p_user_id": user_id, "p_operation_id": operation_id, "p_reserve_micro": reserve_micro,
-        })
+    async def reserve(
+        self, campaign_id: str, user_id: str, operation_id: str, reserve_micro: int, kind: str = "text",
+    ) -> Any:
+        body = {"p_campaign_id": campaign_id, "p_user_id": user_id, "p_operation_id": operation_id, "p_reserve_micro": reserve_micro}
+        # O texto usa o padrão do banco, para a chamada valer antes e depois da migration.
+        if kind != "text":
+            body["p_kind"] = kind
+        return await self._rpc("ai_budget_reserve", body)
 
     async def dispatch(self, operation_id: str) -> Any:
         return await self._rpc("ai_budget_dispatch", {"p_operation_id": operation_id})

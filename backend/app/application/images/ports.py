@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 from app.domain.errors import LimitExceeded
@@ -21,11 +22,17 @@ class GeneratorError(Exception):
     mantém a reserva porque não se sabe se houve cobrança.
     """
 
-    def __init__(self, message: str, *, charged: bool | None, retry_after: str | None = None) -> None:
+    def __init__(
+        self, message: str, *, charged: bool | None, retry_after: str | None = None,
+        cost_micro: int | None = None, input_tokens: int = 0, output_tokens: int = 0,
+    ) -> None:
         super().__init__(message)
         self.message = message
         self.charged = charged
         self.retry_after = retry_after
+        self.cost_micro = cost_micro
+        self.input_tokens = input_tokens
+        self.output_tokens = output_tokens
 
 
 class QuotaExceeded(LimitExceeded):
@@ -36,17 +43,30 @@ class QuotaExceeded(LimitExceeded):
         self.scope = scope
 
 
+@dataclass(frozen=True)
+class GeneratedImage:
+    """A imagem e o consumo informado. ``cost_micro`` nulo cobra a reserva."""
+
+    data: bytes
+    cost_micro: int | None = None
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
 class ImageSettings(Protocol):
     provider: str
     model: str
     cost_micro: int
+    """Quanto reservar por imagem."""
+    notice: str
+    """Aviso da tela sobre para onde a descrição vai."""
 
 
 class ImageGenerator(Protocol):
     def settings(self) -> ImageSettings:
         """Levanta ``GeneratorUnavailable`` quando a geração não está ligada."""
 
-    async def generate(self, prompt: str, width: int, height: int) -> bytes: ...
+    async def generate(self, prompt: str, width: int, height: int) -> GeneratedImage: ...
 
 
 class ImageStore(Protocol):

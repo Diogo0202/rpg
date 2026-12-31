@@ -23,7 +23,17 @@ async function check(label, run) {
 
 let mode = "ok";
 const generated = png(64, 48);
+const geminiReply = (body) => ({ body });
+const inline = (extra = {}) => ({ inlineData: { mimeType: "image/png", data: generated.toString("base64") }, ...extra });
 const fake = await startFake(() => ({
+  gemini: geminiReply({
+    candidates: [{ finishReason: "STOP", content: { parts: [inline({ thought: true }), { text: "Aqui está." }, inline()] } }],
+    usageMetadata: {
+      promptTokenCount: 12, candidatesTokenCount: 1160, thoughtsTokenCount: 500, totalTokenCount: 1672,
+      candidatesTokensDetails: [{ modality: "IMAGE", tokenCount: 1120 }, { modality: "TEXT", tokenCount: 40 }],
+    },
+  }),
+  "gemini-blocked": geminiReply({ candidates: [{ finishReason: "IMAGE_SAFETY" }], usageMetadata: { promptTokenCount: 10, thoughtsTokenCount: 100 } }),
   ok: { headers: { "content-type": "image/png" }, body: generated },
   429: { status: 429, headers: { "retry-after": "7" }, body: {} },
   500: { status: 500, body: {} },
@@ -40,15 +50,15 @@ const providerEnv = {
 let off, on, budgetBefore, campaign, other;
 
 const service = (path, options) => world.must("service", path, options);
-const budget = async () => (await service("ai_budget_state?select=reserved_micro,spent_micro,month_start"))[0];
+const budget = async () => (await service("ai_budget_state?select=image_reserved_micro,image_spent_micro,reserved_micro,spent_micro,month_start"))[0];
 const resetRate = () => service("ai_budget_rate_events?created_at=gte.2000-01-01", { method: "DELETE" });
 const images = () => service(`campaign_images?campaign_id=eq.${campaign.id}&select=*&order=created_at`);
 let nextPort = PORT + 1;
 /** O limite de taxa fica na memória do processo: cada bloco começa com uma API nova. */
-async function fresh() {
+async function fresh(extra = {}) {
   on?.stop();
   process.env.FICHAS_API_PORT = String((nextPort += 1));
-  on = await startApi(config, { env: { SUPABASE_SERVICE_ROLE_KEY: config.service, ...providerEnv } });
+  on = await startApi(config, { env: { SUPABASE_SERVICE_ROLE_KEY: config.service, ...providerEnv, ...extra } });
   logs.push(on.log);
 }
 const logs = [];
@@ -164,7 +174,8 @@ async function main() {
     const again = await generate("mestre", { idempotency_key: key, width: 1536, height: 1024 });
     assert.equal(again.body.id, first.body.id);
     assert.equal(fake.calls.length, calls);
-    assert.equal((await budget()).spent_micro, before.spent_micro + COST);
+    assert.equal((await budget()).image_spent_micro, before.image_spent_micro + COST);
+    assert.equal((await budget()).spent_micro, before.spent_micro, "o texto não é tocado");
     const [row] = await service(`campaign_images?id=eq.${first.body.id}&select=*`);
     assert.deepEqual([row.origin, row.provider, row.model, row.prompt, row.params, row.author_id, row.width, row.height],
       ["generated", "falso", "modelo-falso", "Uma cripta úmida", { width: 1536, height: 1024 }, world.accounts.mestre.id, 64, 48]);
@@ -205,12 +216,12 @@ async function main() {
   await check("orçamento mensal: com saldo para uma imagem, dois pedidos simultâneos geram uma", async () => {
     await resetRate();
     await fresh();
-    await service("ai_budget_state?singleton=eq.true", { method: "PATCH", body: { reserved_micro: 0, spent_micro: 30_000_000 - COST - 10 } });
+    await service("ai_budget_state?singleton=eq.true", { method: "PATCH", body: { image_reserved_micro: 0, image_spent_micro: 15_000_000 - COST - 10, reserved_micro: 0, spent_micro: 0 } });
     const calls = fake.calls.length;
     const replies = await Promise.all([generate("dono"), generate("fora", {}, other.id)]);
     assert.deepEqual(replies.map((reply) => reply.status).sort(), [201, 429], JSON.stringify(replies.map((reply) => reply.body)));
     assert.equal(fake.calls.length, calls + 1);
-    assert.equal((await budget()).spent_micro, 30_000_000 - 10);
+    assert.equal((await budget()).image_spent_micro, 15_000_000 - 10);
   });
 
   await check("papéis na geração e na exclusão", async () => {
@@ -248,11 +259,11 @@ async function main() {
     const saved = uploads.find((reply) => reply.status === 201).body;
     assert.equal((await api(on.base, "dono", `${root(full.id)}/${saved.id}`, { method: "DELETE" })).status, 204);
     const calls = fake.calls.length;
-    const spent = (await budget()).spent_micro;
+    const spent = (await budget()).image_spent_micro;
     const generated = await Promise.all([generate("dono", {}, full.id), generate("mestre", {}, full.id)]);
     assert.deepEqual(generated.map((reply) => reply.status).sort(), [201, 413], JSON.stringify(generated.map((reply) => reply.body)));
     assert.equal(fake.calls.length, calls + 1, "o provedor só é chamado para quem tem vaga");
-    assert.equal((await budget()).spent_micro, spent + COST);
+    assert.equal((await budget()).image_spent_micro, spent + COST);
     assert.equal((await usage(full.id)).images, 200);
     assert.equal((await objects(full.id)).length, 1);
   });
@@ -326,6 +337,30 @@ async function main() {
     const statuses = [];
     for (let index = 0; index < 11; index += 1) statuses.push((await upload("convidado", png(4, 4))).status);
     assert.deepEqual(statuses.slice(-2), [403, 429], statuses.join());
+  });
+
+  await check("Gemini falso: rascunho ignorado, proporção, consumo real no livro e tetos separados", async () => {
+    await service("ai_budget_state?singleton=eq.true", { method: "PATCH", body: { reserved_micro: 0, spent_micro: 15_000_000, image_reserved_micro: 0, image_spent_micro: 0 } });
+    await resetRate();
+    await fresh({ IMAGE_GEN_PROVIDER: "gemini", IMAGE_GEN_URL: fake.base, IMAGE_GEN_MODEL: "", IMAGE_GEN_COST_MICRO_USD: "" });
+    mode = "gemini";
+    const calls = fake.calls.length;
+    const reply = await generate("dono", { width: 1024, height: 1536 });
+    assert.equal(reply.status, 201, JSON.stringify(reply.body));
+    const sent = fake.calls[calls];
+    assert.equal(sent.path, "/v1/models/gemini-nano-banana-3:generateContent");
+    assert.equal(sent.headers["x-goog-api-key"], KEY);
+    assert.ok(JSON.stringify(sent).includes("2:3") && !sent.path.includes(KEY));
+    assert.deepEqual([reply.body.provider, reply.body.width, reply.body.height], ["gemini", 64, 48]);
+    assert.deepEqual(await lastOperation(), { status: "settled", actual_micro: 37_668 });
+    const book = await budget();
+    assert.deepEqual([book.image_spent_micro, book.image_reserved_micro, book.spent_micro], [37_668, 0, 15_000_000]);
+    mode = "gemini-blocked";
+    const blocked = await generate("dono");
+    assert.equal(blocked.status, 502);
+    assert.match(blocked.body.detail, /bloqueou/);
+    assert.deepEqual(await lastOperation(), { status: "settled", actual_micro: 765 });
+    mode = "ok";
   });
 
   await check("o registro da API não traz a chave do provedor", async () => {

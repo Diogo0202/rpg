@@ -18,7 +18,10 @@ export const IMAGE_SIZES = [
 const SIGNED_SECONDS = 600;
 
 export type ImagesUsage = { images: number; bytes: number; account_bytes: number; max_images: number; max_bytes: number; max_account_bytes: number };
-export type ImagesConfig = { upload: boolean; generation: boolean; provider?: string; model?: string; usage?: ImagesUsage };
+export type ImagesConfig = {
+  upload: boolean; generation: boolean; provider?: string; model?: string; notice?: string;
+  budget_monthly_usd?: number; usage?: ImagesUsage;
+};
 
 const base = (campaignId: string) => `/api/v1/campaigns/${encodeURIComponent(campaignId)}/images`;
 

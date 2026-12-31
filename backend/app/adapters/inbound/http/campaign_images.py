@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 
 from app.adapters.inbound.http.ai_assistance import ai_private_store, campaign_actor
 from app.adapters.inbound.http.errors import DomainErrorRoute
-from app.adapters.outbound.images.provider import HttpImageGenerator
+from app.adapters.outbound.images.provider import ConfiguredImageGenerator
 from app.adapters.outbound.supabase.image_store import SupabaseImageStore
 from app.application.ai.ports import Actor, AiPrivateStore
 from app.application.images.ports import ImageGenerator, ImageStore
@@ -24,7 +24,7 @@ def image_store() -> ImageStore:
 
 
 def image_generator() -> ImageGenerator:
-    return HttpImageGenerator()
+    return ConfiguredImageGenerator()
 
 
 def image_service(

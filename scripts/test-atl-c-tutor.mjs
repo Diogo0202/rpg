@@ -133,12 +133,12 @@ async function main() {
 
   await check("orçamento mensal: com saldo para um pedido, dois simultâneos admitem um só", async () => {
     await resetRate();
-    await service("ai_budget_state?singleton=eq.true", { method: "PATCH", body: { reserved_micro: 0, spent_micro: 30_000_000 - 318432 - 100 } });
+    await service("ai_budget_state?singleton=eq.true", { method: "PATCH", body: { reserved_micro: 0, spent_micro: 15_000_000 - 318432 - 100 } });
     const calls = fake.calls.length;
     const replies = await Promise.all([explain("dono"), explain("fora", {}, other.id)]);
     assert.deepEqual(replies.map((reply) => reply.status).sort(), [200, 429], JSON.stringify(replies.map((reply) => reply.body)));
     assert.equal(fake.calls.length, calls + 1);
-    assert.ok((await budget()).spent_micro <= 30_000_000);
+    assert.ok((await budget()).spent_micro <= 15_000_000);
   });
 
   await check("o registro da API não traz a chave do provedor", async () => {

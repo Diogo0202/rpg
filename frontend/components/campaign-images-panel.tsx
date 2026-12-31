@@ -123,7 +123,8 @@ export function CampaignImagesPanel({ campaignId, viewerId, canManage }: { campa
       <form onSubmit={create} aria-label="Gerar imagem">
         <h3>Gerar por provedor</h3>
         {config && !config.generation && <p>A geração está desligada neste servidor. O envio de arquivo continua disponível.</p>}
-        {config?.generation && <p>Provedor {config.provider}, modelo {config.model}. Cada pedido consome o orçamento mensal.</p>}
+        {config?.generation && <p>Provedor {config.provider}, modelo {config.model}. {config.notice}</p>}
+        {config?.budget_monthly_usd && <p>Teto de imagens: US$ {config.budget_monthly_usd} por mês. A IA de texto tem outro teto de US$ 15, e um não usa o saldo do outro.</p>}
         <label>Descrição para o provedor<textarea required rows={3} maxLength={2000} value={prompt} disabled={!config?.generation} onChange={(event) => setPrompt(event.target.value)} /></label>
         <label>Título da imagem gerada<input required maxLength={120} value={generatedTitle} disabled={!config?.generation} onChange={(event) => setGeneratedTitle(event.target.value)} /></label>
         <label>Tamanho<select value={size} disabled={!config?.generation} onChange={(event) => setSize(event.target.value)}>

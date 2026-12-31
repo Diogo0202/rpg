@@ -44,6 +44,7 @@
     "test:atl-c:maps": "node --experimental-strip-types scripts/test-atl-c-maps-ui.mjs",
     "test:atl-c:images": "node scripts/test-atl-c-images.mjs",
     "test:atl-c:providers-ui": "node --experimental-strip-types scripts/test-atl-c-providers-ui.mjs",
+    "check:gemini-image": "node scripts/check-gemini-image.mjs",
     "test:atl-c:tutor": "node scripts/test-atl-c-tutor.mjs",
     "test:atl-c:map-requests": "node scripts/test-atl-c-map-requests.mjs"
   },

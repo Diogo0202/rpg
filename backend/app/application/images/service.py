@@ -1,6 +1,6 @@
 """Envio, geração e exclusão de imagens da campanha.
 
-Só narradores chegam aqui. A geração usa o mesmo orçamento mensal da IA: reserva antes de chamar,
+Só narradores chegam aqui. A geração tem orçamento mensal próprio, separado da IA de texto: reserva antes de chamar,
 e a mesma chave de operação nunca chama, cobra nem grava duas vezes.
 """
 
@@ -14,6 +14,7 @@ from uuid import UUID, uuid4, uuid5
 
 from app.application.ai.ports import Actor, AiPrivateStore
 from app.application.images.ports import (
+    GeneratedImage,
     GeneratorError,
     GeneratorUnavailable,
     ImageGenerator,
@@ -39,6 +40,7 @@ MANAGER_ONLY = "Só o dono ou um mestre da campanha envia, gera ou apaga imagens
 DISABLED = "A geração de imagens está desligada neste servidor. O envio de arquivo continua disponível."
 STORAGE_OFF = "O armazenamento de imagens não está configurado neste servidor."
 BUSY_REASONS = frozenset({"budget", "busy", "rate"})
+IMAGE_MONTHLY_BUDGET_USD = 15
 SIZES = frozenset({(1024, 1024), (1536, 1024), (1024, 1536)})
 
 
@@ -75,12 +77,15 @@ class ImageService:
     async def config(self, campaign_id: UUID, actor: Actor) -> Row:
         self._require_manager(actor)
         stored = self._store.is_configured()
-        usage = {"usage": await self._store.usage(str(campaign_id))} if stored else {}
+        usage = {"budget_monthly_usd": IMAGE_MONTHLY_BUDGET_USD}
+        if stored:
+            usage["usage"] = await self._store.usage(str(campaign_id))
         try:
             settings = self._generator.settings()
         except GeneratorUnavailable:
             return {"upload": stored, "generation": False, **usage}
-        return {"upload": stored, "generation": stored, "provider": settings.provider, "model": settings.model, **usage}
+        return {"upload": stored, "generation": stored, "provider": settings.provider,
+                "model": settings.model, "notice": settings.notice, **usage}
 
     async def upload(self, campaign_id: UUID, actor: Actor, data: bytes, declared: str | None, title: str, license_text: str) -> Row:
         self._require_manager(actor)
@@ -122,12 +127,13 @@ class ImageService:
             raise
 
         charged: bool | None = None
+        spent: GeneratedImage | GeneratorError | None = None
         saving = False
         try:
-            raw = await self._generator.generate(prompt, order.width, order.height)
+            spent = generated = await self._generator.generate(prompt, order.width, order.height)
             charged = True
             try:
-                image = check_image(raw)
+                image = check_image(generated.data)
             except DomainError as error:
                 raise UnexpectedUpstreamResponse(f"O provedor não devolveu uma imagem aceita. {error.message}") from error
             saving = True
@@ -137,12 +143,12 @@ class ImageService:
                 "operation_id": operation_id,
             })
         except GeneratorError as error:
-            charged = error.charged
+            charged, spent = error.charged, error
             if error.retry_after is not None:
                 raise RateLimited(error.message, retry_after_seconds=error.retry_after) from error
             raise UnexpectedUpstreamResponse(error.message) from error
         finally:
-            await asyncio.shield(self._close_operation(operation_id, settings.cost_micro, charged))
+            await asyncio.shield(self._close_operation(operation_id, settings.cost_micro, charged, spent))
             if not saving:
                 await asyncio.shield(self._release(image_id))
         return row
@@ -202,22 +208,30 @@ class ImageService:
             raise LimitExceeded(quota_message(error.scope, await self._store.usage(str(campaign_id)))) from error
 
     async def _reserve(self, campaign_id: UUID, actor: Actor, operation_id: str, cost_micro: int) -> None:
-        reserve = await self._ledger.reserve(str(campaign_id), actor.id, operation_id, cost_micro)
+        reserve = await self._ledger.reserve(str(campaign_id), actor.id, operation_id, cost_micro, kind="image")
         if isinstance(reserve, dict) and reserve.get("admitted"):
             return
         reason = reserve.get("reason") if isinstance(reserve, dict) else None
         if reason == "duplicate":
             raise Conflict("Este pedido já foi enviado. Nenhuma nova chamada foi feita.")
-        message = "Orçamento mensal ou limite de geração atingido. Aguarde antes de tentar de novo."
+        message = "Orçamento mensal de imagens ou limite de geração atingido. Aguarde antes de tentar de novo."
         if reason in BUSY_REASONS:
             raise RateLimited(message, retry_after_seconds="60")
         raise ServiceUnavailable(message)
 
-    async def _close_operation(self, operation_id: str, cost_micro: int, charged: bool | None) -> None:
+    async def _close_operation(
+        self, operation_id: str, reserve_micro: int, charged: bool | None, spent: GeneratedImage | GeneratorError | None,
+    ) -> None:
+        """Cobra o consumo informado pelo provedor; sem ele, a reserva inteira."""
+        cost = 0
+        if charged:
+            cost = spent.cost_micro if spent and spent.cost_micro is not None else reserve_micro
         try:
             if charged is None:
                 await self._ledger.mark_uncertain(operation_id)
-            elif await self._ledger.settle(operation_id, cost_micro if charged else 0, 0, 0) is not True:
+            elif await self._ledger.settle(
+                operation_id, cost, spent.input_tokens if spent else 0, spent.output_tokens if spent else 0,
+            ) is not True:
                 await self._ledger.mark_uncertain(operation_id)
         except Exception:
             LOGGER.warning("image_generation settlement=unavailable")

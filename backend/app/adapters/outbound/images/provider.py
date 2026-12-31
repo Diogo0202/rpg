@@ -1,4 +1,4 @@
-"""Adaptador genérico do provedor de imagens, desligado por padrão.
+"""Adaptador genérico do provedor de imagens, desligado por padrão, e a escolha do adaptador.
 
 Contrato: ``POST IMAGE_GEN_URL`` com ``{"model", "prompt", "width", "height"}`` e a chave em
 ``Authorization``. A resposta é a própria imagem ou um JSON com ``image_base64`` (ou
@@ -9,25 +9,23 @@ erros nem respostas.
 
 from __future__ import annotations
 
-import asyncio
 import base64
 import binascii
 import json
-import logging
 import os
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
-import httpx
+import httpx  # noqa: F401  (os testes trocam o transporte por aqui)
 
+from app.adapters.outbound.images.gemini import GeminiImageGenerator
+from app.adapters.outbound.images.http import paid_post
 from app.adapters.outbound.local_url import is_loopback_url
-from app.application.images.ports import GeneratorError, GeneratorUnavailable
+from app.application.images.ports import GeneratedImage, GeneratorError, GeneratorUnavailable
 from app.domain.campaign_images import MAX_BYTES
 
-LOGGER = logging.getLogger(__name__)
 MAX_RESPONSE_BYTES = MAX_BYTES * 4 // 3 + 65_536
-MAX_COST_MICRO = 30_000_000
-REJECTED_STATUSES = frozenset({400, 401, 403, 404, 422})
+MAX_COST_MICRO = 15_000_000
 
 
 @dataclass(frozen=True)
@@ -38,6 +36,10 @@ class HttpImageSettings:
     cost_micro: int
     timeout: float
     api_key: str = field(repr=False)
+
+    @property
+    def notice(self) -> str:
+        return f"A descrição é enviada ao provedor {self.provider}. Não escreva dados pessoais."
 
 
 def image_settings() -> HttpImageSettings:
@@ -73,36 +75,27 @@ class HttpImageGenerator:
     def settings(self) -> HttpImageSettings:
         return image_settings()
 
-    async def generate(self, prompt: str, width: int, height: int) -> bytes:
+    async def generate(self, prompt: str, width: int, height: int) -> GeneratedImage:
         settings = image_settings()
-        headers = {"Authorization": f"Bearer {settings.api_key}"}
-        payload = {"model": settings.model, "prompt": prompt, "width": width, "height": height}
-        try:
-            async with asyncio.timeout(settings.timeout):
-                async with httpx.AsyncClient(timeout=settings.timeout, follow_redirects=False) as client:
-                    async with client.stream("POST", settings.url, headers=headers, json=payload) as response:
-                        status = response.status_code
-                        if status == 429:
-                            retry = response.headers.get("Retry-After", "")
-                            raise GeneratorError("O provedor pediu para aguardar antes de gerar de novo.", charged=False,
-                                                 retry_after=retry if retry.isdigit() else "60")
-                        if status in REJECTED_STATUSES:
-                            raise GeneratorError(f"O provedor recusou o pedido ({status}).", charged=False)
-                        if status >= 500 or status >= 300:
-                            raise GeneratorError(f"O provedor falhou ({status}).", charged=None)
-                        chunks, total = [], 0
-                        async for chunk in response.aiter_bytes():
-                            total += len(chunk)
-                            if total > MAX_RESPONSE_BYTES:
-                                raise GeneratorError("A imagem devolvida pelo provedor é grande demais.", charged=True)
-                            chunks.append(chunk)
-                        return _decode(response.headers.get("content-type", ""), b"".join(chunks))
-        except GeneratorError as error:
-            LOGGER.warning("image_generation status=failed charged=%s", error.charged)
-            raise
-        except httpx.ConnectError as error:
-            raise GeneratorError("Não foi possível falar com o provedor.", charged=False) from error
-        except (TimeoutError, httpx.TimeoutException) as error:
-            raise GeneratorError("O provedor não respondeu a tempo.", charged=None) from error
-        except httpx.HTTPError as error:
-            raise GeneratorError("A comunicação com o provedor falhou.", charged=None) from error
+        content_type, body = await paid_post(
+            settings.url, {"Authorization": f"Bearer {settings.api_key}"},
+            {"model": settings.model, "prompt": prompt, "width": width, "height": height},
+            timeout=settings.timeout, limit=MAX_RESPONSE_BYTES,
+        )
+        return GeneratedImage(_decode(content_type, body))
+
+
+class ConfiguredImageGenerator:
+    """``IMAGE_GEN_PROVIDER=gemini`` usa o adaptador do Google; outro nome usa o genérico."""
+
+    def _chosen(self) -> GeminiImageGenerator | HttpImageGenerator:
+        if os.getenv("IMAGE_GEN_ENABLED", "false").strip().lower() != "true":
+            raise GeneratorUnavailable()
+        gemini = os.getenv("IMAGE_GEN_PROVIDER", "").strip().lower() == "gemini"
+        return GeminiImageGenerator() if gemini else HttpImageGenerator()
+
+    def settings(self):
+        return self._chosen().settings()
+
+    async def generate(self, prompt: str, width: int, height: int) -> GeneratedImage:
+        return await self._chosen().generate(prompt, width, height)
