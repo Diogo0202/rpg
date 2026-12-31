@@ -4,9 +4,10 @@ Os três recursos saem de fábrica desligados. Nenhum provedor real foi chamado,
 
 ## Antes de tudo
 
-1. Aplique no projeto de destino todas as migrations, incluindo `20270112110000`, `20270112120000`, `20270112130000` e `20270115100000`, **antes** de publicar a web. A leitura de mapas já pede a coluna `background_image_id` e falha sem ela. Como as migrations de `20270114` chegaram antes destas ao banco publicado, o Supabase CLI pode pedir `--include-all`.
-2. Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SERVICE_ROLE_KEY` na API.
-3. Publique a API e a web logo depois das migrations, sem intervalo: com a `20270115100000`, a tela antiga das células de Caçador deixa de gravar. A chamada antiga de reserva do orçamento continua valendo durante a troca e conta como texto.
+As migrations destes recursos já estão no banco publicado desde 31/12/2026.
+
+1. Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SERVICE_ROLE_KEY` na API.
+2. Publique a API e a web na versão atual. A chamada antiga de reserva do orçamento continua valendo durante a troca e conta como texto.
 
 ## Tetos de gasto
 

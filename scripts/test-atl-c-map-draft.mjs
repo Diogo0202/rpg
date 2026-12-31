@@ -217,6 +217,21 @@ async function main() {
 
   const pin = (x, y) => ({ id: "pin-jogador", kind: "character", label: "jogador", x, y, gm_only: false, sheet_id: sheetId });
 
+  await check("estado marcado na ficha em outra sessão aparece no pino e não dispara o aviso", async () => {
+    const id = await both("estados", { pins: [pin(5000, 3000)] });
+    await drawHouse(narrator, "estados", 1000, 1000);
+    const before = (await row(id)).version;
+    await world.must(token("dono"), `character_sheets?id=eq.${sheetId}`, { method: "PATCH", body: { effects: [{ id: "e1", label: "Envenenado", delta: -1 }] } });
+    // A leitura dos estados roda a cada 15 s e quando a aba volta a ficar visível.
+    await narrator.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await narrator.getByRole("list", { name: "Estados no mapa" }).getByText("Envenenado").waitFor();
+    await narrator.waitForTimeout(1500);
+    assert.equal(await banner(narrator).count(), 0, "estado de ficha não é mudança do mapa");
+    assert.equal((await row(id)).version, before);
+    await counts(narrator, 2, 1);
+    await saved(narrator);
+  });
+
   await check("jogador move o próprio pin: o narrador é avisado antes de sobrescrever", async () => {
     const id = await both("pins", { pins: [pin(1000, 1000)] });
     await drawHouse(narrator, "pins");
