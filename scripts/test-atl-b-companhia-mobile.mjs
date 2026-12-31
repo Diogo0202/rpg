@@ -17,6 +17,16 @@ const mobileBase = `http://127.0.0.1:${mobilePort}`;
 const results = [];
 let mobileServer; let apiServer; let browser;
 
+// A API recusa com 429 acima de 10 pedidos simultâneos. O teste repete, para não ler erro como resposta
+// nem aceitar o 429 como se fosse a recusa de permissão.
+const patient = (call) => async (...args) => {
+  for (let attempt = 0; ; attempt += 1) {
+    const response = await call(...args);
+    if (response.status !== 429 || attempt === 20) return response;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+};
+
 async function check(label, run) {
   try { await run(); results.push(true); console.log(`ok - ${label}`); }
   catch (error) { results.push(false); console.log(`FALHOU - ${label}\n      ${error.message.split("\n").slice(0, 10).join("\n      ")}`); }
@@ -82,7 +92,7 @@ async function main() {
   apiServer = await startApi(config, { webOrigin: mobileBase });
   mobileServer = await startMobile(apiServer.base);
   browser = await chromium.launch();
-  const api = apiClient(apiServer.base);
+  const api = patient(apiClient(apiServer.base));
   const fixture = JSON.parse(readFileSync(join(root, "backend", "tests", "fixtures", "one_ring_v3_starter.json"), "utf8"));
   const [template] = await world.must(dono.token, "system_templates", { method: "POST", body: {
     campaign_id: campaign.id, owner_id: dono.id, name: fixture.template.name, version: 3, status: "approved", approved_at: new Date().toISOString(), schema: fixture.template,
