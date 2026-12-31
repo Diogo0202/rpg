@@ -1,19 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { RealtimeChannel, RealtimePostgresChangesPayload } from "@supabase/supabase-js";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import { createClient } from "../supabase/client";
 import { startRealtimeSync, type RealtimeConnection, type RealtimeSync } from "../realtime-sync";
+import { openTableChannel, type TableChange, type TableListener } from "./table-channel";
 
 /**
  * Adaptadores React do tempo real. As telas declaram o tópico e o que escutam;
  * criar o cliente, assinar o canal e removê-lo na desmontagem fica aqui.
  */
 
-export type TableEvent = "*" | "INSERT" | "UPDATE" | "DELETE";
-export type TableListener = { table: string; event?: TableEvent; filter?: string };
-export type TableChange = RealtimePostgresChangesPayload<Record<string, unknown>>;
+export type { TableChange, TableEvent, TableListener } from "./table-channel";
 /** Estados do `subscribe` mais `UNAVAILABLE`, quando o Supabase não está configurado. */
 export type ChannelState = "SUBSCRIBED" | "CHANNEL_ERROR" | "TIMED_OUT" | "CLOSED" | "UNAVAILABLE";
 
@@ -43,15 +42,11 @@ export function useTableChannel(options: {
     let active = true;
     let client: ReturnType<typeof createClient>;
     try { client = createClient(); } catch { onState.current?.("UNAVAILABLE"); return; }
-    let channel = client.channel(topic);
-    for (const listener of listeners) {
-      channel = channel.on(
-        "postgres_changes",
-        { event: listener.event ?? "*", schema: "public", table: listener.table, ...(listener.filter ? { filter: listener.filter } : {}) },
-        (payload) => { if (active) onChange.current(payload); },
-      );
-    }
-    channel.subscribe((status) => { if (active) onState.current?.(status as ChannelState); });
+    const channel = openTableChannel(
+      client, topic, listeners,
+      (payload) => { if (active) onChange.current(payload); },
+      (status) => { if (active) onState.current?.(status as ChannelState); },
+    );
     return () => {
       active = false;
       void client.removeChannel(channel);

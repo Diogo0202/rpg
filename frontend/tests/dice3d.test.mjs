@@ -10,7 +10,8 @@ import { sotdlDice, sotdlFateDice } from "../../shared/dice3d/sotdl.ts";
 import { diceStyleFor } from "../../shared/dice3d/styles.ts";
 import { hunterDice } from "../../shared/dice3d/hunter.ts";
 import { diceQualityProfile } from "../../shared/dice3d/quality.ts";
-import { equation, expressionResult, poolResult, resultText, sotdlFateResult, sotdlResult } from "../../shared/dice3d/result.ts";
+import { shadowlordsDamageDice, shadowlordsDice } from "../../shared/dice3d/shadowlords.ts";
+import { equation, expressionResult, poolResult, resultText, shadowlordsResult, sotdlFateResult, sotdlResult } from "../../shared/dice3d/result.ts";
 
 test("sólidos têm normais para fora e faces opostas somando faces + 1", () => {
   for (const kind of ["d20", "d6", "d10"]) {
@@ -207,6 +208,37 @@ test("total que não bate com as parcelas esconde a conta em vez de mostrar soma
   assert.equal(result.total, 19);
   assert.equal(equation(result), "19");
   assert.deepEqual(poolResult({ dice: [6, 7], criticalPairs: 0, successes: 5 }).parts, []);
+});
+
+test("Shadowlords: estilo registrado, mapeadores e d6 na face pedida", () => {
+  assert.equal(diceStyleFor("shadowlords").label, "Osso antigo");
+  assert.equal(diceStyleFor("shadowlords").spikes, 0);
+  assert.deepEqual(shadowlordsDice([4, 6, 1]), [4, 6, 1].map((value) => ({ kind: "d6", value, role: "main" })));
+  assert.deepEqual(shadowlordsDamageDice([2]), [{ kind: "d6", value: 2, role: "fate" }]);
+  const thrown = simulateThrow([...shadowlordsDice([4, 6, 1]), ...shadowlordsDamageDice([2, 5, 3])], 13);
+  for (const track of thrown.tracks) assert.equal(landedValue(track), track.request.value);
+});
+
+test("resultado Shadowlords soma as parcelas e omite as zeradas", () => {
+  const roll = { dice: [4, 6, 5], modifier: 2, skillBonus: 1, situational: -1, total: 17, target: 13, success: true, verdict: "Sucesso" };
+  const full = shadowlordsResult(roll);
+  assert.deepEqual(full.parts.map((part) => part.label), ["3d6", "Modificador", "Habilidade", "Situação"]);
+  assert.equal(resultText(full), "Sucesso · 15 + 2 + 1 − 1 = 17 · Dificuldade 13");
+  assert.equal(full.tone, "success");
+  const plain = shadowlordsResult({ ...roll, modifier: 0, skillBonus: 0, situational: 0, total: 15 });
+  assert.deepEqual(plain.parts, [{ label: "3d6", value: 15 }]);
+});
+
+test("resultado Shadowlords: falha, e PV gastos somam ao total final", () => {
+  const roll = { dice: [1, 2, 3], modifier: 1, skillBonus: 1, situational: 0, total: 8, target: 13, success: false, verdict: "Falha" };
+  const failed = shadowlordsResult(roll);
+  assert.equal(failed.tone, "failure");
+  assert.equal(failed.total, 8);
+  const paid = shadowlordsResult({ ...roll, hitPoints: 5, success: true, verdict: "Sucesso" });
+  assert.equal(paid.total, 13);
+  assert.deepEqual(paid.parts.at(-1), { label: "PV gastos", value: 5 });
+  assert.equal(equation(paid), "6 + 1 + 1 + 5 = 13");
+  assert.equal(paid.tone, "success");
 });
 
 test("quadros vizinhos da gravação são próximos o bastante para interpolar", () => {

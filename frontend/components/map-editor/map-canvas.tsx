@@ -7,15 +7,17 @@ import { pointAlongPolyline, type Point } from "../../lib/map-geometry";
 import { findDoor, findFloor, findPinIcon, findProp, findWall, type MapKit } from "../../lib/map-kits";
 import { initials } from "../../lib/portraits";
 import { renderDoorGraphic, renderFloorPattern, renderPropShapes, renderWallLayers } from "./map-art";
+import { TerrainLayer } from "./terrain-layer";
 import styles from "./map-editor.module.css";
 
 export type CanvasPointer = { kind: "down" | "move" | "up" | "double"; point: Point; shift: boolean; button: number };
 export type CanvasDraft =
   | { type: "polyline"; points: Point[]; cursor: Point | null; closed: boolean }
   | { type: "rect"; from: Point; to: Point }
+  | { type: "brush"; center: Point; radius: number }
   | null;
-export type LayerVisibility = { areas: boolean; shadows: boolean; walls: boolean; props: boolean; pins: boolean; grid: boolean; fog: boolean };
-export const ALL_LAYERS: LayerVisibility = { areas: true, shadows: true, walls: true, props: true, pins: true, grid: true, fog: true };
+export type LayerVisibility = { terrain?: boolean; contours?: boolean; foliage?: boolean; areas: boolean; shadows: boolean; walls: boolean; props: boolean; pins: boolean; grid: boolean; fog: boolean };
+export const ALL_LAYERS: LayerVisibility = { terrain: true, contours: true, foliage: true, areas: true, shadows: true, walls: true, props: true, pins: true, grid: true, fog: true };
 /** Player-side masks: fog regions in order (null = no fog) and sight polygons from own pins. */
 export type CanvasVision = { fogRegions: FogRegion[] | null; sight: Point[][] | null };
 
@@ -243,6 +245,16 @@ export function MapCanvas(props: Props) {
       </pattern>
     </defs>
     <rect width={width} height={height} fill={`url(#${uid}-floor-${background.id})`} />
+    {document.terrain && (
+      <TerrainLayer
+        terrain={document.terrain}
+        width={width}
+        height={height}
+        showTerrain={layers.terrain !== false}
+        showContours={layers.contours !== false}
+        showFoliage={layers.foliage !== false}
+      />
+    )}
     {legacy && <g aria-hidden="true">{legacy.terrain.map((cell) => {
       const cellWidth = width / legacy.width;
       const cellHeight = height / legacy.height;
@@ -280,6 +292,7 @@ export function MapCanvas(props: Props) {
     {draft?.type === "polyline" && draft.points.map(([x, y], index) => <circle key={index} cx={x} cy={y} r="45" className={styles.draftPoint} />)}
     {draft?.type === "rect" && <rect className={styles.draft} x={Math.min(draft.from[0], draft.to[0])} y={Math.min(draft.from[1], draft.to[1])}
       width={Math.abs(draft.to[0] - draft.from[0])} height={Math.abs(draft.to[1] - draft.from[1])} fill="rgba(240,199,127,.12)" />}
+    {draft?.type === "brush" && <circle cx={draft.center[0]} cy={draft.center[1]} r={draft.radius} className={styles.draft} fill="rgba(240,199,127,.08)" />}
   </svg>
   </div>;
 }

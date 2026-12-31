@@ -7,10 +7,8 @@ import { pgtap } from "@electric-sql/pglite-pgtap";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Local Postgres WASM only: no network, Supabase project or credentials. */
-export async function createTestDatabase({ through } = {}) {
-  const db = new PGlite({ extensions: { vector, pgtap } });
-  await db.exec(`
+/** Papéis, auth, storage e publicação que o Supabase entrega antes das migrations. */
+export const SUPABASE_FIXTURE = `
     create role anon nologin;
     create role authenticated nologin;
     create role service_role nologin bypassrls;
@@ -38,21 +36,52 @@ export async function createTestDatabase({ through } = {}) {
     alter table storage.objects enable row level security;
     grant usage on schema storage to authenticated;
     grant select,insert,update,delete on storage.objects to authenticated;
-    create extension pgtap;
+    -- O Supabase concede EXECUTE em toda função nova de public; revogar só de PUBLIC não basta.
+    alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
     -- Supabase supplies this publication before application migrations.
     create publication supabase_realtime;
+`;
+
+/** Local Postgres WASM only: no network, Supabase project or credentials. */
+export async function createTestDatabase({ through } = {}) {
+  const db = new PGlite({ extensions: { vector, pgtap } });
+  await db.exec(`${SUPABASE_FIXTURE}
+    create extension pgtap;
   `);
   const files = (await readdir(path.join(root, "supabase/migrations")))
     .filter((name) => name.endsWith(".sql") && (!through || name <= through)).sort();
   for (const file of files) {
     try {
-      await db.exec((await readFile(path.join(root, "supabase/migrations", file), "utf8")).replace(/^\uFEFF/, ""));
+      const sql = await readFile(path.join(root, "supabase/migrations", file), "utf8");
+      // O Supabase hospedado recusa o BOM com erro de sintaxe; o teste precisa falhar junto.
+      if (sql.startsWith("\uFEFF")) throw new Error("arquivo começa com BOM; salve em UTF-8 sem BOM");
+      // O Supabase concede tudo em objeto novo de public. Uma view roda como o dono e
+      // escreveria por cima do RLS, então as migrations que criam view herdam o padrão.
+      const createsView = /create\s+(or\s+replace\s+)?view/i.test(sql);
+      const defaults = (verb, preposition) => db.exec(`alter default privileges in schema public ${verb} all on tables ${preposition} anon, authenticated`);
+      if (createsView) await defaults("grant", "to");
+      await db.exec(sql);
+      if (createsView) await defaults("revoke", "from");
     } catch (error) {
       await db.close();
       throw new Error(`Migration ${file}: ${error.message}`, { cause: error });
     }
   }
   return { db, migrations: files };
+}
+
+/** Modelos base do produto, lidos do próprio código para o pgTAP não guardar uma cópia. */
+async function loadSystemStarters(db) {
+  const { SYSTEM_STARTERS } = await import("../shared/rules/system-starters.ts");
+  await db.exec(`
+    create schema test_fixtures;
+    create table test_fixtures.system_starters (id text primary key, template jsonb not null);
+    grant usage on schema test_fixtures to authenticated;
+    grant select on test_fixtures.system_starters to authenticated;
+  `);
+  for (const starter of SYSTEM_STARTERS) {
+    await db.query("insert into test_fixtures.system_starters (id, template) values ($1, $2::jsonb)", [starter.id, JSON.stringify(starter.template)]);
+  }
 }
 
 export async function runDatabaseTests({ through, testName, excludeTest } = {}) {
@@ -62,6 +91,7 @@ export async function runDatabaseTests({ through, testName, excludeTest } = {}) 
   const files = (await readdir(path.join(root, "supabase/tests")))
     .filter((name) => name.endsWith(".test.sql") && (!testName || name.includes(testName)) && (!excludeTest || !name.includes(excludeTest))).sort();
   try {
+    await loadSystemStarters(db);
     for (const file of files) {
       try {
         const results = await db.exec((await readFile(path.join(root, "supabase/tests", file), "utf8")).replace(/^\uFEFF/, ""));

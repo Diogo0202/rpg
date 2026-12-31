@@ -11,17 +11,12 @@ import { downloadText } from "../lib/download";
 import { createEmptyDocument, parseMapDocument } from "../lib/map-document";
 import { webMapRpc } from "../lib/map-interactions-rpc";
 import { MAX_IMPORT_BYTES, prepareMapImport } from "../lib/map-transfer";
+import { generateWorldDocument, worldProfileForSystem, WORLD_SYSTEM_OPTIONS } from "../lib/map-world";
 import { MapInteractionsPanel } from "./map-interactions-panel";
 import { MapEditor, type EditableMap } from "./map-editor/map-editor";
 import styles from "./saved-maps-panel.module.css";
 
-const SYSTEM_OPTIONS = [
-  { id: "one-ring", label: "O Um Anel · medieval" },
-  { id: "vampire-v5", label: "Vampiro V5 · cidade moderna" },
-  { id: "vampire-v3", label: "Vampiro V3 · cidade moderna" },
-  { id: "hunter", label: "Caçador · cidade moderna" },
-  { id: "shadow-demon-lord", label: "Shadow of the Demon Lord · medieval" },
-];
+const SYSTEM_OPTIONS: Array<{ id: string; label: string }> = [...WORLD_SYSTEM_OPTIONS, { id: "shadowlords", label: "Shadowlords (medieval)" }];
 
 function mapFilePart(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "mapa";
@@ -39,6 +34,7 @@ export function SavedMapsPanel({ campaignId, viewerId, canManage }: { campaignId
   const [message, setMessage] = useState("");
   const [newName, setNewName] = useState("");
   const [newSystem, setNewSystem] = useState("vampire-v5");
+  const [newBiome, setNewBiome] = useState("");
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
@@ -71,13 +67,21 @@ export function SavedMapsPanel({ campaignId, viewerId, canManage }: { campaignId
     setBusy(true);
     const requestCampaign = campaignId;
     try {
-      const { data, error } = await mapRepo.createMap(browserDb(), { campaignId, name, createdBy: viewerId, systemKey: newSystem, document: createEmptyDocument(newSystem) });
+      const document = newBiome
+        ? generateWorldDocument({
+            systemKey: newSystem,
+            biomeId: newBiome,
+            seed: String(crypto.getRandomValues(new Uint32Array(1))[0]),
+            includeStarterStructures: true,
+          })
+        : createEmptyDocument(newSystem);
+      const { data, error } = await mapRepo.createMap(browserDb(), { campaignId, name, createdBy: viewerId, systemKey: newSystem, document });
       if (campaignRef.current !== requestCampaign) return;
       if (error || !data) throw error ?? new Error("insert failed");
       setMaps((items) => [data as EditableMap, ...items]);
       setSelectedId((data as EditableMap).id);
       setNewName("");
-      setMessage("Mapa criado. Desenhe muros, casas e coloque pins.");
+      setMessage(newBiome ? "Mundo gerado com terreno e estruturas iniciais." : "Mapa criado. Desenhe muros, casas e coloque pins.");
     } catch {
       if (campaignRef.current === requestCampaign) setMessage("Não foi possível criar o mapa.");
     } finally { setBusy(false); }
@@ -159,8 +163,12 @@ export function SavedMapsPanel({ campaignId, viewerId, canManage }: { campaignId
       </div>
       <form className={styles.toolbar} onSubmit={createMap} aria-label="Novo mapa">
         <label htmlFor={`${uid}-new-name`}>Novo mapa<input id={`${uid}-new-name`} value={newName} maxLength={160} placeholder="Ex.: Taverna do Pônei" onChange={(event) => setNewName(event.target.value)} /></label>
-        <label htmlFor={`${uid}-new-system`}>Sistema<select id={`${uid}-new-system`} value={newSystem} onChange={(event) => setNewSystem(event.target.value)}>
+        <label htmlFor={`${uid}-new-system`}>Sistema<select id={`${uid}-new-system`} value={newSystem} onChange={(event) => { setNewSystem(event.target.value); setNewBiome(""); }}>
           {SYSTEM_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+        </select></label>
+        <label htmlFor={`${uid}-new-biome`}>Bioma inicial<select id={`${uid}-new-biome`} value={newBiome} onChange={(event) => setNewBiome(event.target.value)}>
+          <option value="">Mapa vazio</option>
+          {worldProfileForSystem(newSystem).biomes.map((biome) => <option key={biome.id} value={biome.id}>{biome.label}</option>)}
         </select></label>
         <button type="submit" className={styles.primaryButton} disabled={busy || !newName.trim()}>Criar mapa</button>
       </form>

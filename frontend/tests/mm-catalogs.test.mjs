@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CONDITION_FX } from "../../shared/condition-fx/catalog.ts";
+import { STATE_FX } from "../../shared/state-fx/catalog.ts";
 import { MM_ADVANTAGES } from "../../shared/rules/mm-advantages-data.ts";
 import { MM_CONDITIONS } from "../../shared/rules/mm-conditions.ts";
 
@@ -60,8 +60,7 @@ test("sobreposições apontam para condições existentes, sem ciclo", () => {
 });
 
 test("toda condição tem animação própria no catálogo", () => {
-  const drawn = new Set(CONDITION_FX.map(({ id }) => id));
-  for (const { id, fx } of MM_CONDITIONS) assert.ok(drawn.has(fx), id);
+  for (const { id, fx } of MM_CONDITIONS) assert.ok(STATE_FX[fx], id);
   assert.ok(unique(MM_CONDITIONS.map(({ fx }) => fx)));
   // "stunned" pertence ao pacote anterior de Estados.
   assert.equal(byId.get("stunned")?.fx, "reeling");

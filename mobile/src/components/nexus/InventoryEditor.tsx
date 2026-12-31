@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { SheetField, FieldValue } from "../../../../shared/rules/sheet-template.ts";
+import { inventoryPresets, presetDraft, PRESET_GROUPS } from "../../../../shared/rules/inventory-presets.ts";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { createSheetBackup, type BackupInventoryItem } from "@/lib/sheet-backup.ts";
+import { createSheetBackup, validateInventory, type BackupInventoryItem } from "@/lib/sheet-backup.ts";
 import { INVENTORY_CATEGORIES, type InventoryData } from "@/lib/nexus/sheets";
 import { useNexus } from "@/lib/nexus/store";
 import { Btn, Empty, Panel } from "./ui";
@@ -14,8 +15,11 @@ export function InventoryEditor({ sheetId }: { sheetId: string }) {
   const sheet = get("character_sheets",sheetId);
   const templateId = sheet?.data.template_id;
   const template = typeof templateId==="string"?get("system_templates",templateId):undefined;
-  const schema = template?.data.schema as {inventory_schema?:SheetField[]}|undefined;
+  const schema = template?.data.schema as {inventory_schema?:SheetField[];system_key?:string;version?:number}|undefined;
+  // O banco deixa O Um Anel v3 equipar qualquer categoria, sem limite por categoria.
+  const oneRing = schema?.system_key === "one-ring" && schema.version === 3;
   const customFields = Array.isArray(schema?.inventory_schema)?schema.inventory_schema:[];
+  const presets = inventoryPresets(schema?.system_key);
   const items = list<InventoryData>("character_inventory").filter((item) => item.data.sheet_id === sheetId).sort((a,b) => a.data.sort_order - b.data.sort_order);
   const [draft, setDraft] = useState<BackupInventoryItem | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -29,7 +33,9 @@ export function InventoryEditor({ sheetId }: { sheetId: string }) {
       const candidate = { ...draft, name: draft.name.trim() };
       const all = items.filter((item) => item.id !== editing).map(({data: {sheet_id, ...item}}) => item);
       // Reuse the exact inventory contract without implementing parallel validation.
-      createSheetBackup({ name: "Inventário", template: { name: "Validação", version: 1, fields: [{ id: "nome", label: "Nome", kind: "text", required: false, options: [], expression: null }] }, values: {}, effects: [], inventory: [...all, candidate] });
+      validateInventory([...all, candidate], oneRing);
+      // Só o teto de tamanho da ficha; o uso já foi conferido acima.
+      createSheetBackup({ name: "Inventário", template: { name: "Validação", version: 1, fields: [{ id: "nome", label: "Nome", kind: "text", required: false, options: [], expression: null }] }, values: {}, effects: [], inventory: [...all, candidate].map((item) => ({ ...item, equipped: false })) });
       if (editing) await update("character_inventory", editing, Object.entries(candidate).map(([key, value]) => ({ path: [key], value })));
       else await create("character_inventory", { ...candidate, sheet_id: sheetId }, { dependsOnEntities: [["character_sheets", sheetId]] });
       setDraft(null); setEditing(null); toast.success("Item salvo neste aparelho.");
@@ -47,6 +53,7 @@ export function InventoryEditor({ sheetId }: { sheetId: string }) {
       </li>)}
     </ul>}
     {draft && <form className="mt-4 space-y-3 border-t border-border pt-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      {presets.length > 0 && <label className="block text-sm font-semibold text-ink">Adicionar do catálogo<select className="field-input mt-1" value="" onChange={(e) => { const preset = presets.find((item) => item.name === e.target.value); if (preset) { setEditing(null); setDraft({ ...blank, sort_order: items.length, ...presetDraft(preset, customFields) }); } }}><option value="">Escolha um item</option>{PRESET_GROUPS.map(([id, label]) => <optgroup key={id} label={label}>{presets.filter((item) => item.category === id).map((item) => <option key={item.name}>{item.name}</option>)}</optgroup>)}</select></label>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-semibold text-ink">Nome do item<input autoFocus className="field-input mt-1" value={draft.name} maxLength={160} required onChange={(e) => set("name", e.target.value)} /></label>
         <label className="text-sm font-semibold text-ink">Categoria<select className="field-input mt-1" value={draft.category} onChange={(e) => { set("category", e.target.value as BackupInventoryItem["category"]); set("equipped", false); }}>{INVENTORY_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
@@ -64,7 +71,7 @@ export function InventoryEditor({ sheetId }: { sheetId: string }) {
       <label className="block text-sm font-semibold text-ink">Observações<textarea className="field-input mt-1" value={draft.notes} maxLength={4000} onChange={(e) => set("notes", e.target.value)} /></label>
       <div className="flex flex-wrap gap-4">
         <label className="tap flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={draft.acquired} onChange={(e) => { set("acquired", e.target.checked); if (!e.target.checked) set("equipped", false); }} />Adquirido</label>
-        <label className="tap flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={draft.equipped} disabled={!draft.acquired || !["weapon", "armor"].includes(draft.category)} onChange={(e) => set("equipped", e.target.checked)} />Equipado</label>
+        <label className="tap flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={draft.equipped} disabled={!draft.acquired || (!oneRing && !["weapon", "armor"].includes(draft.category))} onChange={(e) => set("equipped", e.target.checked)} />Equipado</label>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex gap-2"><Btn type="submit" disabled={busy}>Salvar item</Btn><Btn variant="ghost" disabled={busy} onClick={() => setDraft(null)}>Cancelar</Btn></div>

@@ -13,7 +13,7 @@
  *   9. origem (só com classe);
  *  10. presságios.
  */
-import type { AbilityId, ArmorTier, Character, ClassId, Dice, Item, WeaponData } from "./contracts.ts";
+import type { Abilities, AbilityId, ArmorTier, Character, ClassId, Dice, Item, WeaponData } from "./contracts.ts";
 import { rollSpec } from "./dice.ts";
 import { rollAbilities } from "./abilities.ts";
 import { CLASSES, CLASSLESS, classById } from "./classes.ts";
@@ -35,17 +35,25 @@ function plainItem(name: string): Item {
   return { id, name, quantity: 1 };
 }
 
-export function createCharacter(
-  dice: Dice,
-  options: { classId: ClassId | null; name?: string; bestOfFour?: [AbilityId, AbilityId] },
-): Character {
-  const { classId } = options;
-  const klass = classById(classId);
-  const rules = klass ?? CLASSLESS;
+const rulesOf = (classId: ClassId | null) => classById(classId) ?? CLASSLESS;
 
-  const abilities = rollAbilities(dice, classId, options.bestOfFour);
-  const hp = Math.max(1, abilities.resistencia + dice.roll(rules.hpDie, "PV"));
-  const silver = rollSpec(dice, rules.silver, "prata");
+/** Dado: o de PV da classe. Nunca abaixo de 1. */
+export function rollHitPoints(dice: Dice, classId: ClassId | null, abilities: Abilities): number {
+  return Math.max(1, abilities.resistencia + dice.roll(rulesOf(classId).hpDie, "PV"));
+}
+export const rollSilver = (dice: Dice, classId: ClassId | null) => rollSpec(dice, rulesOf(classId).silver, "prata");
+export const rollOmens = (dice: Dice, classId: ClassId | null) => dice.roll(rulesOf(classId).omenDie, "presságios");
+export function rollOrigin(dice: Dice, classId: ClassId | null): number | null {
+  const klass = classById(classId);
+  return klass ? dice.roll(klass.origins.die, "origem") : null;
+}
+
+export type Loadout = Pick<Character, "items" | "scrolls" | "shield" | "foodDays" | "specialties"> & { armor: ArmorTier };
+
+/** Passos 4 a 8 da ordem acima: equipamento, pergaminho extra, arma, armadura e especialidades. */
+export function rollLoadout(dice: Dice, classId: ClassId | null, abilities: Abilities): Loadout {
+  const klass = classById(classId);
+  const rules = rulesOf(classId);
   const gear = rollStartingGear(dice, abilities, { illiterate: klass?.illiterate ?? false });
   const scrolls = [...gear.scrolls];
   if (klass?.extraScroll) scrolls.push(rollScroll(dice).id);
@@ -74,28 +82,22 @@ export function createCharacter(
   }
   items.push(...(klass?.alwaysGets ?? []).map(plainItem));
 
-  const origin = klass ? dice.roll(klass.origins.die, "origem") : null;
-  const omens = dice.roll(rules.omenDie, "presságios");
+  return { items, scrolls, shield: gear.shield, foodDays: gear.foodDays, specialties, armor };
+}
 
+export function createCharacter(
+  dice: Dice,
+  options: { classId: ClassId | null; name?: string; bestOfFour?: [AbilityId, AbilityId] },
+): Character {
+  const { classId } = options;
+  const abilities = rollAbilities(dice, classId, options.bestOfFour);
+  const hp = rollHitPoints(dice, classId, abilities);
+  const silver = rollSilver(dice, classId);
+  const { armor, ...loadout } = rollLoadout(dice, classId, abilities);
+  const origin = rollOrigin(dice, classId);
+  const omens = rollOmens(dice, classId);
   return {
-    name: options.name ?? "",
-    classId,
-    abilities,
-    hpMax: hp,
-    hp,
-    omens,
-    powersLeft: 0,
-    armorOriginal: armor,
-    armorCurrent: armor,
-    shield: gear.shield,
-    silver,
-    foodDays: gear.foodDays,
-    infected: false,
-    hungryDays: 0,
-    dazed: false,
-    scrolls,
-    specialties,
-    origin,
-    items,
+    name: options.name ?? "", classId, abilities, hpMax: hp, hp, omens, powersLeft: 0,
+    armorOriginal: armor, armorCurrent: armor, silver, infected: false, hungryDays: 0, dazed: false, origin, ...loadout,
   };
 }

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { createEmptyDocument } from "../../lib/map-document";
+import { generateWorldDocument } from "../../lib/map-world";
 import { MapEditor, type EditableMap, type MapEditorData } from "./map-editor";
 import type { EntityOption, SheetOption } from "./pin-creator";
 
@@ -29,17 +30,21 @@ const PORTRAITS: Record<string, string> = {
   [SHEETS[1].portrait_path as string]: portrait("BF", "#2f4a3a", "#b55b32"),
 };
 
-function makeMap(systemKey: string, id: string, name: string): EditableMap {
+function makeMap(systemKey: string, id: string, name: string, biomeId?: string): EditableMap {
+  const document = biomeId
+    ? generateWorldDocument({ systemKey, biomeId, seed: id.slice(-8), includeStarterStructures: true })
+    : createEmptyDocument(systemKey);
   return {
     id, campaign_id: CAMPAIGN, name, version: 1, system_key: systemKey, shared_with_players: false,
-    updated_at: new Date().toISOString(), document: createEmptyDocument(systemKey) as unknown as Record<string, unknown>,
+    updated_at: new Date().toISOString(), document: document as unknown as Record<string, unknown>,
   };
 }
 
 export function MapEditorFixture() {
   const [maps, setMaps] = useState<EditableMap[]>(() => [
-    makeMap("one-ring", "00000000-0000-4000-8000-0000000000e1", "Teste medieval"),
-    makeMap("vampire-v5", "00000000-0000-4000-8000-0000000000e2", "Teste cidade moderna"),
+    makeMap("one-ring", "00000000-0000-4000-8000-0000000000e1", "Teste medieval (terreno)", "condado_verde"),
+    makeMap("shadow-demon-lord", "00000000-0000-4000-8000-0000000000e3", "Trincheiras SotDL", "trincheiras_lama"),
+    makeMap("vampire-v5", "00000000-0000-4000-8000-0000000000e2", "Teste cidade moderna", "centro_noturno"),
   ]);
   const [selectedId, setSelectedId] = useState(maps[0].id);
   const [entities, setEntities] = useState<EntityOption[]>([{ id: "00000000-0000-4000-8000-000000000061", name: "Taverneiro Holmo", kind: "npc" }]);

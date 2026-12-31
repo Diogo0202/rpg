@@ -4,7 +4,11 @@ import { chronicleActivityLabel } from "../../lib/chronicle-context";
 import { characterNameField, type SheetField } from "../../../shared/rules/sheet-template";
 import { fieldOptions, isFieldActive } from "../../../shared/rules/sheet-creation";
 import { CompendiumPanel, CompendiumReference } from "../compendium-panel";
-import { COMPENDIUM_COLLECTIONS, linesToList, stringItems } from "./template-model";
+import { PortraitAvatar, usePortraitUrls } from "../portrait-picker";
+import { StateFxList, StateFxPortrait } from "../state-fx";
+import { statesOf } from "../../../shared/state-fx/match";
+import { LinesTextarea } from "./draft-inputs";
+import { COMPENDIUM_COLLECTIONS, stringItems } from "./template-model";
 import type { RollResult, SheetBuilderState } from "./use-sheet-builder";
 
 const SUCCESS_PREFIXES = ["Template validado", "Ficha salva", "Modelo salvo"];
@@ -40,12 +44,24 @@ function PreviewField({ builder, field }: { builder: SheetBuilderState; field: S
   if (field.kind === "collection") {
     const items = stringItems(value);
     return <div><label className="sheet-preview-input">{field.label}
-      <textarea rows={3} value={items.join("\n")} onChange={(event) => setValue(field.id, linesToList(event.target.value))} placeholder="Um item por linha" />
+      <LinesTextarea rows={3} items={items} onItems={(next) => setValue(field.id, next)} placeholder="Um item por linha" />
     </label>{COMPENDIUM_COLLECTIONS.includes(field.id) && <div className="sheet-compendium-links">{items.map((name, index) => <CompendiumReference key={`${name}-${index}`} name={name} />)}</div>}</div>;
   }
   return <label className="sheet-preview-input">{field.label}
     <input type={field.kind === "number" ? "number" : "text"} value={typeof value === "string" || typeof value === "number" ? String(value) : ""} onChange={(event) => setValue(field.id, event.target.value)} />
   </label>;
+}
+
+/** Retrato e estados da ficha salva: segue o que foi gravado, para não mudar enquanto se digita. */
+function SheetStates({ builder }: { builder: SheetBuilderState }) {
+  const sheet = builder.sheets.find((item) => item.id === builder.sheetId);
+  const urls = usePortraitUrls([sheet?.portrait_path]);
+  const states = sheet ? statesOf(builder.template.system_key, sheet.values, sheet.effects) : [];
+  if (!sheet || !states.length) return null;
+  return <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+    <StateFxPortrait states={states} size={132}><PortraitAvatar url={sheet.portrait_path ? urls[sheet.portrait_path] : undefined} name={sheet.name} /></StateFxPortrait>
+    <StateFxList states={states} label={`Estados de ${sheet.name || "personagem"}`} />
+  </div>;
 }
 
 /** Prévia da ficha como a mesa vê, com cálculo, rolagens de teste e compêndio. */
@@ -57,9 +73,10 @@ export function SheetPreview({ builder, campaignId, viewerId }: { builder: Sheet
     <p className="eyebrow">PRÉVIA DA MESA</p>
     <h2>{template.name || "Ficha sem título"}</h2>
     <p className="sheet-preview-meta">Versão {template.version} <span>·</span> {template.fields.length} campos</p>
+    <SheetStates builder={builder} />
 
     <div className="sheet-preview-fields">
-      {template.fields.filter((field) => isFieldActive(template, field, values) && field.id !== nameFieldId).map((field) => <PreviewField key={field.id} builder={builder} field={field} />)}
+      {template.fields.filter((field) => isFieldActive(template, field, values) && field.id !== nameFieldId).map((field) => <PreviewField key={`${builder.sheetId}-${field.id}`} builder={builder} field={field} />)}
     </div>
 
     {hasCompendium && <details><summary>Adicionar do compêndio</summary><CompendiumPanel campaignId={campaignId} viewerId={viewerId}

@@ -4,21 +4,23 @@ import { useState } from "react";
 
 import type { FieldValue, SheetTemplate } from "../../shared/rules/sheet-template";
 import { SYSTEM_STARTERS } from "../../shared/rules/system-starters";
+import { V5_CONVICTION_RULE } from "../../shared/rules/v5-creation-data";
 import { HomebrewClanEditor } from "./homebrew-clan-editor";
 import { SheetCreationWizard } from "./sheet-creation-wizard";
 
 /**
- * Development-only harness: the creation wizard on a Vampire (V5 or V3), Shadow of the Demon Lord, Demônio: A Queda or Mutantes & Malfeitores
- * starter with in-memory values, so distribution modes, counters, priority points and ancestry grants
+ * Development-only harness: the creation wizard on a Vampire (V5 or V3), Shadow of the Demon Lord, Demônio: A Queda,
+ * Mutantes & Malfeitores or Shadowlords starter with in-memory values, so distribution modes, counters, priority points and ancestry grants
  * can be checked without Supabase. Served only by app/dev/sheet-wizard, which returns 404 outside `next dev`.
  */
-const STARTERS = SYSTEM_STARTERS.filter((item) => item.id === "vampire-v5" || item.id === "vampire-v3" || item.id === "shadow-demon-lord" || item.id === "demon-the-fallen" || item.id === "mutantes-malfeitores");
+const STARTERS = SYSTEM_STARTERS.filter((item) => item.id === "vampire-v5" || item.id === "vampire-v3" || item.id === "shadow-demon-lord" || item.id === "demon-the-fallen" || item.id === "mork-borg" || item.id === "mutantes-malfeitores" || item.id === "shadowlords");
 const TEMPLATE_ID = "00000000-0000-4000-8000-0000000000d1";
 
-export function SheetCreationWizardFixture() {
+/** `onlyConviction`: the V5 starter with the Conviction rule alone, so a browser test can reach the story step (test:fichas:ui). */
+export function SheetCreationWizardFixture({ onlyConviction = false }: { onlyConviction?: boolean }) {
   const [starterId, setStarterId] = useState<string>("vampire-v5");
   const starter = STARTERS.find((item) => item.id === starterId)!;
-  const [schema, setSchema] = useState<SheetTemplate>(starter.template);
+  const [schema, setSchema] = useState<SheetTemplate>(onlyConviction ? { ...starter.template, creation_rules: [V5_CONVICTION_RULE] } : starter.template);
   const [values, setValues] = useState<Record<string, FieldValue>>({ ...starter.values });
   const [name, setName] = useState("Mara Quill");
   const stored = { id: TEMPLATE_ID, name: schema.name, version: 1, schema };

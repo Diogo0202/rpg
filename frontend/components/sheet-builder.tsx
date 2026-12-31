@@ -5,7 +5,9 @@ import { OneRingCharacterBuilder } from "./one-ring-character-builder";
 import { PortraitPicker } from "./portrait-picker";
 import { SheetCreationWizard } from "./sheet-creation-wizard";
 import { SheetVersionHistory } from "./sheet-version-history";
+import { PartySheets } from "./sheet-builder/party-sheets";
 import { SheetPreview } from "./sheet-builder/sheet-preview";
+import { SystemCredit } from "./system-credit";
 import { TemplateEditor } from "./sheet-builder/template-editor";
 import { useSheetBuilder, type SheetBuilderState } from "./sheet-builder/use-sheet-builder";
 
@@ -14,6 +16,7 @@ type Props = { campaignId: string; viewerId: string; canManageTemplates: boolean
 /** Escolha de modelo e ficha, retrato, gravação e exclusão. */
 function SheetPickerCard({ builder, campaignId, viewerId, canManageTemplates, canEditSheets }: Props & { builder: SheetBuilderState }) {
   const { templates, sheets, templateId, sheetId, sheetName, portraitPath, busy, confirmDelete, setConfirmDelete } = builder;
+  const portraitOptional = builder.template.system_key === "one-ring" && builder.template.rules_profile_version === 3;
   const canDelete = Boolean(sheetId) && canManageTemplates;
   return <article className="sheet-template-card">
     <p className="eyebrow">FICHAS DA CAMPANHA</p>
@@ -36,8 +39,10 @@ function SheetPickerCard({ builder, campaignId, viewerId, canManageTemplates, ca
     <label className="sheet-name">Nome do personagem
       <input value={sheetName} maxLength={120} onChange={(event) => builder.changeCharacterName(event.target.value)} placeholder="Nome da ficha" />
     </label>
+    {templateId && canEditSheets && sheetId && !portraitPath && !portraitOptional
+      ? <p className="sheet-feedback" role="alert">Esta ficha está sem retrato. Envie a foto abaixo para voltar a salvar a ficha.</p> : null}
     {templateId && canEditSheets && <PortraitPicker campaignId={campaignId} uploaderId={viewerId} value={portraitPath} name={sheetName}
-      required={!sheetId} disabled={busy} onChange={(path) => { builder.setPortraitPath(path); builder.setFeedback(sheetId ? "Novo retrato enviado. Salve a ficha para aplicá-lo." : ""); }} />}
+      required={!sheetId || (!portraitPath && !portraitOptional)} disabled={busy} onChange={(path) => { builder.setPortraitPath(path); builder.setFeedback(sheetId ? "Novo retrato enviado. Salve a ficha para aplicá-lo." : ""); }} />}
     <div className="actions">
       <button className="primary" type="button" onClick={() => void builder.saveSheet()} disabled={busy || !templateId || !canEditSheets}>Salvar ficha</button>
       <button className="quiet" type="button" onClick={() => { builder.chooseTemplate(templateId); builder.setMode("guided"); }}>Nova ficha</button>
@@ -99,6 +104,8 @@ export function SheetBuilder(props: Props) {
         </div>
         <SheetPreview builder={builder} campaignId={campaignId} viewerId={viewerId} />
       </div></fieldset>}
+      {!canManageTemplates && <PartySheets campaignId={campaignId} viewerId={viewerId} templates={builder.templates} />}
+      <SystemCredit systemKey={template.system_key} />
       {sheetId && templateId && canEditSheets && ownsSheet && <AiSheetRequest key={sheetId} campaignId={campaignId} templateId={templateId} targetId={sheetId} />}
     </section>
   );

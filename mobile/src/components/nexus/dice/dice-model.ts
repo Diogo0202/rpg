@@ -1,13 +1,25 @@
 /** Regras do rolador local, sem React: validação das entradas, rolagem por modo e histórico. */
 
-import { DICE_LIMITS, rollExpression, rollHunter, rollMm, rollPool, rollSotdl, type DiceRoll } from "@/lib/dice";
+import {
+  DICE_LIMITS,
+  rollExpression,
+  rollHunter,
+  rollMm,
+  rollPool,
+  rollShadowlords,
+  rollShadowlordsOracle,
+  rollSotdl,
+  type DiceRoll,
+} from "@/lib/dice";
 import type { RollContext } from "@/lib/dice-roller";
 
 export const HISTORY_KEY = "dice-roll-history-v1";
 export const HISTORY_LIMIT = 30;
 export const LABEL_LIMIT = 48;
 
-export type RollMode = "expression" | "v5" | "sotdl" | "hunter" | "mm";
+export type RollMode = "expression" | "v5" | "sotdl" | "hunter" | "mm" | "shadowlords" | "mork-borg";
+
+export type ShadowlordsKind = "test" | "spell" | "yes_no" | "golden";
 
 export const ROLL_MODES: Array<{ mode: RollMode; label: string }> = [
   { mode: "expression", label: "NdM + modificador" },
@@ -15,6 +27,8 @@ export const ROLL_MODES: Array<{ mode: RollMode; label: string }> = [
   { mode: "sotdl", label: "d20 Demon Lord" },
   { mode: "hunter", label: "d10 Caçador" },
   { mode: "mm", label: "d20 M&M" },
+  { mode: "shadowlords", label: "3d6 Shadowlords" },
+  { mode: "mork-borg", label: "d20 MÖRK BORG" },
 ];
 
 /** Entradas do formulário, todas como texto digitado, menos a escolha de somar Desespero. */
@@ -45,6 +59,12 @@ export type DiceInputs = {
   mmMinion: boolean;
   mmStaggered: boolean;
   mmCritical: boolean;
+  slKind: ShadowlordsKind;
+  slModifier: string;
+  slSkilled: boolean;
+  slTarget: string;
+  damageDice: string;
+  damageModifier: string;
   label: string;
 };
 
@@ -75,6 +95,12 @@ export const INITIAL_INPUTS: DiceInputs = {
   mmMinion: false,
   mmStaggered: false,
   mmCritical: false,
+  slKind: "test",
+  slModifier: "0",
+  slSkilled: false,
+  slTarget: "13",
+  damageDice: "0",
+  damageModifier: "0",
   label: "",
 };
 
@@ -94,6 +120,34 @@ function readModifier(text: string): number {
   if (!Number.isSafeInteger(value) || Math.abs(value) > DICE_LIMITS.maxModifier)
     throw new Error(`O modificador deve ficar entre -${DICE_LIMITS.maxModifier} e ${DICE_LIMITS.maxModifier}.`);
   return value;
+}
+
+function rollShadowlordsMode(
+  inputs: DiceInputs,
+  label: string,
+): { roll: DiceRoll; context: RollContext } {
+  const context: RollContext = { mode: "shadowlords" };
+  if (inputs.slKind === "yes_no" || inputs.slKind === "golden")
+    return { roll: rollShadowlordsOracle(inputs.slKind, label || undefined), context };
+  const numbers = readIntegers([inputs.boons, inputs.banes, inputs.slTarget, inputs.damageDice]);
+  if (!numbers)
+    throw new Error("Dádivas, perdições, alvo e dados de dano precisam ser números inteiros.");
+  const [boons, banes, target, damageDice] = numbers;
+  const spell = inputs.slKind === "spell";
+  return {
+    roll: rollShadowlords({
+      modifier: readSigned(inputs.slModifier, "O modificador"),
+      skilled: inputs.slSkilled,
+      boons: boons!,
+      banes: banes!,
+      target: target!,
+      damageDice: damageDice!,
+      damageModifier: readSigned(inputs.damageModifier, "O modificador de dano"),
+      spell,
+      label: label || "Shadowlords",
+    }),
+    context,
+  };
 }
 
 function rollV5(inputs: DiceInputs, label: string): { roll: DiceRoll; context: RollContext } {
@@ -211,6 +265,7 @@ export function rollFor(mode: RollMode, inputs: DiceInputs): { roll: DiceRoll; c
     return { roll: rollHunter(pool!, desperation!, inputs.useDesperation, difficulty!, label || "Caçador local"), context: { mode } };
   }
   if (mode === "mm") return rollMmInputs(inputs, label);
+  if (mode === "shadowlords") return rollShadowlordsMode(inputs, label);
   return rollV5(inputs, label);
 }
 

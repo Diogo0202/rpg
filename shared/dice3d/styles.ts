@@ -83,6 +83,19 @@ export const DICE_STYLES: Record<string, DiceStyle> = {
       desperation: { color: "#17191c", speckle: ["#343538", "#282a2d"], speckleAmount: 0.4, glyph: "#f47a2f", metalness: 0.08, roughness: 0.58 },
     },
   },
+  shadowlords: {
+    id: "shadowlords",
+    label: "Osso antigo",
+    metal: "#8f7445",
+    metalness: 0.08,
+    roughness: 0.82,
+    medallion: "#bfa672",
+    numeral: "#140a02",
+    splatter: "#3d2510",
+    splatterAmount: 0.15,
+    rims: { main: "#4e3210", boon: "#4e3210", bane: "#6e1c10", fate: "#6e1c10", hunger: "#6e1c10", desperation: "#6e1c10" },
+    spikes: 0,
+  },
 };
 
 export const DEFAULT_DICE_STYLE = DICE_STYLES["shadow-demon-lord"];

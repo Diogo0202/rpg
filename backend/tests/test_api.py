@@ -60,6 +60,10 @@ def test_private_narrator_routes_are_mounted_and_require_a_session(monkeypatch) 
         ("mutantes-malfeitores/check", {"bonus": 0, "dc": 10}),
         ("mutantes-malfeitores/attack", {"bonus": 0, "defense": 10, "rank": 1, "effect": "damage"}),
         ("mutantes-malfeitores/resistance", {"bonus": 0, "rank": 1, "effect": "damage"}),
+        ("shadowlords", {"modifier": 0}),
+        ("shadowlords/spell", {"modifier": 0}),
+        ("shadowlords/oracle", {"kind": "yes_no"}),
+        ("mork-borg", {}),
     ):
         assert client.post(f"/api/v1/system-rolls/{system}", json=payload).status_code == 401
 

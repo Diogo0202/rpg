@@ -11,10 +11,17 @@ import { useNexus, type Entity } from "@/lib/nexus/store";
 import { FieldInput } from "./FieldInput";
 import { XP_FIELD } from "@/lib/game/table-rules";
 import { InventoryEditor } from "./InventoryEditor";
+import { SystemCredit } from "./SystemCredit";
+import { PortraitField, PortraitImage } from "./PortraitField";
+import { portraitOptional, useSheetPortraits } from "@/lib/nexus/portraits";
+import { storePortrait } from "@/lib/nexus/portrait-store";
+import { sheetStatesOf, StateFxList, StateFxPortrait } from "./StateFx";
 import { Btn, Panel } from "./ui";
 
 export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
-  const { update, list, mode } = useNexus();
+  const { update, list, mode, accountId, campaignId } = useNexus();
+  const portrait = useSheetPortraits()(sheet.id);
+  const needsPortrait = portrait.status === "missing" && !portraitOptional(sheet.data);
   // Connected: XP only changes through increment_xp / advances on the server (Mesa tab).
   const xpLocked = mode === "connected";
   const template = templateFor(sheet.data);
@@ -24,14 +31,29 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
   const [removed, setRemoved] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const formulas = computeFormulas(template, values);
+  // Saved data, not the draft: the block must not move the form while the person edits it.
+  const states = sheetStatesOf(sheet.data);
   const prepared = () => {
     const result = prepareSheetValues(template, values, name);
     setErrors(result.errors); focusSheetError("edit", result.errors);
     return Object.keys(result.errors).length ? null : result;
   };
   return <div className="space-y-4">
+    <div className="parchment space-y-2 p-3">
+      <PortraitField onPick={async (photo) => {
+        await storePortrait({ accountId, campaignId }, sheet.id, photo);
+        toast.success(mode === "connected" ? "Foto guardada. Ela sobe quando o servidor confirmar a ficha." : "Foto salva neste aparelho.");
+      }}>
+        <StateFxPortrait states={states} size={96}><PortraitImage url={portrait.url} name={sheet.data.name} /></StateFxPortrait>
+      </PortraitField>
+      {portrait.status === "pending" && <p role="status" className="text-sm text-ink-muted">A foto está neste aparelho e ainda não subiu.</p>}
+      {needsPortrait && <p role="status" className="text-sm text-ink">Esta ficha está sem foto. Envie uma foto para voltar a salvar.</p>}
+      {states.length > 0 && <StateFxList states={states} label="Estados do personagem" />}
+    </div>
     <form onSubmit={async (event) => {
-      event.preventDefault(); const result = prepared(); if (!result) return;
+      event.preventDefault();
+      if (needsPortrait) { toast.error("Envie a foto do personagem acima antes de salvar a ficha."); return; }
+      const result = prepared(); if (!result) return;
       setBusy(true);
       // XP only changes through increment_xp / advances on the server: always send the stored value.
       if (xpLocked) {
@@ -67,5 +89,6 @@ export function SheetEditor({ sheet }: { sheet: Entity<SheetData> }) {
     </form>
     {sheet.data.system_key==="one-ring" && <Panel title="Lembretes de combate e Sombra"><ul>{oneRingReminders(values).map(note=><li key={note.id}>{note.text} (p. {note.page})</li>)}</ul></Panel>}
     <InventoryEditor sheetId={sheet.id} />
+    <SystemCredit systemKey={sheet.data.system_key} />
   </div>;
 }

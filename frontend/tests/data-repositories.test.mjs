@@ -95,6 +95,14 @@ test("the editor bumps the version it read and saves only on that version", () =
   assert.deepEqual(rest, [["eq", "id", "s1"], ["eq", "campaign_id", "c1"], ["eq", "version", 3], ["select", sheets.EDITOR_SHEET_COLUMNS], ["maybeSingle"]]);
 });
 
+test("linking a portrait patches only portrait_path and keeps the version lock", () => {
+  const { db, calls } = fakeDb();
+  sheets.updateSheetPortrait(db, { id: "s1", campaignId: "c1", version: 2 }, "c1/u1/foto.webp");
+  assert.deepEqual(calls, [
+    [["from", "character_sheets"], ["update", { portrait_path: "c1/u1/foto.webp" }], ["eq", "id", "s1"], ["eq", "campaign_id", "c1"], ["eq", "version", 2], ["select", "id,version,portrait_path"], ["maybeSingle"]],
+  ]);
+});
+
 test("a cancellable query receives the screen's signal", () => {
   const { db, calls } = fakeDb();
   const controller = new AbortController();

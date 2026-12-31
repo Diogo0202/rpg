@@ -6,7 +6,7 @@ import { browserDb, currentUserId } from "../lib/data/browser";
 import { memberRole } from "../lib/data/campaign";
 import * as music from "../lib/data/music";
 import { useCampaignNowPlaying } from "../lib/use-campaign-now-playing";
-import { nowPlayingFromPlayer } from "../lib/spotify-sync";
+import { nowPlayingFromPlayer, parsePlaylistLink } from "../lib/spotify-sync";
 import type { SpotifyPlayer } from "../lib/spotify-api";
 import { SpotifyAccountCard, useSpotifyAccount } from "./spotify-account-card";
 import { SpotifyNowPlayingBanner } from "./spotify-now-playing";
@@ -14,32 +14,6 @@ import { PlaylistTracks, SpotifyPlaylistEditor } from "./spotify-playlist-editor
 import styles from "./spotify-playlist-panel.module.css";
 
 type Playlist = { id: string; url: string };
-
-const PLAYLIST_PATH = /^\/playlist\/([A-Za-z0-9]{22})$/;
-
-function parsePlaylistUrl(value: string): Playlist | null {
-  try {
-    const parsed = new URL(value.trim());
-    const match = parsed.pathname.match(PLAYLIST_PATH);
-
-    if (
-      parsed.protocol !== "https:" ||
-      parsed.hostname !== "open.spotify.com" ||
-      parsed.port !== "" ||
-      parsed.username !== "" ||
-      parsed.password !== "" ||
-      parsed.search !== "" ||
-      parsed.hash !== "" ||
-      !match
-    ) {
-      return null;
-    }
-
-    return { id: match[1], url: `https://open.spotify.com/playlist/${match[1]}` };
-  } catch {
-    return null;
-  }
-}
 
 export default function SpotifyPlaylistPanel({ campaignId }: { campaignId: string }) {
   const id = useId();
@@ -103,7 +77,7 @@ export default function SpotifyPlaylistPanel({ campaignId }: { campaignId: strin
         canManageRef.current = manage;
         setCanManage(manage);
         setPlaylists(playlistResult.data.flatMap((row): Playlist[] => {
-          const playlist = parsePlaylistUrl(`https://open.spotify.com/playlist/${row.playlist_id}`);
+          const playlist = parsePlaylistLink(`https://open.spotify.com/playlist/${row.playlist_id}`);
           return playlist ? [playlist] : [];
         }));
       } catch {
@@ -120,7 +94,7 @@ export default function SpotifyPlaylistPanel({ campaignId }: { campaignId: strin
   async function addPlaylist(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const requestCampaignId = campaignId;
-    const playlist = parsePlaylistUrl(input);
+    const playlist = parsePlaylistLink(input);
 
     if (!playlist) {
       setMessage("Cole um link HTTPS de playlist do Spotify com o ID completo.");

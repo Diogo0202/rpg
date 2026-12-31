@@ -6,10 +6,22 @@ import { hunterDice } from "@dice3d/hunter";
 import { attachThrowGesture } from "@dice3d/aim";
 import { v5Dice } from "@dice3d/v5";
 import { mmDice } from "@dice3d/mutantes-malfeitores";
+import { shadowlordsDamageDice, shadowlordsDice } from "@dice3d/shadowlords";
+import { morkBorgDice, morkBorgResult } from "@dice3d/mork-borg";
 import { diceStyleFor } from "@dice3d/styles";
 import { canUseWebGL, prefersReducedMotion } from "@dice3d/support";
 import { MAX_TRAY_DICE } from "@dice3d/simulate";
-import { equation, expressionResult, poolResult, resultText, signed, sotdlResult, type TrayResult, type TrayTone } from "@dice3d/result";
+import {
+  equation,
+  expressionResult,
+  poolResult,
+  resultText,
+  shadowlordsResult,
+  signed,
+  sotdlResult,
+  type TrayResult,
+  type TrayTone,
+} from "@dice3d/result";
 import type { DieLabel } from "@dice3d/tray";
 import type { Aim, DieKind, DieRequest } from "@dice3d/types";
 import { classifyV5 } from "@/lib/dice-roller";
@@ -32,6 +44,10 @@ export function trayRequests(roll: DiceRoll): DieRequest[] | null {
     const dice = mmDice(roll.mm);
     return dice.length ? dice : null;
   }
+  if (roll.morkBorg) {
+    const { requests } = morkBorgDice(morkBorgLog(roll));
+    return requests.length ? requests : null;
+  }
   if (roll.hunter) {
     try {
       return hunterDice(roll.terms[0]?.rolls ?? [], roll.terms[1]?.rolls ?? []).requests;
@@ -42,6 +58,10 @@ export function trayRequests(roll: DiceRoll): DieRequest[] | null {
       return v5Dice(roll.terms[0]?.rolls ?? [], roll.pool.hungerDice.length);
     } catch { return null; }
   }
+  if (roll.shadowlords) {
+    const damage = "damage_dice" in roll.shadowlords ? roll.shadowlords.damage_dice : [];
+    return [...shadowlordsDice(roll.terms[0]?.rolls ?? []), ...shadowlordsDamageDice(damage)];
+  }
   if (!roll.sotdl) return expressionRequests(roll);
   const d20 = roll.terms[0]?.rolls[0];
   if (!d20) return null;
@@ -49,6 +69,10 @@ export function trayRequests(roll: DiceRoll): DieRequest[] | null {
   const boonDice = boons?.rolls ?? [];
   return sotdlDice({ d20, boonDice, netBoons: (boons && boons.subtotal < 0 ? -1 : 1) * boonDice.length });
 }
+
+/** The log of a MÖRK BORG action, rebuilt from its terms (`1d20`). */
+const morkBorgLog = (roll: DiceRoll) =>
+  roll.terms.map((term) => ({ sides: Number(term.label.slice(2)), value: term.rolls[0] ?? 1, label: term.label }));
 
 /** Sum and verdict the tray shows once the dice rest, built from the roll that was already decided. */
 export function trayResult(roll: DiceRoll): TrayResult {
@@ -62,6 +86,10 @@ export function trayResult(roll: DiceRoll): TrayResult {
       verdict: result.verdict,
       tone: critical ? "critical" : good ? "success" : "failure",
     };
+  }
+  if (roll.morkBorg) {
+    const { check, message } = roll.morkBorg;
+    return morkBorgResult(check, morkBorgLog(roll)) ?? { parts: [], total: roll.total, note: message };
   }
   if (roll.hunter) {
     const normal = roll.terms[0]?.rolls ?? [];
@@ -88,6 +116,25 @@ export function trayResult(roll: DiceRoll): TrayResult {
       verdict: v5.messyCritical ? "Crítico sujo" : v5.critical ? "Sucesso crítico" : undefined, tone,
       note: v5.bestialRisk ? "Fome mostra 1" : undefined,
     });
+  }
+  if (roll.shadowlords) {
+    const outcome = roll.shadowlords;
+    if (!("success" in outcome)) return { parts: [], total: roll.total, verdict: outcome.verdict };
+    const result = shadowlordsResult({
+      dice: roll.terms[0]?.rolls ?? [],
+      modifier: outcome.modifier,
+      skillBonus: outcome.skill_bonus,
+      situational: outcome.situational,
+      total: roll.total,
+      target: outcome.target,
+      success: outcome.success,
+      verdict: outcome.success ? "Sucesso" : "Falha",
+    });
+    // The damage d6 are on the table too, outside the sum.
+    const damage = outcome.potential_damage;
+    return damage === null
+      ? result
+      : { ...result, note: `${outcome.success ? "Dano" : "Dano se gastar os PV"}: ${damage}` };
   }
   if (roll.sotdl) {
     const boons = roll.terms[2];
@@ -141,30 +188,57 @@ export function DiceTray3D({ roll, onDone }: { roll: DiceRoll; onDone: () => voi
         setLabels(tray.labels());
       });
     };
-    void import("@dice3d/tray").then(async ({ DiceTray }) => {
-      if (!active || !canvas.current) return;
-      const instance = new DiceTray(canvas.current, diceStyleFor(roll.mm ? "mutantes-malfeitores" : roll.hunter ? "hunter" : roll.pool ? "vampire-v5" : "shadow-demon-lord"));
-      tray = instance;
-      window.addEventListener("resize", onResize);
-      const seed = seedFrom(roll.id);
-      const play = async (aim?: Aim) => {
-        setPhase("rolling");
-        // Room for the result panel, which sits above the bottom navigation and the throw buttons.
-        await instance.roll(requests, seed, { reducedMotion: prefersReducedMotion(), aim, panelHeight: interactive ? 360 : 300 });
-        if (!active) return;
-        setLabels(instance.labels());
-        setPhase("settled");
-      };
-      if (!interactive) return play();
-      instance.prepare(requests, seed);
-      let thrown = false;
-      throwRef.current = (aim) => {
-        if (thrown) { doneRef.current(); return; }
-        thrown = true;
-        void play(aim ?? undefined);
-      };
-      if (overlay.current) detach = attachThrowGesture(overlay.current, (aim) => throwRef.current?.(aim));
-    }).catch(() => { if (active) doneRef.current(); });
+    void import("@dice3d/tray")
+      .then(async ({ DiceTray }) => {
+        if (!active || !canvas.current) return;
+        const instance = new DiceTray(
+          canvas.current,
+          diceStyleFor(
+            roll.morkBorg
+              ? "mork-borg"
+              : roll.mm
+              ? "mutantes-malfeitores"
+              : roll.shadowlords
+                ? "shadowlords"
+                : roll.hunter
+                  ? "hunter"
+                  : roll.pool
+                    ? "vampire-v5"
+                    : "shadow-demon-lord",
+          ),
+        );
+        tray = instance;
+        window.addEventListener("resize", onResize);
+        const seed = seedFrom(roll.id);
+        const play = async (aim?: Aim) => {
+          setPhase("rolling");
+          // Room for the result panel, which sits above the bottom navigation and the throw buttons.
+          await instance.roll(requests, seed, {
+            reducedMotion: prefersReducedMotion(),
+            aim,
+            panelHeight: interactive ? 360 : 300,
+          });
+          if (!active) return;
+          setLabels(instance.labels());
+          setPhase("settled");
+        };
+        if (!interactive) return play();
+        instance.prepare(requests, seed);
+        let thrown = false;
+        throwRef.current = (aim) => {
+          if (thrown) {
+            doneRef.current();
+            return;
+          }
+          thrown = true;
+          void play(aim ?? undefined);
+        };
+        if (overlay.current)
+          detach = attachThrowGesture(overlay.current, (aim) => throwRef.current?.(aim));
+      })
+      .catch(() => {
+        if (active) doneRef.current();
+      });
     return () => {
       active = false;
       window.cancelAnimationFrame(resizeFrame);

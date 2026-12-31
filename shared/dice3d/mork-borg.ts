@@ -1,5 +1,6 @@
-import type { DieRoll } from "../rules/mork-borg/contracts.ts";
+import type { CheckResult, DieRoll } from "../rules/mork-borg/contracts.ts";
 import { MAX_TRAY_DICE } from "./simulate.ts";
+import type { TrayResult } from "./result.ts";
 import type { DieKind, DieRequest } from "./types.ts";
 
 const KINDS: Partial<Record<number, DieKind>> = { 4: "d4", 6: "d6", 8: "d8", 10: "d10", 12: "d12", 20: "d20" };
@@ -25,4 +26,17 @@ export function morkBorgDice(rolls: readonly DieRoll[]): MorkBorgTray {
     else textOnly.push({ ...roll });
   }
   return { requests, textOnly };
+}
+
+/** Conta e veredito da bandeja. Sem teste de CD, a soma dos dados não diz nada: devolve `undefined`. */
+export function morkBorgResult(check: CheckResult | undefined, rolls: readonly DieRoll[]): TrayResult | undefined {
+  // Presságio que só muda o dano não rola d20: a conta antiga não vai para a mesa.
+  if (!check || !rolls.some((roll) => roll.sides === 20 && roll.value === check.natural)) return undefined;
+  return {
+    parts: [{ label: "d20", value: check.natural }, ...(check.modifier ? [{ label: "Habilidade", value: check.modifier }] : [])],
+    total: check.total,
+    against: { label: "CD", value: check.dc.total },
+    verdict: check.crit ? "Crítico" : check.fumble ? "Vexame" : check.success ? "Sucesso" : "Falha",
+    tone: check.crit ? "critical" : check.fumble ? "warning" : check.success ? "success" : "failure",
+  };
 }

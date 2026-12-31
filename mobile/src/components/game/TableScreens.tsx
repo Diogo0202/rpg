@@ -18,9 +18,10 @@ const TABS: Record<Exclude<GameSystem, null>, Array<[Tab, string]>> = {
   "vampire-v3": [["roll", "Rolagem e sangue"], ["xp", "XP"]],
   hunter: [["roll", "Rolagem e célula"], ["xp", "XP"]],
   "vampire-v5": [["roll", "Rolagem"], ["blood", "Sangue"], ["hunt", "Caçada e vínculos"], ["xp", "XP"]],
+  shadowlords: [["xp", "XP"]],
 };
 
-/** Table screens of one connected sheet (V3, Caçador, V5 and XP), as tabs sized for touch. */
+/** Table screens of one connected sheet (V3, Caçador, V5, Shadowlords and XP), as tabs sized for touch. */
 export function TableScreens({ sheet }: { sheet: Entity<SheetData> }) {
   const nexus = useContext(NexusContext);
   const api = useTableApi();
@@ -31,7 +32,7 @@ export function TableScreens({ sheet }: { sheet: Entity<SheetData> }) {
   if (!api.request) return <Panel title="Mesa"><Empty>{api.unavailable}</Empty></Panel>;
   const template = { ...templateFor(sheet.data), system_key: sheet.data.system_key ?? system };
   const tabs = TABS[system].filter(([id]) => id !== "xp" || isExperienceSystem(template.system_key));
-  const active = tabs.some(([id]) => id === tab) ? tab : "roll";
+  const active = tabs.some(([id]) => id === tab) ? tab : tabs[0]?.[0] ?? "roll";
   const view = { id: sheet.id, version: sheet.version, name: sheet.data.name, values: sheet.data.values };
   const donors = [
     ...(nexus?.list<SheetData>("character_sheets") ?? []).map((item) => ({ id: item.id, name: item.data.name, type: "sheet" as const })),

@@ -17,7 +17,7 @@ test("offline probabilities match the Python engine across Hunger and reroll cho
   cases.push([6, 3, 4, 3], [30, 5, 8, 3], [30, 0, 100, 3]);
   const venv = path.join(root, "backend/.venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
   const python = process.env.RPG_PYTHON ?? (existsSync(venv) ? venv : "python");
-  const result = spawnSync(python, ["-c", "import sys,json; from dataclasses import asdict; from app.services.v5_probability import estimate_probabilities; print(json.dumps([asdict(estimate_probabilities(*args)) for args in json.load(sys.stdin)]))"], {
+  const result = spawnSync(python, ["-c", "import sys,json; from dataclasses import asdict; from app.domain.v5_probability import estimate_probabilities; print(json.dumps([asdict(estimate_probabilities(*args)) for args in json.load(sys.stdin)]))"], {
     cwd: path.join(root, "backend"), input: JSON.stringify(cases), encoding: "utf8", timeout: 60000,
   });
   assert.equal(result.status, 0, result.error?.message ?? result.stderr);

@@ -38,6 +38,14 @@ export function replaceSheetValues(db: Db, sheet: { id: string; campaignId: stri
     .select(anyColumns(columns)), signal).maybeSingle();
 }
 
+/** Liga só o retrato à ficha, com trava de versão; `data` nulo indica conflito. */
+export function updateSheetPortrait(db: Db, sheet: { id: string; campaignId: string; version: number }, portraitPath: string) {
+  return db.from("character_sheets")
+    .update({ portrait_path: portraitPath })
+    .eq("id", sheet.id).eq("campaign_id", sheet.campaignId).eq("version", sheet.version)
+    .select("id,version,portrait_path").maybeSingle();
+}
+
 export function listApprovedTemplates(db: Db, campaignId: string) {
   return db.from("system_templates").select("id, name, version, schema").eq("campaign_id", campaignId).eq("status", "approved").order("name");
 }
@@ -95,6 +103,12 @@ export function findSheetById(db: Db, sheetId: string, columns: string) {
 export function listPartySheets(db: Db, campaignId: string) {
   return db.from("character_sheets").select("id, name, template_id, values, updated_at, version")
     .eq("campaign_id", campaignId).order("name", { ascending: true });
+}
+
+/** Fichas que a mesa pode ler, sem campos private (a view decide quais). */
+export function listPublicSheets(db: Db, campaignId: string) {
+  return db.from("party_status_public").select("id,name,owner_id,template_id,values,portrait_path")
+    .eq("campaign_id", campaignId).order("name");
 }
 
 export function listApprovedTemplateSchemas(db: Db, campaignId: string) {

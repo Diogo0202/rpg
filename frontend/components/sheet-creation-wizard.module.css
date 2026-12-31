@@ -73,6 +73,14 @@
 .readonly small { color: var(--muted, #6f746d); font-size: 10px; overflow-wrap: anywhere; }
 .readonlyTag { color: var(--moss, #425e4b); font-size: 9px; letter-spacing: .04em; text-transform: uppercase; }
 
+.rolls { display: grid; gap: 8px; min-width: 0; margin: 16px 0; }
+.rollButtons { display: flex; flex-wrap: wrap; gap: 8px; }
+.rollButtons button { min-height: 44px; padding: 10px 14px; border: 1px solid var(--moss, #425e4b); background: #fffef9; color: var(--moss, #425e4b); font-size: 12px; font-weight: 700; cursor: pointer; }
+.rollButtons button:focus-visible { outline: 2px solid var(--accent, #b84a31); outline-offset: 2px; }
+.rollButtons button:disabled { opacity: .5; cursor: default; }
+.rolls p { margin: 0; color: var(--muted, #6f746d); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.rolls p:empty { display: none; }
+
 .review { display: grid; gap: 12px; }
 .reviewName,.reviewGroup { min-width: 0; padding: 14px 16px; border: 1px solid #d7d1c2; background: #f5f2e9; }
 .reviewName { display: grid; gap: 6px; border-left: 3px solid var(--accent, #b84a31); }

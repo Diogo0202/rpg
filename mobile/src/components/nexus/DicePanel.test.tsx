@@ -229,4 +229,85 @@ describe("DicePanel", () => {
     await waitFor(() => expect(prefs.set).toHaveBeenCalled());
     vi.restoreAllMocks();
   });
+
+  it("rolls a Shadowlords test with the sheet prefill and hides the Curse until the failure is accepted", async () => {
+    // Every d6 comes up 1.
+    const random = vi.spyOn(crypto, "getRandomValues").mockImplementation((buffer) => {
+      (buffer as Uint32Array)[0] = 0;
+      return buffer;
+    });
+    const sheet = {
+      id: "s1",
+      version: 1,
+      data: {
+        name: "Ayla",
+        system_key: "shadowlords",
+        values: {
+          sistema: "Shadowlords",
+          forca: 16,
+          mod_xp_forca: 0,
+          maldicao_forca: 0,
+          habilidades: ["Luta"],
+          pv_dado: 8,
+          pv_xp: 0,
+          pv_perdidos: 0,
+          agilidade: 9,
+          saude: 9,
+          inteligencia: 9,
+          sabedoria: 9,
+          personalidade: 9,
+          mod_xp_agilidade: 0,
+          mod_xp_saude: 0,
+          mod_xp_inteligencia: 0,
+          mod_xp_sabedoria: 0,
+          mod_xp_personalidade: 0,
+          maldicao_agilidade: 0,
+          maldicao_saude: 0,
+          maldicao_inteligencia: 0,
+          maldicao_sabedoria: 0,
+          maldicao_personalidade: 0,
+        },
+      },
+    };
+    const nexus = {
+      mode: "local",
+      list: (type: string) => (type === "character_sheets" ? [sheet] : []),
+    } as unknown as NexusContextValue;
+    render(
+      <NexusContext.Provider value={nexus}>
+        <DicePanel />
+      </NexusContext.Provider>,
+    );
+    await screen.findByText("Nenhuma rolagem neste aparelho.");
+    fireEvent.click(screen.getByRole("tab", { name: "3d6 Shadowlords" }));
+    fireEvent.change(screen.getByLabelText("Ficha Shadowlords"), { target: { value: "s1" } });
+    fireEvent.change(screen.getByLabelText("Atributo da ficha"), { target: { value: "forca" } });
+    fireEvent.change(screen.getByLabelText("Habilidade da ficha"), { target: { value: "Luta" } });
+    expect(screen.getByLabelText("Modificador (-6 a 10)")).toHaveValue(2);
+    expect(screen.getByLabelText("Habilidade apropriada (+1)")).toBeChecked();
+
+    fireEvent.change(screen.getByLabelText("Tipo de rolagem"), { target: { value: "spell" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rolar" }));
+    const after = await screen.findByLabelText("Depois da rolagem");
+    // 3 + 2 + 1 = 6 against 13; PV = 8 + 2 from Força.
+    expect(after).toHaveTextContent("Faltam 7. Gaste 7 PV para passar. PV atual: 10.");
+    expect(after).not.toHaveTextContent("Maldição 11");
+    fireEvent.click(screen.getByRole("button", { name: "Aceitar a falha e ver a Maldição" }));
+    expect(after).toHaveTextContent("Maldição 11:");
+
+    fireEvent.change(screen.getByLabelText("Tipo de rolagem"), { target: { value: "yes_no" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rolar" }));
+    expect(await screen.findByTestId("dice-stage-live")).toHaveTextContent(
+      "Oráculo Sim ou Não: Sim.",
+    );
+    fireEvent.change(screen.getByLabelText("Tipo de rolagem"), { target: { value: "test" } });
+    fireEvent.change(screen.getByLabelText("Dados de dano (d6)"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rolar" }));
+    const attack = screen.getByLabelText("Depois da rolagem");
+    await waitFor(() => expect(attack).toHaveTextContent("Dano se gastar os PV: 2"));
+    fireEvent.click(screen.getByRole("button", { name: "Gastei 7 PV" }));
+    expect(attack).toHaveTextContent("Sucesso com 7 PV.");
+    expect(attack).toHaveTextContent("Dano: 2");
+    random.mockRestore();
+  });
 });

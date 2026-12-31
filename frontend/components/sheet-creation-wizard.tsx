@@ -5,6 +5,7 @@ import { stepHelp } from "../../shared/rules/step-help";
 import { AiSheetRequest } from "./ai-assistance-panel";
 import { PortraitPicker } from "./portrait-picker";
 import { LinearBudget } from "./sheet-wizard/linear-budget";
+import { CreationRollButtons } from "./sheet-wizard/creation-roll-buttons";
 import { useSheetWizard, type SheetWizardState } from "./sheet-wizard/use-sheet-wizard";
 import { WizardField } from "./sheet-wizard/wizard-field";
 import { DistributionRules, GrantDialog, GrantSummaries, PriorityBoard, ReviewStep, WizardPreview } from "./sheet-wizard/wizard-parts";
@@ -88,6 +89,8 @@ export function SheetCreationWizard(props: Props) {
         {templates.length === 0 && !loadError && <p className={styles.empty}>Ainda não há modelos publicados nesta campanha.</p>}
       </div>}
 
+      {!loading && <CreationRollButtons systemKey={template.system_key} step={step.key} busy={busy} values={values} onRoll={wizard.applyRoll} />}
+
       {step.kind === "identity" && <div className={styles.fieldGrid}>
         <label className={`${styles.field} ${styles.wide}`} htmlFor="sheet-character-name"><span className={styles.label}>Nome do personagem<span className={styles.required}>Obrigatório</span></span><input id="sheet-character-name" maxLength={120} value={name} disabled={busy} aria-invalid={Boolean(errors.$name)} aria-describedby={errors.$name ? "sheet-character-name-error" : undefined} placeholder="Como a mesa vai chamar seu personagem?" onChange={(event) => wizard.setName(event.target.value)} />{errors.$name && <span className={styles.fieldError} id="sheet-character-name-error">{errors.$name}</span>}</label>
         {wizard.identities.map((field) => <WizardField key={field.id} ctx={ctx} field={field} />)}
@@ -123,7 +126,7 @@ export function SheetCreationWizard(props: Props) {
     </article>
     <GrantDialog wizard={wizard} template={template} values={values} busy={busy} />
     <p className={styles.visuallyHidden} role="status" aria-live="polite">{wizard.dependencyAnnouncement}</p>
-    <aside className={styles.desktopPreview} aria-label="Prévia da ficha"><p className={styles.eyebrow}>PRÉVIA DA MESA</p><WizardPreview {...previewProps} /><small>Os resultados são atualizados ao preencher a ficha. Dados só são rolados na sessão.</small></aside>
+    <aside className={styles.desktopPreview} aria-label="Prévia da ficha"><p className={styles.eyebrow}>PRÉVIA DA MESA</p><WizardPreview {...previewProps} /><small>Os resultados são atualizados ao preencher a ficha.</small></aside>
     <details className={styles.mobilePreview}><summary>Ver prévia da ficha</summary><WizardPreview {...previewProps} /></details>
     {templateId && canCreate && <AiSheetRequest campaignId={campaignId} templateId={templateId} />}
   </section>;

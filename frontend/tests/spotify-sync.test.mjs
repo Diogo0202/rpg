@@ -1,7 +1,7 @@
 ﻿import assert from "node:assert/strict";
 import test from "node:test";
 
-import { currentPositionMs, followPlayPayload, isValidSpotifyUri, nowPlayingFromPlayer, parseSpotifyUri, playlistUriFromId } from "../lib/spotify-sync.ts";
+import { canControlPlayback, currentPositionMs, followPlayPayload, isValidSpotifyUri, nowPlayingFromPlayer, parsePlaylistLink, parseSpotifyUri, playlistUriFromId } from "../lib/spotify-sync.ts";
 
 const ID = "37i9dQZF1DXcBWIGoYBM5M";
 
@@ -18,6 +18,14 @@ test("isValidSpotifyUri respects kinds", () => {
   assert.equal(isValidSpotifyUri(`spotify:track:${ID}`, ["track"]), true);
   assert.equal(isValidSpotifyUri(`spotify:track:${ID}`, ["playlist", "album"]), false);
   assert.equal(isValidSpotifyUri(`spotify:artist:${ID}`), false);
+});
+
+test("parsePlaylistLink accepts the link copied from the Spotify app", () => {
+  const url = `https://open.spotify.com/playlist/${ID}`;
+  assert.deepEqual(parsePlaylistLink(`${url}?si=abc123`), { id: ID, url });
+  assert.deepEqual(parsePlaylistLink(`https://open.spotify.com/intl-pt/playlist/${ID}?si=abc`), { id: ID, url });
+  assert.equal(parsePlaylistLink(`https://open.spotify.com/track/${ID}`), null);
+  assert.equal(parsePlaylistLink(`https://evil.example/playlist/${ID}`), null);
 });
 
 test("playlistUriFromId validates the id", () => {
@@ -57,3 +65,11 @@ test("nowPlayingFromPlayer maps the player and drops unsupported contexts", () =
   assert.equal(nowPlayingFromPlayer(null, 0).is_playing, false);
 });
 
+
+test("only a confirmed Free account loses the playback controls", () => {
+  assert.equal(canControlPlayback({ connected: true, premium: true }), true);
+  assert.equal(canControlPlayback({ connected: true, premium: null }), true, "Personal apps do not receive the plan");
+  assert.equal(canControlPlayback({ connected: true, premium: false }), false);
+  assert.equal(canControlPlayback({ connected: false, premium: null }), false);
+  assert.equal(canControlPlayback(null), false);
+});

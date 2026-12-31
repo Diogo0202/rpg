@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SheetEditor } from "@/components/nexus/SheetEditor";
+import { sheetStatesOf, StateFxList } from "@/components/nexus/StateFx";
 import { SheetImport } from "@/components/nexus/SheetImport";
 import { TableScreens } from "@/components/game/TableScreens";
 import { btn, Empty, LocalGate, PageHeader, Panel } from "@/components/nexus/ui";
@@ -34,6 +35,7 @@ function List() {
           <Link to="/fichas" search={{ficha: s.id}} className="block tap">
           <p className="font-semibold text-ink">{s.data.name}</p>
           <p className="text-xs text-ink-muted">{starterById(s.data.system_key)?.label ?? s.data.template_name}{s.pending ? " · pendente local" : ""}</p>
+          <div className="mt-2 empty:hidden"><StateFxList states={sheetStatesOf(s.data)} label={`Estados de ${s.data.name}`} /></div>
           </Link>
         </Panel>
       ))}

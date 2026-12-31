@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { initials, parsePortraitPath, portraitObjectPath, squareCrop, validatePortraitFile } from "../lib/portraits.ts";
 
@@ -27,4 +28,11 @@ test("portraits are cropped to the centred square and fall back to initials", ()
   assert.equal(initials("Lia Vale da Serra"), "LS");
   assert.equal(initials("bruxa"), "B");
   assert.equal(initials("  "), "?");
+});
+
+test("photo preparation stays free of any Supabase client so the mobile app can import it", () => {
+  const source = readFileSync(new URL("../lib/portrait-prepare.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /from "[^"]*supabase/);
+  assert.match(source, /export async function preparePortrait/);
+  assert.match(readFileSync(new URL("../lib/portrait-upload.ts", import.meta.url), "utf8"), /export \{ preparePortrait \}/);
 });
