@@ -51,6 +51,12 @@ O HTML de impressão já escapava os textos. O helper `frontend/lib/printable-sh
 
 Não foi adicionada uma biblioteca de sanitização onde o aplicativo não interpreta HTML. Se houver um editor de HTML ou Markdown com HTML habilitado no futuro, ele precisará de sanitização na saída apropriada.
 
+## E. Cabeçalhos do site
+
+`frontend/lib/security-headers.ts` define os cabeçalhos, e o `next.config.ts` os aplica a todas as rotas. O navegador já bloqueia a abertura do site dentro de outra página, plugins e troca da URL base. HSTS, `nosniff`, `Referrer-Policy` e o bloqueio de câmera, microfone e localização também valem agora.
+
+A política completa de origens vai em `Content-Security-Policy-Report-Only`. Ela não bloqueia nada: cada violação aparece no console do navegador. Antes de aplicá-la, use a mesa com Spotify, retratos, mapas e trilhas e corrija o que o console apontar. As origens da API e do Supabase vêm das variáveis `NEXT_PUBLIC_*` lidas no build, então trocar um endereço exige novo deploy.
+
 ## Verificação pendente
 
 Foram escritos testes Python para limites e autenticação, testes de regressão de conteúdo no frontend e fixtures pgTAP para validação de valores e isolamento dos sinais Realtime. Os testes existentes de rotas foram adaptados sem abrir exceções de autenticação no aplicativo de produção.
