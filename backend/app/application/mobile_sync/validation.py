@@ -42,6 +42,10 @@ def campaign_row(row: Any) -> Row:
     return row
 
 
+# O banco omite estas chaves quando o valor é nulo (mobile_sync_record_dto).
+OMITTED_WHEN_NULL = {"character_inventory": frozenset({"companion"})}
+
+
 def sync_record(record: Any, entity_type: str | None = None, campaign_id: UUID | None = None) -> Row:
     if type(record) is not dict or set(record) != {"entity_type", "entity_id", "version", "data"}:
         raise ValueError("record inválido")
@@ -51,7 +55,7 @@ def sync_record(record: Any, entity_type: str | None = None, campaign_id: UUID |
     UUID(record["entity_id"])
     strict_int(record["version"], minimum=1, maximum=MAX_SAFE_INTEGER, label="version")
     data = record["data"]
-    if type(data) is not dict or set(data) != allowed_record_fields(kind):
+    if type(data) is not dict or set(data) | OMITTED_WHEN_NULL.get(kind, frozenset()) != allowed_record_fields(kind):
         raise ValueError("dados do record inválidos")
     validate_json_value(data)
     if "id" not in data or UUID(data["id"]) != UUID(record["entity_id"]):

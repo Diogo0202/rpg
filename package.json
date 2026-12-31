@@ -26,7 +26,16 @@
     "test:mobile:integration": "node --experimental-strip-types scripts/test-mobile-integration.mjs",
     "test:fichas:api": "node scripts/test-fichas-api.mjs",
     "test:fichas:ui": "node scripts/test-fichas-ui.mjs",
-    "test:cofre:ui": "node --experimental-strip-types scripts/test-cofre-restore-ui.mjs"
+    "test:cofre:ui": "node --experimental-strip-types scripts/test-cofre-restore-ui.mjs",
+    "test:retrato:ui": "node scripts/test-retrato-ui.mjs",
+    "test:atlas-vault:ui": "node --experimental-strip-types scripts/test-atlas-vault-ui.mjs",
+    "test:compartilhar:ui": "node --experimental-strip-types scripts/test-compartilhar-ui.mjs",
+    "test:cofre:local:ui": "node scripts/test-cofre-ui.mjs",
+    "test:cofre:print": "node --experimental-strip-types scripts/test-print-parity.mjs",
+    "test:inventario:ui": "node --experimental-strip-types scripts/test-inventario-ui.mjs",
+    "test:inventario:concorrencia": "node --experimental-strip-types scripts/test-inventario-concorrencia.mjs",
+    "test:experiencia:api": "node --experimental-strip-types scripts/test-experiencia-api.mjs",
+    "test:experiencia:ui": "node --experimental-strip-types scripts/test-experiencia-ui.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10",

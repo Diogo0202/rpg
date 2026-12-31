@@ -6,8 +6,8 @@ select is(
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.prosecdef
       and has_function_privilege('anon', p.oid, 'execute')),
-  array['marketplace_is_moderator()', 'marketplace_search(text,text[],integer,integer,text)'],
-  'visitors only reach the public marketplace search and the moderator check'
+  array['get_shared_sheet(text)', 'marketplace_is_moderator()', 'marketplace_search(text,text[],integer,integer,text)'],
+  'visitors only reach the shared sheet read, the marketplace search and the moderator check'
 );
 
 select ok(

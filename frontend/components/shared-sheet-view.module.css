@@ -1,0 +1,13 @@
+.page { display: grid; gap: 1.2rem; width: min(48rem, 100%); min-width: 0; margin: 0 auto; padding: 1.5rem 1rem 5rem; line-height: 1.5; overflow-wrap: anywhere; }
+.page h1, .page h2, .page p { margin: 0; }
+.page h2 { margin-bottom: .6rem; font-size: 1.1rem; }
+.page section { padding: 1rem; border: 1px solid var(--line); border-radius: 12px; }
+.page dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .8rem; margin: 0; }
+.page dt { font-size: .8rem; opacity: .75; }
+.page dd { margin: 0; white-space: pre-wrap; }
+.page ul { display: grid; gap: .5rem; margin: 0; padding-left: 1.1rem; }
+.eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .1em; opacity: .75; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.actions button { min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+/* Em tela estreita o seletor de tema fica fixo no topo; o cabeçalho começa abaixo dele. */
+@media (max-width: 520px) { .page { padding-top: calc(4.5rem + env(safe-area-inset-top)); } }

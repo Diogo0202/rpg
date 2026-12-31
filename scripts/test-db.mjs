@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite-pgvector";
 import { pgtap } from "@electric-sql/pglite-pgtap";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -44,7 +45,7 @@ export const SUPABASE_FIXTURE = `
 
 /** Local Postgres WASM only: no network, Supabase project or credentials. */
 export async function createTestDatabase({ through } = {}) {
-  const db = new PGlite({ extensions: { vector, pgtap } });
+  const db = new PGlite({ extensions: { vector, pgtap, pgcrypto } });
   await db.exec(`${SUPABASE_FIXTURE}
     create extension pgtap;
   `);

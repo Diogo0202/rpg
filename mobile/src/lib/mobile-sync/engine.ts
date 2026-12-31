@@ -42,7 +42,10 @@ function httpStatus(error: unknown): number | undefined {
 }
 function asRecord(record: SyncRecord | null | undefined, entityType?: string, entityId?: string): SyncRecord | undefined {
   if (!record) return undefined;
-  return { ...copy(record), id: record.id ?? record.entity_id ?? entityId ?? "", entity_type: record.entity_type ?? entityType ?? "" };
+  const result = { ...copy(record), id: record.id ?? record.entity_id ?? entityId ?? "", entity_type: record.entity_type ?? entityType ?? "" };
+  // O servidor omite companion nulo. O banco compara o valor anterior com null, e não com ausência.
+  if (result.entity_type === "character_inventory" && !result.deleted && result.data && !("companion" in result.data)) result.data.companion = null;
+  return result;
 }
 
 export interface SyncReport { sent: number; applied: number; conflicts: string[]; blocked: boolean; retryAt?: number; reason?: "reauth_required" | "revoked" | "retry_later" | "network" }
